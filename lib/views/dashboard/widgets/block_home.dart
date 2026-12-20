@@ -698,6 +698,70 @@ class BlockPalette {
       track: track,
     );
   }
+
+  /// Desktop polish (2026-12-20, user: 桌面端没手机端
+  /// 顺眼): on desktop-class surfaces the same face
+  /// reads washed out — the card is far larger, the
+  /// backdrop glow shows through a wider translucent
+  /// field, and the white glaze lifts the whole face
+  /// toward the background until card and ground
+  /// merge. The phone stack keeps the palette above
+  /// untouched; every desktop kind (wide/duo/trio)
+  /// deepens the module face toward black (hue kept,
+  /// saturation eased), raises the tier alphas so
+  /// less glow bleeds through, and quiets the glaze,
+  /// so the card stands off the muted ground the way
+  /// the phone's does. Light faces deepen a step the
+  /// same way. No hue is invented and no ink moves.
+  BlockPalette forDesktop() {
+    final dark = brightness == Brightness.dark;
+    (Color, Color) deepen((Color, Color) pair, double crown, double foot) {
+      Color step(Color c, double t) {
+        final hsl = HSLColor.fromColor(c);
+        final eased = hsl
+            .withSaturation(hsl.saturation * (dark ? 0.88 : 0.94))
+            .toColor();
+        return Color.lerp(eased, const Color(0xFF000000), t)!;
+      }
+
+      return (step(pair.$1, crown), step(pair.$2, foot));
+    }
+
+    return BlockPalette._(
+      brightness: brightness,
+      backFill: backFill,
+      backAlpha: backAlpha,
+      mainAlpha: dark ? 0.80 : 0.82,
+      subAlpha: dark ? 0.72 : 0.74,
+      zodiacAlpha: dark ? 0.68 : 0.70,
+      moduleGradient: deepen(
+        moduleGradient,
+        dark ? 0.22 : 0.05,
+        dark ? 0.30 : 0.09,
+      ),
+      moduleInsetGradient: deepen(
+        moduleInsetGradient,
+        dark ? 0.14 : 0.04,
+        dark ? 0.20 : 0.07,
+      ),
+      moduleInsetAlpha: dark ? 0.62 : 0.58,
+      glazeOp: glazeOp * 0.55,
+      title: title,
+      aux: aux,
+      off: off,
+      icon: icon,
+      accent: accent,
+      plumpSheenOp: plumpSheenOp,
+      plumpShadeOp: plumpShadeOp + 0.06,
+      valueColor: valueColor,
+      switchTrack: switchTrack,
+      switchThumb: switchThumb,
+      glowOp: glowOp,
+      divider: divider,
+      chipFill: chipFill,
+      track: track,
+    );
+  }
 }
 
 enum _BlockTier { main, sub, zodiac }
@@ -1699,16 +1763,29 @@ _PanelLayout _trioLayout(double gapScale) {
 /// squeezed into a surface it does not fit.
 _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   gapScale = gapScale.clamp(0.2, 1.75);
-  const rPanel = 48.0;
-  const rInner = 36.0;
-  const rTile = 40.0;
+  // Desktop polish (2026-12-20): the wide grid
+  // tightens toward the phone's rhythm — the row
+  // gap 41 -> 28 and the tile gap 24 -> 18 (at the
+  // fitted scale the old gaps read as dead bands
+  // between cards), radii step down one notch to
+  // match, and the bands rebalance: the start /
+  // subscription block 589 -> 560 (its rows carried
+  // the blank), the six-card row 260 -> 232 (narrow
+  // AND tall read as slots), the trend/theme row
+  // 340 -> 356 with the trend's share 0.56 -> 0.50
+  // so the theme keys get the wider half. The panel
+  // stands 1204 tall (was 1271), so the fit scale
+  // grows and every card renders larger.
+  const rPanel = 42.0;
+  const rInner = 32.0;
+  const rTile = 34.0;
   const knobH = 44.0;
   const kwCap = 124.0;
   const width = 2242.0;
-  final gap = 41 * gapScale;
+  final gap = 28 * gapScale;
   final blockW = (width - gap) / 2;
   final rightX = blockW + gap;
-  const blockH = 589.0;
+  const blockH = 560.0;
   final row2Y = blockH + gap;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
@@ -1732,23 +1809,23 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(rightX, 0, blockW, 360),
+      Rect.fromLTWH(rightX, 0, blockW, 340),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 360));
+  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 340));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(rightX, 361, blockW, 106),
+      Rect.fromLTWH(rightX, 341, blockW, 104),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 467));
+  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 445));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(rightX, 468, blockW, blockH - 468),
+      Rect.fromLTWH(rightX, 446, blockW, blockH - 446),
       tier: _BlockTier.main,
     ),
   );
@@ -1769,11 +1846,11 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(0, 0, blockW, 252),
+      Rect.fromLTWH(0, 0, blockW, 224),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(36, 262, blockW - 72, 301);
+  final cabinRect = Rect.fromLTWH(36, 234, blockW - 72, 316);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1786,7 +1863,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, cabinRect.width, 140),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 6, cabinRect.width, 138),
       tier: _BlockTier.sub,
     ),
   );
@@ -1801,7 +1878,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 146, tunW, 151),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 146, tunW, 164),
       tier: _BlockTier.sub,
     ),
   );
@@ -1812,7 +1889,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
         cabinRect.left + tunW,
         cabinRect.top + 146,
         cabinRect.width - tunW,
-        151,
+        164,
       ),
       tier: _BlockTier.sub,
     ),
@@ -1831,9 +1908,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // 2026-12-17, phone reference form adapted to
   // desktop, never stretched: each card keeps its
   // own surface, tap and gap).
-  const tileGap = 24.0;
+  const tileGap = 18.0;
   final tileW = (width - 5 * tileGap) / 6;
-  const sixH = 260.0;
+  const sixH = 232.0;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
     Rect.fromLTWH(i * (tileW + tileGap), row2Y, tileW, sixH),
@@ -1852,9 +1929,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // Row 3 — today's traffic trend and the theme card side by
   // side, filling the width (desktop sample 2026-12-19:
   // trend wider, theme keys enlarged in their half).
-  const themeH = 340.0;
+  const themeH = 356.0;
   final row3Y = row2Y + sixH + gap;
-  final trendW = (width - gap) * 0.56;
+  final trendW = (width - gap) * 0.50;
   final trendRect = Rect.fromLTWH(0, row3Y, trendW, themeH);
   pieces.add(bare(BlockPiece.trend, trendRect, tier: _BlockTier.main));
   shells.add(_ShellLayout(trendRect, radius: rPanel, tier: _BlockTier.main));
@@ -3401,6 +3478,13 @@ class BlockHomePanel extends StatelessWidget {
         // content; the reflows ride the phone content
         // at phone proportions (T559).
         final desktop = kind == HomeLayoutKind.wide;
+        // Desktop polish (2026-12-20): desktop-class
+        // kinds paint the deepened face (see
+        // [BlockPalette.forDesktop]); the phone stack
+        // keeps the base palette exactly.
+        final panelPalette = kind == HomeLayoutKind.stack
+            ? palette
+            : palette.forDesktop();
         final density = densityOverride ?? 0;
         final layout = _layoutForKind(
           kind,
@@ -3427,7 +3511,7 @@ class BlockHomePanel extends StatelessWidget {
             _scaleRect(rect, scale).translate(surplusLeft, 0);
         final ink = _BlockInk(
           scale: scale,
-          palette: palette,
+          palette: panelPalette,
           labelColor: data.labelColor,
           // T608: the density step's type factor rides
           // on the user's own font scale (which keeps
@@ -3456,7 +3540,7 @@ class BlockHomePanel extends StatelessWidget {
                       pieces: layout.pieces,
                       shells: layout.shells,
                       dividers: layout.dividers,
-                      palette: palette,
+                      palette: panelPalette,
                       opacityRatio: ratio,
                       desktop: desktop,
                       designWidth: layout.size.width,
@@ -3604,11 +3688,37 @@ class _TrendCurvePainter extends CustomPainter {
         p2.dy,
       );
     }
+    // Desktop polish (2026-12-20): three hairline
+    // gridlines give the flat early hours a scale to
+    // read against, and the area fill deepens a
+    // step, so a quiet day still reads as a chart
+    // instead of a blank card with a line at its foot.
+    final grid = Paint()
+      ..color = color.withValues(alpha: 0.13)
+      ..strokeWidth = 1;
+    for (final f in const [0.25, 0.5, 0.75]) {
+      canvas.drawLine(
+        Offset(0, size.height * f),
+        Offset(size.width, size.height * f),
+        grid,
+      );
+    }
     final fill = Path.from(path)
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.14));
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.26),
+            color.withValues(alpha: 0.05),
+          ],
+        ).createShader(Offset.zero & size),
+    );
     canvas.drawPath(
       path,
       Paint()
@@ -3885,7 +3995,12 @@ class _PieceContent extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: u(44)),
           child: Row(
             children: [
-              _powerWell(HomeBodyMetrics.powerWellLarge, 66),
+              // Desktop polish (2026-12-20): the well and
+              // the status step up so row 1 fills its
+              // seat instead of floating in it; the
+              // duration figure steps up with them
+              // (no labels — the established form).
+              _powerWell(148, 72),
               SizedBox(width: u(36)),
               Expanded(
                 child: Column(
@@ -3899,7 +4014,7 @@ class _PieceContent extends StatelessWidget {
                         Flexible(
                           child: _fit(
                             data.statusValue,
-                            58,
+                            62,
                             statusColor,
                             weight: FontWeight.w800,
                           ),
@@ -3907,7 +4022,7 @@ class _PieceContent extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: u(10)),
-                    _fit(data.powerHint, 28, ink.off),
+                    _fit(data.powerHint, 30, ink.off),
                   ],
                 ),
               ),
@@ -3916,7 +4031,7 @@ class _PieceContent extends StatelessWidget {
               SizedBox(width: u(14)),
               SizedBox(
                 width: u(282),
-                child: _durationFit(62, align: TextAlign.end),
+                child: _durationFit(66, align: TextAlign.end),
               ),
             ],
           ),
@@ -4162,13 +4277,14 @@ class _PieceContent extends StatelessWidget {
     // chevron at the foot), not the dock row.
     if (desktop && size.width < 500) {
       return Padding(
-        padding: EdgeInsets.fromLTRB(u(40), u(34), u(40), u(30)),
+        padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(24)),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: u(99),
-              height: u(99),
+              width: u(88),
+              height: u(88),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: palette.valueColor.withValues(alpha: 0.15),
@@ -4177,12 +4293,14 @@ class _PieceContent extends StatelessWidget {
                 child: ink.iconWidget(iconData, 44, palette.valueColor),
               ),
             ),
-            SizedBox(height: u(18)),
-            _fit(label, 36, ink.title, weight: FontWeight.w700),
-            const Spacer(),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ink.iconWidget(Icons.chevron_right, 34, ink.off),
+            SizedBox(height: u(16)),
+            Row(
+              children: [
+                Expanded(
+                  child: _fit(label, 36, ink.title, weight: FontWeight.w700),
+                ),
+                ink.iconWidget(Icons.chevron_right, 34, ink.off),
+              ],
             ),
           ],
         ),
@@ -4787,28 +4905,33 @@ class _PieceContent extends StatelessWidget {
     required String value,
     required String footnote,
   }) {
+    // Desktop polish (2026-12-20): label / value /
+    // footnote seat as one centred group (the phone
+    // tile's rhythm) instead of the footnote pinned
+    // to the foot under a blank middle.
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), u(34), u(40), u(30)),
+      padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(24)),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _fit(label, 32, ink.aux, weight: FontWeight.w500),
-          SizedBox(height: u(16)),
+          SizedBox(height: u(14)),
           _fit(
             value,
-            46,
+            48,
             palette.valueColor,
             weight: FontWeight.w800,
             figure: true,
           ),
-          const Spacer(),
+          SizedBox(height: u(12)),
           SizedBox(
-            height: u(38),
+            height: u(36),
             child: footnote.isEmpty
                 ? null
                 : Align(
                     alignment: Alignment.centerLeft,
-                    child: _fit(footnote, 30, ink.off),
+                    child: _fit(footnote, 28, ink.off),
                   ),
           ),
         ],
@@ -5401,6 +5524,18 @@ extension _PieceContentBlocks on _PieceContent {
                   weight: FontWeight.w700,
                 ),
               ),
+              // Desktop polish (2026-12-20): today's
+              // total rides the trend header (the same
+              // reading the tile shows) so the card
+              // carries a number, not only a curve.
+              _fit(
+                data.todayTrafficValue,
+                34,
+                palette.valueColor,
+                weight: FontWeight.w800,
+                figure: true,
+              ),
+              SizedBox(width: u(10)),
               ink.iconWidget(Icons.chevron_right, 34, ink.off),
             ],
           ),
@@ -5428,6 +5563,7 @@ extension _PieceContentBlocks on _PieceContent {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _fit('00:00', 24, ink.aux, figure: true),
+              _fit('12:00', 24, ink.aux, figure: true),
               _fit(data.trendNowLabel, 24, ink.aux),
             ],
           ),
@@ -5819,7 +5955,26 @@ extension _PieceContentBlocks on _PieceContent {
     // the phone seat (387x118), capped by whichever
     // dimension binds, so wide/duo seats fill instead
     // of centring phone-sized content in a big card.
-    final f = math.min(size.width / 387, size.height / 118).clamp(1.0, 3.0);
+    // Desktop polish (2026-12-20, user: 主题键桌面
+    // 显小): on desktop seats the keys size from the
+    // seat itself — the info column takes a fixed
+    // share and the six key cells divide what is
+    // left, so the discs grow with the card instead
+    // of stopping at the phone ratio's cap. The
+    // phone stack keeps the ratio form exactly.
+    final desktopSeat =
+        kind == HomeLayoutKind.wide || kind == HomeLayoutKind.duo;
+    final seatPad = size.width * 0.034;
+    final leftW = size.width * 0.27;
+    final cell = desktopSeat
+        ? math.min(
+            (size.width - 2 * seatPad - leftW - 14) / 6,
+            (size.height - 36) / 2,
+          )
+        : 40.0;
+    final f = desktopSeat
+        ? cell / 40
+        : math.min(size.width / 387, size.height / 118).clamp(1.0, 3.0);
     double m(double v) => v * f;
     final locale = Localizations.localeOf(context);
     final def = resolveZodiacTheme(data.activeZodiac);
@@ -5912,35 +6067,50 @@ extension _PieceContentBlocks on _PieceContent {
             i,
             // Wider tap cells around the same discs:
             // key spacing grows, no mis-taps, card
-            // height unchanged (2026-12-17).
-            cellD: m(40),
-            selD: m(30),
-            halo: m(3),
-            glyphD: m(29),
+            // height unchanged (2026-12-17). Desktop
+            // seats: the disc fills more of its cell
+            // (0.80 vs the phone's 0.75).
+            cellD: desktopSeat ? cell : m(40),
+            selD: desktopSeat ? cell * 0.80 : m(30),
+            halo: desktopSeat ? cell * 0.075 : m(3),
+            glyphD: desktopSeat ? cell * 0.77 : m(29),
           ),
       ],
     );
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(m(18))),
-      child: Row(
-        key: const Key('t605-zodiac-card'),
-        children: [
+    final row = Row(
+      key: const Key('t605-zodiac-card'),
+      children: [
+        if (desktopSeat)
+          SizedBox(
+            width: u(leftW),
+            child: Align(alignment: Alignment.centerLeft, child: left),
+          )
+        else
           Expanded(
             child: Align(alignment: Alignment.centerLeft, child: left),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              orbRow(0),
-              SizedBox(height: u(m(8))),
-              orbRow(6),
-            ],
-          ),
-          // Watermark band: the guardian figure rides
-          // the card's right edge, clear of the orbs.
-          SizedBox(width: u(m(14))),
-        ],
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            orbRow(0),
+            SizedBox(
+              height: u(
+                desktopSeat ? (size.height - 2 * cell).clamp(8.0, 28.0) : m(8),
+              ),
+            ),
+            orbRow(6),
+          ],
+        ),
+        // Watermark band: the guardian figure rides
+        // the card's right edge, clear of the orbs.
+        SizedBox(width: u(desktopSeat ? 14 : m(14))),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: u(desktopSeat ? seatPad : m(18)),
       ),
+      child: desktopSeat ? Center(child: row) : row,
     );
   }
 
@@ -6724,7 +6894,7 @@ extension _PieceContentBlocks on _PieceContent {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(52), u(26), u(52), u(24)),
+      padding: EdgeInsets.fromLTRB(u(48), u(20), u(48), u(15)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -6762,9 +6932,7 @@ extension _PieceContentBlocks on _PieceContent {
               SizedBox(width: u(92)),
             ],
           ),
-          SizedBox(
-            height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 10),
-          ),
+          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 6)),
           Padding(
             padding: EdgeInsets.only(right: u(84)),
             child: Text(
@@ -6776,7 +6944,7 @@ extension _PieceContentBlocks on _PieceContent {
             ),
           ),
           SizedBox(
-            height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+            height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 12),
           ),
           if (hasUsage) ...[
             Row(
@@ -6829,12 +6997,30 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             if (data.usageRemainingFraction != null) ...[
               SizedBox(
-                height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+                height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 12),
               ),
-              _usageBar(height: 13),
+              // Desktop polish (2026-12-20): the
+              // remaining percentage seats beside the
+              // bar, the phone card's arrangement,
+              // instead of the bar running bare.
+              Row(
+                children: [
+                  Expanded(child: _usageBar(height: 13)),
+                  if (data.remainingPctText != null) ...[
+                    SizedBox(width: u(18)),
+                    _fit(
+                      data.remainingPctText!,
+                      28,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      figure: true,
+                    ),
+                  ],
+                ],
+              ),
             ],
             SizedBox(
-              height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 20),
+              height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 14),
             ),
           ],
           const Spacer(),

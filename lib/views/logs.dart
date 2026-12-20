@@ -680,7 +680,11 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
   }
 
   Future<void> _copy(Log log) async {
-    await Clipboard.setData(ClipboardData(text: log.raw));
+    // Copying is a sharing surface: same scrub as log export, so a
+    // pasted line never carries domains, IPs or node/group names.
+    await Clipboard.setData(
+      ClipboardData(text: redactLogForExport(log.raw)),
+    );
     if (!mounted) return;
     context.showNotifier(appLocalizations.copySuccess);
   }

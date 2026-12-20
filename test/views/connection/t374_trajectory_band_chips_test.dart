@@ -30,9 +30,8 @@ void main() {
   // would make every width verdict meaningless.
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh'));
-    final bytes = await File(
-      'assets/fonts/NotoSansSC-Regular.ttf',
-    ).readAsBytes();
+    final bytes = await File('assets/fonts/NotoSansSC-Regular.ttf')
+        .readAsBytes();
     final loader = FontLoader('NotoSansSC')
       ..addFont(Future.value(ByteData.view(bytes.buffer)));
     await loader.load();
@@ -179,20 +178,23 @@ void main() {
   });
 
   testWidgets(
-    'filter block: compact search, Proxy/direct facet on the row below',
+    'filter block: shrunk search, facet and action icons on second row',
     (tester) async {
-      // User 2026-12-19: the search box shared its row with the
-      // facet buttons and read too wide. It now sits smaller on
-      // its own row; Proxy / direct move down one row.
+      // User 2026-12-20 correction: shrink the search box
+      // further; the circled controls (close-all / sort icons
+      // from the chips row, Proxy / direct facet) all sit on
+      // the second row below it.
       seedState(totalUp: 0, totalDown: 0, liveSpeed: false);
       await pumpPage(tester, count: 2, width: 400, textScale: 1.0);
       expect(tester.takeException(), isNull);
       final search = find.byType(TextField);
       expect(search, findsOneWidget);
       final searchRect = tester.getRect(search);
-      // About 62% of the padded width, never the full row.
-      expect(searchRect.width, lessThan((400 - 32) * 0.7));
-      expect(searchRect.width, greaterThan((400 - 32) * 0.5));
+      // About 48% of the padded width and short, never the
+      // full row.
+      expect(searchRect.width, lessThan((400 - 32) * 0.55));
+      expect(searchRect.width, greaterThan((400 - 32) * 0.4));
+      expect(searchRect.height, lessThan(48));
       final proxy = find.text('Proxy');
       final direct = find.text(appLocalizations.direct);
       expect(proxy, findsOneWidget);
@@ -207,6 +209,12 @@ void main() {
             (tester.getCenter(find.byWidget(e.widget)).dy - proxyDy).abs() < 4,
       );
       expect(sameRow, isNotEmpty);
+      // The action icons share that second row, below the
+      // search box — not up on the chips row.
+      final sort = find.byIcon(Icons.sort);
+      expect(sort, findsOneWidget);
+      expect(tester.getRect(sort).top, greaterThan(searchRect.bottom));
+      expect((tester.getCenter(sort).dy - proxyDy).abs(), lessThan(8));
     },
   );
 

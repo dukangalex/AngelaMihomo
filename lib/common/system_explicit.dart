@@ -107,7 +107,7 @@ String quicBlockRule({
       '(DOMAIN-SUFFIX,home.arpa)',
     ],
   ];
-  return 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${exempt.join(',')})))))),REJECT';
+  return 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${exempt.join(',')}))))),REJECT';
 }
 
 /// Runtime policy applied after the profile, the script, and the built-in

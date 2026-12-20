@@ -15,6 +15,26 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Auto-switch dial-failure recovery window (2026-12-20)
+
+Combined5 spare-device acceptance: after the auto-select group moved
+to a node whose dials timed out, every site returned 000 at ~5.02s
+per dial, three rounds in a row, until the core was restarted.
+`GroupBase.onDialFailed` only accumulated failures inside a window
+of exactly `testTimeout` (5s default, 3s in converter groups), but a
+dead pick fails sequential dials at the 5s dial timeout, so each
+failure expired the previous count (and was itself discarded) and
+the health check that would move the group never fired; only the
+periodic check or a core restart recovered. Fix in
+`adapter/outboundgroup/patch_groupbase.go`: counting extracted to
+`recordDialFailure`, window widened to
+`(maxFailedTimes+1) * testTimeout` so sequential dial timeouts
+accumulate, an expired window counts the current failure as the
+first of a fresh window, and the counter re-arms after triggering.
+`groupbase.go` `onDialFailed` now calls it. Tests:
+`adapter/outboundgroup/patch_groupbase_test.go`
+(`TestRecordDialFailure*`).
+
 ### Memory-opt — geosite raw list release + streaming geo verify (2026-12-20)
 
 Memory audit follow-up on `feat/memory-opt`; both changes are in

@@ -2,6 +2,7 @@ import 'dart:isolate';
 
 import 'package:flutter/services.dart';
 
+import '../geo_release.dart';
 import '../request.dart';
 import 'local_converter.dart';
 
@@ -48,7 +49,7 @@ class LocalConverterService {
     // runs on a background isolate so conversion never
     // blocks the UI thread.
     final gathered = await converter.gather(items);
-    return Isolate.run(
+    final result = await Isolate.run(
       () => buildFromGathered(
         gathered,
         skeletonJson: converter.skeletonJson,
@@ -56,6 +57,23 @@ class LocalConverterService {
         used: used,
         expire: expire,
       ),
+    );
+    // T656: rule-provider / geox-url entries leave the
+    // converter pinned to the build-time geo-data fallback
+    // tag; move them to the newest resolved dated
+    // generation, exactly like the effective managed script
+    // (managed_script.dart). Only project geo URLs move —
+    // node addresses and user content are untouched.
+    final tag = await GeoReleaseResolver().currentGeoDataTag();
+    final yaml = rewriteProjectGeoUrlsInText(result.yaml, tag);
+    if (yaml == result.yaml) return result;
+    return ConverterResult(
+      yaml,
+      result.usage,
+      nodeCount: result.nodeCount,
+      groupNames: result.groupNames,
+      droppedNodeCount: result.droppedNodeCount,
+      failClosedDialerCount: result.failClosedDialerCount,
     );
   }
 }

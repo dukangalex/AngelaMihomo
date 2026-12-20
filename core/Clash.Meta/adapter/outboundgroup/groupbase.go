@@ -280,21 +280,11 @@ func (gb *GroupBase) onDialFailed(adapterType C.AdapterType, err error, fn func(
 		gb.failedTestMux.Lock()
 		defer gb.failedTestMux.Unlock()
 
-		gb.failedTimes++
-		if gb.failedTimes == 1 {
-			log.Debugln("ProxyGroup: %s first failed", gb.Name())
-			gb.failedTime = time.Now()
+		if gb.recordDialFailure(time.Now()) {
+			log.Warnln("because %s failed multiple times, activate health check", gb.Name())
+			fn()
 		} else {
-			if time.Since(gb.failedTime) > time.Duration(gb.testTimeout)*time.Millisecond {
-				gb.failedTimes = 0
-				return
-			}
-
 			log.Debugln("ProxyGroup: %s failed count: %d", gb.Name(), gb.failedTimes)
-			if gb.failedTimes >= gb.maxFailedTimes {
-				log.Warnln("because %s failed multiple times, activate health check", gb.Name())
-				fn()
-			}
 		}
 	}()
 }

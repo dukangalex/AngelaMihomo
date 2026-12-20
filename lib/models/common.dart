@@ -134,16 +134,26 @@ final _logModuleRegExp = RegExp(
 /// path and query are dropped, since tokens live there), proxy share links
 /// (the whole payload is a credential), UUIDs, well-known secret
 /// key/value pairs (token / password / secret / auth / auth-key / uuid /
-/// psk / userkey / private-key / short-id / url= ..., including compound
-/// `*-key` / `*-secret` / `*-password` / `*-token` names) and
-/// Bearer/Basic credentials.
-/// Preserved for diagnosis: error types, target hosts, provider and
-/// profile names, status codes. The transform is idempotent.
+/// psk / userkey / private-key / short-id / cookie / url= ..., including
+/// compound `*-key` / `*-secret` / `*-password` / `*-token` names),
+/// Bearer/Basic/Digest credentials, JWTs, email addresses, MAC
+/// addresses and the user-name segment of home-directory paths.
+/// Preserved for diagnosis: error types, target hosts, provider names,
+/// status codes. Subscription/profile and node/group names are masked
+/// on the export/copy surface by [redactLogForExport], not here, so the
+/// on-device log stays diagnosable. The transform is idempotent.
 String redactSensitiveText(String input) {
   if (input.isEmpty) return input;
   var text = input;
   text = text.replaceAllMapped(_proxyShareLinkRegExp, (m) => '${m[1]}://***');
   text = text.replaceAllMapped(_httpUrlRegExp, _redactHttpUrlMatch);
+  text = text.replaceAll(_jwtRegExp, '***');
+  text = text.replaceAll(_emailRegExp, '***');
+  text = text.replaceAll(_macAddressRegExp, '***');
+  text = text.replaceAllMapped(
+    _homePathRegExp,
+    (m) => '${m[1]}***${m[2] ?? ''}',
+  );
   text = text.replaceAllMapped(_secretKeyValueRegExp, (m) {
     final value = m[3]!;
     if (value == 'Bearer' || value == 'Basic') {
@@ -192,18 +202,67 @@ String redactDialTargets(String input) {
   return text;
 }
 
-/// Export-only log scrub (2026-12-15 log review).
+/// Export-only log scrub (2026-12-15 log review; node/group/
+/// subscription names added 2026-12-20).
 ///
 /// [redactSensitiveText] already strips credentials at write time,
 /// but deliberately preserves target hosts so the on-device log
-/// stays diagnosable. An exported file leaves the device, and the
-/// retained window names every visited domain, node endpoint IP,
-/// and source app package — a browsing history. The export path
-/// therefore masks IPv4/IPv6 literals and domain/package names
-/// while keeping timestamps, levels, group names, rule names, and
-/// error shapes, so counts and root causes survive scrubbing.
+/// stays diagnosable. An exported (or copied-for-sharing) log
+/// leaves the device, and the retained window names every visited
+/// domain, node endpoint IP, source app package, and — in
+/// `using GROUP[NODE]` connection lines — the user's node and
+/// group names, which identify their subscription. The export
+/// path therefore masks IPv4/IPv6 literals, domain/package
+/// names, node/group names in connection lines and
+/// subscription/profile labels, while keeping timestamps, levels,
+/// rule names, DIRECT/REJECT outcomes and error shapes, so counts
+/// and root causes survive scrubbing.
 String redactLogForExport(String input) {
   var text = redactSensitiveText(input);
+  // Connection outcome: `using GROUP[NODE]` (group may carry
+  // spaces/emoji). DIRECT/REJECT are generic outcomes, kept.
+  text = text.replaceAllMapped(_usingGroupNodeRegExp, (m) {
+    final group = m[1]!.trim();
+    final node = m[2]!.trim();
+    if (_exportPreservedOutcomes.contains(group) &&
+        _exportPreservedOutcomes.contains(node)) {
+      return m[0]!;
+    }
+    return 'using ***[***]';
+  });
+  // Bare outcome without a bracketed node: `match ... using X`.
+  text = text.replaceAllMapped(_usingBareOutcomeRegExp, (m) {
+    final outcome = m[2]!;
+    if (_exportPreservedOutcomes.contains(outcome) ||
+        outcome.startsWith('***') ||
+        outcome.contains('[')) {
+      return m[0]!;
+    }
+    return '${m[1]}using ***';
+  });
+  // Dial outcome: `dial GROUP[NODE] -->` / `dial NODE -->`.
+  text = text.replaceAllMapped(_dialOutcomeRegExp, (m) {
+    final outcome = m[1]!.trim();
+    // `dial DIRECT mihomo -->` names the generic outcome plus the
+    // inbound tag; both are safe and diagnostic.
+    if (_exportPreservedOutcomes.contains(outcome) ||
+        _exportPreservedOutcomes.any((o) => outcome.startsWith('$o '))) {
+      return m[0]!;
+    }
+    return m[2] == null ? 'dial *** -->' : 'dial ***[***] -->';
+  });
+  // Subscription/profile labels in app event lines:
+  // `... for profile <label>: ...`, `Failed to update <label>: ...`.
+  // Numeric profile ids are timestamps, not identities — kept.
+  text = text.replaceAllMapped(_profileLabelRegExp, (m) {
+    final label = m[2]!.trim();
+    if (RegExp(r'^\d+$').hasMatch(label)) return m[0]!;
+    return '${m[1]}***:';
+  });
+  text = text.replaceAllMapped(
+    _failedUpdateLabelRegExp,
+    (m) => '${m[1]}***:',
+  );
   // URL authorities first (scheme survives, host does not).
   text = text.replaceAllMapped(
     RegExp(r'(https?://)[^/\s"<>\]\)}]+', caseSensitive: false),
@@ -326,7 +385,7 @@ const _logExportPreservedExtensions = {
 };
 
 final _proxyShareLinkRegExp = RegExp(
-  r'(vmess|vless|ss|ssr|trojan|hysteria2|hysteria|hy2|tuic|wireguard|snell|anytls)://[^\s"<>\]\)\}]+',
+  r'(vmess|vless|ss|ssr|trojan|hysteria2|hysteria|hy2|tuic|wireguard|snell|anytls|socks|socks5|shadowtls|mieru|naive|clash|sing-box|openvpn|ssh)://[^\s"<>\]\)\}]+',
   caseSensitive: false,
 );
 
@@ -336,13 +395,53 @@ final _httpUrlRegExp = RegExp(
 );
 
 final _secretKeyValueRegExp = RegExp(
-  r'''\b(token|api[-_]?key|password|passwd|pwd|passphrase|secret|auth|authorization|auth[-_]?key|auth[-_]?str|uuid|psk|user[-_]?key|private[-_]?key|pre[-_]?shared[-_]?key|short[-_]?id|seed|tls[-_]?auth|tls[-_]?crypt(?:[-_]?v2)?|username|certificate|obfs[-_]?param|protocol[-_]?param|key|url|[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*[-_](?:key|secret|password|token))(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
+  r'''\b(token|api[-_]?key|password|passwd|pwd|passphrase|secret|auth|authorization|auth[-_]?key|auth[-_]?str|uuid|psk|user[-_]?key|private[-_]?key|pre[-_]?shared[-_]?key|short[-_]?id|seed|tls[-_]?auth|tls[-_]?crypt(?:[-_]?v2)?|username|certificate|obfs[-_]?param|protocol[-_]?param|cookie|set-cookie|session|key|url|[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*[-_](?:key|secret|password|token))(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
   caseSensitive: false,
 );
 
 final _bearerCredentialRegExp = RegExp(
-  r'\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}',
+  r'\b(Bearer|Basic|Digest)\s+[A-Za-z0-9._~+/=-]{4,}',
   caseSensitive: false,
+);
+
+/// Bare JWT (three base64url segments, header starts `eyJ`).
+final _jwtRegExp = RegExp(
+  r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\b',
+);
+
+final _emailRegExp = RegExp(r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b');
+
+final _macAddressRegExp = RegExp(
+  r'\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b',
+);
+
+/// Home-directory paths: mask only the user-name segment, keep the
+/// shape (`/home/***/...`, `C:\Users\***\...`) for diagnosis.
+final _homePathRegExp = RegExp(
+  r'((?:/(?:home|Users)/)|(?:[A-Za-z]:\\Users\\))[^/\\\s"\x27]+([/\\]?)',
+);
+
+/// Generic connection outcomes that name no user subscription.
+const _exportPreservedOutcomes = {'DIRECT', 'REJECT', 'GLOBAL'};
+
+final _usingGroupNodeRegExp = RegExp(
+  r'using ((?:(?!\susing\s|\smatch\s)[^\[\n])+?)\[([^\]\n]*)\]',
+);
+
+final _usingBareOutcomeRegExp = RegExp(
+  r'(\bmatch (?:(?!\susing\s)[^\n])*? )using (\S+)',
+);
+
+final _dialOutcomeRegExp = RegExp(
+  r'\bdial ([^\[\n]+?)(?:\[([^\]]*)\])? -->',
+);
+
+final _profileLabelRegExp = RegExp(
+  r'((?:for profile|profile) )([^\s:(][^:(\n]*?):(?=\s)',
+);
+
+final _failedUpdateLabelRegExp = RegExp(
+  r'(Failed to update )[^:\n]+?:(?=\s)',
 );
 
 final _uuidRegExp = RegExp(

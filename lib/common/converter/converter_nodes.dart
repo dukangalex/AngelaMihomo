@@ -654,14 +654,28 @@ ConvNode? parseUri(String line) {
     }
     if (scheme == 'ss') {
       if (u.username.isNotEmpty && u.hostname.isNotEmpty) {
-        final ui = u.username;
-        String dec;
-        try {
-          dec = b64ToText(safeDecode(ui));
-        } catch (_) {
-          dec = safeDecode(ui);
+        // SIP022 (ss2022) userinfo is plain method:password,
+        // NOT base64: URL splits it into username=method and
+        // password=PSK (multi-user PSK keeps its inner colon).
+        // Plain legacy links use the same shape. Only a
+        // colon-free username is SIP002 base64 userinfo.
+        // Mirrors the dual warehouse (CF v1.1.47).
+        final String method;
+        final String pwd;
+        if (u.password.isNotEmpty) {
+          method = safeDecode(u.username);
+          pwd = safeDecode(u.password);
+        } else if (safeDecode(u.username).contains(':')) {
+          [method, pwd] = partition(safeDecode(u.username), ':');
+        } else {
+          String dec;
+          try {
+            dec = b64ToText(safeDecode(u.username));
+          } catch (_) {
+            dec = safeDecode(u.username);
+          }
+          [method, pwd] = partition(dec, ':');
         }
-        final [method, pwd] = partition(dec, ':');
         return {
           'name': name,
           'type': 'ss',

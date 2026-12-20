@@ -29,6 +29,8 @@ type tailscalePeerPayload struct {
 	ExitRoutesGranted bool     `json:"exit-routes-granted"`
 	ExitNode          bool     `json:"exit-node"`
 	PrimaryRoutes     []string `json:"primary-routes,omitempty"`
+	Path              string   `json:"path,omitempty"`
+	RelayRegion       string   `json:"relay-region,omitempty"`
 	LastSeen          string   `json:"last-seen,omitempty"`
 	KeyExpiry         string   `json:"key-expiry,omitempty"`
 	RxBytes           int64    `json:"rx-bytes"`
@@ -147,6 +149,8 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 			ExitRoutesGranted: peer.ExitRoutesGranted,
 			ExitNode:          peer.ExitNode,
 			PrimaryRoutes:     peer.PrimaryRoutes,
+			Path:              peer.Path,
+			RelayRegion:       peer.RelayRegion,
 			LastSeen:          peer.LastSeen,
 			KeyExpiry:         peer.KeyExpiry,
 			RxBytes:           peer.RxBytes,

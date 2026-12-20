@@ -45,6 +45,8 @@ type TailscalePeer struct {
 	ExitRoutesGranted bool
 	ExitNode          bool
 	PrimaryRoutes     []string
+	Path              string
+	RelayRegion       string
 	LastSeen          string
 	KeyExpiry         string
 	RxBytes           int64

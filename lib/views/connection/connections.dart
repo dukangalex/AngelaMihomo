@@ -108,19 +108,25 @@ class ConnectionsView extends ConsumerStatefulWidget {
   /// CommonScaffold, no own summary band) — the host page owns the
   /// scaffold, the app-bar search (routed to the same providers)
   /// and the summary band. The view's app-bar actions move into
-  /// its tab row so no action is lost, and the proxy/direct route
-  /// filter facet applies only in this mode.
+  /// the second filter row (with the proxy/direct facet) so no
+  /// action is lost, and that facet applies only in this mode.
   final bool embedded;
 
-  /// Host-supplied row rendered directly under the
-  /// active/closed/all chips row (trajectory search + route facet).
-  final Widget? headerBelowTabs;
+  /// Host-supplied compact search box, first filter row under
+  /// the active/closed/all chips row (trajectory page).
+  final Widget? headerSearch;
+
+  /// Host-supplied proxy/direct facet, second filter row; the
+  /// embedded actions (close all / sort, clear / auto-scroll)
+  /// ride at the end of that same row.
+  final Widget? headerFacet;
 
   const ConnectionsView({
     super.key,
     this.respectCurrentPage = true,
     this.embedded = false,
-    this.headerBelowTabs,
+    this.headerSearch,
+    this.headerFacet,
   });
 
   @override
@@ -554,14 +560,6 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                 onTap: () =>
                     ref.read(connectionsUdpOnlyProvider.notifier).toggle(),
               ),
-              // Embedded mode has no app bar of its own: the actions
-              // that normally live there (close all / sort on the
-              // active side, clear / auto-scroll on the closed side)
-              // ride at the end of this row instead.
-              if (widget.embedded) ...[
-                const SizedBox(width: 8),
-                ..._buildActions(),
-              ],
             ],
           ),
         );
@@ -1026,7 +1024,31 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         // summary band; the stock band stays for standalone use.
         if (!widget.embedded) _buildSummary(),
         _buildTabs(),
-        ?widget.headerBelowTabs,
+        // Embedded filter block, two rows (user 2026-12-20):
+        // first the host's compact search box, second the
+        // proxy/direct facet with this view's actions at the
+        // end of the same row — the chips row above keeps only
+        // tabs + UDP, so it no longer scrolls to reach them.
+        if (widget.embedded &&
+            (widget.headerSearch != null || widget.headerFacet != null))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?widget.headerSearch,
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    ?widget.headerFacet,
+                    const Spacer(),
+                    ..._buildActions(),
+                  ],
+                ),
+              ],
+            ),
+          ),
         Expanded(
           child: switch (_tab) {
             _ConnectionsTab.active => _buildActiveList(),

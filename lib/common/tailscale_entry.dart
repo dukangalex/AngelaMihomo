@@ -290,6 +290,16 @@ class TailscalePeer {
   /// Advertised subnet routes (primary routes), CIDR strings.
   final List<String> primaryRoutes;
 
+  /// Current path to this peer: `direct`, `relay`,
+  /// `peer-relay`, or empty when no path is established.
+  /// A relayed exit node adds a full extra leg — this is
+  /// the smoothness signal, shown without any endpoint
+  /// address.
+  final String path;
+
+  /// DERP region code when [path] is `relay`.
+  final String relayRegion;
+
   /// RFC3339 timestamps as reported, empty when unknown.
   final String lastSeen;
   final String keyExpiry;
@@ -307,6 +317,8 @@ class TailscalePeer {
     this.exitRoutesGranted = false,
     this.exitNode = false,
     this.primaryRoutes = const [],
+    this.path = '',
+    this.relayRegion = '',
     this.lastSeen = '',
     this.keyExpiry = '',
     this.rxBytes = 0,
@@ -353,6 +365,8 @@ class TailscalePeer {
       exitRoutesGranted: json['exit-routes-granted'] == true,
       exitNode: json['exit-node'] == true,
       primaryRoutes: strings(json['primary-routes']),
+      path: text(json['path']),
+      relayRegion: text(json['relay-region']),
       lastSeen: stamp(json['last-seen']),
       keyExpiry: stamp(json['key-expiry']),
       rxBytes: count(json['rx-bytes']),

@@ -344,7 +344,14 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 			// SystemDialer above.
 			pc, err := dialer.NewDialer(outbound.DialOptions()...).ListenPacket(ctx, network, address, rAddrPort)
 			if err == nil {
-				enlargeTailscaleUDPBuffers(pc)
+				rcv, snd := enlargeTailscaleUDPBuffers(pc)
+				// Shape only: requested vs kernel-granted
+				// buffer sizes. The granted value is what
+				// tells a real-device report whether the
+				// OS cap (not the request) is the binding
+				// constraint on burst absorption.
+				log.Infoln("[Tailscale](%s) magicsock udp buffers network=%s requested=%d granted-rcv=%d granted-snd=%d",
+					option.Name, network, tailscaleUDPBufferSize, rcv, snd)
 			}
 			log.Debugln("[Tailscale](%s) SystemPacketListener: finish listen %s %s, err: %v", option.Name, network, address, err)
 			return pc, err
@@ -1218,10 +1225,19 @@ type TailscalePeer struct {
 	ExitRoutesGranted bool
 	ExitNode          bool // currently selected exit node
 	PrimaryRoutes     []string
-	LastSeen          string // RFC3339, empty when unset
-	KeyExpiry         string // RFC3339, empty when unset
-	RxBytes           int64
-	TxBytes           int64
+	// Path is how traffic to this peer currently travels:
+	// "direct" (hole-punched UDP), "relay" (DERP),
+	// "peer-relay", or "" when no path is established.
+	// RelayRegion is the DERP region code when relayed.
+	// The peer endpoint address itself is never carried:
+	// direct-vs-relay is the smoothness signal (a relayed
+	// exit adds a full extra leg), the address is not.
+	Path        string
+	RelayRegion string
+	LastSeen    string // RFC3339, empty when unset
+	KeyExpiry   string // RFC3339, empty when unset
+	RxBytes     int64
+	TxBytes     int64
 }
 
 // TailscaleStatus is the plain status surface for the app's
@@ -1462,7 +1478,16 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	// the console showed approved exits online, and counts are
 	// what tells the next report which filter ate them.
 	online, exitCapable, exitGranted := 0, 0, 0
+	exitPath := ""
 	for _, peer := range out.Peers {
+		if peer.ExitNode {
+			// direct / relay / peer-relay / "" — the
+			// smoothness signal, no endpoint address.
+			exitPath = peer.Path
+			if peer.Path == "relay" && peer.RelayRegion != "" {
+				exitPath = "relay:" + peer.RelayRegion
+			}
+		}
 		if peer.Online {
 			online++
 		}
@@ -1476,8 +1501,8 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt = t.lastDialFailure()
 	prefs, _ := lc.GetPrefs(ctx)
 	prefsExitIDSet, exitSelected := exitSelectionDigest(prefs, status)
-	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-granted=%d exit-nodes=%d prefs-exit-id-set=%v exit-selected=%v rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
-		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, exitGranted, len(out.ExitNodes), prefsExitIDSet, exitSelected, out.RxBytes, out.TxBytes,
+	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-granted=%d exit-nodes=%d prefs-exit-id-set=%v exit-selected=%v exit-path=%s rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
+		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, exitGranted, len(out.ExitNodes), prefsExitIDSet, exitSelected, exitPath, out.RxBytes, out.TxBytes,
 		len(status.Health), out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt)
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
@@ -1607,6 +1632,23 @@ func peerExitRoutesGranted(peer *ipnstate.PeerStatus) bool {
 	return peer.AllowedIPs != nil && tsaddr.ContainsExitRoute(*peer.AllowedIPs)
 }
 
+// tailscalePeerPath classifies the current path to a peer
+// the same way ipnstate does: a current endpoint address
+// means direct UDP, otherwise a peer relay or DERP relay
+// carries it, otherwise no path is established yet.
+func tailscalePeerPath(peer *ipnstate.PeerStatus) string {
+	switch {
+	case peer.CurAddr != "":
+		return "direct"
+	case peer.PeerRelay != "":
+		return "peer-relay"
+	case peer.Relay != "":
+		return "relay"
+	default:
+		return ""
+	}
+}
+
 func mapTailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {
 	out := TailscalePeer{
 		ID:                string(peer.ID),
@@ -1617,6 +1659,8 @@ func mapTailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {
 		ExitNodeOption:    peerCanExitNode(peer),
 		ExitRoutesGranted: peerExitRoutesGranted(peer),
 		ExitNode:          peer.ExitNode,
+		Path:              tailscalePeerPath(peer),
+		RelayRegion:       peer.Relay,
 		RxBytes:           peer.RxBytes,
 		TxBytes:           peer.TxBytes,
 	}
@@ -1664,24 +1708,31 @@ func (t *Tailscale) shouldRequestLogin(now time.Time) bool {
 	return true
 }
 
+// tailscaleUDPBufferSize matches the official client's
+// magicsock socketBufferSize (7MiB, wgengine/magicsock).
+// The previous 4MiB request left burst absorption below
+// official parity wherever the kernel cap allows more.
+const tailscaleUDPBufferSize = 7 << 20
+
 // enlargeTailscaleUDPBuffers raises the magicsock UDP
-// socket buffers above the OS default. The embedded path
-// terminates TCP in the gVisor netstack, so a burst of
-// WireGuard datagrams arriving faster than the userspace
-// stack drains them overflows the default receive buffer
-// and the loss is paid back as TCP retransmits on a
-// ~283ms RTT exit path. The official client forwards IP
-// packets through its TUN and does not pay this. Best
-// effort: the kernel caps the request at its own maximum,
-// and a failure here must never block connecting.
-func enlargeTailscaleUDPBuffers(pc net.PacketConn) {
-	const bufSize = 4 << 20 // 4MiB
+// socket buffers above the OS default and returns the
+// kernel-granted receive/send sizes (0 when unreadable)
+// so the caller can log requested vs granted. The
+// embedded path terminates TCP in the gVisor netstack, so
+// a burst of WireGuard datagrams arriving faster than the
+// userspace stack drains them overflows the default
+// receive buffer and the loss is paid back as TCP
+// retransmits on a high-RTT exit path. Best effort: the
+// kernel caps the request at its own maximum, and a
+// failure here must never block connecting.
+func enlargeTailscaleUDPBuffers(pc net.PacketConn) (rcv, snd int) {
 	uc, ok := pc.(*net.UDPConn)
 	if !ok {
-		return
+		return 0, 0
 	}
-	_ = uc.SetReadBuffer(bufSize)
-	_ = uc.SetWriteBuffer(bufSize)
+	_ = uc.SetReadBuffer(tailscaleUDPBufferSize)
+	_ = uc.SetWriteBuffer(tailscaleUDPBufferSize)
+	return tailscaleUDPBufferSizes(uc)
 }
 
 // tailscaleFrontLabel names the effective front path for

@@ -19,8 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// difference normalized away: the reference rewrites
 /// rule-file URLs to its own mirror origin
 /// (https://golden.test/rules/`dst`); the local port
-/// points them at the official upstream sources, which
-/// the test maps back to the mirror form.
+/// points them at the project's own geo-data channel
+/// (T656), which the test maps back to the mirror form.
 
 Object? _normalize(Object? v) {
   if (v is String) {
@@ -300,5 +300,20 @@ void main() {
       r'__PUBLIC_ORIGIN__/rules/([^"]+)',
     ).allMatches(skeleton).map((m) => m.group(1)!).toSet();
     expect(all.difference(kConverterRuleUrls.keys.toSet()), isEmpty);
+  });
+
+  test('rule URLs use the project geo channel, never upstream (T656)', () {
+    expect(kConverterRuleUrls.length, 44);
+    for (final e in kConverterRuleUrls.entries) {
+      expect(
+        e.value,
+        startsWith(
+          'https://github.com/dukangalex/angelamihomo-geo/'
+          'releases/download/geo-data-',
+        ),
+        reason: e.key,
+      );
+      expect(e.value.contains('MetaCubeX'), isFalse, reason: e.key);
+    }
   });
 }

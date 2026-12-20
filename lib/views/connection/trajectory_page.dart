@@ -373,13 +373,10 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
     );
   }
 
-  /// Filter block under the chips row: a compact search
-  /// box, with the proxy-only / direct-only facet on the
-  /// row below it. Search writes the
-  /// same connectionsSearchProvider the app-bar search writes; the
-  /// facet writes connectionsRouteFilterProvider, which the
-  /// embedded connections view applies.
-  Widget _buildFilterRow() {
+  /// First filter row under the chips row: the compact
+  /// search box. Search writes the same
+  /// connectionsSearchProvider the app-bar search writes.
+  Widget _buildSearchBox() {
     return Consumer(
       builder: (context, ref, _) {
         final query = ref.watch(connectionsSearchProvider);
@@ -393,72 +390,74 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
             );
           });
         }
+        // User 2026-12-20 correction: shrink the search box
+        // further (about 48% of the width, capped on wide
+        // screens, shorter padding) — the controls that used
+        // to crowd the chips row and the row under the search
+        // (close-all / sort icons, Proxy / direct facet) all
+        // sit together on the second row below it. Same
+        // providers, same taps.
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth * 0.48 > 320
+                ? 320.0
+                : constraints.maxWidth * 0.48;
+            return SizedBox(
+              width: width,
+              child: TextField(
+                controller: _footerSearchController,
+                focusNode: _footerSearchFocusNode,
+                style: context.textTheme.bodyMedium,
+                onChanged: (value) =>
+                    ref.read(connectionsSearchProvider.notifier).state = value,
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  hintText: appLocalizations.search,
+                  prefixIcon: const Icon(Icons.search, size: 16),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 32,
+                  ),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(18)),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Second filter row's facet: proxy-only / direct-only,
+  /// writing connectionsRouteFilterProvider, which the
+  /// embedded connections view applies. The connections
+  /// view appends its action icons at the end of this row.
+  Widget _buildRouteFacet() {
+    return Consumer(
+      builder: (context, ref, _) {
         final filter = ref.watch(connectionsRouteFilterProvider);
-        // User 2026-12-19: the search box was too wide
-        // sharing its row with the facet buttons. It now
-        // sits smaller on its own row (about 62% of the
-        // width, capped on wide screens) and the
-        // Proxy / direct facet moves down to the row
-        // below. Same providers, same taps; the block is
-        // in-flow header content, so the extra row only
-        // pushes the list down — nothing slides under
-        // the floating bottom bar.
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth * 0.62 > 420
-                      ? 420.0
-                      : constraints.maxWidth * 0.62;
-                  return SizedBox(
-                    width: width,
-                    child: TextField(
-                      controller: _footerSearchController,
-                      focusNode: _footerSearchFocusNode,
-                      onChanged: (value) =>
-                          ref.read(connectionsSearchProvider.notifier).state =
-                              value,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        hintText: appLocalizations.search,
-                        prefixIcon: const Icon(Icons.search, size: 18),
-                        border: const OutlineInputBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(20)),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SegmentButton(
-                    label: 'Proxy',
-                    selected: filter == ConnectionsRouteFilter.proxyOnly,
-                    onTap: () =>
-                        _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
-                  ),
-                  const SizedBox(width: 2),
-                  SegmentButton(
-                    label: appLocalizations.direct,
-                    selected: filter == ConnectionsRouteFilter.directOnly,
-                    onTap: () =>
-                        _toggleRouteFilter(ConnectionsRouteFilter.directOnly),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SegmentButton(
+              label: 'Proxy',
+              selected: filter == ConnectionsRouteFilter.proxyOnly,
+              onTap: () => _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
+            ),
+            const SizedBox(width: 2),
+            SegmentButton(
+              label: appLocalizations.direct,
+              selected: filter == ConnectionsRouteFilter.directOnly,
+              onTap: () =>
+                  _toggleRouteFilter(ConnectionsRouteFilter.directOnly),
+            ),
+          ],
         );
       },
     );
@@ -505,7 +504,8 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
                           child: ConnectionsView(
                             respectCurrentPage: true,
                             embedded: true,
-                            headerBelowTabs: _buildFilterRow(),
+                            headerSearch: _buildSearchBox(),
+                            headerFacet: _buildRouteFacet(),
                           ),
                         ),
                       ],

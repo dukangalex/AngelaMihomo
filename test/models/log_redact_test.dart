@@ -34,13 +34,14 @@ void main() {
         'onAppLink: clash://install-config?url=https%3A%2F%2Fsub.example.com%2Fs%3Ftoken%3Ddeadbeef99&name=Test',
       );
       expect(encoded, isNot(contains('deadbeef99')));
-      expect(encoded, contains('url=***'));
+      expect(encoded, contains('clash://***'));
 
       final plain = redactSensitiveText(
         'clash://install-config?url=https://sub.example.com/s?token=deadbeef99',
       );
-      expect(plain, contains('url=https://sub.example.com/***'));
+      expect(plain, contains('clash://***'));
       expect(plain, isNot(contains('deadbeef99')));
+      expect(plain, isNot(contains('sub.example.com')));
     });
 
     test('代理分享链接整体打码（载荷即凭据）', () {
@@ -117,6 +118,25 @@ void main() {
       );
       expect(out, contains('https://doh.pub:443/***'));
       expect(out, isNot(contains('AAABAAAB')));
+    });
+
+    test('邮箱/MAC/JWT/Cookie/更多分享链接/用户路径打码', () {
+      final out = redactSensitiveText(
+        'login user.name+tag@example.com mac AA:BB:CC:DD:EE:FF '
+        'jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturepart '
+        'Cookie: session=abc123secret; theme=dark '
+        'socks5://user:pass@host.example.com:1080 '
+        'path /home/alice/.config/app and C:\\Users\\alice\\AppData',
+      );
+      expect(out, isNot(contains('example.com')));
+      expect(out, isNot(contains('AA:BB')));
+      expect(out, isNot(contains('eyJhbGci')));
+      expect(out, isNot(contains('abc123secret')));
+      expect(out, isNot(contains('alice')));
+      expect(out, contains('socks5://***'));
+      expect(out, contains('/home/***/.config/app'));
+      expect(out, contains(r'C:\Users\***\AppData'));
+      expect(redactSensitiveText(out), out);
     });
 
     test('幂等：二次脱敏结果不变', () {
@@ -205,6 +225,29 @@ void main() {
       expect(out, isNot(contains('::1')));
       expect(out, contains('00:39:25'));
       expect(out, contains('ip version error'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('节点名/组名/订阅名打码，DIRECT/REJECT 与规则名保留', () {
+      const raw =
+          'TCP *** --> ***:443 match RuleSet/google '
+          'using My Group[HK Node 01] dial My Group[HK Node 01] --> ***:443 '
+          'TCP *** --> ***:80 match Match using DIRECT '
+          'TCP *** --> ***:443 match RuleSet/ads using REJECT[REJECT] '
+          'auto update failed for profile My Subscription: timeout '
+          '[AutoUpdate] Failed to update My Subscription: timeout '
+          'switched to profile 1793192592372 (full rebuild) '
+          'apply profile (reason: debounced-apply)';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('My Group')));
+      expect(out, isNot(contains('HK Node')));
+      expect(out, isNot(contains('My Subscription')));
+      expect(out, contains('using ***[***]'));
+      expect(out, contains('using DIRECT'));
+      expect(out, contains('using REJECT[REJECT]'));
+      expect(out, contains('RuleSet/google'));
+      expect(out, contains('profile 1793192592372'));
+      expect(out, contains('apply profile (reason: debounced-apply)'));
       expect(redactLogForExport(out), out);
     });
 

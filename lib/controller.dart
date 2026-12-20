@@ -723,7 +723,7 @@ class AppController {
       appEventLog.record(
         'core',
         'scripted setup config failed for profile '
-            '${currentProfile.label ?? currentProfile.id}: $message',
+            '${currentProfile.id}: $message',
       );
       globalState.showNotifier(
         appLocalizations.profileParseErrorDesc,
@@ -746,7 +746,7 @@ class AppController {
       appEventLog.record(
         'core',
         'setup config failed for profile '
-            '${currentProfile.label ?? currentProfile.id}: $message',
+            '${currentProfile.id}: $message',
       );
       await _rollbackTunOnFailure(message);
       throw SetupConfigFailure(message, applied: result.applied);
@@ -793,7 +793,7 @@ class AppController {
     appEventLog.record(
       'core',
       'restored $count bundled rule-set file(s) from the signed '
-          'bundle for profile ${profile.label ?? profile.id}: local '
+          'bundle for profile ${profile.id}: local '
           'copies did not match BundleMRS and were not used',
     );
     globalState.showNotifier(ruleSetsRestoredNotice());
@@ -1268,7 +1268,7 @@ class AppController {
       } catch (e) {
         final label = _ref.read(profilesProvider).getProfile(id)?.label ?? id;
         commonPrint.error(
-          '[Bundle] Failed to generate $label: ${e.formatErrorLog}',
+          '[Bundle] Failed to generate $id: ${e.formatErrorLog}',
         );
         globalState.showNotifier(
           '$label: ${e.formatError}',
@@ -1368,7 +1368,7 @@ class AppController {
           await updateProfile(target);
         } catch (e) {
           commonPrint.error(
-            '[Bundle] Failed to update ${target.label ?? target.id}: ${e.formatErrorLog}',
+            '[Bundle] Failed to update ${target.id}: ${e.formatErrorLog}',
           );
           failures[member.id] = e.formatError.split('\n').first;
         }
@@ -2154,11 +2154,11 @@ class AppController {
         await updateProfile(profile, validate: false, applyUnchanged: false);
       } catch (e) {
         commonPrint.error(
-          '[AutoUpdate] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
+          '[AutoUpdate] Failed to update ${profile.id}: ${e.formatErrorLog}',
         );
         appEventLog.record(
           'profile-update',
-          'auto update failed for profile ${profile.label ?? profile.id}: '
+          'auto update failed for profile ${profile.id}: '
               '${e.formatErrorLog}',
         );
         failures.add((profile.label ?? profile.id, e));
@@ -2210,7 +2210,7 @@ class AppController {
         appEventLog.record(
           'broadcast-control',
           'subscription update failed for profile '
-              '${profile.label ?? profile.id}: ${e.formatErrorLog}',
+              '${profile.id}: ${e.formatErrorLog}',
         );
       }
     }
@@ -2237,11 +2237,11 @@ class AppController {
           updated = true;
         } catch (e) {
           commonPrint.error(
-            '[MissedUpdate] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
+            '[MissedUpdate] Failed to update ${profile.id}: ${e.formatErrorLog}',
           );
           appEventLog.record(
             'profile-update',
-            'missed update failed for profile ${profile.label ?? profile.id}: '
+            'missed update failed for profile ${profile.id}: '
                 '${e.formatErrorLog}',
           );
           failures.add((profile.label ?? profile.id, e));
@@ -2475,7 +2475,7 @@ class AppController {
         await updateProfile(profile);
       } catch (e) {
         commonPrint.error(
-          '[UpdateProfiles] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
+          '[UpdateProfiles] Failed to update ${profile.id}: ${e.formatErrorLog}',
         );
       }
     }
@@ -4014,9 +4014,14 @@ class AppController {
             '$logsRawString\n\n===== Runtime log (3 days) =====\n$runtimeLogRaw';
       }
       // Export scrub: the file leaves the device, so visited
-      // domains, node endpoint IPs, and app packages are masked
-      // (credentials were already stripped at write time).
-      return utf8.encode(redactLogForExport(logsRawString));
+      // domains, node endpoint IPs, app packages and node/group/
+      // subscription names are masked (credentials were already
+      // stripped at write time). The header states the scrub so
+      // the user can share the file without re-checking it.
+      const header = '===== Desensitized log export: credentials, '
+          'domains, IPs, app packages and node/group/subscription '
+          'names are masked =====\n';
+      return utf8.encode(header + redactLogForExport(logsRawString));
     });
     return await picker.saveFile(utils.logFile, Uint8List.fromList(data)) !=
         null;

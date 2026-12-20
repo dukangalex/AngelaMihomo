@@ -777,7 +777,7 @@ extension ScriptPropsExt on ScriptProps {
       try {
         next.add(await script.writeContent(script.content));
       } catch (e) {
-        commonPrint.error('Failed to store script ${script.label}: $e');
+        commonPrint.error('Failed to store script ${script.id}: $e');
         next.add(script);
       }
     }

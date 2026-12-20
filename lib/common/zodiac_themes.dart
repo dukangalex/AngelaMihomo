@@ -678,6 +678,27 @@ class _ZodiacBackdropField extends StatelessWidget {
     }
     final variant = zodiac.variant;
     final background = variant.background;
+    // Desktop polish (2026-12-20, user: 桌面背景偏亮
+    // 偏艳、卡面与背景糊成一片): on desktop-class
+    // widths the glow spots cover far more ground
+    // than on the phone and the de-haze saturation
+    // lift reads garish at that size, so the field
+    // mutes — a gentler saturation lift and quieter
+    // glows — while the phone field keeps the
+    // 2026-12-16 de-hazed values exactly. 600 is
+    // maxMobileWidth, the app's phone/desktop line.
+    final desktopField = MediaQuery.sizeOf(context).width > 600;
+    final fieldBoost = desktopField ? 1.12 : 1.35;
+    // The desktop field also sits a step deeper so
+    // the deepened cards float on it by lightness
+    // (the phone's muted ground), never merging.
+    Color fieldColor(Color c) {
+      final clear = dehazedColor(c, saturationBoost: fieldBoost);
+      return desktopField
+          ? Color.lerp(clear, const Color(0xFF000000), 0.14)!
+          : clear;
+    }
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -685,14 +706,16 @@ class _ZodiacBackdropField extends StatelessWidget {
           decoration: BoxDecoration(
             color: background.isGradient
                 ? null
-                : dehazedColor(variant.backgroundBase, saturationBoost: 1.35),
+                : dehazedColor(
+                    variant.backgroundBase,
+                    saturationBoost: fieldBoost,
+                  ),
             gradient: background.isGradient
                 ? LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      for (final stop in background.stops!)
-                        dehazedColor(stop, saturationBoost: 1.35),
+                      for (final stop in background.stops!) fieldColor(stop),
                     ],
                   )
                 : null,
@@ -715,7 +738,9 @@ class _ZodiacBackdropField extends StatelessWidget {
                         : const Alignment(-0.9, 0.1),
                     radius: 0.9,
                     colors: [
-                      dehazedColor(spot.color),
+                      dehazedColor(spot.color).withValues(
+                        alpha: spot.color.a * (desktopField ? 0.55 : 1.0),
+                      ),
                       spot.color.withValues(alpha: 0),
                     ],
                   ),

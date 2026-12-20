@@ -298,6 +298,26 @@ void main() {
     expect(off, isNot(contains('private')));
     expect(off, isNot(contains('192.168')));
     expect(off, contains('(DOMAIN-SUFFIX,ts.net)'));
+    // Exact logic-rule parenthesisation: one extra closing paren here
+    // made the core reject the whole prepend rule.
+    expect(
+      off,
+      'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((DOMAIN-SUFFIX,ts.net),'
+      '(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT',
+    );
+    for (final exemptChina in [true, false]) {
+      for (final allowDirectQuic in [true, false]) {
+        final rule = quicBlockRule(
+          exemptChina: exemptChina,
+          allowDirectQuic: allowDirectQuic,
+        );
+        expect(
+          '('.allMatches(rule).length,
+          ')'.allMatches(rule).length,
+          reason: rule,
+        );
+      }
+    }
   });
   test('port protections precede direct routing exceptions', () {
     final rules = SystemExplicitOptions(

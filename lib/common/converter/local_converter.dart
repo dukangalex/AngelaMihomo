@@ -21,9 +21,10 @@ import 'converter_yaml.dart';
 /// The one deliberate difference is the rule-file origin:
 /// the hosted converter rewrites the skeleton's
 /// __PUBLIC_ORIGIN__ to its own mirror of the official
-/// rule files; locally there is no mirror, so the URLs
-/// point at the official upstream sources the mirror
-/// itself serves (converter_rule_urls.g.dart).
+/// rule files; locally the URLs point at the project's own
+/// signed geo-data channel (dukangalex/angelamihomo-geo,
+/// T656 — converter_rule_urls.g.dart), the same generation
+/// managed.js uses, never the upstream origin directly.
 
 const kLocalConverterVersion = '1.1.16';
 
