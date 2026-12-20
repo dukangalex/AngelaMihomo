@@ -88,6 +88,12 @@ class GenericIdentifiersPass(unittest.TestCase):
                 "dns 223.5.5.5 and 8.8.8.8 doc 192.0.2.1 198.51.100.7")
         self.assertEqual(rules(text), set())
 
+    def test_guide_placeholder_and_sequential_peers_pass(self):
+        # In-app guide placeholder suffix and the sequential synthetic
+        # peer addresses used by the Tailscale unit tests.
+        text = "my-pc.xxx.ts.net 100.64.0.2 100.64.0.3 100.64.0.4"
+        self.assertEqual(rules(text), set())
+
     def test_public_ip_only_in_fixture_context(self):
         self.assertEqual(rules("endpoint 45.67.89.10", fixture=False),
                          set())

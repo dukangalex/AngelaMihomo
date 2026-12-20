@@ -466,6 +466,24 @@ void main() {
           final trend = tester.getTopLeft(find.text('今日流量趋势'));
           expect(trend.dx, lessThan(theme.dx));
           expect((trend.dy - theme.dy).abs(), lessThan(80));
+          // Three-row start card (2026-12-19): status
+          // and duration share row 1, the clock rides
+          // tight against the figure it labels, and
+          // the hint sits under the status.
+          final clock = tester.getRect(find.byIcon(Icons.schedule));
+          final duration = tester.getRect(find.text('00:59:47'));
+          final statusRect = tester.getRect(find.text('已连接'));
+          final hint = tester.getRect(find.text('长按重启核心'));
+          expect(clock.right, lessThanOrEqualTo(duration.left + 1));
+          expect(duration.left - clock.right, lessThan(40));
+          expect(clock.left, greaterThan(status.dx));
+          expect(
+            statusRect.top < duration.bottom &&
+                duration.top < statusRect.bottom,
+            isTrue,
+            reason: 'status and duration share row 1',
+          );
+          expect(hint.top, greaterThanOrEqualTo(statusRect.bottom - 1));
           // Reference hierarchy: remaining is the hero
           // figure, total and expiry a tier below.
           final heights = [

@@ -419,3 +419,34 @@ FailureNoticeParts profileImportFailurePartsOf(Object error) {
   }
   return FailureNoticeParts(appLocalizations.importFailed, detail);
 }
+
+/// One-sentence summary for a failure recorded as plain text and
+/// shown on a status line with no fold affordance (the managed.js
+/// channel status on the resources page). The recorded text is the
+/// raw exception string — a DioException's multi-line English when
+/// the core was not running — and must never reach the line as-is,
+/// including copies recorded before this wording existed, so the
+/// classification happens at display time: a dedicated or
+/// interrupted-connection summary stands alone, a connection-class
+/// raw error reads as the connectivity remedy, and anything else
+/// falls back to the caller's own one-sentence failure wording.
+/// The recorded original stays in the channel meta for diagnosis.
+String recordedFailureSummaryOf(String recorded, {required String fallback}) {
+  final parts = failureNoticePartsOf(recorded);
+  if (parts.summary != appLocalizations.operationFailedDetail) {
+    return parts.summary;
+  }
+  final lower = recorded.toLowerCase();
+  const connectionMarkers = [
+    'dioexception',
+    'socketexception',
+    'connection',
+    'failed host lookup',
+    'timed out',
+    'timeout',
+  ];
+  if (connectionMarkers.any(lower.contains)) {
+    return appLocalizations.connectivityFailedRemedy;
+  }
+  return fallback;
+}

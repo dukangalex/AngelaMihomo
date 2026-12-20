@@ -216,14 +216,33 @@ func patchSelectGroup(mapping map[string]string) {
 			selector.ForceSet(selected)
 			continue
 		}
-		valid := false
+		var selectedMember constant.Proxy
 		for _, member := range members {
 			if member.Name() == selected {
-				valid = true
+				selectedMember = member
 				break
 			}
 		}
-		if valid {
+		if selectedMember != nil {
+			// A stored selection naming an info node (a
+			// provider account notice, core/info_node.go) is
+			// never restored as the landing while a real
+			// member exists: it is how a notice persisted
+			// itself as the current node across restarts. A
+			// selector is pinned to the first real member;
+			// an automatic group is left unset so its own
+			// test-driven choice decides. A group holding
+			// only info nodes keeps the stored name — there
+			// is nothing truer to land on.
+			if isInfoNodeMember(selectedMember) {
+				if landing, ok := firstRealLanding(members); ok {
+					log.Warnln("[APP] stored selection %q in group %q is an info node, landing on %q instead", selected, name, landing)
+					if _, isSelector := outbound.ProxyAdapter.(*outboundgroup.Selector); isSelector {
+						selector.ForceSet(landing)
+					}
+					continue
+				}
+			}
 			selector.ForceSet(selected)
 			continue
 		}
@@ -241,13 +260,56 @@ func patchSelectGroup(mapping map[string]string) {
 		// now then names the real landing, so the UI shows the truth.
 		log.Warnln("[APP] stored selection %q is no longer a member of group %q, discarding it", selected, name)
 		if _, isSelector := outbound.ProxyAdapter.(*outboundgroup.Selector); isSelector {
+			// The safe landing must not be an info node
+			// either, while a real safe member exists.
+			firstSafe := ""
 			for _, member := range members {
 				if !safeLandingMember(member, map[string]bool{}) {
 					continue
 				}
-				selector.ForceSet(member.Name())
-				break
+				if firstSafe == "" {
+					firstSafe = member.Name()
+				}
+				if !isInfoNodeMember(member) {
+					firstSafe = member.Name()
+					break
+				}
 			}
+			if firstSafe != "" {
+				selector.ForceSet(firstSafe)
+			}
+		}
+	}
+
+	// Landing sweep: a selector with no stored selection lands
+	// on its first enumerated member, which in a raw profile
+	// is routinely an info node — including provider-sourced
+	// selectors assembly could not judge statically. Pin any
+	// selector currently landing on an info node to its first
+	// real member. Automatic groups need no sweep: assembly
+	// already removed info nodes from their membership.
+	for name, proxy := range tunnel.Proxies() {
+		outbound, ok := proxy.(*adapter.Proxy)
+		if !ok {
+			continue
+		}
+		selector, ok := outbound.ProxyAdapter.(*outboundgroup.Selector)
+		if !ok {
+			continue
+		}
+		members := selector.Proxies()
+		now := selector.Now()
+		for _, member := range members {
+			if member.Name() != now {
+				continue
+			}
+			if isInfoNodeMember(member) {
+				if landing, ok := firstRealLanding(members); ok {
+					log.Warnln("[APP] group %q landed on info node %q, landing on %q instead", name, now, landing)
+					selector.ForceSet(landing)
+				}
+			}
+			break
 		}
 	}
 }

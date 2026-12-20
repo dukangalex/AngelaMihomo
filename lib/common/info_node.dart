@@ -16,8 +16,27 @@ import 'converter/converter_data.g.dart';
 /// names with no region match; at runtime a false positive
 /// would hide or skip a working node, so the strong tier —
 /// names that are notices on their face — is the safe line.
+///
+/// One runtime extension on top of the converter tier: the
+/// domain-announcement family （域名发布页 / 最新域名 / 防失联地址…).
+/// The converter's broad tier already drops those names when
+/// they carry no region word, so converted profiles rarely keep
+/// them; a raw profile keeps them, and on the spare device one
+/// sat first in its groups, became the core's landing after a
+/// restart, and presented as the current node until the core
+/// started and health checks moved the group. The extension is
+/// deliberately compound-only — 发布 / 最新 / 永久 / 导航 / 本站
+/// alone never match, so real nodes carrying those words stay
+/// real — and the Go core assembly mirrors this exact pattern
+/// (core/info_node.go) so display and landing agree.
+const kInfoNodeNoticeExtensionPattern =
+    r'发布页|發布頁|域名发布|域名發布|发布地址|發布地址|地址发布|地址發布|'
+    r'最新域名|永久域名|备用域名|備用域名|'
+    r'防失联(?:域名|地址|页|\s*[:：])|防失聯(?:域名|地址|頁|\s*[:：])|'
+    r'导航页|導航頁|本站地址|本站域名|最新地址|永久地址|域名\s*[:：]';
+
 final _infoNodePattern = RegExp(
-  kConverterStrongInfoPattern,
+  '$kConverterStrongInfoPattern|$kInfoNodeNoticeExtensionPattern',
   caseSensitive: false,
   unicode: true,
 );

@@ -410,9 +410,9 @@ void main() {
     expect(find.text('1024.00 GB'), findsNWidgets(2));
   });
   // 2026-12-16: the power key and the duration
-  // column never overlap, small screens included —
-  // the key's rect stays clear of the duration
-  // label and figure, and nothing overflows.
+  // never overlap, small screens included — the
+  // key's rect stays clear of the figure, and
+  // nothing overflows.
   for (final size in [
     const Size(411, 914),
     const Size(360, 640),
@@ -427,13 +427,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       final well = tester.getRect(find.byType(PowerButtonWell));
-      final label = tester.getRect(find.text('连接时长'));
+      // No duration label seat (user ruling
+      // 2026-12-17: value and figure only); the
+      // figure shares row 1 with the status since
+      // the three-row start card (2026-12-19).
       final figure = tester.getRect(find.text('02:17:23'));
-      expect(
-        well.overlaps(label),
-        isFalse,
-        reason: 'well $well vs label $label',
-      );
       expect(
         well.overlaps(figure),
         isFalse,

@@ -283,11 +283,7 @@ Future<void> _pumpTier(WidgetTester tester, _Counts c, Size size) async {
 /// select, switches toggle, the power glyph powers,
 /// the speed button tests — and the row bodies
 /// around them open their sheets/details instead.
-Future<void> _contract(
-  WidgetTester tester,
-  _Counts c, {
-  required bool modeBodyLabel,
-}) async {
+Future<void> _contract(WidgetTester tester, _Counts c) async {
   final semantics = tester.ensureSemantics();
   // Mouse clicks, as on the desktop window.
   Future<void> click(Finder finder) async {
@@ -304,7 +300,11 @@ Future<void> _contract(
   expect(switches, findsNWidgets(2));
   await click(switches.first);
   await click(switches.last);
-  await click(find.byWidgetPredicate((w) => w.runtimeType.toString() == 'PowerButtonWell'));
+  await click(
+    find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == 'PowerButtonWell',
+    ),
+  );
   await click(
     find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SpeedButton'),
   );
@@ -319,14 +319,13 @@ Future<void> _contract(
   ], reason: 'painted-control centres land on their own callbacks');
 
   // Row bodies: labels open sheets/details, never
-  // the control action.
-  if (modeBodyLabel) {
-    await click(find.text('运行模式'));
-  }
+  // the control action. The mode row is the capsule
+  // alone at every tier (three-row start card
+  // 2026-12-19); its sheet entry is the segment
+  // long-press asserted below.
   await click(find.text('系统代理'));
   await click(find.text('node-a'));
   expect(c.hits.sublist(7), [
-    if (modeBodyLabel) 'modeSheet',
     'sysSettings',
     'nodeInfo',
   ], reason: 'row bodies keep their own taps');
@@ -348,7 +347,7 @@ void main() {
   ) async {
     final c = _Counts();
     await _pumpWindow(tester, c, const Size(746, 667));
-    await _contract(tester, c, modeBodyLabel: true);
+    await _contract(tester, c);
   });
 
   testWidgets('stack tier: painted centres hit their own controls', (
@@ -356,7 +355,7 @@ void main() {
   ) async {
     final c = _Counts();
     await _pumpTier(tester, c, const Size(411, 914));
-    await _contract(tester, c, modeBodyLabel: false);
+    await _contract(tester, c);
   });
 
   testWidgets('trio tier: painted centres hit their own controls', (
@@ -364,7 +363,7 @@ void main() {
   ) async {
     final c = _Counts();
     await _pumpTier(tester, c, const Size(1200, 600));
-    await _contract(tester, c, modeBodyLabel: true);
+    await _contract(tester, c);
   });
 
   testWidgets('wide tier: painted centres hit their own controls', (
@@ -372,6 +371,6 @@ void main() {
   ) async {
     final c = _Counts();
     await _pumpTier(tester, c, const Size(1800, 1200));
-    await _contract(tester, c, modeBodyLabel: false);
+    await _contract(tester, c);
   });
 }

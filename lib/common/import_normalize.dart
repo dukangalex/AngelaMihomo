@@ -1,12 +1,61 @@
 import 'dart:convert';
 
-/// Turns sing-box JSON, Xray JSON, and share-link subscriptions into a
-/// Mihomo YAML document. Clash/Mihomo text is returned unchanged.
+import 'converter/converter_nodes.dart';
+
+/// Turns sing-box JSON, Xray JSON, WireGuard .conf profiles, and
+/// share-link subscriptions into a Mihomo YAML document.
+/// Clash/Mihomo text is returned unchanged.
 /// The original subscription file is only rewritten at import time.
 class ImportNormalize {
+  /// WireGuard .conf (wg-quick / wgcf profile) nodes, converted
+  /// with the local converter's own parser so every entrance —
+  /// converter paste, profile file import, node-library file
+  /// import — settles multi-Address public-before-private,
+  /// AllowedIPs and peer mirrors identically (dual-warehouse
+  ///口径). Null when [raw] is not a .conf profile (plain or
+  /// base64-wrapped, same forms the converter accepts) or the
+  /// profile carries no usable peer.
+  static List<Map<String, dynamic>>? wgConfNodes(String raw) {
+    final text = raw.replaceFirst('\uFEFF', '').trim();
+    bool isConf(String s) =>
+        RegExp(r'\[interface\]', caseSensitive: false).hasMatch(s) &&
+        RegExp(r'privatekey\s*=', caseSensitive: false).hasMatch(s);
+    var conf = isConf(text) ? text : null;
+    if (conf == null) {
+      final decoded = _decodeText(text)?.trim();
+      if (decoded != null && isConf(decoded)) conf = decoded;
+    }
+    if (conf == null) return null;
+    final parsed = parseWgConf(conf);
+    if (parsed.isEmpty) return null;
+    // clashEmit strips the internal _addresses/_dns fields and
+    // the flat peer mirrors of the multi-peer form, exactly as
+    // the converter's emitted document does. Name dedup mirrors
+    // the converter gather funnel (one node per [Peer], all
+    // named WireGuard/WARP before this).
+    final seen = <String, int>{};
+    return [
+      for (final node in parsed)
+        () {
+          final emitted = clashEmit(node);
+          final name = emitted['name']?.toString() ?? 'WireGuard';
+          final count = (seen[name] ?? 0) + 1;
+          seen[name] = count;
+          if (count > 1) emitted['name'] = '$name-$count';
+          return emitted;
+        }(),
+    ];
+  }
+
   static String toMihomo(String raw) {
     final text = raw.replaceFirst('\uFEFF', '').trim();
     if (text.isEmpty || text.contains('age-encryption.org')) return raw;
+
+    // Whole WireGuard .conf before the YAML/share-link attempts,
+    // which would only mangle the INI sections (same gate and
+    // order as the local converter's classify step).
+    final wgNodes = wgConfNodes(text);
+    if (wgNodes != null) return _emitDocument(wgNodes);
 
     final unfolded = _unfold(text);
     if (_isMihomo(unfolded)) return unfolded == text ? raw : unfolded;

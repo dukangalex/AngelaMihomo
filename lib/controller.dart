@@ -38,6 +38,7 @@ import 'common/archive.dart'
         restoreBackupFiles;
 import 'common/common.dart';
 import 'common/dav_client.dart';
+import 'common/import_normalize.dart';
 import 'common/release_updates.dart';
 import 'common/geo_data.dart';
 import 'common/update_installer.dart';
@@ -1134,7 +1135,16 @@ class AppController {
     })
   >
   _parseNodes(String text) async {
-    final res = await clashCore.parseNodes(text);
+    // A whole WireGuard .conf (node-library file import, or the
+    // same profile pasted/scanned) is INI text the core's
+    // YAML-then-v2ray parser rejects as "format invalid". Run
+    // it through the local converter's .conf recognition first
+    // — the same口径 as converter paste — then let the core
+    // validate the converted nodes as usual.
+    final wgNodes = ImportNormalize.wgConfNodes(text);
+    final res = await clashCore.parseNodes(
+      wgNodes == null ? text : jsonEncode({'proxies': wgNodes}),
+    );
     final proxies = res['proxies'];
     if (proxies is! List || proxies.isEmpty) {
       final error = res['error']?.toString() ?? '';
@@ -3627,7 +3637,10 @@ class AppController {
     final platformFiles = await safeRun(
       () => picker.pickerFiles(
         allowMultiple: true,
-        allowedExtensions: ['yaml', 'yml', 'json', 'txt'],
+        // .conf: a WireGuard wg-quick/wgcf profile file converts
+        // on import (ImportNormalize), same as pasting it into
+        // the local converter.
+        allowedExtensions: ['yaml', 'yml', 'json', 'txt', 'conf'],
       ),
     );
     if (platformFiles == null || platformFiles.isEmpty) {
@@ -3640,7 +3653,8 @@ class AppController {
       return name.endsWith('.yaml') ||
           name.endsWith('.yml') ||
           name.endsWith('.json') ||
-          name.endsWith('.txt');
+          name.endsWith('.txt') ||
+          name.endsWith('.conf');
     }).toList();
 
     if (validFiles.isEmpty) {

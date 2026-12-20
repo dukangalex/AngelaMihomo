@@ -420,9 +420,11 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
         // T647 M8: the patch listener dispatches this change to
         // the core (debounced full setup); no explicit setup.
       } catch (e) {
+        final parts = failureNoticePartsOf(e);
         globalState.showMessage(
           title: geoItem.label,
-          message: TextSpan(text: failureNoticeOf(e)),
+          message: TextSpan(text: parts.summary),
+          detail: parts.detail,
           cancelable: false,
         );
       }
@@ -744,9 +746,11 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
       await service.setCustomSourceUrl(newUrl);
       if (mounted) await _handleSync();
     } catch (e) {
+      final parts = failureNoticePartsOf(e);
       globalState.showMessage(
         title: appLocalizations.geoData,
-        message: TextSpan(text: failureNoticeOf(e)),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
     }
@@ -1187,8 +1191,15 @@ class _ManagedScriptChannelListItemState
                   ),
                   if (failed) ...[
                     const SizedBox(height: 4),
+                    // One sentence only: lastError is the recorded
+                    // raw exception text (DioException English when
+                    // the core was not running) and stays in the
+                    // channel meta, never on this status line.
                     Text(
-                      '${appLocalizations.geoDataUpdateFailed}: ${status.lastError}',
+                      recordedFailureSummaryOf(
+                        status.lastError!,
+                        fallback: appLocalizations.geoDataUpdateFailed,
+                      ),
                       style: context.textTheme.bodyMedium?.copyWith(
                         color: context.colorScheme.error,
                       ),

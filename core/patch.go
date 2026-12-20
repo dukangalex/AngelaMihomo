@@ -336,6 +336,12 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	ensureVisibleChainEntryGroup(raw, params.ChainPolicy)
 	alignGroupDefaults(raw, params.ChainPolicy)
 	stripPublicNat64(raw)
+	// Info nodes (provider account notices) must never be a
+	// group's landing: automatic groups drop them from
+	// membership, select groups repoint an info default at a
+	// real member (core/info_node.go). Runs over the final
+	// group table so generated and chain groups are covered.
+	excludeInfoNodesFromGroupLandings(raw)
 
 	rules := raw.Rule
 	if params.OverrideRules != nil {

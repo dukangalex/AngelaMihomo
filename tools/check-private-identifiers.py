@@ -63,11 +63,18 @@ GENERIC_NETWORK_WORDS = {"mango", "example", "test", "demo", "sample",
                          "private", "virtual", "public", "work", "office",
                          "mobile", "cellular"}
 GENERIC_TSNET_LABELS = {"+", "*", "home", "example", "tailnet",
-                        "your-tailnet", "device", "host", "server", "node"}
+                        "your-tailnet", "device", "host", "server", "node",
+                        # Placeholder suffix in the in-app Tailscale guide
+                        # (my-pc.xxx.ts.net), not a real tailnet name.
+                        "xxx"}
 # Range bounds and long-standing generic fixture addresses. Adding an entry
 # here requires reviewer confirmation that the address is not a real host.
+# 100.64.0.2/.3/.4 confirmed 2026-12-20: sequential synthetic peer
+# addresses in the Tailscale status/entry unit tests, next to the
+# already-allowed 100.64.0.1; no real device uses them in the tree.
 ALLOWED_TAILNET_IPS = {"100.64.0.0", "100.100.0.0", "100.127.255.255",
-                       "100.64.0.1", "100.64.3.2", "100.100.1.1",
+                       "100.64.0.1", "100.64.0.2", "100.64.0.3",
+                       "100.64.0.4", "100.64.3.2", "100.100.1.1",
                        "100.100.100.100"}
 # T647 batch 5 (M9): email detection no longer whitelists TLDs (a
 # real address on .cn/.gg/.link slipped through). Only file-extension

@@ -111,9 +111,14 @@ class EditProfileViewState extends State<EditProfileView> {
         await appController.addProfile(updatedProfile);
       } on Object catch (e) {
         if (mounted) {
+          // One sentence first, original folded (same as the
+          // node-file import dialog): failureNoticeOf would paste
+          // the raw DioException text into the dialog body.
+          final parts = profileImportFailurePartsOf(e);
           await globalState.showMessage(
             title: appLocalizations.tip,
-            message: TextSpan(text: failureNoticeOf(e)),
+            message: TextSpan(text: parts.summary),
+            detail: parts.detail,
             cancelable: false,
           );
         }
@@ -138,9 +143,11 @@ class EditProfileViewState extends State<EditProfileView> {
           appController.setProfileAndAutoApply(updatedProfile);
         } catch (e) {
           if (mounted) {
+            final parts = profileImportFailurePartsOf(e);
             await globalState.showMessage(
               title: appLocalizations.tip,
-              message: TextSpan(text: failureNoticeOf(e)),
+              message: TextSpan(text: parts.summary),
+              detail: parts.detail,
               cancelable: false,
             );
           }
@@ -152,11 +159,13 @@ class EditProfileViewState extends State<EditProfileView> {
         try {
           await appController.updateProfile(profile);
         } on Object catch (e) {
+          final parts = failureNoticePartsOf(e);
           await globalState.showMessage(
             title: appLocalizations.tip,
             message: TextSpan(
-              text: '${profile.label ?? profile.id}: ${failureNoticeOf(e)}',
+              text: '${profile.label ?? profile.id}: ${parts.summary}',
             ),
+            detail: parts.detail,
             cancelable: false,
           );
           // T647 M4: a failed update keeps the page open (like

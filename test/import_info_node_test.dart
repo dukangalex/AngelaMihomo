@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/clash/interface.dart';
@@ -156,10 +157,36 @@ void main() {
       expect(isInfoNodeName('已用流量：10 GB'), isTrue);
     });
 
+    test('recognises domain-announcement notices', () {
+      // The combined2 spare-device failure: a 域名发布页-class entry
+      // sat first in its groups, became the landing after a
+      // restart, and showed as the current node — the converter
+      // strong tier alone never matched it.
+      expect(isInfoNodeName('域名发布页'), isTrue);
+      expect(isInfoNodeName('🇭🇰 香港域名发布页'), isTrue);
+      expect(isInfoNodeName('最新域名：example.com'), isTrue);
+      expect(isInfoNodeName('永久域名 example.com'), isTrue);
+      expect(isInfoNodeName('备用域名：example.com'), isTrue);
+      expect(isInfoNodeName('防失联地址：example.com'), isTrue);
+      expect(isInfoNodeName('防失聯：example.com'), isTrue);
+      expect(isInfoNodeName('导航页 example.com'), isTrue);
+      expect(isInfoNodeName('本站地址 example.com'), isTrue);
+      expect(isInfoNodeName('域名：example.com'), isTrue);
+      expect(isInfoNodeName('域名發布頁'), isTrue);
+    });
+
     test('real nodes stay real, broad-filter words included', () {
       expect(isInfoNodeName('HK-01'), isFalse);
       expect(isInfoNodeName('🇭🇰 香港-备用'), isFalse);
       expect(isInfoNodeName('日本-更新线'), isFalse);
+      // The announcement extension is compound-only: each of its
+      // words alone is a word real nodes carry.
+      expect(isInfoNodeName('香港-发布线'), isFalse);
+      expect(isInfoNodeName('台湾-最新线路'), isFalse);
+      expect(isInfoNodeName('美国-永久免费'), isFalse);
+      expect(isInfoNodeName('香港-导航'), isFalse);
+      expect(isInfoNodeName('本站-香港01'), isFalse);
+      expect(isInfoNodeName('香港域名优化-01'), isFalse);
       expect(isInfoNodeName(''), isFalse);
     });
 
@@ -198,6 +225,19 @@ void main() {
         all: [Proxy(name: _infoTraffic, type: 'Shadowsocks')],
       );
       expect(group.getCurrentSelectedName(''), _infoTraffic);
+    });
+
+    test('fallback landed on a domain-announcement shows a real node', () {
+      const group = Group(
+        type: GroupType.Fallback,
+        name: '故障转移',
+        now: '域名发布页',
+        all: [
+          Proxy(name: '域名发布页', type: 'Shadowsocks'),
+          Proxy(name: '🇭🇰 香港-备用', type: 'Trojan'),
+        ],
+      );
+      expect(group.getCurrentSelectedName(''), '🇭🇰 香港-备用');
     });
 
     test('ordinary landings are untouched', () {
@@ -290,6 +330,74 @@ void main() {
 
       await tester.pump(const Duration(seconds: 30));
     });
+  });
+
+  group('recordedFailureSummaryOf (managed.js status line)', () {
+    test('recorded DioException reads as one connectivity sentence', () {
+      // The core-not-running shape recorded in the channel meta.
+      const recorded =
+          'DioException [connection error]: The connection errored: '
+          'Connection refused. This indicates an error which most '
+          'likely cannot be solved by the library.';
+      final summary = recordedFailureSummaryOf(
+        recorded,
+        fallback: appLocalizations.geoDataUpdateFailed,
+      );
+      expect(summary, appLocalizations.connectivityFailedRemedy);
+      expect(summary, isNot(contains('DioException')));
+    });
+
+    test('internal recorded reasons fall back to the caller sentence', () {
+      expect(
+        recordedFailureSummaryOf(
+          'manifest signature verification failed',
+          fallback: appLocalizations.geoDataUpdateFailed,
+        ),
+        appLocalizations.geoDataUpdateFailed,
+      );
+    });
+
+    test('interrupted and dedicated classes keep their summary', () {
+      expect(
+        recordedFailureSummaryOf(
+          'download failed: unexpected EOF',
+          fallback: appLocalizations.geoDataUpdateFailed,
+        ),
+        appLocalizations.coreNodeConnectFailed,
+      );
+      expect(
+        recordedFailureSummaryOf(
+          'tun start failed: boom',
+          fallback: appLocalizations.geoDataUpdateFailed,
+        ),
+        appLocalizations.tunStartFailed,
+      );
+    });
+  });
+
+  test('no dialog pastes failureNoticeOf raw text into its body', () {
+    // Regression guard for the combined2 device finding: the URL
+    // import dialog used failureNoticeOf (summary + raw original in
+    // one string) as its message, so the DioException text showed
+    // unfolded, while the node-file import folded it via detail.
+    // Every showMessage call must pass summary + detail instead.
+    final offenders = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (entity.path.contains('l10n')) continue;
+      final source = entity.readAsStringSync();
+      var index = 0;
+      while (true) {
+        index = source.indexOf('showMessage(', index);
+        if (index < 0) break;
+        final end = index + 500 > source.length ? source.length : index + 500;
+        if (source.substring(index, end).contains('failureNoticeOf(')) {
+          offenders.add(entity.path);
+        }
+        index += 'showMessage('.length;
+      }
+    }
+    expect(offenders, isEmpty);
   });
 
   testWidgets('import dialog shows one sentence, original folded', (
