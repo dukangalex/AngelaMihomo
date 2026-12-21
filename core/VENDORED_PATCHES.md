@@ -432,3 +432,30 @@ whole item while neighbouring downloads succeeded.
   update and rule/proxy provider fetches.
 - Tests: `component/updater/utils_test.go`,
   `component/resource/vehicle_retry_test.go`.
+
+### WG landing over ws/xhttp entries — UDP entry learning (2026-12-20)
+
+Chained WireGuard landing (WARP) through the auto entry group
+failed on device: `read packet: ws closed: 1005`, xhttp
+packet-up 400, `couldn't find ip`, `dial tcp … canceled`. Root:
+url-test/fallback groups pick by TCP delay only; ws/xhttp entry
+nodes claim `udp:true` while their server/CDN refuses UDP
+streams, and `ListenPacketContext` succeeds, so no dial-failure
+retest ever fired and every WG retry hit the same UDP-dead entry.
+
+- `adapter/outboundgroup/patch_udp.go` — UDP picks skip members
+  that do not claim UDP and members learned UDP-dead; the first
+  packet outcome teaches the group (transport-closed read/write
+  error marks the member for 5 minutes, first read success
+  clears). TCP picks unchanged, manual selection never
+  overridden, all-dead falls back to the normal pick (honest
+  failure, never direct). Wired into `urltest.go`/`fallback.go`
+  `ListenPacketContext`. Tests: `patch_udp_test.go`.
+- `adapter/outbound/wireguard.go` — entry DNS resolvers race
+  concurrently per family (sequential tries cost eight timeouts
+  worst case and surfaced as cancellation), transport-closed
+  fails fast and retries once on the next entry member, and
+  CNAME-only answers are followed through the same entry.
+  Tests: `wireguard_resolve_test.go`
+  (`TestWireGuardResolveRetriesAfterEntryTransportClosed`,
+  `TestWireGuardResolveFollowsCNAMEViaEntry`).

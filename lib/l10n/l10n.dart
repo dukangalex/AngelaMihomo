@@ -15828,6 +15828,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Connection failed: the connection to the node was closed before the data got through. Try again; if it keeps happening, try another entry or exit node.`
+  String get coreNodeConnectionClosed {
+    return Intl.message(
+      'Connection failed: the connection to the node was closed before the data got through. Try again; if it keeps happening, try another entry or exit node.',
+      name: 'coreNodeConnectionClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: this connection attempt was cancelled. Try again; if it keeps happening, try another entry or exit node.`
+  String get coreNodeConnectCanceled {
+    return Intl.message(
+      'Connection failed: this connection attempt was cancelled. Try again; if it keeps happening, try another entry or exit node.',
+      name: 'coreNodeConnectCanceled',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.`
   String get coreErrorUnknown {
     return Intl.message(
@@ -16246,6 +16266,36 @@ class AppLocalizations {
   /// `Target`
   String get chainTarget {
     return Intl.message('Target', name: 'chainTarget', desc: '', args: []);
+  }
+
+  /// `User traffic`
+  String get chainUserTraffic {
+    return Intl.message(
+      'User traffic',
+      name: 'chainUserTraffic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core internal`
+  String get chainCoreInternal {
+    return Intl.message(
+      'Core internal',
+      name: 'chainCoreInternal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated {time}`
+  String chainUpdatedAt(Object time) {
+    return Intl.message(
+      'Updated $time',
+      name: 'chainUpdatedAt',
+      desc: '',
+      args: [time],
+    );
   }
 
   /// `Tailscale`

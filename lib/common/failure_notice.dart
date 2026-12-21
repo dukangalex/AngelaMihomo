@@ -185,17 +185,66 @@ String? connectionInterruptedNoticeOf(Object error) =>
 /// Whether [error] is the entry node's xhttp transport being
 /// rejected by its server: the kernel's packet-up upload /
 /// download answers a non-200 status ("xhttp packet-up bad
-/// status: 400 Bad Request"), the HTTP/2 response body closes
-/// mid-stream, or the packet read dies — all one user-facing
-/// cause: the entry transport was refused, so the remedy is
-/// another entry node or fixing this node's transport settings,
-/// never a raw English dump.
+/// status: 400 Bad Request"). Only xhttp-named evidence counts:
+/// a bare "read packet" is the generic packet-conn read wrapper
+/// (a ws entry dying reads "read packet: ws closed: 1005") and
+/// a bare "response body closed" is any h2 stream closing —
+/// neither proves the xhttp transport was refused, and claiming
+/// so sent the user to fix transport settings that were fine.
 bool isXhttpTransportRejected(Object error) {
   final text = error.toString().toLowerCase();
-  return text.contains('xhttp') ||
-      text.contains('packet-up bad status') ||
-      text.contains('response body closed') ||
-      text.contains('read packet');
+  if (text.contains('packet-up bad status')) return true;
+  return text.contains('xhttp') &&
+      (text.contains('bad status') ||
+          text.contains('response body closed') ||
+          text.contains('read packet') ||
+          text.contains('stream reset'));
+}
+
+/// Whether [error] is the node connection being closed by the
+/// far side mid-flight (ws entry closed without a status code,
+/// h2 response body closed): the data never got through, but
+/// nothing proves the transport settings are wrong — the remedy
+/// is retry, then another entry/exit node.
+bool isNodeConnectionClosed(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('ws closed') ||
+      text.contains('websocket: close') ||
+      text.contains('response body closed');
+}
+
+/// Whether [error] is a dial that was cancelled before it
+/// finished (node switch, core restart, race loser): not a
+/// server refusal and not a timeout.
+bool isNodeConnectCanceled(Object error) {
+  final text = error.toString().toLowerCase();
+  final dialing =
+      text.contains('dial tcp') ||
+      text.contains('dial udp') ||
+      text.contains('connect error') ||
+      text.contains('connect to server');
+  return dialing &&
+      (text.contains('context canceled') ||
+          text.contains('context cancelled') ||
+          text.contains('operation was canceled') ||
+          text.contains('operation was cancelled'));
+}
+
+/// Dedicated transport notice (xhttp refused / connection
+/// closed / dial cancelled), otherwise null. Shared by every
+/// generic failure surface so the same original never reads
+/// differently per entry point.
+String? transportNoticeOf(Object error) {
+  if (isXhttpTransportRejected(error)) {
+    return appLocalizations.coreXhttpTransportRejected;
+  }
+  if (isNodeConnectCanceled(error)) {
+    return appLocalizations.coreNodeConnectCanceled;
+  }
+  if (isNodeConnectionClosed(error)) {
+    return appLocalizations.coreNodeConnectionClosed;
+  }
+  return null;
 }
 
 /// The dedicated notice for a rejected entry xhttp transport,
@@ -222,9 +271,9 @@ String failureNoticeOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return dedicated;
-  final xhttpRejected = xhttpTransportRejectedNoticeOf(error);
-  if (xhttpRejected != null) {
-    return '$xhttpRejected\n'
+  final transport = transportNoticeOf(error);
+  if (transport != null) {
+    return '$transport\n'
         '${redactDialTargets(redactedReasonOf(error))}';
   }
   final interrupted = connectionInterruptedNoticeOf(error);
@@ -451,10 +500,14 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     // retry or a different entry/exit node.
     summary = appLocalizations.coreMasqueTunnelClosed;
   } else if (payload.contains('(⛓') &&
-      lower.contains('connect to server') &&
-      lower.contains('dns resolve failed')) {
+      (lower.contains('dns resolve failed') ||
+          lower.contains("couldn't find ip"))) {
     // Chained WireGuard exit whose server hostname did not resolve.
     summary = appLocalizations.coreWireGuardServerDnsFailed;
+  } else if (isNodeConnectCanceled(payload)) {
+    summary = appLocalizations.coreNodeConnectCanceled;
+  } else if (isNodeConnectionClosed(payload)) {
+    summary = appLocalizations.coreNodeConnectionClosed;
   } else if (lower.contains('failed to send handshake') ||
       (lower.contains('wireguard') && lower.contains('connect')) ||
       lower.contains('wg]') ||
@@ -463,6 +516,7 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     // sentence, raw detail stays expandable below.
     summary = appLocalizations.coreWireGuardHandshakeFailed;
   } else if (lower.contains('dns resolve failed') ||
+      lower.contains("couldn't find ip") ||
       lower.contains('dns resolution') ||
       lower.contains('no such host') ||
       lower.contains('server misbehaving')) {
@@ -508,10 +562,10 @@ FailureNoticeParts failureNoticePartsOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return FailureNoticeParts(dedicated);
-  final xhttpRejected = xhttpTransportRejectedNoticeOf(error);
-  if (xhttpRejected != null) {
+  final transport = transportNoticeOf(error);
+  if (transport != null) {
     return FailureNoticeParts(
-      xhttpRejected,
+      transport,
       redactDialTargets(redactedReasonOf(error)),
     );
   }

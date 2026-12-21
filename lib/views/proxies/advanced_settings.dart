@@ -24,7 +24,7 @@ class ProxiesAdvancedSettings extends ConsumerWidget {
             const _HealthCheckTimeoutItem(),
             const _TestIntervalItem(),
             const _TestToleranceItem(),
-            const _WeakNetworkItem(),
+            const WeakNetworkItem(),
             const _DelayAnimationItem(),
             const _IconConfigItem(),
           ],
@@ -295,8 +295,18 @@ class _TestToleranceItem extends ConsumerWidget {
 /// hint when the health data says UDP nodes all fail while
 /// TCP nodes work. Toggling re-applies the profile so the
 /// core parameters follow at once.
-class _WeakNetworkItem extends ConsumerWidget {
-  const _WeakNetworkItem();
+///
+/// One shared row, two homes: the proxies advanced-settings
+/// sheet (beside timeout / interval / tolerance, where it
+/// shipped) and the settings page's network section.
+/// Combined11 dual check searched the whole interface and
+/// never found the sheet-only entry — buried behind the
+/// proxies overflow menu it read as logic without a UI —
+/// so the settings page carries the same row explicitly.
+/// Both render this widget, so switch, tier text and ⓘ
+/// guide jump can never drift apart.
+class WeakNetworkItem extends ConsumerWidget {
+  const WeakNetworkItem({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

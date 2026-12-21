@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/netip"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -52,6 +53,14 @@ type fakeEntryDialer struct {
 	answer4 netip.Addr
 	answer6 netip.Addr
 	err     error
+	// failFirst makes the first failFirst ListenPacket calls
+	// fail with failErr (a UDP-dead entry the group then skips).
+	failFirst int
+	failErr   error
+	// cname, when set, is answered CNAME-only for any question
+	// whose name is not the target itself.
+	cname   string
+	mu      sync.Mutex
 	queries int
 }
 
@@ -60,6 +69,12 @@ func (d *fakeEntryDialer) DialContext(ctx context.Context, network, address stri
 }
 
 func (d *fakeEntryDialer) ListenPacket(ctx context.Context, network, address string, rAddrPort netip.AddrPort) (net.PacketConn, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.failFirst > 0 {
+		d.failFirst--
+		return nil, d.failErr
+	}
 	if d.err != nil {
 		return nil, d.err
 	}
@@ -79,13 +94,28 @@ func (c *fakeDNSPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
 }
 
 func (c *fakeDNSPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
+	c.dialer.mu.Lock()
 	c.dialer.queries++
+	c.dialer.mu.Unlock()
 	req := new(mdns.Msg)
 	if err := req.Unpack(p); err != nil {
 		return 0, err
 	}
 	resp := new(mdns.Msg)
 	resp.SetReply(req)
+	if c.dialer.cname != "" && len(req.Question) > 0 &&
+		!strings.HasPrefix(req.Question[0].Name, c.dialer.cname) {
+		resp.Answer = append(resp.Answer, &mdns.CNAME{
+			Hdr:    mdns.RR_Header{Name: req.Question[0].Name, Rrtype: mdns.TypeCNAME, Class: mdns.ClassINET, Ttl: 60},
+			Target: c.dialer.cname + ".",
+		})
+		packed, err := resp.Pack()
+		if err != nil {
+			return 0, err
+		}
+		c.response = packed
+		return len(p), nil
+	}
 	if len(req.Question) > 0 {
 		q := req.Question[0]
 		switch q.Qtype {
@@ -220,5 +250,44 @@ func TestWireGuardResolveAllStagesFail(t *testing.T) {
 	_, err := w.resolve(context.Background(), wgExampleEndpoint)
 	if err == nil || !strings.Contains(err.Error(), "couldn't find ip") {
 		t.Errorf("resolve err=%v, want couldn't find ip with stage detail", err)
+	}
+}
+
+// The first entry refuses the UDP stream (ws closed); the
+// entry group marks it UDP-dead, so the retry round dials the
+// next entry and resolves instead of dying with
+// "couldn't find ip".
+func TestWireGuardResolveRetriesAfterEntryTransportClosed(t *testing.T) {
+	entry := &fakeEntryDialer{
+		answer4:   netip.MustParseAddr("203.0.113.7"),
+		failFirst: len(wgEntryDNSResolvers),
+		failErr:   errors.New("read packet: ws closed: 1005"),
+	}
+	w := wgResolveFixture(t, true, entry,
+		fakeConfiguredResolver{}, fakeConfiguredResolver{})
+	got, err := w.resolve(context.Background(), wgExampleEndpoint)
+	if err != nil {
+		t.Fatalf("resolve after transport-closed retry: %v", err)
+	}
+	if want := netip.MustParseAddrPort("203.0.113.7:51820"); got != want {
+		t.Errorf("resolve=%v want %v", got, want)
+	}
+}
+
+// A CNAME-only answer from the entry resolver is followed
+// through the same entry, not reported as couldn't find ip.
+func TestWireGuardResolveFollowsCNAMEViaEntry(t *testing.T) {
+	entry := &fakeEntryDialer{
+		answer4: netip.MustParseAddr("203.0.113.8"),
+		cname:   "wg-target.example.net",
+	}
+	w := wgResolveFixture(t, true, entry,
+		fakeConfiguredResolver{}, fakeConfiguredResolver{})
+	got, err := w.resolve(context.Background(), wgExampleEndpoint)
+	if err != nil {
+		t.Fatalf("resolve CNAME via entry: %v", err)
+	}
+	if want := netip.MustParseAddrPort("203.0.113.8:51820"); got != want {
+		t.Errorf("resolve=%v want %v", got, want)
 	}
 }

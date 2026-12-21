@@ -429,7 +429,11 @@ func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchT
 			"IP-CIDR6,fe80::/10,DIRECT,no-resolve",
 		)
 	}
-	block = append(block, "MATCH,"+tailscaleExitSelectorGroup(raw, rules, name))
+	selector, fallback := tailscaleExitSelectorGroup(raw, rules, name)
+	block = append(block, "MATCH,"+selector)
+	if selector != name {
+		retargetExitInternalPaths(raw, selector, fallback)
+	}
 	// Insert after the tailnet rules (they sit at the front,
 	// behind any safety blocks).
 	insert := 0
@@ -449,15 +453,15 @@ func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchT
 }
 
 // tailscaleExitSelectorGroup injects the hidden selector
-// group the exit MATCH points at and returns its name.
-// Members are [fallback, outbound]: the fallback is the
-// profile's own MATCH target, so the not-connected path is
-// exactly the routing the user had without an exit node,
-// and it is also the default selection. With no usable
-// MATCH target (none, or it already names the outbound)
-// there is nothing to fall back to and MATCH keeps pointing
-// at the outbound itself.
-func tailscaleExitSelectorGroup(raw *config.RawConfig, rules []string, name string) string {
+// group the exit MATCH points at and returns its name and
+// the fallback member. Members are [fallback, outbound]:
+// the fallback is the profile's own MATCH target, so the
+// not-connected path is exactly the routing the user had
+// without an exit node, and it is also the default
+// selection. With no usable MATCH target (none, or it
+// already names the outbound) there is nothing to fall
+// back to and MATCH keeps pointing at the outbound itself.
+func tailscaleExitSelectorGroup(raw *config.RawConfig, rules []string, name string) (string, string) {
 	fallback := ""
 	for _, rule := range rules {
 		parsed := parseRule(rule)
@@ -466,7 +470,7 @@ func tailscaleExitSelectorGroup(raw *config.RawConfig, rules []string, name stri
 		}
 	}
 	if fallback == "" || fallback == name {
-		return name
+		return name, fallback
 	}
 	taken := make(map[string]bool)
 	for _, proxy := range raw.Proxy {
@@ -490,5 +494,86 @@ func tailscaleExitSelectorGroup(raw *config.RawConfig, rules []string, name stri
 		"default-selected": fallback,
 		"hidden":           true,
 	})
-	return group
+	return group, fallback
+}
+
+// retargetExitInternalPaths points the core's own default-path
+// dials at the exit selector, so a selected exit node takes
+// over more than user MATCH traffic: foreign DoH nameservers
+// pinned to the default proxy group (managed profiles pin
+// `#默认代理`), provider downloads and NTP sync naming the
+// same default path. Left alone they kept riding the chain
+// while the exit carried user traffic — DNS answers geolocated
+// to the chain exit, and the chain page showed the app's own
+// chain paths next to the exit paths (measured on a real
+// device, 2026-12-20). The selector is evidence-gated, so
+// these dials ride the proxy exactly as before until the exit
+// truly carries, then ride the exit. Only names on the
+// default path are rewritten: the MATCH target and the groups
+// its default-selected chain passes through. China/LAN pins
+// (直连, DIRECT), bootstrap resolvers (default-nameserver,
+// proxy-server-nameserver — they resolve the proxy servers
+// themselves and must never loop through the exit) and
+// explicit non-default choices stay untouched.
+func retargetExitInternalPaths(raw *config.RawConfig, selector, fallback string) {
+	defaultPath := map[string]bool{}
+	for current := fallback; current != "" && !defaultPath[current]; {
+		defaultPath[current] = true
+		next := ""
+		for _, group := range raw.ProxyGroup {
+			if groupNameValue, ok := groupName(group); ok && groupNameValue == current {
+				if selected, ok := group["default-selected"].(string); ok {
+					next = strings.TrimSpace(selected)
+				}
+				break
+			}
+		}
+		current = next
+	}
+	rewriteServer := func(server string) string {
+		hash := strings.LastIndex(server, "#")
+		if hash < 0 {
+			return server
+		}
+		parts := strings.Split(server[hash+1:], "&")
+		for i, part := range parts {
+			if !strings.Contains(part, "=") && defaultPath[strings.TrimSpace(part)] {
+				parts[i] = selector
+			}
+		}
+		return server[:hash+1] + strings.Join(parts, "&")
+	}
+	rewriteList := func(servers []string) {
+		for i, server := range servers {
+			servers[i] = rewriteServer(server)
+		}
+	}
+	rewriteList(raw.DNS.NameServer)
+	rewriteList(raw.DNS.Fallback)
+	if raw.DNS.NameServerPolicy != nil {
+		for pair := raw.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			switch value := pair.Value.(type) {
+			case string:
+				pair.Value = rewriteServer(value)
+			case []any:
+				for i, item := range value {
+					if server, ok := item.(string); ok {
+						value[i] = rewriteServer(server)
+					}
+				}
+			case []string:
+				rewriteList(value)
+			}
+		}
+	}
+	for _, providers := range []map[string]map[string]any{raw.ProxyProvider, raw.RuleProvider} {
+		for _, provider := range providers {
+			if proxy, ok := provider["proxy"].(string); ok && defaultPath[strings.TrimSpace(proxy)] {
+				provider["proxy"] = selector
+			}
+		}
+	}
+	if defaultPath[strings.TrimSpace(raw.NTP.DialerProxy)] {
+		raw.NTP.DialerProxy = selector
+	}
 }

@@ -229,8 +229,9 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                       // T492: detail values are readouts — they
                       // wrap in full, never clip at one line.
                       customValue ??
-                          SelectableText(
+                          MaskedSelectableText(
                             value,
+                            whole: true,
                             style: context.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -238,8 +239,9 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                     ],
                   )
                 : (customValue ??
-                      SelectableText(
+                      MaskedSelectableText(
                         value,
+                        whole: true,
                         style: context.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -434,11 +436,16 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
               child: Row(
                 children: [
                   Flexible(
-                    child: Text(
-                      // T492: the public IP is a readout — full
-                      // display, wrapping when long (IPv6).
-                      ip,
-                      style: valueStyle,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: PrivacyMask.enabled,
+                      builder: (_, _, _) => Text(
+                        // T492: the public IP is a readout — full
+                        // display, wrapping when long (IPv6).
+                        // Privacy mode masks it like every
+                        // other IP surface.
+                        PrivacyMask.mask(ip),
+                        style: valueStyle,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -477,7 +484,13 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
           Row(
             children: [
               ?leading,
-              Flexible(child: SelectableText(value, style: valueStyle)),
+              Flexible(
+                child: MaskedSelectableText(
+                  value,
+                  whole: true,
+                  style: valueStyle,
+                ),
+              ),
             ],
           ),
         ],
@@ -771,19 +784,27 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (flagEmoji.isNotEmpty) ...[
-                  Text(
-                    flagEmoji,
-                    style: TextStyle(
-                      fontFamily: FontFamily.twEmoji.value,
-                      fontFamilyFallback: [FontFamily.twEmoji.value],
-                      fontSize: 14,
-                    ),
+                  // The flag alone names the country; privacy
+                  // mode hides it with the country text.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: PrivacyMask.enabled,
+                    builder: (_, on, _) => on
+                        ? const SizedBox.shrink()
+                        : Text(
+                            flagEmoji,
+                            style: TextStyle(
+                              fontFamily: FontFamily.twEmoji.value,
+                              fontFamilyFallback: [FontFamily.twEmoji.value],
+                              fontSize: 14,
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
-                  child: SelectableText(
+                  child: MaskedSelectableText(
                     countryText,
+                    whole: true,
                     style: context.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

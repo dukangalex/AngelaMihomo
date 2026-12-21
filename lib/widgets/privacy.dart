@@ -1,6 +1,8 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart' show detectionState;
+import 'package:angelamihomo/widgets/text.dart'
+    show collapseRepeatedLeadingFlag, stripLeadingFlagSegment;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,16 +24,34 @@ class PrivacyMaskScope extends ConsumerWidget {
       builder: (context, detection, _) {
         final ipInfo = detectionState.rawIpInfo;
         PrivacyMask.register([
-          for (final profile in profiles) profile.label ?? '',
+          for (final profile in profiles) ...[
+            profile.label ?? '',
+            // The homepage falls back to the profile id when
+            // no label is set; that form must mask too.
+            profile.id,
+          ],
           for (final group in groups) ...[
             group.name,
-            for (final proxy in group.all) proxy.name,
+            for (final proxy in group.all) ...[
+              proxy.name,
+              // Display transforms of the same name (the
+              // homepage node line dedupes a repeated flag,
+              // group headers strip it) must not slip past
+              // the literal match.
+              collapseRepeatedLeadingFlag(proxy.name),
+              stripLeadingFlagSegment(proxy.name),
+            ],
           ],
           if (ipInfo != null) ...[
             ipInfo.ip,
+            // The homepage group row shows country · city;
+            // country was missing from the registry.
+            ipInfo.country ?? '',
             ipInfo.city ?? '',
             ipInfo.province ?? '',
             ipInfo.isp ?? '',
+            ipInfo.asName ?? '',
+            ipInfo.asDomain ?? '',
           ],
         ]);
         return ValueListenableBuilder<bool>(

@@ -2393,18 +2393,24 @@ class _BlockInk {
     double? letterSpacing,
     bool figure = false,
   }) {
-    return Text(
-      value,
-      textAlign: align,
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.clip,
-      style: style(
-        design,
-        color,
-        weight: weight,
-        letterSpacing: letterSpacing,
-        figure: figure,
+    // Privacy mode (T669): homepage text never bypasses the
+    // mask — this helper and _FitText are the panel's two
+    // text paths, and both route through PrivacyMask.
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (_, _, _) => Text(
+        PrivacyMask.mask(value),
+        textAlign: align,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.clip,
+        style: style(
+          design,
+          color,
+          weight: weight,
+          letterSpacing: letterSpacing,
+          figure: figure,
+        ),
       ),
     );
   }
@@ -2493,16 +2499,37 @@ class _FitText extends StatelessWidget {
   /// with no emoji to segment.
   final bool emojiAware;
 
+  /// Privacy mode (T669): the value is sensitive as a whole
+  /// (node / group / subscription name, exit location,
+  /// intranet address) and collapses to the mask glyph,
+  /// flag emoji included. Non-sensitive lines still run
+  /// through [PrivacyMask.mask], so a domain, IP or
+  /// registered name riding in any homepage readout is
+  /// covered too. Display only; the data is untouched and
+  /// turning privacy mode off restores the exact text.
+  final bool sensitive;
+
   const _FitText({
     required this.value,
     required this.style,
     required this.minFontSize,
     this.textAlign = TextAlign.start,
     this.emojiAware = false,
+    this.sensitive = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (context, _, _) => _buildMasked(context),
+    );
+  }
+
+  Widget _buildMasked(BuildContext context) {
+    final value = sensitive
+        ? PrivacyMask.maskWhole(this.value)
+        : PrivacyMask.mask(this.value);
     return LayoutBuilder(
       builder: (context, constraints) {
         var size = style.fontSize!;
@@ -3779,6 +3806,7 @@ class _PieceContent extends StatelessWidget {
     TextAlign align = TextAlign.start,
     bool emoji = false,
     bool figure = false,
+    bool sensitive = false,
     double? height,
   }) {
     final style = ink.style(design, color, weight: weight, figure: figure);
@@ -3788,6 +3816,7 @@ class _PieceContent extends StatelessWidget {
       minFontSize: ink.fs(design) * 0.35,
       textAlign: align,
       emojiAware: emoji,
+      sensitive: sensitive,
     );
   }
 
@@ -4588,6 +4617,7 @@ class _PieceContent extends StatelessWidget {
                   42,
                   ink.title,
                   weight: FontWeight.w800,
+                  sensitive: true,
                 ),
               ),
               if (data.groupLocation.isNotEmpty)
@@ -4599,6 +4629,7 @@ class _PieceContent extends StatelessWidget {
                     ink.aux,
                     weight: FontWeight.w600,
                     align: TextAlign.end,
+                    sensitive: true,
                   ),
                 ),
             ],
@@ -4623,6 +4654,7 @@ class _PieceContent extends StatelessWidget {
                 15,
                 ink.title,
                 weight: FontWeight.w700,
+                sensitive: true,
               ),
             ),
             if (data.groupLocation.isNotEmpty) ...[
@@ -4635,6 +4667,7 @@ class _PieceContent extends StatelessWidget {
                   ink.aux,
                   weight: FontWeight.w600,
                   align: TextAlign.end,
+                  sensitive: true,
                 ),
               ),
             ],
@@ -4703,13 +4736,16 @@ class _PieceContent extends StatelessWidget {
       final text =
           '${String.fromCharCodes(runes.take(half))}\n'
           '${String.fromCharCodes(runes.skip(half))}';
-      return Text(
-        text,
-        maxLines: 2,
-        textAlign: TextAlign.center,
-        style: ink
-            .style(16, ink.title, weight: FontWeight.w700)
-            .copyWith(height: 1.2),
+      return ValueListenableBuilder<bool>(
+        valueListenable: PrivacyMask.enabled,
+        builder: (_, _, _) => Text(
+          PrivacyMask.mask(text),
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          style: ink
+              .style(16, ink.title, weight: FontWeight.w700)
+              .copyWith(height: 1.2),
+        ),
       );
     }
     return _fit(
@@ -4727,6 +4763,7 @@ class _PieceContent extends StatelessWidget {
     required String value,
     required String footnote,
     double valueSize = 15,
+    bool valueSensitive = false,
   }) {
     return _net(
       Padding(
@@ -4761,6 +4798,7 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w800,
                   figure: true,
                   align: TextAlign.center,
+                  sensitive: valueSensitive,
                 ),
               ),
             ),
@@ -4790,6 +4828,7 @@ class _PieceContent extends StatelessWidget {
     required String label,
     required String value,
     required String footnote,
+    bool valueSensitive = false,
   }) {
     return _net(
       Padding(
@@ -4824,6 +4863,7 @@ class _PieceContent extends StatelessWidget {
               palette.valueColor,
               weight: FontWeight.w800,
               figure: true,
+              sensitive: valueSensitive,
             ),
             SizedBox(height: u(2)),
             SizedBox(
@@ -4899,6 +4939,7 @@ class _PieceContent extends StatelessWidget {
     required String label,
     required String value,
     required String footnote,
+    bool valueSensitive = false,
   }) {
     // Desktop polish (2026-12-20): label / value /
     // footnote seat as one centred group (the phone
@@ -4918,6 +4959,7 @@ class _PieceContent extends StatelessWidget {
             palette.valueColor,
             weight: FontWeight.w800,
             figure: true,
+            sensitive: valueSensitive,
           ),
           SizedBox(height: u(12)),
           SizedBox(
@@ -4940,6 +4982,7 @@ class _PieceContent extends StatelessWidget {
         label: data.intranetLabel,
         value: data.intranetValue,
         footnote: data.intranetFootnote,
+        valueSensitive: true,
       );
     }
     if (desktop) {
@@ -4980,6 +5023,7 @@ class _PieceContent extends StatelessWidget {
                     weight: FontWeight.w800,
                     align: TextAlign.center,
                     figure: true,
+                    sensitive: true,
                   ),
                 ),
               ),
@@ -5026,6 +5070,7 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w800,
                 align: TextAlign.end,
                 figure: true,
+                sensitive: true,
               ),
             ),
           ],
@@ -5038,6 +5083,7 @@ class _PieceContent extends StatelessWidget {
         label: data.intranetLabel,
         value: data.intranetValue,
         footnote: data.intranetFootnote,
+        valueSensitive: true,
       );
     }
     if (size.width < 130) {
@@ -5047,6 +5093,7 @@ class _PieceContent extends StatelessWidget {
         value: data.intranetValue,
         footnote: data.intranetFootnote,
         valueSize: 13,
+        valueSensitive: true,
       );
     }
     if (size.height <= 50) {
@@ -5055,6 +5102,7 @@ class _PieceContent extends StatelessWidget {
         footnote: data.intranetFootnote,
         value: data.intranetValue,
         valueSize: 17,
+        valueSensitive: true,
       );
     }
     return _tileContent(
@@ -5066,6 +5114,7 @@ class _PieceContent extends StatelessWidget {
         palette.valueColor,
         weight: FontWeight.w800,
         figure: true,
+        sensitive: true,
       ),
     );
   }
@@ -5082,6 +5131,7 @@ class _PieceContent extends StatelessWidget {
     required String footnote,
     required String value,
     required double valueSize,
+    bool valueSensitive = false,
   }) {
     return _net(
       Padding(
@@ -5108,6 +5158,7 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w800,
                 figure: true,
                 align: TextAlign.end,
+                sensitive: valueSensitive,
               ),
             ),
           ],
@@ -5320,6 +5371,7 @@ class _PieceContent extends StatelessWidget {
                     ink.title,
                     weight: FontWeight.w700,
                     emoji: true,
+                    sensitive: true,
                   ),
                 ),
                 SizedBox(width: u(24)),
@@ -5368,6 +5420,7 @@ class _PieceContent extends StatelessWidget {
                 ink.title,
                 weight: FontWeight.w700,
                 emoji: true,
+                sensitive: true,
               ),
             ),
             SizedBox(width: u(8)),
@@ -6671,12 +6724,15 @@ extension _PieceContentBlocks on _PieceContent {
             // Keep the name clear of the enlarged helm
             // seat; the ladder measures the same width.
             padding: EdgeInsets.only(right: u(58)),
-            child: Text(
-              data.subscriptionName,
-              maxLines: nameLines,
-              softWrap: true,
-              overflow: TextOverflow.clip,
-              style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: PrivacyMask.enabled,
+              builder: (_, _, _) => Text(
+                PrivacyMask.maskWhole(data.subscriptionName),
+                maxLines: nameLines,
+                softWrap: true,
+                overflow: TextOverflow.clip,
+                style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+              ),
             ),
           ),
           SizedBox(height: u(tier2 ? 5 : (compact ? 6 : 8))),
@@ -6919,12 +6975,15 @@ extension _PieceContentBlocks on _PieceContent {
           SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 6)),
           Padding(
             padding: EdgeInsets.only(right: u(84)),
-            child: Text(
-              data.subscriptionName,
-              maxLines: nameLines,
-              softWrap: true,
-              overflow: TextOverflow.clip,
-              style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: PrivacyMask.enabled,
+              builder: (_, _, _) => Text(
+                PrivacyMask.maskWhole(data.subscriptionName),
+                maxLines: nameLines,
+                softWrap: true,
+                overflow: TextOverflow.clip,
+                style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+              ),
             ),
           ),
           SizedBox(

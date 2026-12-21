@@ -374,3 +374,85 @@ rules:
 		t.Errorf("direct-first fallback = %q, want MainSelect", got)
 	}
 }
+
+// A selected exit node takes over the core's own default-path
+// dials too: foreign DoH pinned to the default proxy group,
+// provider downloads and NTP naming the same path move to the
+// evidence-gated selector. China/LAN pins and bootstrap
+// resolvers stay put.
+func TestTailscaleExitRetargetsInternalPaths(t *testing.T) {
+	raw := &config.RawConfig{
+		ProxyGroup: []map[string]any{
+			{"name": "CatchAll", "type": "select", "proxies": []any{"DefaultProxy"}, "default-selected": "DefaultProxy"},
+			{"name": "DefaultProxy", "type": "select", "proxies": []any{"NodeA"}},
+		},
+	}
+	raw.DNS.NameServer = []string{
+		"https://dns.example/dns-query#DefaultProxy",
+		"https://dns2.example/dns-query#CatchAll&disable-ipv6=true",
+		"https://cn.example/dns-query#DIRECT",
+	}
+	raw.DNS.ProxyServerNameserver = []string{"https://boot.example/dns-query#DefaultProxy"}
+	raw.ProxyProvider = map[string]map[string]any{
+		"sub": {"type": "http", "proxy": "DefaultProxy"},
+	}
+	raw.RuleProvider = map[string]map[string]any{
+		"rules": {"type": "http", "proxy": "CatchAll"},
+		"cn":    {"type": "http", "proxy": "DIRECT"},
+	}
+	raw.NTP.DialerProxy = "DefaultProxy"
+
+	retargetExitInternalPaths(raw, "Tailscale 出口", "CatchAll")
+
+	wantServers := []string{
+		"https://dns.example/dns-query#Tailscale 出口",
+		"https://dns2.example/dns-query#Tailscale 出口&disable-ipv6=true",
+		"https://cn.example/dns-query#DIRECT",
+	}
+	for i, want := range wantServers {
+		if raw.DNS.NameServer[i] != want {
+			t.Errorf("nameserver[%d] = %q, want %q", i, raw.DNS.NameServer[i], want)
+		}
+	}
+	if got := raw.DNS.ProxyServerNameserver[0]; got != "https://boot.example/dns-query#DefaultProxy" {
+		t.Errorf("bootstrap resolver rewritten: %q", got)
+	}
+	if got := raw.ProxyProvider["sub"]["proxy"]; got != "Tailscale 出口" {
+		t.Errorf("proxy provider proxy = %v, want selector", got)
+	}
+	if got := raw.RuleProvider["rules"]["proxy"]; got != "Tailscale 出口" {
+		t.Errorf("rule provider proxy = %v, want selector", got)
+	}
+	if got := raw.RuleProvider["cn"]["proxy"]; got != "DIRECT" {
+		t.Errorf("direct provider rewritten: %v", got)
+	}
+	if raw.NTP.DialerProxy != "Tailscale 出口" {
+		t.Errorf("ntp dialer-proxy = %q, want selector", raw.NTP.DialerProxy)
+	}
+}
+
+// Flipping the exit selector closes exactly the connections
+// dialed through the side it left, so long-lived app
+// connections cannot keep riding the chain after the exit
+// takes over (or keep riding a dead exit after it drops).
+func TestStaleExitConnection(t *testing.T) {
+	viaFallback := []string{"NodeA", "DefaultProxy", "CatchAll", "Tailscale 出口"}
+	viaExit := []string{"Tailscale", "Tailscale 出口"}
+	tailnet := []string{"Tailscale"}
+	for _, tc := range []struct {
+		chain  []string
+		toExit bool
+		want   bool
+	}{
+		{viaFallback, true, true},
+		{viaExit, true, false},
+		{viaFallback, false, false},
+		{viaExit, false, true},
+		{tailnet, true, false},
+		{tailnet, false, false},
+	} {
+		if got := staleExitConnection(tc.chain, "Tailscale 出口", "Tailscale", tc.toExit); got != tc.want {
+			t.Errorf("staleExitConnection(%v, toExit=%v) = %v, want %v", tc.chain, tc.toExit, got, tc.want)
+		}
+	}
+}

@@ -217,6 +217,39 @@ String stripLeadingFlagSegment(String name) {
   });
 }
 
+/// Selectable readout text that still honours privacy mode
+/// (T669): detail dialogs show IPs / locations as
+/// SelectableText, which bypassed the mask entirely. The
+/// masked glyph is what gets selected/copied while privacy
+/// mode is on; off, the exact original is selectable again.
+class MaskedSelectableText extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+
+  /// Collapse the whole value (location / operator names
+  /// that no registry or pattern can know), not just the
+  /// pattern-shaped parts of it.
+  final bool whole;
+
+  const MaskedSelectableText(
+    this.text, {
+    super.key,
+    this.style,
+    this.whole = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (_, _, _) => SelectableText(
+        whole ? PrivacyMask.maskWhole(text) : PrivacyMask.mask(text),
+        style: style,
+      ),
+    );
+  }
+}
+
 class TooltipText extends StatelessWidget {
   final Widget text;
 

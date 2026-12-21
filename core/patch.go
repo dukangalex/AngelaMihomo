@@ -2177,6 +2177,59 @@ func isGlobalAutoGroup(group map[string]any) bool {
 // the auto subgroup over the same candidates. Exit nodes (dialer-
 // proxy carriers) and direct-capable leaves never become entry
 // candidates, so no loop and no direct hop can be selected.
+
+// chainLandingNeedsUDP reports whether a chained landing exit
+// rides UDP through the entry (WireGuard and the QUIC-family
+// exits). MASQUE is excluded: chain assembly forces it to h2.
+func chainLandingNeedsUDP(raw *config.RawConfig) bool {
+	for _, proxy := range raw.Proxy {
+		if _, chained := proxy["dialer-proxy"]; !chained {
+			continue
+		}
+		switch strings.ToLower(fmt.Sprint(proxy["type"])) {
+		case "wireguard", "hysteria", "hysteria2", "tuic", "shadowquic":
+			return true
+		}
+	}
+	return false
+}
+
+// filterUDPEntryMembers drops leaf members that explicitly
+// declare udp:false from an auto entry subgroup when the
+// landing needs UDP relay. Group/unknown members stay (their
+// leaves are not visible here; the kernel's UDP entry learning
+// covers them), manual candidates are untouched, and an
+// all-filtered subgroup keeps its original members so the
+// failure stays honest instead of emptying the group.
+func filterUDPEntryMembers(members []any, raw *config.RawConfig) []any {
+	udpByName := map[string]bool{}
+	known := map[string]bool{}
+	for _, proxy := range raw.Proxy {
+		name, _ := proxy["name"].(string)
+		if name == "" {
+			continue
+		}
+		known[name] = true
+		if udp, ok := proxy["udp"].(bool); ok {
+			udpByName[name] = udp
+		} else {
+			udpByName[name] = true
+		}
+	}
+	var kept []any
+	for _, member := range members {
+		name, _ := member.(string)
+		if known[name] && !udpByName[name] {
+			continue
+		}
+		kept = append(kept, member)
+	}
+	if len(kept) == 0 {
+		return members
+	}
+	return kept
+}
+
 func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolicy) {
 	groupByName := map[string]map[string]any{}
 	for _, group := range raw.ProxyGroup {
@@ -2217,6 +2270,13 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 			kept = append(kept, member)
 		}
 		entry["proxies"] = dedupeAnyStrings(kept)
+		if chainLandingNeedsUDP(raw) {
+			if auto, ok := groupByName[explicitChainEntryGroup+"-自动选择"]; ok {
+				if members, ok := auto["proxies"].([]any); ok {
+					auto["proxies"] = filterUDPEntryMembers(members, raw)
+				}
+			}
+		}
 		raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
 		return
 	}
@@ -2281,6 +2341,9 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 		autoName = explicitChainEntryGroup + "-自动选择 2"
 	}
 	autoMembers := candidates
+	if chainLandingNeedsUDP(raw) {
+		autoMembers = filterUDPEntryMembers(autoMembers, raw)
+	}
 	if len(autoMembers) == 0 {
 		autoMembers = chosen
 	}

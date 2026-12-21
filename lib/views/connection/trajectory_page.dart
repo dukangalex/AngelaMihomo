@@ -125,18 +125,25 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
         : filter;
   }
 
-  /// Top summary band: live active count (the same route-filtered
-  /// list the connections tab counts), total up/down traffic (the
-  /// same totalTrafficProvider the dashboard traffic card reads,
-  /// plus the current speed from trafficsProvider, the source the
-  /// connections page's own band reads) and close-all on the right.
+  /// Top summary band: live active count (every live tracker
+  /// record, the same total the chain tab reconciles as user
+  /// plus internal — search and route facets narrow only the
+  /// connections list, never this total), total up/down traffic
+  /// (the same totalTrafficProvider the dashboard traffic card
+  /// reads, plus the current speed from trafficsProvider, the
+  /// source the connections page's own band reads) and
+  /// close-all on the right.
   Widget _buildBand() {
     return Consumer(
       builder: (context, ref, _) {
-        final count = applyConnectionsRouteFilter(
-          ref.watch(filteredConnectionsProvider),
-          ref.watch(connectionsRouteFilterProvider),
-        ).length;
+        final closedIds = {
+          for (final item in ref.watch(requestsProvider.select((s) => s.list)))
+            item.id,
+        };
+        final count = ref
+            .watch(connectionsProvider)
+            .where((item) => !closedIds.contains(item.id))
+            .length;
         final total = ref.watch(totalTrafficProvider);
         final traffic = ref.watch(
           trafficsProvider.select(
@@ -373,9 +380,10 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
     );
   }
 
-  /// First filter row under the chips row: the compact
-  /// search box. Search writes the same
-  /// connectionsSearchProvider the app-bar search writes.
+  /// Second filter row's search box, sharing the row with
+  /// the proxy/direct facet and the view's actions. Search
+  /// writes the same connectionsSearchProvider the app-bar
+  /// search writes.
   Widget _buildSearchBox() {
     return Consumer(
       builder: (context, ref, _) {
@@ -390,45 +398,41 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
             );
           });
         }
-        // User 2026-12-20 correction: shrink the search box
-        // further (about 48% of the width, capped on wide
-        // screens, shorter padding) — the controls that used
-        // to crowd the chips row and the row under the search
-        // (close-all / sort icons, Proxy / direct facet) all
-        // sit together on the second row below it. Same
-        // providers, same taps.
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth * 0.48 > 320
-                ? 320.0
-                : constraints.maxWidth * 0.48;
-            return SizedBox(
-              width: width,
-              child: TextField(
-                controller: _footerSearchController,
-                focusNode: _footerSearchFocusNode,
-                style: context.textTheme.bodyMedium,
-                onChanged: (value) =>
-                    ref.read(connectionsSearchProvider.notifier).state = value,
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  hintText: appLocalizations.search,
-                  prefixIcon: const Icon(Icons.search, size: 16),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 32,
-                  ),
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(18)),
-                  ),
+        // User 2026-12-20: the whole filter block is two
+        // rows — tabs + UDP above, then this search box with
+        // the proxy/direct facet and the action icons. The
+        // host row hands the search box the leftover width
+        // (capped on wide screens so it never stretches
+        // across a desktop), shorter padding keeps it at the
+        // row's height. Same providers, same taps.
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 320),
+            child: TextField(
+              controller: _footerSearchController,
+              focusNode: _footerSearchFocusNode,
+              style: context.textTheme.bodyMedium,
+              onChanged: (value) =>
+                  ref.read(connectionsSearchProvider.notifier).state = value,
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                hintText: appLocalizations.search,
+                prefixIcon: const Icon(Icons.search, size: 16),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 34,
+                  minHeight: 32,
+                ),
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(18)),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );
@@ -512,7 +516,9 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
                     ),
                   ),
                   const _KeepAliveTab(child: LogsView(embedded: true)),
-                  const _KeepAliveTab(child: _ChainPathTab()),
+                  _KeepAliveTab(
+                    child: _ChainPathTab(active: _tabController.index == 2),
+                  ),
                 ],
               ),
             ),
@@ -526,19 +532,100 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
 /// Chain path tab: the real paths traffic is actually taking,
 /// recorded live from the tracker — not the configured group
 /// selections. Active connections aggregate by their true path
-/// (direct, single-node, group and true-chain alike); closed
-/// connections follow as recent records. Both sources are the
-/// same providers the connections tab reads, refreshed by its
-/// 1s timer while this page is showing.
-class _ChainPathTab extends ConsumerWidget {
-  const _ChainPathTab();
+/// (direct, single-node, group and true-chain alike), split
+/// into user traffic and the core's own internal dialing so
+/// the two never masquerade as each other; closed connections
+/// follow as recent records.
+///
+/// One source of truth with the other tabs: the same
+/// connectionsProvider / requestsProvider the connections tab
+/// reads. While this tab is showing it also refreshes that
+/// provider itself every second, so the paths stay live even
+/// when the connections list is holding its update back for
+/// scrolling — what shows here is never older than a second,
+/// and the header says when it was taken and reconciles the
+/// count (user + internal = the band's active total).
+class _ChainPathTab extends ConsumerStatefulWidget {
+  final bool active;
 
-  String _pathText(List<String> path) {
+  const _ChainPathTab({required this.active});
+
+  @override
+  ConsumerState<_ChainPathTab> createState() => _ChainPathTabState();
+}
+
+class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
+  Timer? _timer;
+  DateTime? _updatedAt;
+  var _refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _start();
+  }
+
+  @override
+  void didUpdateWidget(_ChainPathTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) {
+      _start();
+    } else if (!widget.active && oldWidget.active) {
+      _stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  void _start() {
+    _timer?.cancel();
+    unawaited(_refresh());
+    _timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => unawaited(_refresh()),
+    );
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  Future<void> _refresh() async {
+    if (_refreshing || !mounted) return;
+    if (globalState.backgroundMode.value) return;
+    if (ref.read(currentPageLabelProvider) != PageLabel.connections) {
+      return;
+    }
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+      return;
+    }
+    _refreshing = true;
+    try {
+      final connections = await clashCore.getConnections();
+      if (!mounted) return;
+      ref.read(connectionsProvider.notifier).state = connections;
+      setState(() => _updatedAt = DateTime.now());
+    } on Object catch (e) {
+      commonPrint.debug('chain path refresh failed: $e');
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  String _pathText(List<String> path, {required bool internal}) {
     // An empty recorded path means the hops are unknown —
     // never dress it up as a direct device-to-target route.
     if (path.isEmpty) return appLocalizations.chainPathUnknown;
     final hops = [
-      appLocalizations.chainLocalDevice,
+      internal
+          ? appLocalizations.chainCoreInternal
+          : appLocalizations.chainLocalDevice,
       for (final hop in path)
         hop == 'DIRECT'
             ? appLocalizations.direct
@@ -551,6 +638,11 @@ class _ChainPathTab extends ConsumerWidget {
   String _trafficText(int download, int upload) =>
       '\u2193 ${TrafficValue(value: download).show}  '
       '\u2191 ${TrafficValue(value: upload).show}';
+
+  String _clockText(DateTime time) =>
+      '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}:'
+      '${time.second.toString().padLeft(2, '0')}';
 
   Widget _sectionTitle(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
@@ -570,19 +662,76 @@ class _ChainPathTab extends ConsumerWidget {
     ),
   );
 
+  Widget _groupCard(
+    BuildContext context,
+    ChainPathGroup group,
+    TextStyle? secondaryStyle,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: CommonCard(
+        type: CommonCardType.filled,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _pathText(group.path, internal: group.internal),
+                style: context.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              // Count, cumulative traffic and the current rate
+              // (shown even at zero, so a still path reads as
+              // still rather than frozen) plus the newest
+              // connection on the path.
+              Text(
+                '${appLocalizations.connectionsActive} '
+                '${group.count}  \u00b7  '
+                '${_trafficText(group.download, group.upload)}'
+                '  \u00b7  \u2193 '
+                '${TrafficValue(value: group.downloadSpeed).show}/s'
+                '  \u2191 '
+                '${TrafficValue(value: group.uploadSpeed).show}/s'
+                '  \u00b7  ${_clockText(group.latestStart)}',
+                style: secondaryStyle,
+              ),
+              if (group.targets.isNotEmpty)
+                Text(group.targets.join('  \u00b7  '), style: secondaryStyle),
+              if (group.rules.isNotEmpty)
+                Text(group.rules.join('  \u00b7  '), style: secondaryStyle),
+              if (group.processes.isNotEmpty)
+                Text(group.processes.join('  \u00b7  '), style: secondaryStyle),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final active = ref.watch(connectionsProvider);
-    final closedIds = {
-      for (final item in ref.watch(requestsProvider.select((s) => s.list)))
-        item.id,
-    };
+    final recent = ref.watch(requestsProvider.select((s) => s.list));
+    final closedIds = {for (final item in recent) item.id};
     final live = [
       for (final item in active)
         if (!closedIds.contains(item.id)) item,
     ];
     final paths = aggregateChainPaths(live);
-    final recent = ref.watch(requestsProvider.select((s) => s.list));
+    final userPaths = [
+      for (final group in paths)
+        if (!group.internal) group,
+    ];
+    final internalPaths = [
+      for (final group in paths)
+        if (group.internal) group,
+    ];
+    final userCount = userPaths.fold(0, (sum, group) => sum + group.count);
+    final internalCount = internalPaths.fold(
+      0,
+      (sum, group) => sum + group.count,
+    );
     final tokens =
         context.starRail ??
         StarRailTokens.forBrightness(Theme.of(context).brightness);
@@ -596,54 +745,35 @@ class _ChainPathTab extends ConsumerWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomReserve),
       children: [
+        // Reconciliation with the band and the connections
+        // tab: one total, split the same way the sections
+        // below split it, with the snapshot time.
+        Text(
+          '${appLocalizations.connectionsActive} ${live.length}'
+          '  \u00b7  ${appLocalizations.chainUserTraffic} $userCount'
+          '  \u00b7  ${appLocalizations.internalTraffic} $internalCount'
+          '${_updatedAt == null ? '' : '  \u00b7  ${appLocalizations.chainUpdatedAt(_clockText(_updatedAt!))}'}',
+          style: secondaryStyle,
+        ),
+        const SizedBox(height: 14),
         _sectionTitle(context, appLocalizations.chainLivePaths),
-        if (paths.isEmpty)
+        if (userPaths.isEmpty)
           _emptyCard(context, appLocalizations.chainNoActive)
         else
-          for (final group in paths)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: CommonCard(
-                type: CommonCardType.filled,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _pathText(group.path),
-                        style: context.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${appLocalizations.connectionsActive} '
-                        '${group.count}  \u00b7  '
-                        '${_trafficText(group.download, group.upload)}'
-                        '${group.downloadSpeed + group.uploadSpeed > 0 ? '  \u00b7  \u2193 ${TrafficValue(value: group.downloadSpeed).show}/s  \u2191 ${TrafficValue(value: group.uploadSpeed).show}/s' : ''}',
-                        style: secondaryStyle,
-                      ),
-                      if (group.targets.isNotEmpty)
-                        Text(
-                          group.targets.join('  \u00b7  '),
-                          style: secondaryStyle,
-                        ),
-                      if (group.rules.isNotEmpty)
-                        Text(
-                          group.rules.join('  \u00b7  '),
-                          style: secondaryStyle,
-                        ),
-                      if (group.processes.isNotEmpty)
-                        Text(
-                          group.processes.join('  \u00b7  '),
-                          style: secondaryStyle,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          for (final group in userPaths)
+            _groupCard(context, group, secondaryStyle),
+        if (internalPaths.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _sectionTitle(context, appLocalizations.internalTraffic),
+          for (final group in internalPaths)
+            _groupCard(context, group, secondaryStyle),
+        ],
         const SizedBox(height: 14),
-        _sectionTitle(context, appLocalizations.chainRecentRecords),
+        _sectionTitle(
+          context,
+          '${appLocalizations.chainRecentRecords}'
+          ' \u00b7 ${appLocalizations.connectionsClosed} ${recent.length}',
+        ),
         if (recent.isEmpty)
           _emptyCard(context, appLocalizations.chainNoRecent)
         else
@@ -658,14 +788,16 @@ class _ChainPathTab extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _pathText(chainPathOf(item)),
+                        _pathText(
+                          chainPathOf(item),
+                          internal: isInternalConnection(item),
+                        ),
                         style: context.textTheme.bodyLarge,
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${item.start.hour.toString().padLeft(2, '0')}:'
-                        '${item.start.minute.toString().padLeft(2, '0')}:'
-                        '${item.start.second.toString().padLeft(2, '0')}'
+                        '${appLocalizations.connectionsClosed}'
+                        '  \u00b7  ${_clockText(item.start)}'
                         '  \u00b7  ${_trafficText(item.download, item.upload)}',
                         style: secondaryStyle,
                       ),

@@ -19,6 +19,8 @@ import 'package:angelamihomo/views/config/sniffer.dart';
 import 'package:angelamihomo/views/config/tailscale.dart';
 import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/config/tunnel.dart';
+import 'package:angelamihomo/views/proxies/advanced_settings.dart'
+    show ProxiesAdvancedSettings, WeakNetworkItem;
 import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/hotkey.dart';
@@ -550,6 +552,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           context,
           appLocalizations.otherSettings,
           const OtherSettingView(),
+        ),
+      ),
+      _SearchItem(
+        title: appLocalizations.weakNetwork,
+        subtitle: appLocalizations.weakNetworkDesc,
+        category: settingsCategory,
+        leading: const Icon(Icons.signal_cellular_alt_outlined),
+        onTap: (context, _) => _pushPage(
+          context,
+          appLocalizations.advancedSettings,
+          const ProxiesAdvancedSettings(),
         ),
       ),
       _SearchItem(
@@ -1527,6 +1540,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 items: [
                   _ConfigItem(),
                   _OtherSettingItem(),
+                  // T672: weak-network adaptation, explicit
+                  // on the settings page (the same shared
+                  // row the proxies advanced sheet carries)
+                  // — sheet-only placement was undiscoverable
+                  // in the combined11 dual check.
+                  const WeakNetworkItem(),
                   if (system.isAndroid) _AccessItem(),
                   if (system.isWindows) _LoopbackItem(),
                 ],

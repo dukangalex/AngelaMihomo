@@ -648,34 +648,126 @@ func wgResolveWithResolver(ctx context.Context, host string, families []int, r r
 
 // resolveViaEntry sends plain DNS queries for the endpoint host
 // through the entry dialer (the same UDP relay the tunnel itself
-// will use), preferred family first.
+// will use), preferred family first. The resolvers of one family
+// race concurrently: sequential tries cost one full timeout per
+// dead resolver (eight timeouts worst case), which outlived the
+// caller's budget and surfaced as "operation was canceled"
+// instead of a DNS answer. A transport-closed error (the entry
+// server refusing the UDP stream, e.g. ws closed / xhttp 400)
+// fails the round fast and retries once: the entry group learns
+// that member cannot relay UDP and the retry dials the next
+// entry instead of repeating the same dead one.
 func (w *WireGuard) resolveViaEntry(ctx context.Context, host string, families []int) (netip.Addr, error) {
 	if w.dialer == nil {
 		return netip.Addr{}, errors.New("no entry dialer")
 	}
 	var errs []error
 	seen := make(map[string]bool)
+	addErr := func(err error) {
+		if err != nil && !seen[err.Error()] {
+			seen[err.Error()] = true
+			errs = append(errs, err)
+		}
+	}
 	for _, fam := range families {
-		for _, server := range wgEntryDNSResolvers {
-			ip, err := w.queryEntryDNS(ctx, server, host, fam)
+		for round := 0; round < 2; round++ {
+			ip, err, transportClosed := w.raceEntryDNS(ctx, host, fam)
 			if err == nil {
 				return ip, nil
 			}
-			// A dead entry fails every query identically; report
-			// each distinct cause once, not once per attempt.
-			if !seen[err.Error()] {
-				seen[err.Error()] = true
-				errs = append(errs, err)
-			}
+			addErr(err)
 			if ctx.Err() != nil {
 				return netip.Addr{}, errors.Join(errs...)
 			}
+			if !transportClosed {
+				break
+			}
+			// The entry group has marked that member UDP-dead;
+			// one retry lands on the next entry.
 		}
 	}
 	return netip.Addr{}, errors.Join(errs...)
 }
 
-func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host string, fam int) (netip.Addr, error) {
+type entryDNSResult struct {
+	ip  netip.Addr
+	err error
+}
+
+// raceEntryDNS queries every entry resolver for one family at
+// once and returns the first success. It reports whether the
+// failures were transport-closed, so the caller can retry on
+// the next entry member.
+func (w *WireGuard) raceEntryDNS(ctx context.Context, host string, fam int) (netip.Addr, error, bool) {
+	rctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan entryDNSResult, len(wgEntryDNSResolvers))
+	for _, server := range wgEntryDNSResolvers {
+		go func(server netip.Addr) {
+			ip, err := w.queryEntryDNS(rctx, server, host, fam, 0)
+			results <- entryDNSResult{ip: ip, err: err}
+		}(server)
+	}
+	var errs []error
+	seen := make(map[string]bool)
+	transportClosed := false
+	for range wgEntryDNSResolvers {
+		r := <-results
+		if r.err == nil {
+			return r.ip, nil, false
+		}
+		if wgEntryTransportClosed(r.err) {
+			transportClosed = true
+		}
+		if !seen[r.err.Error()] {
+			seen[r.err.Error()] = true
+			errs = append(errs, r.err)
+		}
+		// Every resolver refused the stream the same way:
+		// waiting for the stragglers only burns the budget.
+		if transportClosed && len(errs) >= 2 {
+			return netip.Addr{}, errors.Join(errs...), true
+		}
+	}
+	return netip.Addr{}, errors.Join(errs...), transportClosed
+}
+
+// wgEntryTransportClosed mirrors the entry group's UDP-dead
+// classification (adapter/outboundgroup patch_udp.go): the
+// entry server closed/refused the UDP stream, as opposed to a
+// silent endpoint (timeout) or our own cancellation.
+func wgEntryTransportClosed(err error) bool {
+	if err == nil {
+		return false
+	}
+	text := strings.ToLower(err.Error())
+	if strings.Contains(text, "timeout") ||
+		strings.Contains(text, "deadline exceeded") ||
+		strings.Contains(text, "context canceled") ||
+		strings.Contains(text, "context cancelled") ||
+		strings.Contains(text, "operation was canceled") {
+		return false
+	}
+	for _, marker := range []string{
+		"ws closed",
+		"websocket: close",
+		"response body closed",
+		"packet-up bad status",
+		"bad status: 400",
+		"connection reset",
+		"broken pipe",
+		"stream reset",
+		"unexpected eof",
+		": eof",
+	} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return strings.HasSuffix(text, " eof")
+}
+
+func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host string, fam int, depth int) (netip.Addr, error) {
 	qtype := uint16(mdns.TypeA)
 	if fam == 6 {
 		qtype = mdns.TypeAAAA
@@ -694,7 +786,9 @@ func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host s
 		return netip.Addr{}, err
 	}
 	defer pc.Close()
-	_ = pc.SetDeadline(time.Now().Add(wgEntryDNSTimeout))
+	if deadline, ok := qctx.Deadline(); ok {
+		_ = pc.SetDeadline(deadline)
+	}
 	dst := &net.UDPAddr{IP: server.AsSlice(), Port: 53}
 	if _, err := pc.WriteTo(packed, dst); err != nil {
 		return netip.Addr{}, err
@@ -715,6 +809,7 @@ func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host s
 		if resp.Rcode != mdns.RcodeSuccess {
 			return netip.Addr{}, fmt.Errorf("dns rcode %d for %s", resp.Rcode, host)
 		}
+		var cname string
 		for _, rr := range resp.Answer {
 			switch rec := rr.(type) {
 			case *mdns.A:
@@ -729,7 +824,15 @@ func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host s
 						return ip.Unmap(), nil
 					}
 				}
+			case *mdns.CNAME:
+				cname = strings.TrimSuffix(rec.Target, ".")
 			}
+		}
+		// A CNAME-only answer (some resolvers do not chase it)
+		// is not "couldn't find ip": follow it once through the
+		// same entry resolver.
+		if cname != "" && depth < 3 {
+			return w.queryEntryDNS(ctx, server, cname, fam, depth+1)
 		}
 		return netip.Addr{}, fmt.Errorf("%w: %s (ipv%d via entry)", resolver.ErrIPNotFound, host, fam)
 	}

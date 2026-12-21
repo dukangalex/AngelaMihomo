@@ -229,6 +229,17 @@ String redactDialTargets(String input) {
     RegExp(r'\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}:\d{1,5}\b'),
     '***',
   );
+  // Bare endpoint hostname after a DNS-failure anchor (the WG
+  // resolve error names the exit server with no port:
+  // "couldn't find ip: host: stage..."). The toast detail is a
+  // screenshot surface, so the exit hostname never shows.
+  text = text.replaceAllMapped(
+    RegExp(
+      r"(couldn't find ip:|dns rcode \d+ for)\s*[^\s:]+",
+      caseSensitive: false,
+    ),
+    (m) => '${m[1]} ***',
+  );
   return text;
 }
 

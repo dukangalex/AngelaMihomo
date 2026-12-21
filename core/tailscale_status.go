@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +14,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
+	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
 // tailscalePeerPayload is one peer in the status payload. The
@@ -333,14 +335,14 @@ func ensureTailscaleExitDriver() {
 
 // tailscaleExitGroup finds the hidden exit selector: a
 // hidden select group whose members include the tailscale
-// outbound. Returns the selector, the outbound name and
-// the fallback (proxy-side) member name.
-func tailscaleExitGroup() (*outboundgroup.Selector, string, string) {
+// outbound. Returns the selector, its group name, the
+// outbound name and the fallback (proxy-side) member name.
+func tailscaleExitGroup() (*outboundgroup.Selector, string, string, string) {
 	ts := findTailscaleOutbound()
 	if ts == nil {
-		return nil, "", ""
+		return nil, "", "", ""
 	}
-	for _, proxy := range tunnel.Proxies() {
+	for name, proxy := range tunnel.Proxies() {
 		adapterProxy, ok := proxy.(*adapter.Proxy)
 		if !ok {
 			continue
@@ -355,22 +357,52 @@ func tailscaleExitGroup() (*outboundgroup.Selector, string, string) {
 		}
 		names := []string{members[0].Name(), members[1].Name()}
 		if names[0] == ts.Name() {
-			return selector, ts.Name(), names[1]
+			return selector, name, ts.Name(), names[1]
 		}
 		if names[1] == ts.Name() {
-			return selector, ts.Name(), names[0]
+			return selector, name, ts.Name(), names[0]
 		}
 	}
-	return nil, "", ""
+	return nil, "", "", ""
 }
 
 func tailscaleExitCarrying() bool {
-	selector, outboundName, _ := tailscaleExitGroup()
+	selector, _, outboundName, _ := tailscaleExitGroup()
 	return selector != nil && selector.Now() == outboundName
 }
 
+// staleExitConnection reports whether a tracked connection
+// rode the exit selector on the side the selector just left:
+// flipping to the exit strands connections dialed through the
+// fallback (they keep the chain path for their whole life —
+// long-lived app connections showed the app's own chain next
+// to exit paths on a real device, 2026-12-20), and flipping
+// back strands connections dialed through the exit. Closing
+// exactly those makes apps redial through the new side;
+// connections that never touched the selector (tailnet, LAN,
+// internal node dials) are untouched.
+func staleExitConnection(chain []string, selectorName, outboundName string, toExit bool) bool {
+	if !slices.Contains(chain, selectorName) {
+		return false
+	}
+	viaExit := slices.Contains(chain, outboundName)
+	return viaExit != toExit
+}
+
+func closeStaleExitConnections(selectorName, outboundName string, toExit bool) int {
+	closed := 0
+	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+		if staleExitConnection([]string(c.Info().Chain), selectorName, outboundName, toExit) {
+			_ = c.Close()
+			closed++
+		}
+		return true
+	})
+	return closed
+}
+
 func driveTailscaleExitSelector() {
-	selector, outboundName, fallbackName := tailscaleExitGroup()
+	selector, selectorName, outboundName, fallbackName := tailscaleExitGroup()
 	if selector == nil {
 		return
 	}
@@ -392,9 +424,10 @@ func driveTailscaleExitSelector() {
 		log.Warnln("[Tailscale] exit selector flip failed: %v", err)
 		return
 	}
+	closed := closeStaleExitConnections(selectorName, outboundName, evidence)
 	if evidence {
-		log.Infoln("[Tailscale] exit evidence holds; MATCH traffic now rides the exit node")
+		log.Infoln("[Tailscale] exit evidence holds; MATCH traffic now rides the exit node (%d stale proxy-side connections closed)", closed)
 	} else {
-		log.Infoln("[Tailscale] exit evidence gone; MATCH traffic back on proxy routing")
+		log.Infoln("[Tailscale] exit evidence gone; MATCH traffic back on proxy routing (%d stale exit-side connections closed)", closed)
 	}
 }

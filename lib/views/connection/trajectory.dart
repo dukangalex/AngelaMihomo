@@ -280,6 +280,15 @@ class TrajectoryRailRow extends StatelessWidget {
 /// outermost group first, leaf node last.
 class ChainPathGroup {
   final List<String> path;
+
+  /// True when every record in the group is the core's own
+  /// internal dialing (metadata type Inner: node-server,
+  /// DNS and provider connections the core makes itself),
+  /// as opposed to user traffic entering through TUN / the
+  /// proxy ports. The two kinds never share a group, so the
+  /// chain tab can label internal dialing as what it is
+  /// instead of dressing it up as a device-to-target route.
+  final bool internal;
   final int count;
   final int upload;
   final int download;
@@ -292,6 +301,7 @@ class ChainPathGroup {
 
   const ChainPathGroup({
     required this.path,
+    required this.internal,
     required this.count,
     required this.upload,
     required this.download,
@@ -309,6 +319,11 @@ class ChainPathGroup {
 /// shows its honest empty label instead of inventing a route.
 List<String> chainPathOf(TrackerInfo info) =>
     info.chains.reversed.toList(growable: false);
+
+/// The core marks its own dialing (node servers, DNS,
+/// providers) with metadata type Inner — the same marker
+/// the connection detail renders as internal traffic.
+bool isInternalConnection(TrackerInfo info) => info.metadata.type == 'Inner';
 
 String _chainTargetOf(TrackerInfo info) {
   final host = info.metadata.host.isNotEmpty
@@ -330,12 +345,16 @@ String _chainRuleOf(TrackerInfo info) {
 /// record counts — direct, single-node, group and true-chain
 /// traffic alike; nothing here reads the configured group
 /// selections, so what shows is what is actually carrying.
-/// Sorted by current speed, then total traffic, then newest.
+/// User traffic and the core's internal dialing aggregate
+/// separately even on the same path. Sorted user paths
+/// first, then by current speed, total traffic, newest.
 List<ChainPathGroup> aggregateChainPaths(List<TrackerInfo> infos) {
   final byKey = <String, List<TrackerInfo>>{};
   final order = <String>[];
   for (final info in infos) {
-    final key = chainPathOf(info).join('\u0000');
+    final key =
+        '${isInternalConnection(info) ? 'I' : 'U'}\u0000'
+        '${chainPathOf(info).join('\u0000')}';
     final bucket = byKey[key];
     if (bucket == null) {
       byKey[key] = [info];
@@ -370,6 +389,7 @@ List<ChainPathGroup> aggregateChainPaths(List<TrackerInfo> infos) {
         }
         return ChainPathGroup(
           path: chainPathOf(items.first),
+          internal: isInternalConnection(items.first),
           count: items.length,
           upload: upload,
           download: download,
@@ -383,6 +403,7 @@ List<ChainPathGroup> aggregateChainPaths(List<TrackerInfo> infos) {
       }(),
   ];
   groups.sort((a, b) {
+    if (a.internal != b.internal) return a.internal ? 1 : -1;
     final bySpeed = (b.uploadSpeed + b.downloadSpeed).compareTo(
       a.uploadSpeed + a.downloadSpeed,
     );

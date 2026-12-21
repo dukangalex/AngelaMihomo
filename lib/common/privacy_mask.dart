@@ -66,6 +66,10 @@ class PrivacyMask {
   // requires a letter in the last label so version numbers
   // (1.19.7) and delays survive.
   static final _domain = RegExp(r'\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b');
+  // The homepage intranet tile's sanctioned half-display
+  // ('192.16…' / 'fe80:…') still identifies the LAN segment;
+  // in privacy mode it collapses like a full address.
+  static final _halfIp = RegExp(r'\b(?:\d{1,3}\.\d{1,3}|[0-9A-Fa-f]{2,4}:)…');
 
   /// Masks [text] when privacy mode is on; identity otherwise.
   static String mask(String text) {
@@ -91,7 +95,21 @@ class PrivacyMask {
       return looksAddress ? maskGlyph : value;
     });
     out = out.replaceAll(_domain, maskGlyph);
+    out = out.replaceAll(_halfIp, maskGlyph);
     return out;
+  }
+
+  /// Masks a value that is sensitive as a whole (current node /
+  /// group / subscription name, exit location, intranet
+  /// address): the entire string — flag emoji included —
+  /// collapses to the glyph, without depending on the literal
+  /// registry holding this exact display form (the homepage
+  /// node line, for one, shows a flag-deduped transform of the
+  /// registered name). Empty stays empty so no-profile /
+  /// no-reading layouts are unchanged; identity when off.
+  static String maskWhole(String text) {
+    if (!enabled.value || text.trim().isEmpty) return text;
+    return maskGlyph;
   }
 
   /// Test seam.

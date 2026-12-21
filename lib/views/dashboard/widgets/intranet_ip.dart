@@ -85,7 +85,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                       // half-shows the address, here it stays
                       // whole, as T470 designed.
                       customValue ??
-                          SelectableText(
+                          MaskedSelectableText(
                             value,
                             style: context.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
@@ -94,7 +94,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                     ],
                   )
                 : (customValue ??
-                      SelectableText(
+                      MaskedSelectableText(
                         value,
                         style: context.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -296,7 +296,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
               iconColor: context.colorScheme.primary,
               label: appLocalizations.systemDns,
               value: systemDnsText,
-              customValue: SelectableText(
+              customValue: MaskedSelectableText(
                 systemDnsText.isNotEmpty ? systemDnsText : placeholder,
                 style: context.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,

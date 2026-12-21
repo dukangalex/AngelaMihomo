@@ -21,6 +21,7 @@ type Fallback struct {
 	testUrl        string
 	selected       string
 	expectedStatus string
+	udpDead        udpDeadTracker
 }
 
 func (f *Fallback) Now() string {
@@ -55,13 +56,34 @@ func (f *Fallback) DialContext(ctx context.Context, metadata *C.Metadata) (C.Con
 
 // ListenPacketContext implements C.ProxyAdapter
 func (f *Fallback) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (C.PacketConn, error) {
-	proxy := f.findAliveProxy(true)
+	proxy := f.findAliveUDPProxy(true)
 	pc, err := proxy.ListenPacketContext(ctx, metadata)
 	if err == nil {
 		pc.AppendToChains(f)
+		if f.selected == "" {
+			pc = wrapUDPFirstPacket(pc, &f.udpDead, f.Name(), proxy, nil)
+		}
+	} else if f.selected == "" && isUDPTransportClosed(err) {
+		f.udpDead.mark(proxy.Name())
 	}
 
 	return pc, err
+}
+
+// findAliveUDPProxy is findAliveProxy for UDP traffic: the
+// first alive member that can actually relay UDP (see
+// patch_udp.go). A manually fixed selection is honoured.
+func (f *Fallback) findAliveUDPProxy(touch bool) C.Proxy {
+	if f.selected != "" {
+		return f.findAliveProxy(touch)
+	}
+	for _, proxy := range f.GetProxies(touch) {
+		if proxy.SupportUDP() && !f.udpDead.isDead(proxy.Name()) &&
+			proxy.AliveForTestUrl(f.testUrl) {
+			return proxy
+		}
+	}
+	return f.findAliveProxy(touch)
 }
 
 // SupportUDP implements C.ProxyAdapter

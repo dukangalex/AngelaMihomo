@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart' show CommonCardType;
 import 'package:angelamihomo/models/models.dart';
@@ -64,34 +66,13 @@ class ChainDiagnosisCard extends ConsumerWidget {
           final proposal = proposeRule(trackerInfo, target);
           return AlertDialog(
             title: Text(appLocalizations.rulePreviewTitle),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(appLocalizations.ruleSendTo),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final option in targets)
-                      ChoiceChip(
-                        label: EmojiText(option),
-                        selected: option == target,
-                        onSelected: (_) => setState(() => target = option),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  proposal == null
-                      ? appLocalizations.stageUnknown
-                      : appLocalizations.rulePreviewBody(proposal.ruleText),
-                  style: Theme.of(
-                    dialogContext,
-                  ).textTheme.bodyMedium?.copyWith(height: 1.5),
-                ),
-              ],
+            content: RulePreviewContent(
+              targets: targets,
+              target: target,
+              onSelected: (option) => setState(() => target = option),
+              previewText: proposal == null
+                  ? appLocalizations.stageUnknown
+                  : appLocalizations.rulePreviewBody(proposal.ruleText),
             ),
             actions: [
               TextButton(
@@ -244,6 +225,75 @@ class ChainDiagnosisCard extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Preview-rule dialog body. With many policy groups the chip
+/// wrap used to grow past the dialog, spilling over the
+/// cancel/confirm actions and off-screen (user video
+/// 2026-12-20). The chip area now scrolls inside a height
+/// capped at 62% of the screen; the preview line and the
+/// dialog actions stay pinned and always reachable. A single
+/// very long group name wraps inside its chip instead of
+/// pushing the chip wider than the dialog.
+class RulePreviewContent extends StatelessWidget {
+  final List<String> targets;
+  final String target;
+  final ValueChanged<String> onSelected;
+  final String previewText;
+
+  const RulePreviewContent({
+    super.key,
+    required this.targets,
+    required this.target,
+    required this.onSelected,
+    required this.previewText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final width = math.min(520.0, math.max(240.0, size.width - 96));
+    return SizedBox(
+      width: width,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: size.height * 0.62),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(appLocalizations.ruleSendTo),
+            const SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final option in targets)
+                      ChoiceChip(
+                        label: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: width - 72),
+                          child: EmojiText(option),
+                        ),
+                        selected: option == target,
+                        onSelected: (_) => onSelected(option),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              previewText,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(height: 1.5),
+            ),
+          ],
+        ),
       ),
     );
   }

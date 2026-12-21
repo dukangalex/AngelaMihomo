@@ -360,7 +360,7 @@ void main() {
     const payloads = [
       '(Entry) connect error: xhttp packet-up bad status: 400 Bad Request',
       '(Entry) xhttp packet-up download bad status: 400 Bad Request',
-      '(Entry) read packet: http2: response body closed',
+      '(Entry) xhttp read packet: http2: response body closed',
       '(Entry) xhttp dial: stream reset by server',
     ];
 
@@ -388,6 +388,53 @@ void main() {
     test('unrelated errors are not claimed as xhttp rejected', () {
       expect(isXhttpTransportRejected('dns resolve failed'), isFalse);
       expect(isXhttpTransportRejected('connection refused'), isFalse);
+      // A bare packet-read wrapper proves nothing about xhttp:
+      // a ws entry dying reads exactly like this.
+      expect(
+        isXhttpTransportRejected('(⛓WireGuard) read packet: ws closed: 1005'),
+        isFalse,
+      );
+      expect(
+        isXhttpTransportRejected('(Entry) read packet: http2: response body closed'),
+        isFalse,
+      );
+      expect(isXhttpTransportRejected('xhttp dial: i/o timeout'), isFalse);
+    });
+  });
+
+  group('entry transport closed / cancelled notices', () {
+    test('ws closed reads as connection closed, not xhttp rejected', () {
+      const raw = '(⛓WireGuard) read packet: ws closed: 1005';
+      expect(isNodeConnectionClosed(raw), isTrue);
+      final parts = coreErrorNoticeParts(raw);
+      expect(parts.summary, contains('与节点的连接已被关闭'));
+      expect(parts.summary, isNot(contains('xhttp')));
+      expect(parts.detail, contains('ws closed'));
+      expect(failureNoticePartsOf(raw).summary, contains('已被关闭'));
+    });
+
+    test('dial cancelled reads as cancelled, not timeout or refusal', () {
+      const raw =
+          '(⛓WireGuard) connect to server: *** connect error: '
+          'dial tcp ***: operation was canceled';
+      expect(isNodeConnectCanceled(raw), isTrue);
+      final parts = coreErrorNoticeParts(raw);
+      expect(parts.summary, contains('连接尝试被取消'));
+      expect(failureNoticeOf(raw), startsWith('连接失败：这次连接尝试被取消'));
+    });
+
+    test("couldn't find ip reads as WG server DNS failure", () {
+      const raw =
+          '(⛓WireGuard-2) connect to server: *** connect error: '
+          "dns resolve failed: couldn't find ip";
+      expect(
+        coreErrorNoticeParts(raw).summary,
+        contains('WireGuard 出口的服务器地址解析不出来'),
+      );
+      const bare = "(⛓WireGuard-2) couldn't find ip: wg-exit.example.com";
+      final parts = coreErrorNoticeParts(bare);
+      expect(parts.summary, contains('WireGuard 出口的服务器地址解析不出来'));
+      expect(parts.detail, isNot(contains('wg-exit.example.com')));
     });
   });
 }

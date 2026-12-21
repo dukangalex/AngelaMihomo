@@ -111,3 +111,41 @@ rules: ['MATCH,默认代理']
 	}
 	parseChainConfig(t, raw)
 }
+
+// WG landing needs UDP through the entry: the auto subgroup
+// drops leaves that explicitly declare udp:false (ws/xhttp
+// nodes whose server cannot relay UDP), while the manual
+// entry list keeps them selectable.
+func TestChainEntryAutoFiltersNoUDPForWireGuardLanding(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: WsEntry, type: vless, server: e.example.com, port: 443, uuid: 00000000-0000-0000-0000-000000000001, network: ws, udp: false}
+  - {name: UdpEntry, type: ss, server: u.example.com, port: 8388, cipher: aes-128-gcm, password: p, udp: true}
+  - {name: Exit, type: wireguard, server: x.example.com, port: 51820, private-key: a, public-key: b, ip: 172.16.0.2, dialer-proxy: 链式入口}
+proxy-groups:
+  - {name: 链式入口, type: select, hidden: true, proxies: [链式入口-自动选择, WsEntry, UdpEntry]}
+  - {name: 链式入口-自动选择, type: url-test, hidden: true, url: 'https://example.com', interval: 180, proxies: [WsEntry, UdpEntry]}
+  - {name: 链式落地, type: select, proxies: [Exit]}
+  - {name: 默认代理, type: select, proxies: [链式落地]}
+rules: ['MATCH,默认代理']
+`)
+	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+		t.Fatal(err)
+	}
+	auto := findGroup(raw.ProxyGroup, "链式入口-自动选择")
+	members := anyStrings(auto["proxies"])
+	if len(members) != 1 || members[0] != "UdpEntry" {
+		t.Fatalf("auto members = %v, want only UdpEntry", members)
+	}
+	entry := findGroup(raw.ProxyGroup, "链式入口")
+	manual := anyStrings(entry["proxies"])
+	found := false
+	for _, m := range manual {
+		if m == "WsEntry" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("manual entry members = %v, want WsEntry kept", manual)
+	}
+}

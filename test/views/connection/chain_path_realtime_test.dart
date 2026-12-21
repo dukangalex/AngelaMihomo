@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 TrackerInfo _info({
   required String id,
   required List<String> chains,
+  String type = 'Tun',
   String host = 'example.com',
   String process = 'app.example',
   String rule = 'MATCH',
@@ -19,7 +20,12 @@ TrackerInfo _info({
     upload: upload,
     download: download,
     start: start ?? DateTime(2026, 12, 20, 12),
-    metadata: Metadata(host: host, destinationPort: '443', process: process),
+    metadata: Metadata(
+      type: type,
+      host: host,
+      destinationPort: '443',
+      process: process,
+    ),
     chains: chains,
     rule: rule,
     rulePayload: '',
@@ -58,6 +64,29 @@ void main() {
     expect(groups.first.download, 120);
     expect(groups.first.targets, ['example.com:443', 'other.example:443']);
     expect(groups.map((g) => g.path), contains(equals(['DIRECT'])));
+  });
+
+  test('internal dialing never merges into the user path', () {
+    final groups = aggregateChainPaths([
+      _info(id: '1', chains: ['US Node', '默认代理'], download: 10),
+      _info(
+        id: '2',
+        chains: ['US Node', '默认代理'],
+        type: 'Inner',
+        host: 'node.example',
+        download: 9999,
+        downloadSpeed: 5000,
+      ),
+      _info(id: '3', chains: ['DIRECT'], type: 'Inner', host: 'dns.example'),
+    ]);
+    expect(groups.length, 3);
+    // User paths first even when internal traffic is faster
+    // and heavier; counts reconcile to the live total.
+    expect(groups.first.internal, isFalse);
+    expect(groups.first.count, 1);
+    expect(groups.where((g) => g.internal).length, 2);
+    expect(groups.fold(0, (sum, g) => sum + g.count), 3);
+    expect(isInternalConnection(_info(id: '4', chains: const [])), isFalse);
   });
 
   test('empty input aggregates to nothing, no invented route', () {
