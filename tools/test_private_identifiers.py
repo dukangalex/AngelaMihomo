@@ -74,7 +74,8 @@ class GenericIdentifiersPass(unittest.TestCase):
     def test_generic_fixture_text(self):
         text = ("'Mango Network Premium Plus (1)' node.example.com:443 "
                 "us1.example-node.com:443 user@example.com "
-                "home.ts.net +.ts.net 100.64.0.0/10 100.100.100.100")
+                "home.ts.net +.ts.net 100.64.0.0/10 100.100.100.100 "
+                "synth@example.invalid synth@node.example.invalid")
         self.assertEqual(rules(text), set())
 
     def test_ui_copy_not_subscription_name(self):

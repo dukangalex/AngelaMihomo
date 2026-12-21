@@ -85,7 +85,8 @@ EMAIL_NON_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "dart", "go",
                   "rs", "cpp", "h", "mm", "sh", "bat", "ps1",
                   # geosite@cn.mrs rule-set filenames, data files
                   "mrs", "dat", "mmdb", "bin", "zip", "gz", "7z"}
-EMAIL_ALLOWED_DOMAINS = {"example.com", "users.noreply.github.com",
+EMAIL_ALLOWED_DOMAINS = {"example.com", "example.invalid",
+                         "users.noreply.github.com",
                          "github.com", "gitlab.com", "localhost"}
 # Well-known public resolver addresses are infrastructure, not
 # private identifiers; they legitimately appear in DNS fixtures.
@@ -146,7 +147,8 @@ def check_text(text, where, fixture_context=False, image_context=False,
         if tld in EMAIL_NON_TLDS:
             continue
         if domain in EMAIL_ALLOWED_DOMAINS or domain.endswith(".example.com") \
-                or domain.endswith(".example"):
+                or domain.endswith(".example") \
+                or domain.endswith(".example.invalid"):
             continue
         findings.append(("email-address", mask(m.group(0))))
     # UUIDs: fixture files must contain node-shaped data with
