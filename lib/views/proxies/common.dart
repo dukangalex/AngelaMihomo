@@ -98,12 +98,15 @@ class DelayTestRequestPool {
         // re-applies the profile so the core patch parameters
         // follow the network; no transition, no re-apply.
         final monitor = WeakNetworkMonitor.instance;
-        monitor.typeLookup ??= () => {
-          for (final group in globalState.appController.getCurrentGroups())
-            for (final proxy in group.all) proxy.name: proxy.type,
-        };
+        monitor.typeLookup ??= () => !globalState.isInit
+            ? const {}
+            : {
+                for (final group
+                    in globalState.appController.getCurrentGroups())
+                  for (final proxy in group.all) proxy.name: proxy.type,
+              };
         monitor.onTierChanged ??= (_) {
-          if (globalState.config.weakNetworkEnabled) {
+          if (globalState.isInit && globalState.config.weakNetworkEnabled) {
             globalState.appController.applyProfileDebounce(
               silence: true,
               reason: 'weak-network-tier',
