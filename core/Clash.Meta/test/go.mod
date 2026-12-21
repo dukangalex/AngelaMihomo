@@ -13,6 +13,12 @@ require (
 
 replace github.com/metacubex/mihomo => ../
 
+// tailscale.com v1.106.7 requires distribution/reference v0.6.0, which
+// dropped SplitHostname and breaks docker/distribution's deprecated
+// reference package compile gate. A plain v0.5.0 require loses to MVS,
+// so force v0.5.0 with a replace.
+replace github.com/distribution/reference => github.com/distribution/reference v0.5.0
+
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
