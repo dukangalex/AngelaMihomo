@@ -17,32 +17,39 @@ bool isSelfRecoveringTransitionError(String payload) {
 /// The core reports a persistent failure once per retry (the T461 zombie
 /// WireGuard outbound logged every second), and ClashManager.onLog used to
 /// turn every single error line into a toast, flooding the screen. This
-/// deduper lets the first occurrence of a payload through and suppresses
-/// repeats of the *same* payload until [window] has elapsed; a different
-/// payload always shows immediately. It is a flood guard, not a silencer:
-/// the log page still receives every line via addLog.
+/// deduper lets the first occurrence of a failure class through and
+/// suppresses repeats of the *same class* until [window] has elapsed; a
+/// different class always shows immediately. It is a flood guard, not a
+/// silencer: the log page still receives every line via addLog.
+///
+/// The key is the classified notice (FailureNoticeParts.noticeKey), not
+/// the raw payload: one failure often logs two different raw lines that
+/// classify to the same sentence (xhttp packet-up 400, then read packet
+/// response body closed), and keying on raw text stacked two identical
+/// toasts. Every key is remembered for the window, so alternating
+/// A/B/A lines cannot re-show A inside its window either.
 class ErrorToastDeduper {
-  ErrorToastDeduper({this.window = const Duration(seconds: 5), DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  ErrorToastDeduper({
+    this.window = const Duration(seconds: 5),
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
-  /// Minimum spacing between two toasts carrying the same payload.
+  /// Minimum spacing between two toasts of the same failure class.
   final Duration window;
 
   final DateTime Function() _clock;
 
-  String? _lastPayload;
-  DateTime? _lastShownAt;
+  final Map<String, DateTime> _shownAt = {};
 
-  /// Returns true (and records the showing) when a toast for [payload]
-  /// should be displayed now.
-  bool shouldShow(String payload) {
+  /// Returns true (and records the showing) when a toast for the
+  /// failure class [key] should be displayed now.
+  bool shouldShow(String key) {
     final now = _clock();
-    final lastAt = _lastShownAt;
-    if (_lastPayload == payload && lastAt != null && now.difference(lastAt) < window) {
+    _shownAt.removeWhere((_, at) => now.difference(at) >= window);
+    if (_shownAt.containsKey(key)) {
       return false;
     }
-    _lastPayload = payload;
-    _lastShownAt = now;
+    _shownAt[key] = now;
     return true;
   }
 }

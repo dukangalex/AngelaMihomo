@@ -233,6 +233,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       final profile = Profile.normal(label: name.isEmpty ? null : name)
           .copyWith(
             converterItems: items,
+            converterRevision: kLocalConverterRevision,
             converterTraffic: optional(_trafficController),
             converterUsed: optional(_usedController),
             converterExpire: optional(_expireController),

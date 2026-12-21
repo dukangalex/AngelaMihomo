@@ -30,6 +30,7 @@ type LoadBalance struct {
 	strategyFn     strategyFn
 	testUrl        string
 	expectedStatus string
+	udpDead        udpDeadTracker
 }
 
 type strategyFn = func(proxies []C.Proxy, metadata *C.Metadata, touch bool) C.Proxy
@@ -146,14 +147,32 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 
 // ListenPacketContext implements C.ProxyAdapter
 func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (pc C.PacketConn, err error) {
-	defer func() {
-		if err == nil {
-			pc.AppendToChains(lb)
+	// AngelaMihomo patch: same UDP entry learning as
+	// url-test/fallback (patch_udp.go) — the strategy runs
+	// over members that claim UDP and are not learned
+	// UDP-dead; TCP picks (Unwrap) are untouched, and when
+	// no member is eligible the normal pick stands.
+	proxies := lb.GetProxies(true)
+	eligible := make([]C.Proxy, 0, len(proxies))
+	for _, proxy := range proxies {
+		if proxy.SupportUDP() && !lb.udpDead.isDead(proxy.Name()) {
+			eligible = append(eligible, proxy)
 		}
-	}()
-
-	proxy := lb.Unwrap(metadata, true)
-	return proxy.ListenPacketContext(ctx, metadata)
+	}
+	var proxy C.Proxy
+	if len(eligible) > 0 {
+		proxy = lb.strategyFn(eligible, metadata, true)
+	} else {
+		proxy = lb.Unwrap(metadata, true)
+	}
+	pc, err = proxy.ListenPacketContext(ctx, metadata)
+	if err == nil {
+		pc.AppendToChains(lb)
+		pc = wrapUDPFirstPacket(pc, &lb.udpDead, lb.Name(), proxy, nil)
+	} else if isUDPTransportClosed(err) {
+		lb.udpDead.mark(proxy.Name())
+	}
+	return pc, err
 }
 
 // SupportUDP implements C.ProxyAdapter

@@ -459,3 +459,34 @@ retest ever fired and every WG retry hit the same UDP-dead entry.
   Tests: `wireguard_resolve_test.go`
   (`TestWireGuardResolveRetriesAfterEntryTransportClosed`,
   `TestWireGuardResolveFollowsCNAMEViaEntry`).
+
+### xhttp auto-mode fallback + first-write rejection (2026-12-21)
+
+Combined11 on device: WG landing through the auto entry group
+still died with `xhttp packet-up bad status: 400` and
+`read packet: http2: response body closed`. Roots: (1)
+`EffectiveMode` guesses packet-up for `mode=auto` without
+Reality/download settings, but the endpoint was stream-mode
+only, and nothing retried another mode; (2) `PacketUpWriter`
+buffered the first write behind its flush timer, so the 400
+surfaced only on a later write and neither fallback nor the
+group's UDP learning fired on the first packet.
+
+- `transport/xhttp/patch_auto_fallback.go` — auto-mode clients
+  whose packet-up guess is rejected retry the same node in
+  stream-up, then stream-one, inside the same connection,
+  replaying unproven bytes (never bytes a packet-up POST
+  already delivered); the accepted mode is learned per client
+  for 30 minutes. Explicit modes are never second-guessed.
+  Tests: `patch_auto_fallback_test.go` (synthetic stream-up-
+  only and stream-one-only echo endpoints).
+- `transport/xhttp/client.go` — `PacketUpWriter` flushes the
+  first write synchronously (10s bound) so a rejected upload
+  is the first write's error; later writes stay buffered.
+- `adapter/outboundgroup/patch_udp.go` +
+  `adapter/outbound/wireguard.go` — transport-closed
+  classification matches any xhttp `bad status` (download and
+  stream forms, 403/404/405 included), not only packet-up 400.
+- `adapter/outboundgroup/loadbalance.go` — UDP entry learning
+  wired in like url-test/fallback: strategy runs over
+  UDP-claiming, not-learned-dead members; TCP picks untouched.

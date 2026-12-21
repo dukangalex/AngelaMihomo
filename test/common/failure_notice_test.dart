@@ -375,6 +375,26 @@ void main() {
       }
     });
 
+    test('one transport incident shares one toast dedupe key', () {
+      // The combined11 double toast: packet-up 400 classified
+      // as xhttp rejected, the follow-on read-packet body
+      // closed as connection closed — different sentences,
+      // one failure, so one dedupe key.
+      final rejected = coreErrorNoticeParts(payloads[0]);
+      final closed = coreErrorNoticeParts(
+        '(Entry) read packet: http2: response body closed',
+      );
+      expect(closed.summary, isNot(rejected.summary));
+      expect(closed.dedupeKey, rejected.dedupeKey);
+      final handshake = coreErrorNoticeParts(
+        '(⛓WireGuard) failed to send handshake',
+      );
+      expect(handshake.dedupeKey, rejected.dedupeKey);
+      // An unrelated class keeps its own key.
+      final dns = coreErrorNoticeParts('(Entry) dns resolve failed');
+      expect(dns.dedupeKey, isNot(rejected.dedupeKey));
+    });
+
     test('generic failure surfaces keep the original folded', () {
       final parts = failureNoticePartsOf(payloads.first);
       expect(parts.summary, contains('入口节点的传输方式被服务器拒绝'));

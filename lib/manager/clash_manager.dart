@@ -168,16 +168,21 @@ class _ClashContainerState extends ConsumerState<ClashManager>
   void onLog(Log log) {
     globalState.appController.addLog(log);
     if (log.logLevel == LogLevel.error &&
-        !isSelfRecoveringTransitionError(log.payload) &&
-        _errorToastDeduper.shouldShow(log.payload)) {
+        !isSelfRecoveringTransitionError(log.payload)) {
       // T625: never dump the raw core error as the toast body —
       // plain-language summary first, original expandable.
+      // Dedupe on the classified failure, not the raw line:
+      // one failure logs several raw shapes (packet-up 400,
+      // then response body closed) that read as one sentence,
+      // and must stack one toast, not two.
       final parts = coreErrorNoticeParts(log.payload);
-      globalState.showNotifier(
-        parts.summary,
-        kind: ToastKind.error,
-        detail: parts.detail,
-      );
+      if (_errorToastDeduper.shouldShow(parts.dedupeKey)) {
+        globalState.showNotifier(
+          parts.summary,
+          kind: ToastKind.error,
+          detail: parts.detail,
+        );
+      }
     }
     super.onLog(log);
   }

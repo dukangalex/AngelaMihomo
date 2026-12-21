@@ -460,7 +460,16 @@ class FailureNoticeParts {
   final String summary;
   final String? detail;
 
-  const FailureNoticeParts(this.summary, [this.detail]);
+  /// Failure-class key for toast dedupe: the classified
+  /// sentence without any node-name prefix, so different raw
+  /// lines of one failure (packet-up 400, then response body
+  /// closed) collapse into a single toast. Defaults to
+  /// [summary] for notices that are already one class.
+  final String? noticeKey;
+
+  const FailureNoticeParts(this.summary, [this.detail, this.noticeKey]);
+
+  String get dedupeKey => noticeKey ?? summary;
 }
 
 /// Classifies a core error-log payload (the lines the core streams
@@ -479,9 +488,19 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
   String withName(String summary) =>
       (name == null || name.isEmpty) ? summary : '$name：$summary';
   final String summary;
+  // One transport incident logs several classes in a row
+  // (xhttp packet-up 400, then read packet response body
+  // closed, then the WG handshake giving up): they read as
+  // different sentences but are one failure, so they share
+  // one toast-dedupe key and stack a single toast.
+  String? familyKey;
   if (isTunStartFailure(payload)) {
     // T630 C7: TUN creation failure from the core log stream.
-    return FailureNoticeParts(appLocalizations.tunStartFailed, detail);
+    return FailureNoticeParts(
+      appLocalizations.tunStartFailed,
+      detail,
+      appLocalizations.tunStartFailed,
+    );
   } else if (isXhttpTransportRejected(payload)) {
     // Entry xhttp transport refused by its server (packet-up
     // 400, response body closed, packet read died): one plain
@@ -489,6 +508,7 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     // before the timeout/TLS/interrupted classes, whose marker
     // words these payloads often also carry.
     summary = appLocalizations.coreXhttpTransportRejected;
+    familyKey = 'core-entry-transport';
   } else if (lower.contains(
         'connection closed while writing to ip connection',
       ) ||
@@ -506,8 +526,10 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     summary = appLocalizations.coreWireGuardServerDnsFailed;
   } else if (isNodeConnectCanceled(payload)) {
     summary = appLocalizations.coreNodeConnectCanceled;
+    familyKey = 'core-entry-transport';
   } else if (isNodeConnectionClosed(payload)) {
     summary = appLocalizations.coreNodeConnectionClosed;
+    familyKey = 'core-entry-transport';
   } else if (lower.contains('failed to send handshake') ||
       (lower.contains('wireguard') && lower.contains('connect')) ||
       lower.contains('wg]') ||
@@ -515,6 +537,7 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     // WireGuard exit handshake never completed: one plain
     // sentence, raw detail stays expandable below.
     summary = appLocalizations.coreWireGuardHandshakeFailed;
+    familyKey = 'core-entry-transport';
   } else if (lower.contains('dns resolve failed') ||
       lower.contains("couldn't find ip") ||
       lower.contains('dns resolution') ||
@@ -542,9 +565,13 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
       lower.contains('dial udp')) {
     summary = appLocalizations.coreNodeConnectFailed;
   } else {
-    return FailureNoticeParts(appLocalizations.coreErrorUnknown, detail);
+    return FailureNoticeParts(
+      appLocalizations.coreErrorUnknown,
+      detail,
+      appLocalizations.coreErrorUnknown,
+    );
   }
-  return FailureNoticeParts(withName(summary), detail);
+  return FailureNoticeParts(withName(summary), detail, familyKey ?? summary);
 }
 
 /// Summary + detail for a generic failure: a dedicated notice when
@@ -600,9 +627,9 @@ FailureNoticeParts profileImportFailurePartsOf(Object error) {
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return FailureNoticeParts(dedicated);
   final detail = redactDialTargets(redactSensitiveText(error.toString()));
-  final statusCode = RegExp(r'status code of (\d+)')
-      .firstMatch(error.toString())
-      ?.group(1);
+  final statusCode = RegExp(
+    r'status code of (\d+)',
+  ).firstMatch(error.toString())?.group(1);
   if (statusCode != null) {
     return FailureNoticeParts(
       appLocalizations.profileImportFailed(statusCode),

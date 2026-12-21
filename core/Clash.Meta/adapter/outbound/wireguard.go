@@ -752,8 +752,9 @@ func wgEntryTransportClosed(err error) bool {
 		"ws closed",
 		"websocket: close",
 		"response body closed",
-		"packet-up bad status",
-		"bad status: 400",
+		// Any xhttp mode rejection (upload/download/stream-one
+		// all report "… bad status: <code>").
+		"bad status",
 		"connection reset",
 		"broken pipe",
 		"stream reset",

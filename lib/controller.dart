@@ -2217,9 +2217,19 @@ class AppController {
     if (!_profileUpdateFailureGate.shouldAttempt(profile.id, DateTime.now())) {
       return false;
     }
-    if (!profile.autoUpdate) return false;
-    if (profile.type != ProfileType.url) return false;
     if (profile.isUpdating) return false;
+    // A converter-produced profile stamped by an older
+    // converter revision re-converts at this pass even
+    // inside its interval (and even with auto-update off:
+    // the stored file is our own stale product, not the
+    // provider's). The failure gate above still applies.
+    if (profile.converterStale) return true;
+    if (!profile.autoUpdate) return false;
+    // Converter profiles carry no URL (type file) but their
+    // sources re-convert on the same interval as URL ones.
+    if (profile.type != ProfileType.url && !profile.hasConverterSources) {
+      return false;
+    }
     // T647 m7: schedule from the last successful check, not the
     // last content change — otherwise an unchanged subscription
     // would be due again immediately after every check.

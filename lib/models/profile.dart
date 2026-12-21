@@ -125,6 +125,11 @@ abstract class Profile with _$Profile {
     // usage fields mirror the converter's optional
     // traffic/used/expire inputs.
     String? converterItems,
+    // Converter output revision that produced the stored
+    // file (kLocalConverterRevision); null on profiles
+    // converted before stamping existed. A stale stamp
+    // forces one re-conversion after an app upgrade.
+    int? converterRevision,
     String? converterTraffic,
     String? converterUsed,
     String? converterExpire,
@@ -334,6 +339,15 @@ extension ProfileExtension on Profile {
 
   bool get hasConverterSources =>
       converterItems != null && converterItems!.trim().isNotEmpty;
+
+  /// Stored YAML was produced by an older converter revision:
+  /// re-convert once at the next update pass, whatever the
+  /// interval says, so an app upgrade's converter fix reaches
+  /// already-imported profiles. Only converter-produced
+  /// profiles qualify — a hand-written or provider YAML file
+  /// is never rewritten by this.
+  bool get converterStale =>
+      hasConverterSources && converterRevisionStale(converterRevision);
 
   bool get realAutoUpdate =>
       (url.isEmpty && !hasConverterSources) ? false : autoUpdate;
@@ -658,6 +672,7 @@ extension ProfileExtension on Profile {
       );
       final usage = result.usage;
       final withInfo = copyWith(
+        converterRevision: kLocalConverterRevision,
         subscriptionInfo: usage == null
             ? const SubscriptionInfo()
             : SubscriptionInfo(

@@ -38,6 +38,19 @@ void main() {
       expect(deduper.shouldShow('boom'), isTrue);
     });
 
+    test('alternating classes cannot re-show inside their window', () {
+      // A/B/A within seconds: the old last-payload-only memory
+      // let the second A through and stacked toasts.
+      expect(deduper.shouldShow('a'), isTrue);
+      now = now.add(const Duration(milliseconds: 100));
+      expect(deduper.shouldShow('b'), isTrue);
+      now = now.add(const Duration(milliseconds: 100));
+      expect(deduper.shouldShow('a'), isFalse);
+      expect(deduper.shouldShow('b'), isFalse);
+      now = now.add(const Duration(seconds: 5));
+      expect(deduper.shouldShow('a'), isTrue);
+    });
+
     test('a different payload shows immediately, even inside the window', () {
       expect(deduper.shouldShow('first'), isTrue);
       now = now.add(const Duration(milliseconds: 100));

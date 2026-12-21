@@ -61,6 +61,12 @@ func TestIsUDPTransportClosed(t *testing.T) {
 	for _, text := range []string{
 		"read packet: ws closed: 1005",
 		"xhttp packet-up bad status: 400 Bad Request",
+		// Download/stream rejections do not contain the
+		// "packet-up bad status" substring and may carry
+		// 403/404/405 instead of 400.
+		"xhttp packet-up download bad status: 403 Forbidden",
+		"xhttp stream-up download bad status: 404 Not Found",
+		"xhttp stream-one bad status: 405 Method Not Allowed",
 		"read packet: http2: response body closed",
 		"connection reset by peer",
 	} {
@@ -133,4 +139,24 @@ func TestURLTestFastUDPMovesOffDeadEntry(t *testing.T) {
 	require.Equal(t, "first", group.fastUDP(false).Name())
 	group.udpDead.mark("first")
 	require.Equal(t, "second", group.fastUDP(false).Name())
+}
+
+// A packet-up 400 on the first write (the upload POST itself
+// rejected) marks the member just like a read-side close:
+// the WG handshake retry must land on the next entry.
+func TestUDPFirstPacketWriteRejectionMarksDead(t *testing.T) {
+	proxy := urlTestProxy("entry")
+	tracker := &udpDeadTracker{}
+	conn := wrapUDPFirstPacket(
+		&fakePacketConn{writeErr: errors.New(
+			"xhttp packet-up bad status: 400 Bad Request")},
+		tracker, "g", proxy, nil)
+	_, err := conn.WriteTo([]byte{1}, &net.UDPAddr{})
+	require.Error(t, err)
+	require.True(t, tracker.isDead("entry"))
+
+	// And the next UDP pick moves off it.
+	other := urlTestProxy("other")
+	pick := pickUDPProxy([]C.Proxy{proxy, other}, "", tracker, nil, 0)
+	require.Equal(t, "other", pick.Name())
 }

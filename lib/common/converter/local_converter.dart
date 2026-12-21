@@ -28,6 +28,22 @@ import 'converter_yaml.dart';
 
 const kLocalConverterVersion = '1.1.16';
 
+/// Output revision of the on-device converter, stamped onto
+/// every profile it produces. Bump whenever a converter fix
+/// changes the produced YAML for the same sources: a profile
+/// stamped with an older revision is re-converted at the
+/// next startup auto-update pass instead of serving the
+/// stale product until its update interval expires (the
+/// xhttp mode/extra fix landed while imported profiles kept
+/// the old forced packet-up output). Revision 1 is the
+/// implicit stamp of profiles converted before stamping.
+const kLocalConverterRevision = 2;
+
+/// Whether a converter-produced profile must be re-converted
+/// because its stored YAML predates the current converter.
+bool converterRevisionStale(int? stampedRevision) =>
+    (stampedRevision ?? 1) < kLocalConverterRevision;
+
 /// Input guardrails (T562): conversion runs on-device, so
 /// pathological inputs are refused with a plain-language
 /// error instead of eating memory. The ceilings sit far

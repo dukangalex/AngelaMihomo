@@ -89,8 +89,12 @@ func isUDPTransportClosed(err error) bool {
 		"ws closed",
 		"websocket: close",
 		"response body closed",
-		"packet-up bad status",
-		"bad status: 400",
+		// Any xhttp mode rejection: packet-up upload, packet-up/
+		// stream-up download and stream-one all report
+		// "… bad status: <code>" — the download form does not
+		// contain the "packet-up bad status" substring, and a
+		// stream endpoint may answer 403/404/405, not only 400.
+		"bad status",
 		"connection reset",
 		"broken pipe",
 		"stream reset",
