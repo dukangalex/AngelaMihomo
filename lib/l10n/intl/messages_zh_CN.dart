@@ -1212,6 +1212,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "开启后同步系统 Doze 休眠模式",
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("双环回旋"),
+    "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
+      "桌面上两者同时开启是默认用法，是分工、不是重复。\n\n认系统代理的应用直连本机混合端口，核心直接拿到完整域名；不认代理的应用（游戏、UDP、自带网络栈等）由虚拟网卡在 IP 层兜住。连回本机端口的回环流量不进虚拟网卡，不会绕圈、也不会被处理两次。\n\n只开系统代理：不认代理的应用会绕过核心直连，等于漏走。只开虚拟网卡：能用，但少了域名直达这一路，域名只能靠 fake-ip 映射或嗅探补回，规则精度低一档。\n\n安卓不同：系统代理附在 VPN（VpnService）上，只在 VPN 运行时生效；VPN 关闭时这个开关只是被记住、单独不起作用。",
+    ),
+    "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "虚拟网卡与系统代理：双开分工",
+    ),
     "dynamicColor": MessageLookupByLibrary.simpleMessage("莫奈取色"),
     "edit": MessageLookupByLibrary.simpleMessage("编辑"),
     "editRoute": MessageLookupByLibrary.simpleMessage("编辑分流"),
@@ -2971,7 +2977,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("系统字体"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("系统代理"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage("设置系统代理"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "与虚拟网卡双开是默认分工；只开它，不认代理的应用会漏走直连",
+    ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "已清除异常退出残留的系统代理",
     ),
@@ -3423,7 +3431,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "助手在启动时退出：看应用日志里 hev-socks5-tunnel 的消息；多半是上次异常退出留下的 TUN 设备，规则守护清掉后重新启动即可。\nUDP 为主的应用（游戏、通话）觉得卡：这条路径多一跳，TUN（Root）或 TPROXY 更精简。\n启动时报 Root 错误：重新授权超级用户。",
     ),
-    "tunDesc": MessageLookupByLibrary.simpleMessage("使用 TUN 接管设备流量"),
+    "tunDesc": MessageLookupByLibrary.simpleMessage(
+      "与系统代理双开是默认分工；兜住不认代理的流量，只开它少域名直达",
+    ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "启用 TUN 虚拟网卡功能需要管理员或 Root 权限",
     ),
@@ -3567,7 +3577,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN 启动失败。请稍后再试；若反复出现，请重启应用。",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "为 VpnService 附加 HTTP 代理",
+      "与 VPN 同时开启是默认用法；仅 VPN 运行时生效",
+    ),
+    "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
+      "手机上 VPN 与系统代理同时开启是正常默认用法，两者不是二选一。\n\nVPN 把应用流量路由进核心；系统代理再给 VPN 附加一个 HTTP 代理（本机混合端口），读取系统 HTTP 代理的应用会经它把请求交给核心，应用也可以忽略它，忽略的应用仍走 VPN。关掉它不会关 VPN，流量仍按 VPN 与分流规则走。\n\n它只在 VPN 运行时生效（安卓 10 及以上）。VPN 关闭时这个开关只是被记住、单独不起作用，不像桌面系统代理可脱离 TUN 单独工作。运行中改动需重启 VPN 才生效。",
+    ),
+    "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "安卓上的系统代理",
     ),
     "vpnTip": MessageLookupByLibrary.simpleMessage("重启 VPN 后生效"),
     "wakelock": MessageLookupByLibrary.simpleMessage("亮屏锁"),

@@ -1338,6 +1338,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "OSのDozeスリープモードに同期",
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("デュアルリング"),
+    "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
+      "デスクトップでは両方同時オンが通常の既定です。重複ではなく分担です。\n\nシステムプロキシに従うアプリはこの端末の混合ポートへ直接つなぎ、コアは完全なドメイン名を受け取ります。プロキシを無視するアプリ（ゲーム、UDP、独自のネットワークスタックなど）はTUNがIP層で受け止めます。ローカルポートへ戻るループバック通信はTUNに入らないため、循環も二重処理もありません。\n\nシステムプロキシのみ：プロキシを無視するアプリはコアを迂回して直通し、漏れます。TUNのみ：使えますがドメイン直達の経路を失い、ドメインはfake-ip対応表かスニッフィングで補うしかなく、ルール判定の精度が一段落ちます。\n\nAndroidは異なります。システムプロキシはVPN（VpnService）に付随し、VPN実行中のみ有効です。VPNがオフのときこのスイッチは記憶されるだけで、単独では何もしません。",
+    ),
+    "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "TUNとシステムプロキシ：同時オンの分担",
+    ),
     "dynamicColor": MessageLookupByLibrary.simpleMessage("動的カラー"),
     "edit": MessageLookupByLibrary.simpleMessage("編集"),
     "editRoute": MessageLookupByLibrary.simpleMessage("振り分けを編集"),
@@ -3306,7 +3312,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("システムフォント"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage("システムプロキシの設定"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "TUNと同時オンが既定の分担。単独ではプロキシを無視するアプリが直通します",
+    ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "異常終了で残ったシステムプロキシを解除しました",
     ),
@@ -3832,7 +3840,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "ヘルパーが起動時に終了する：アプリのログで hev-socks5-tunnel のメッセージを確認してください。通常は異常終了した実行の古い TUN デバイスが原因です。ウォッチドッグがそれを取り除くので、再び開始してください。\nUDP の多いアプリ（ゲーム、通話）が重く感じる：この経路は 1 ホップ余分です。TUN (Root) か TPROXY の方が軽量です。\nルートエラーで開始に失敗する：スーパーユーザー権限を再付与してください。",
     ),
-    "tunDesc": MessageLookupByLibrary.simpleMessage("TUNモードでデバイスの全通信を管理"),
+    "tunDesc": MessageLookupByLibrary.simpleMessage(
+      "システムプロキシと同時オンが既定の分担。無視する通信を受け止め、単独ではドメイン直達を失います",
+    ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "TUN仮想NIC機能の有効化には管理者（ROOT）権限が必要です",
     ),
@@ -4000,7 +4010,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN の起動に失敗しました。少し待って再試行してください。繰り返す場合はアプリを再起動してください。",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "VpnServiceにHTTPプロキシを添付",
+      "VPNと同時オンが既定。VPN実行中のみ有効",
+    ),
+    "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
+      "スマートフォンではVPNとシステムプロキシの同時オンが通常の既定で、どちらか一方を選ぶものではありません。\n\nVPNはアプリの通信をコアへルーティングします。システムプロキシはさらにVPNへHTTPプロキシ（この端末の混合ポート）を付加し、システムHTTPプロキシを読むアプリはそれ経由でコアへ渡します。無視するアプリはVPN経由のままです。オフにしてもVPNは切れず、通信はVPNとルールのままです。\n\n有効なのはVPN実行中のみ（Android 10以降）。VPNがオフならこのスイッチは記憶されるだけで単独では働かず、TUNなしで働くデスクトップのシステムプロキシとは異なります。実行中の変更はVPN再起動で反映されます。",
+    ),
+    "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Androidのシステムプロキシ",
     ),
     "vpnTip": MessageLookupByLibrary.simpleMessage("VPN再起動後に有効化されます"),
     "wakelock": MessageLookupByLibrary.simpleMessage("画面常時点灯"),

@@ -1587,6 +1587,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Синхронизация с режимом сна Android",
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("Двойное кольцо"),
+    "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
+      "На компьютере оба включённых переключателя — обычное значение по умолчанию: это разделение труда, а не дублирование.\n\nПриложения, уважающие системный прокси, подключаются прямо к смешанному порту этого устройства, и ядро получает полное доменное имя. Приложения, игнорирующие прокси (игры, UDP, собственный сетевой стек), TUN перехватывает на уровне IP. Петлевой трафик обратно на локальный порт в TUN не попадает, поэтому ничего не зацикливается и не обрабатывается дважды.\n\nТолько системный прокси: приложения, игнорирующие прокси, обойдут ядро и пойдут напрямую — утечка. Только TUN: работает, но теряет путь прямой передачи доменов; домены можно восстановить только из сопоставления fake-ip или сниффинга, поэтому точность правил на ступень ниже.\n\nНа Android иначе: системный прокси прикреплён к VPN (VpnService) и действует только при работающем VPN. Когда VPN выключен, этот переключатель просто запоминается и сам по себе ничего не делает.",
+    ),
+    "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "TUN и системный прокси: зачем оба",
+    ),
     "dynamicColor": MessageLookupByLibrary.simpleMessage("Цвет обоев"),
     "edit": MessageLookupByLibrary.simpleMessage("Редактировать"),
     "editRoute": MessageLookupByLibrary.simpleMessage("Изменить маршрут"),
@@ -4041,7 +4047,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemFont": MessageLookupByLibrary.simpleMessage("Системный шрифт"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Системный прокси"),
     "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Настроить системный прокси",
+      "Включён вместе с TUN по умолчанию; один — приложения, игнорирующие прокси, уйдут напрямую",
     ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "Остаток системного прокси после аварийного выхода очищен",
@@ -4603,7 +4609,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Помощник завершается при запуске: посмотрите в журнале приложения сообщение hev-socks5-tunnel; обычно это устаревшее устройство TUN от аварийно завершённого запуска — сторож его удаляет, затем запустите снова.\nПриложения с большим объёмом UDP (игры, звонки) ощущаются медленными: этот путь добавляет один лишний переход; TUN (Root) или TPROXY легче.\nЗапуск не удаётся с ошибкой root: выдайте права суперпользователя заново.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
-      "Использовать TUN для перехвата трафика устройства",
+      "Включён вместе с системным прокси по умолчанию; ловит игнорирующий прокси трафик, один — без прямой передачи доменов",
     ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "Для включения режима TUN требуются права администратора или ROOT.",
@@ -4800,7 +4806,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не удалось запустить VPN. Повторите через некоторое время; если повторяется, перезапустите приложение.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Добавить HTTP-прокси к VPN",
+      "Включён вместе с VPN по умолчанию; действует только при работающем VPN",
+    ),
+    "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
+      "На телефоне VPN и системный прокси, включённые вместе, — обычное значение по умолчанию, а не выбор одного из двух.\n\nVPN маршрутизирует трафик приложений в ядро. Системный прокси дополнительно добавляет к VPN HTTP-прокси (смешанный порт этого устройства), и приложения, читающие системный HTTP-прокси, передают запросы ядру через него; приложения могут его игнорировать — они всё равно идут через VPN. Выключение не отключает VPN: трафик по-прежнему следует VPN и правилам.\n\nДействует только при работающем VPN (Android 10+). Если VPN выключен, переключатель лишь запоминается и сам по себе ничего не делает, в отличие от настольного системного прокси, работающего без TUN. Изменение во время работы применяется после перезапуска VPN.",
+    ),
+    "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Системный прокси на Android",
     ),
     "vpnTip": MessageLookupByLibrary.simpleMessage(
       "Перезапустите VPN для применения изменений",

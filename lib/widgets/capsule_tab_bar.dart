@@ -87,13 +87,18 @@ class CapsuleTabBar extends ConsumerWidget {
   });
 
   /// Full capsule height (the sample's calibrated 62).
+  /// Mirrored as floatingBottomBarHeight in
+  /// common/constant.dart, where the reserve height
+  /// is computed; keep the two in step.
   static const double barHeight = 62;
 
-  /// Desktop dock capsule height.
+  /// Desktop dock capsule height (mirrored as
+  /// floatingDockBarHeight in common/constant.dart).
   static const double dockBarHeight = 68;
 
   /// Bottom gap between the capsule and the screen
-  /// edge (before the safe-area inset is honoured).
+  /// edge (before the safe-area inset is honoured;
+  /// mirrored as floatingBottomBarGap).
   static const double bottomGap = 10;
 
   @override

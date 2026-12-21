@@ -1915,10 +1915,10 @@ class AppLocalizations {
     return Intl.message('VPN', name: 'vpn', desc: '', args: []);
   }
 
-  /// `Use TUN to take over device traffic`
+  /// `On together with system proxy by default; catches proxy-ignoring traffic, alone it loses direct domains`
   String get tunDesc {
     return Intl.message(
-      'Use TUN to take over device traffic',
+      'On together with system proxy by default; catches proxy-ignoring traffic, alone it loses direct domains',
       name: 'tunDesc',
       desc: '',
       args: [],
@@ -3880,21 +3880,61 @@ class AppLocalizations {
     return Intl.message('General', name: 'general', desc: '', args: []);
   }
 
-  /// `Attach HTTP proxy to VpnService`
+  /// `On together with VPN by default; only takes effect while VPN runs`
   String get vpnSystemProxyDesc {
     return Intl.message(
-      'Attach HTTP proxy to VpnService',
+      'On together with VPN by default; only takes effect while VPN runs',
       name: 'vpnSystemProxyDesc',
       desc: '',
       args: [],
     );
   }
 
-  /// `Set system proxy`
+  /// `System proxy on Android`
+  String get vpnSystemProxyGuideTitle {
+    return Intl.message(
+      'System proxy on Android',
+      name: 'vpnSystemProxyGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device's mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nIt only takes effect while the VPN is running (Android 10+). If the VPN is off, this switch is just remembered and does nothing on its own, unlike the desktop system proxy which works without TUN. Changing it while running needs a VPN restart to apply.`
+  String get vpnSystemProxyGuideBody {
+    return Intl.message(
+      'On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device\'s mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nIt only takes effect while the VPN is running (Android 10+). If the VPN is off, this switch is just remembered and does nothing on its own, unlike the desktop system proxy which works without TUN. Changing it while running needs a VPN restart to apply.',
+      name: 'vpnSystemProxyGuideBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On together with TUN by default; alone, proxy-ignoring apps leak direct`
   String get systemProxyDesc {
     return Intl.message(
-      'Set system proxy',
+      'On together with TUN by default; alone, proxy-ignoring apps leak direct',
       name: 'systemProxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN and system proxy: why both on`
+  String get dualSwitchGuideTitle {
+    return Intl.message(
+      'TUN and system proxy: why both on',
+      name: 'dualSwitchGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device's mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy is attached to the VPN (VpnService) and only takes effect while the VPN runs. With the VPN off, that switch is just remembered and does nothing on its own.`
+  String get dualSwitchGuideBody {
+    return Intl.message(
+      'On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device\'s mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy is attached to the VPN (VpnService) and only takes effect while the VPN runs. With the VPN off, that switch is just remembered and does nothing on its own.',
+      name: 'dualSwitchGuideBody',
       desc: '',
       args: [],
     );

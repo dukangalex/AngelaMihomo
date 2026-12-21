@@ -230,7 +230,13 @@ void main() {
       );
       await tester.pump();
       final overlayTrio = tester.getRect(find.byType(ZodiacGuardianWatermark));
-      expect(overlayTrio, stripTrio);
+      // Same seat; the two layout paths (column flow
+      // vs positioned overlay) can differ by a float
+      // epsilon, so compare edges with tolerance.
+      expect(overlayTrio.left, closeTo(stripTrio.left, 0.001));
+      expect(overlayTrio.top, closeTo(stripTrio.top, 0.001));
+      expect(overlayTrio.right, closeTo(stripTrio.right, 0.001));
+      expect(overlayTrio.bottom, closeTo(stripTrio.bottom, 0.001));
     });
 
     testWidgets('overlay paints line art whole above opaque content', (

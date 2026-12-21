@@ -1336,6 +1336,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "시스템 Doze 절전 모드와 동기화",
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("듀얼 링"),
+    "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
+      "데스크톱에서는 둘을 함께 켜는 것이 일반적인 기본값입니다. 중복이 아니라 분담입니다.\n\n시스템 프록시를 따르는 앱은 이 기기의 혼합 포트에 직접 연결되어 코어가 전체 도메인 이름을 받습니다. 프록시를 무시하는 앱(게임, UDP, 자체 네트워크 스택 등)은 TUN이 IP 계층에서 잡습니다. 로컬 포트로 되돌아오는 루프백 트래픽은 TUN에 들어가지 않으므로 순환도 이중 처리도 없습니다.\n\n시스템 프록시만 켜면 프록시를 무시하는 앱이 코어를 우회해 직접 연결되어 새어 나갑니다. TUN만 켜면 동작은 하지만 도메인 직접 전달 경로를 잃어, 도메인은 fake-ip 매핑이나 스니핑으로만 복원할 수 있어 규칙 판정 정밀도가 한 단계 낮아집니다.\n\nAndroid는 다릅니다. 시스템 프록시는 VPN(VpnService)에 붙어 VPN이 실행 중일 때만 적용됩니다. VPN이 꺼져 있으면 이 스위치는 기억만 될 뿐 단독으로는 아무 작용도 하지 않습니다.",
+    ),
+    "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "TUN과 시스템 프록시: 함께 켜는 분담",
+    ),
     "dynamicColor": MessageLookupByLibrary.simpleMessage("동적 색상"),
     "edit": MessageLookupByLibrary.simpleMessage("편집"),
     "editRoute": MessageLookupByLibrary.simpleMessage("라우팅 편집"),
@@ -3283,7 +3289,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("시스템 글꼴"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("시스템 프록시"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage("시스템 프록시 설정"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "TUN과 함께 켜는 것이 기본 분담; 단독으로는 프록시를 무시하는 앱이 직접 연결됩니다",
+    ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "비정상 종료로 남은 시스템 프록시를 해제했습니다",
     ),
@@ -3809,7 +3817,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "도우미가 시작 시 종료됨: 앱 로그에서 hev-socks5-tunnel 메시지를 확인하세요. 대개 비정상 종료된 실행에서 남은 오래된 TUN 기기가 원인입니다. 와치독이 제거하니 다시 시작하세요.\nUDP가 많은 앱(게임, 통화)이 느리게 느껴짐: 이 경로는 홉이 하나 더 있습니다. TUN (Root)이나 TPROXY가 더 간결합니다.\n루트 오류로 시작 실패: 슈퍼유저 권한을 다시 부여하세요.",
     ),
-    "tunDesc": MessageLookupByLibrary.simpleMessage("TUN 모드로 기기 전체 트래픽 제어"),
+    "tunDesc": MessageLookupByLibrary.simpleMessage(
+      "시스템 프록시와 함께 켜는 것이 기본 분담; 무시하는 트래픽을 잡고, 단독으로는 도메인 직접 전달을 잃습니다",
+    ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 어댑터 기능을 사용하려면 관리자(ROOT) 권한이 필요합니다",
     ),
@@ -3979,7 +3989,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN 시작에 실패했습니다. 잠시 후 다시 시도하세요. 반복되면 앱을 다시 시작하세요.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "VpnService에 HTTP 프록시 연결",
+      "VPN과 함께 켜는 것이 기본; VPN 실행 중에만 적용",
+    ),
+    "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
+      "휴대폰에서는 VPN과 시스템 프록시를 함께 켜는 것이 정상적인 기본값이며, 둘 중 하나를 고르는 것이 아닙니다.\n\nVPN은 앱 트래픽을 코어로 라우팅합니다. 시스템 프록시는 VPN에 HTTP 프록시(이 기기의 혼합 포트)를 추가로 붙여, 시스템 HTTP 프록시를 읽는 앱이 이를 통해 코어에 요청을 넘기게 합니다. 무시하는 앱은 여전히 VPN을 거칩니다. 끄더라도 VPN이 꺼지지 않으며 트래픽은 VPN과 규칙을 따릅니다.\n\nVPN이 실행 중일 때만 적용됩니다(Android 10 이상). VPN이 꺼져 있으면 이 스위치는 기억만 될 뿐 단독으로 동작하지 않으며, TUN 없이 동작하는 데스크톱 시스템 프록시와 다릅니다. 실행 중 변경은 VPN을 재시작해야 적용됩니다.",
+    ),
+    "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Android의 시스템 프록시",
     ),
     "vpnTip": MessageLookupByLibrary.simpleMessage("VPN 재시작 후 적용됩니다"),
     "wakelock": MessageLookupByLibrary.simpleMessage("화면 켜짐 고정"),

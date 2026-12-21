@@ -1529,6 +1529,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "همگام‌سازی با حالت خواب سیستم (Doze)",
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("حلقه دوتایی"),
+    "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
+      "روی دسکتاپ، روشن بودن هر دو با هم حالت پیش‌فرض معمول است؛ تقسیم کار است، نه تکرار.\n\nبرنامه‌هایی که پروکسی سیستم را رعایت می‌کنند مستقیم به پورت ترکیبی این دستگاه وصل می‌شوند و هسته نام کامل دامنه را می‌گیرد. برنامه‌هایی که پروکسی را نادیده می‌گیرند (بازی‌ها، UDP، پشته شبکه خودشان) را TUN در لایه IP می‌گیرد. ترافیک حلقه‌ای برگشتی به پورت محلی وارد TUN نمی‌شود، پس چیزی دور نمی‌زند و دو بار پردازش نمی‌شود.\n\nفقط پروکسی سیستم: برنامه‌های نادیده‌گیرنده پروکسی هسته را دور می‌زنند و مستقیم می‌روند — یعنی نشت. فقط TUN: کار می‌کند، اما مسیر رسیدن مستقیم دامنه را از دست می‌دهد؛ دامنه‌ها فقط از نگاشت fake-ip یا اسنیفینگ بازیابی می‌شوند و دقت قواعد یک پله کمتر می‌شود.\n\nاندروید متفاوت است: پروکسی سیستم به VPN ‏(VpnService) چسبیده و فقط هنگام اجرای VPN اثر دارد. وقتی VPN خاموش است، این کلید فقط به یاد سپرده می‌شود و به‌تنهایی کاری نمی‌کند.",
+    ),
+    "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "TUN و پروکسی سیستم: چرا هر دو روشن‌اند",
+    ),
     "dynamicColor": MessageLookupByLibrary.simpleMessage("رنگ پویا"),
     "edit": MessageLookupByLibrary.simpleMessage("ویرایش"),
     "editRoute": MessageLookupByLibrary.simpleMessage("ویرایش مسیر"),
@@ -3867,7 +3873,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemFont": MessageLookupByLibrary.simpleMessage("فونت سیستم"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("پروکسی سیستم"),
     "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "تنظیمات پروکسی سیستم",
+      "همراه TUN به‌طور پیش‌فرض روشن است؛ به‌تنهایی برنامه‌های نادیده‌گیرنده پروکسی مستقیم می‌روند",
     ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "پروکسی سیستمِ باقی‌مانده از خروج غیرعادی پاک شد",
@@ -4421,7 +4427,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "یاور هنگام شروع خارج می‌شود: در گزارش برنامه پیام hev-socks5-tunnel را ببینید؛ معمولاً یک دستگاه TUN کهنه از اجرایی خراب‌شده است — نگهبان آن را برمی‌دارد، سپس دوباره شروع کنید.\nبرنامه‌های پُر از UDP (بازی‌ها، تماس‌ها) کُند حس می‌شوند: این مسیر یک پرش اضافه دارد؛ TUN (Root) یا TPROXY سبک‌ترند.\nشروع با خطای روت شکست می‌خورد: حقوق سوپریوزر را دوباره بدهید.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
-      "مدیریت تمام ترافیک دستگاه با حالت TUN",
+      "همراه پروکسی سیستم به‌طور پیش‌فرض روشن است؛ ترافیک نادیده‌گیرنده پروکسی را می‌گیرد، به‌تنهایی دامنه مستقیم نمی‌رسد",
     ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "استفاده از حالت TUN نیازمند دسترسی Admin یا ROOT است",
@@ -4610,7 +4616,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "راه‌اندازی VPN ناموفق بود. کمی بعد دوباره تلاش کنید؛ اگر تکرار شد برنامه را دوباره راه‌اندازی کنید.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "افزودن پروکسی HTTP به VpnService",
+      "همراه VPN به‌طور پیش‌فرض روشن است؛ فقط هنگام اجرای VPN اثر دارد",
+    ),
+    "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
+      "در تلفن، روشن بودن هم‌زمان VPN و پروکسی سیستم حالت عادی و پیش‌فرض است و انتخاب یکی از دو نیست.\n\nVPN ترافیک برنامه‌ها را به هسته هدایت می‌کند. پروکسی سیستم همچنین یک پروکسی HTTP (پورت ترکیبی همین دستگاه) به VPN می‌افزاید تا برنامه‌هایی که پروکسی HTTP سیستم را می‌خوانند درخواست‌ها را از آن راه به هسته بدهند؛ برنامه‌ها می‌توانند آن را نادیده بگیرند و همچنان از VPN بروند. خاموش کردنش VPN را خاموش نمی‌کند و ترافیک همچنان تابع VPN و قواعد است.\n\nفقط هنگام اجرای VPN اثر دارد (اندروید ۱۰ به بالا). اگر VPN خاموش باشد، این کلید فقط به خاطر سپرده می‌شود و به‌تنهایی کاری نمی‌کند، برخلاف پروکسی سیستم دسکتاپ که بدون TUN کار می‌کند. تغییر هنگام اجرا با راه‌اندازی مجدد VPN اعمال می‌شود.",
+    ),
+    "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "پروکسی سیستم در اندروید",
     ),
     "vpnTip": MessageLookupByLibrary.simpleMessage(
       "تغییرات پس از راه‌اندازی مجدد VPN اعمال می‌شود",

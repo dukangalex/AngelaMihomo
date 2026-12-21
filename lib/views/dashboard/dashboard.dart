@@ -332,9 +332,14 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   final int columns = isMobileView
                       ? 8
                       : DashboardGridBand.of(contentWidth).columns;
-                  // The reserve follows the floating
-                  // bar itself (phone capsule / desktop
-                  // dock), not the view mode.
+                  // The phone capsule overlays the page,
+                  // so the grid budgets its reserve; the
+                  // desktop dock's reserve band is in the
+                  // shell's layout flow below this page
+                  // (constraints already end above it),
+                  // so desktop charges no reserve here
+                  // and the one-screen fit re-tightens
+                  // against the shorter viewport.
                   final bottomReserve = FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0.0;

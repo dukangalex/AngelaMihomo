@@ -1053,13 +1053,16 @@ List<Widget> generateInfoSection({
 Widget generateListView(List<Widget> items, {bool shrinkWrap = false}) {
   return ScrollEdgeRise(
     builder: (context, rise) {
-      // Under the floating capsule bar the list runs
-      // beneath it, so the bottom inset must clear
-      // the bar itself (its reserve height), not
-      // just the safe area — otherwise the last item
-      // can never scroll out from behind the bar.
-      // Sheets and desktop have no such scope and
-      // keep the plain safe-area inset.
+      // Under the phone's floating capsule bar the
+      // list runs beneath it, so the bottom inset
+      // must clear the bar itself (its reserve
+      // height), not just the safe area — otherwise
+      // the last item can never scroll out from
+      // behind the bar. Sheets have no such scope
+      // and keep the plain safe-area inset; the
+      // desktop dock reserves its band in the shell's
+      // layout flow, so desktop lists need no scope
+      // and no extra inset either.
       final bottomPadding = FloatingBottomBarScope.has(context)
           ? getFloatingBottomBarReserveHeight(context)
           : MediaQuery.paddingOf(context).bottom;

@@ -46,6 +46,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/media_unlock_page.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/profiles/add_profile.dart';
 import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 import 'package:angelamihomo/views/toolbox.dart';
@@ -166,6 +167,15 @@ class BlockHomeData {
   final bool tunOn;
   final String sysProxyLabel;
   final bool sysProxyOn;
+
+  /// The ⓘ seated beside each of the two switch labels
+  /// (VPN/TUN and system proxy): it opens the both-on
+  /// division-of-labour guide in place, so the start
+  /// card explains itself without a sub-caption row
+  /// squeezing the one-screen layout. Null (fixtures)
+  /// seats no ⓘ and the row is exactly as before.
+  final String dualSwitchInfoLabel;
+  final VoidCallback? onDualSwitchInfo;
   final String unlockLabel;
   final String toolboxLabel;
 
@@ -351,6 +361,8 @@ class BlockHomeData {
     required this.tunOn,
     required this.sysProxyLabel,
     required this.sysProxyOn,
+    this.dualSwitchInfoLabel = '',
+    this.onDualSwitchInfo,
     required this.unlockLabel,
     required this.toolboxLabel,
     required this.groupLabel,
@@ -4152,6 +4164,29 @@ class _PieceContent extends StatelessWidget {
     align: align,
   );
 
+  /// The ⓘ beside a switch label: its own opaque
+  /// detector (like the switch), so tapping it opens
+  /// the both-on guide and never toggles the switch or
+  /// opens the settings sheet. Sized in design units
+  /// inside the existing row — no seat grows, the
+  /// label's Expanded slot absorbs the width and the
+  /// fit-text shrinks rather than truncates.
+  Widget? _dualInfo({required double icon, required double box}) {
+    final onTap = data.onDualSwitchInfo;
+    if (onTap == null) return null;
+    return _controlTap(
+      SizedBox(
+        width: u(box),
+        height: u(box),
+        child: Center(
+          child: Icon(Icons.info_outline, size: u(icon), color: ink.off),
+        ),
+      ),
+      onTap: onTap,
+      semanticsLabel: data.dualSwitchInfoLabel,
+    );
+  }
+
   /// T605 batch 5: the VPN row inside the status
   /// hub's control cabin — one row: title, state
   /// word, the plump switch at the right end. The
@@ -4181,6 +4216,7 @@ class _PieceContent extends StatelessWidget {
               Expanded(
                 child: _fit(label, 46, labelColor, weight: FontWeight.w700),
               ),
+              ?_dualInfo(icon: 34, box: 52),
               _stateWord(data.tunOn, 32),
               SizedBox(width: u(16)),
               toggle,
@@ -4211,6 +4247,7 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w700,
                 ),
               ),
+              ?_dualInfo(icon: 17, box: 28),
               if (!pair) ...[SizedBox(width: u(8)), _stateWord(data.tunOn, 13)],
               SizedBox(width: u(7)),
               toggle,
@@ -4255,6 +4292,7 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w700,
                 ),
               ),
+              ?_dualInfo(icon: 34, box: 52),
               _stateWord(data.sysProxyOn, 32),
               SizedBox(width: u(16)),
               toggle,
@@ -4283,6 +4321,7 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w700,
                 ),
               ),
+              ?_dualInfo(icon: 17, box: 28),
               if (!pair) ...[
                 SizedBox(width: u(8)),
                 _stateWord(data.sysProxyOn, 13),
@@ -7756,6 +7795,8 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       tunCompactLabel: 'VPN',
       tunOn: tunOn,
       sysProxyLabel: l10n.systemProxy,
+      dualSwitchInfoLabel: l10n.dualSwitchGuideTitle,
+      onDualSwitchInfo: () => showDualSwitchGuide(context),
       sysProxyOn: sysProxyOn,
       unlockLabel: l10n.mediaUnlock,
       toolboxLabel: l10n.toolbox,

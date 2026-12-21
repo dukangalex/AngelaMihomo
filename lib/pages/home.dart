@@ -336,20 +336,33 @@ class _HomePageState extends State<HomePage>
               ),
             );
           } else if (isDesktopShell) {
-            // The desktop dock shell: the mobile stack
-            // without the minimizer (a dock does not
-            // shrink away under the pointer) — content
-            // full-width under a centred floating
-            // capsule, FloatingBottomBarScope telling
-            // every list its bottom reserve so the
-            // last row scrolls clear of the dock.
+            // The desktop dock shell: content full-width
+            // above a centred floating capsule, without
+            // the minimizer (a dock does not shrink away
+            // under the pointer). The dock's reserve
+            // height sits in the layout flow — content
+            // takes the window minus the reserve band,
+            // the capsule floats in that band — so no
+            // face, pushed page, list tail, bottom
+            // button or filter bar can ever slide under
+            // the dock. The overlay arrangement it
+            // replaces relied on every page remembering
+            // its own bottom padding, and the pages that
+            // forgot (secondary lists, bottom-pinned
+            // actions) were occluded. There is therefore
+            // no FloatingBottomBarScope on desktop: pages
+            // keep their plain bottom padding and the
+            // band below them is the reserve. The phone
+            // capsule stays a floating overlay with the
+            // scope, unchanged.
+            final dockReserve = getFloatingBottomBarReserveHeight(context);
             final pageContent = MediaQuery.removePadding(
               removeTop: false,
               removeBottom: false,
               removeLeft: true,
               removeRight: true,
               context: context,
-              child: FloatingBottomBarScope(child: child),
+              child: child,
             );
             final navBar = MediaQuery.removePadding(
               removeTop: true,
@@ -359,96 +372,97 @@ class _HomePageState extends State<HomePage>
               context: context,
               child: bottomNavigationBar,
             );
-            bodyWidget = Stack(
+            bodyWidget = Column(
               children: [
-                Positioned.fill(child: RepaintBoundary(child: pageContent)),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: RepaintBoundary(
-                    child: OverlayPortal(
-                      controller: _dockFlyoutController,
-                      overlayChildBuilder: (overlayContext) {
-                        final size = MediaQuery.sizeOf(overlayContext);
-                        final dockWidth = (size.width - 36).clamp(0.0, 780.0);
-                        return Positioned(
-                          right: (size.width - dockWidth) / 2,
-                          bottom:
-                              getFloatingBottomBarReserveHeight(
-                                overlayContext,
-                              ) +
-                              StarRailSpace.sm,
-                          child: MouseRegion(
-                            onEnter: (_) {
-                              _dockPanelHovering = true;
-                              _dockFlyoutEnter(Duration.zero);
-                            },
-                            onExit: (_) {
-                              _dockPanelHovering = false;
-                              _dockFlyoutExit();
-                            },
-                            child: FadeTransition(
-                              opacity: _dockFlyoutAnimation,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.04),
-                                  end: Offset.zero,
-                                ).animate(_dockFlyoutAnimation),
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight:
-                                        size.height -
-                                        getFloatingBottomBarReserveHeight(
-                                          overlayContext,
-                                        ) -
-                                        kHeaderHeight -
-                                        32,
-                                  ),
-                                  child: NavFlyoutPanel(
-                                    title: appLocalizations.settings,
-                                    shortcuts: flyoutShortcuts,
-                                    onOpen: _openDockShortcut,
+                Expanded(child: RepaintBoundary(child: pageContent)),
+                SizedBox(
+                  height: dockReserve,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: RepaintBoundary(
+                      child: OverlayPortal(
+                        controller: _dockFlyoutController,
+                        overlayChildBuilder: (overlayContext) {
+                          final size = MediaQuery.sizeOf(overlayContext);
+                          final dockWidth = (size.width - 36).clamp(0.0, 780.0);
+                          return Positioned(
+                            right: (size.width - dockWidth) / 2,
+                            bottom:
+                                getFloatingBottomBarReserveHeight(
+                                  overlayContext,
+                                ) +
+                                StarRailSpace.sm,
+                            child: MouseRegion(
+                              onEnter: (_) {
+                                _dockPanelHovering = true;
+                                _dockFlyoutEnter(Duration.zero);
+                              },
+                              onExit: (_) {
+                                _dockPanelHovering = false;
+                                _dockFlyoutExit();
+                              },
+                              child: FadeTransition(
+                                opacity: _dockFlyoutAnimation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.04),
+                                    end: Offset.zero,
+                                  ).animate(_dockFlyoutAnimation),
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight:
+                                          size.height -
+                                          getFloatingBottomBarReserveHeight(
+                                            overlayContext,
+                                          ) -
+                                          kHeaderHeight -
+                                          32,
+                                    ),
+                                    child: NavFlyoutPanel(
+                                      title: appLocalizations.settings,
+                                      shortcuts: flyoutShortcuts,
+                                      onOpen: _openDockShortcut,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                      // The retired sidebar's arrow-key
-                      // travel, turned sideways for the
-                      // dock: left/right walk the faces
-                      // while the dock holds focus.
-                      child: CallbackShortcuts(
-                        bindings: <ShortcutActivator, VoidCallback>{
-                          const SingleActivator(
-                            LogicalKeyboardKey.arrowLeft,
-                          ): () {
-                            if (currentIndex > 0) {
-                              globalState.appController.toPage(
-                                navigationItems[currentIndex - 1].label,
-                              );
-                              _reclaimDockFocus();
-                            }
-                          },
-                          const SingleActivator(
-                            LogicalKeyboardKey.arrowRight,
-                          ): () {
-                            if (currentIndex < navigationItems.length - 1) {
-                              globalState.appController.toPage(
-                                navigationItems[currentIndex + 1].label,
-                              );
-                              _reclaimDockFocus();
-                            }
-                          },
+                          );
                         },
-                        child: Focus(
-                          focusNode: _dockFocusNode,
-                          autofocus: true,
-                          child: Listener(
-                            onPointerDown: (_) => _hideDockFlyout(),
-                            child: navBar,
+                        // The retired sidebar's arrow-key
+                        // travel, turned sideways for the
+                        // dock: left/right walk the faces
+                        // while the dock holds focus.
+                        child: CallbackShortcuts(
+                          bindings: <ShortcutActivator, VoidCallback>{
+                            const SingleActivator(
+                              LogicalKeyboardKey.arrowLeft,
+                            ): () {
+                              if (currentIndex > 0) {
+                                globalState.appController.toPage(
+                                  navigationItems[currentIndex - 1].label,
+                                );
+                                _reclaimDockFocus();
+                              }
+                            },
+                            const SingleActivator(
+                              LogicalKeyboardKey.arrowRight,
+                            ): () {
+                              if (currentIndex < navigationItems.length - 1) {
+                                globalState.appController.toPage(
+                                  navigationItems[currentIndex + 1].label,
+                                );
+                                _reclaimDockFocus();
+                              }
+                            },
+                          },
+                          child: Focus(
+                            focusNode: _dockFocusNode,
+                            autofocus: true,
+                            child: Listener(
+                              onPointerDown: (_) => _hideDockFlyout(),
+                              child: navBar,
+                            ),
                           ),
                         ),
                       ),

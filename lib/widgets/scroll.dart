@@ -6,6 +6,12 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Marks content that runs underneath the phone's
+/// floating capsule bar, so lists and scrollbars
+/// reserve the bar's height at their bottom. The
+/// desktop dock does not use this scope: its reserve
+/// band is in the shell's layout flow and content
+/// ends above it by construction (see HomePage).
 class FloatingBottomBarScope extends InheritedWidget {
   const FloatingBottomBarScope({super.key, required super.child});
 

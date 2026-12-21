@@ -1526,6 +1526,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sync with system Doze mode",
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("Dual Ring"),
+    "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
+      "On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device\'s mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy is attached to the VPN (VpnService) and only takes effect while the VPN runs. With the VPN off, that switch is just remembered and does nothing on its own.",
+    ),
+    "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "TUN and system proxy: why both on",
+    ),
     "dynamicColor": MessageLookupByLibrary.simpleMessage("Dynamic color"),
     "edit": MessageLookupByLibrary.simpleMessage("Edit"),
     "editRoute": MessageLookupByLibrary.simpleMessage("Edit route"),
@@ -3837,7 +3843,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("System Font"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("System Proxy"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage("Set system proxy"),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "On together with TUN by default; alone, proxy-ignoring apps leak direct",
+    ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "A leftover system proxy from an abnormal exit was cleared",
     ),
@@ -4390,7 +4398,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
-      "Use TUN to take over device traffic",
+      "On together with system proxy by default; catches proxy-ignoring traffic, alone it loses direct domains",
     ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "Enabling the TUN virtual network adapter requires Administrator or ROOT privileges.",
@@ -4573,7 +4581,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "VPN failed to start. Try again in a moment; if it keeps happening, restart the app.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Attach HTTP proxy to VpnService",
+      "On together with VPN by default; only takes effect while VPN runs",
+    ),
+    "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
+      "On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device\'s mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nIt only takes effect while the VPN is running (Android 10+). If the VPN is off, this switch is just remembered and does nothing on its own, unlike the desktop system proxy which works without TUN. Changing it while running needs a VPN restart to apply.",
+    ),
+    "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "System proxy on Android",
     ),
     "vpnTip": MessageLookupByLibrary.simpleMessage(
       "Restart VPN to apply changes",
