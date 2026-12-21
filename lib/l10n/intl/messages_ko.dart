@@ -2600,6 +2600,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "프로필이 수정되었습니다. 자동 업데이트를 끄시겠습니까?",
     ),
     "profileImportFailed": m75,
+    "profileManage": MessageLookupByLibrary.simpleMessage("프로필 관리"),
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "프로필 이름을 입력하세요",
     ),

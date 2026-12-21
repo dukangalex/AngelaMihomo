@@ -286,7 +286,7 @@ class RulePreviewContent extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
+            MaskedText(
               previewText,
               style: Theme.of(
                 context,

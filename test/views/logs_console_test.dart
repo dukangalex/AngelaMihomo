@@ -172,10 +172,7 @@ void main() {
   });
 
   testWidgets('展开行只有复制与筛选动作，没有 AI 巡检入口', (tester) async {
-    await _pump(
-      tester,
-      logs: [_log('Geodata Loader mode: memconservative')],
-    );
+    await _pump(tester, logs: [_log('Geodata Loader mode: memconservative')]);
     await tester.tap(_row('Geodata'));
     await tester.pump();
     expect(find.text('复制'), findsOneWidget);
@@ -525,5 +522,47 @@ void main() {
     for (final widget in before) {
       expect(after.any((item) => identical(item, widget)), isTrue);
     }
+  });
+
+  testWidgets('隐私模式遮罩日志行域名/IP/组节点名，关闭恢复', (tester) async {
+    PrivacyMask.register(['Example Group', 'Tokyo Node 01']);
+    addTearDown(PrivacyMask.resetForTest);
+    await _pump(
+      tester,
+      logs: [
+        _log('[TCP] www.example.com:443 --> Tokyo Node 01 (Example Group)'),
+        _log('[DNS] resolve 93.184.216.34 done'),
+      ],
+    );
+    expect(
+      find.textContaining('www.example.com', findRichText: true),
+      findsOneWidget,
+    );
+
+    PrivacyMask.enabled.value = true;
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(
+      find.textContaining('example.com', findRichText: true),
+      findsNothing,
+    );
+    expect(find.textContaining('93.184', findRichText: true), findsNothing);
+    expect(
+      find.textContaining('Tokyo Node 01', findRichText: true),
+      findsNothing,
+    );
+    expect(
+      find.textContaining('Example Group', findRichText: true),
+      findsNothing,
+    );
+
+    PrivacyMask.enabled.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.textContaining('www.example.com', findRichText: true),
+      findsOneWidget,
+    );
   });
 }

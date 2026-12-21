@@ -250,6 +250,48 @@ class MaskedSelectableText extends StatelessWidget {
   }
 }
 
+/// Plain readout text that honours privacy mode
+/// (2026-12-21 dual-check: the trajectory log line,
+/// the connections target and the chain-path rows
+/// rendered sensitive values as bare Text, bypassing
+/// the mask EmojiText carries). [whole] collapses
+/// the entire value (group / node / process names
+/// no registry can guarantee); otherwise the
+/// pattern-and-registry mask applies (domains, IPs,
+/// registered names inside a longer line).
+class MaskedText extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final TextAlign? textAlign;
+  final bool whole;
+
+  const MaskedText(
+    this.text, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.overflow,
+    this.textAlign,
+    this.whole = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (_, _, _) => Text(
+        whole ? PrivacyMask.maskWhole(text) : PrivacyMask.mask(text),
+        style: style,
+        maxLines: maxLines,
+        overflow: overflow,
+        textAlign: textAlign,
+      ),
+    );
+  }
+}
+
 class TooltipText extends StatelessWidget {
   final Widget text;
 
@@ -257,53 +299,65 @@ class TooltipText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, container) {
-        final maxWidth = container.maxWidth;
-        Text? textWidget;
-        String? message;
-        if (text is Text) {
-          textWidget = text as Text;
-          message = PrivacyMask.mask(textWidget.data ?? '');
-        } else if (text is EmojiText) {
-          final emojiText = text as EmojiText;
-          textWidget = Text(
-            PrivacyMask.mask(emojiText.text),
-            style: emojiText.style,
-            maxLines: emojiText.maxLines,
-            overflow: emojiText.overflow,
-          );
-          message = PrivacyMask.mask(emojiText.text);
-        }
-        if (textWidget != null && maxWidth.isFinite) {
-          // Self-contained measurement: TooltipText must work in any
-          // subtree (including tests and early frames) without the
-          // app-global Measure being initialised first — depending on
-          // it crashed every profile card in harnesses that pump the
-          // card standalone.
-          final painter = TextPainter(
-            text: TextSpan(
-              text: textWidget.data,
-              style: textWidget.style ?? DefaultTextStyle.of(context).style,
-            ),
-            maxLines: textWidget.maxLines,
-            textScaler: MediaQuery.textScalerOf(context),
-            textDirection:
-                textWidget.textDirection ?? Directionality.of(context),
-          )..layout();
-          final textWidth = painter.size.width;
-          painter.dispose();
-          if (maxWidth < textWidth) {
-            return Tooltip(
-              triggerMode: TooltipTriggerMode.longPress,
-              preferBelow: false,
-              message: message,
-              child: text,
+    // Privacy mode (2026-12-21 dual-check): the child
+    // itself must render masked, not only the tooltip
+    // message — a plain-Text child (the connections
+    // target row) showed the raw host/IP while the
+    // long-press tooltip was already masked. The
+    // listenable rebuilds the row the moment the
+    // switch flips, in both directions.
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (context, _, _) => LayoutBuilder(
+        builder: (context, container) {
+          final maxWidth = container.maxWidth;
+          Text? textWidget;
+          String? message;
+          Widget display = text;
+          if (text is Text) {
+            textWidget = text as Text;
+            message = PrivacyMask.mask(textWidget.data ?? '');
+            display = privacyMaskedWidget(text);
+          } else if (text is EmojiText) {
+            final emojiText = text as EmojiText;
+            textWidget = Text(
+              PrivacyMask.mask(emojiText.text),
+              style: emojiText.style,
+              maxLines: emojiText.maxLines,
+              overflow: emojiText.overflow,
             );
+            message = PrivacyMask.mask(emojiText.text);
           }
-        }
-        return text;
-      },
+          if (textWidget != null && maxWidth.isFinite) {
+            // Self-contained measurement: TooltipText must work in any
+            // subtree (including tests and early frames) without the
+            // app-global Measure being initialised first — depending on
+            // it crashed every profile card in harnesses that pump the
+            // card standalone.
+            final painter = TextPainter(
+              text: TextSpan(
+                text: message ?? textWidget.data,
+                style: textWidget.style ?? DefaultTextStyle.of(context).style,
+              ),
+              maxLines: textWidget.maxLines,
+              textScaler: MediaQuery.textScalerOf(context),
+              textDirection:
+                  textWidget.textDirection ?? Directionality.of(context),
+            )..layout();
+            final textWidth = painter.size.width;
+            painter.dispose();
+            if (maxWidth < textWidth) {
+              return Tooltip(
+                triggerMode: TooltipTriggerMode.longPress,
+                preferBelow: false,
+                message: message,
+                child: display,
+              );
+            }
+          }
+          return display;
+        },
+      ),
     );
   }
 }

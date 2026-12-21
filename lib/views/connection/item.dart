@@ -651,7 +651,10 @@ class TrackerInfoDetailView extends ConsumerWidget {
                           ),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(
+                            // Privacy mode: the detail's IP
+                            // rows mask like every other
+                            // address surface.
+                            child: MaskedText(
                               ip,
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.primary,

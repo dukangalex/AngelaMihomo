@@ -60,6 +60,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import 'profile_info.dart';
+import 'profile_picker_sheet.dart';
 import 'quick_options.dart';
 import 'core_status_dialog.dart';
 import 'intranet_ip.dart';
@@ -303,6 +304,12 @@ class BlockHomeData {
   final VoidCallback? onSysProxySettings;
   final VoidCallback onUnlock;
   final VoidCallback onToolbox;
+
+  /// The subscription card's body taps (centre/name
+  /// and the usage row): both open the profile picker
+  /// sheet (2026-12-21 ruling). The refresh wheel,
+  /// the rates' speed-test seat and every other card
+  /// control keep their own detectors above these.
   final VoidCallback onLowerCentre;
   final VoidCallback onLowerSelect;
   final VoidCallback onMemory;
@@ -7233,9 +7240,11 @@ void showCurrentExitIpInfo(BuildContext context, {required bool coreRunning}) {
 /// current node's delay (the node following the
 /// current subscription's main group), the rest of
 /// the row opens the current exit IP's detail
-/// (T538); subscription block — centre and name to
-/// the profiles page, the usage row to the profiles
-/// page, the rates to the speed-test page, the
+/// (T538); subscription block — centre, name and the
+/// usage row open the profile picker sheet
+/// (2026-12-21 ruling; its title-row exit reaches
+/// the profiles page), the rates to the speed-test
+/// page, the
 /// round refresh button at the block's left end
 /// refreshes the current subscription; the twelve
 /// zodiac chips write the zodiac theme id to the
@@ -7908,8 +7917,8 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       },
       onUnlock: () => BaseNavigator.push(context, const MediaUnlockPage()),
       onToolbox: () => BaseNavigator.push(context, const ToolboxPage()),
-      onLowerCentre: () => globalState.appController.toProfiles(),
-      onLowerSelect: () => globalState.appController.toProfiles(),
+      onLowerCentre: () => showProfilePickerSheet(context),
+      onLowerSelect: () => showProfilePickerSheet(context),
       onMemory: () => _showMemoryInfoDialog(context),
       onIntranetIp: () => showIntranetIpInfoSheet(context),
       onTodayTraffic: () =>

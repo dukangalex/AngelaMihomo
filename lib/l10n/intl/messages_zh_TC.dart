@@ -2359,6 +2359,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "設定檔已經修改，是否關閉自動更新？",
     ),
     "profileImportFailed": m75,
+    "profileManage": MessageLookupByLibrary.simpleMessage("配置管理"),
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "請輸入配置名稱",
     ),

@@ -357,7 +357,9 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
+                        // Privacy mode: the latest-log line
+                        // masks like the logs tab rows.
+                        child: MaskedText(
                           summary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -562,7 +564,17 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
   @override
   void initState() {
     super.initState();
+    // Path text is composed in build (hops collapse
+    // whole under privacy mode), so a privacy flip
+    // must rebuild the tab, not only its MaskedText
+    // leaves, or the glyphs would stick after the
+    // switch turns off.
+    PrivacyMask.enabled.addListener(_handlePrivacyChanged);
     if (widget.active) _start();
+  }
+
+  void _handlePrivacyChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -577,6 +589,7 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
 
   @override
   void dispose() {
+    PrivacyMask.enabled.removeListener(_handlePrivacyChanged);
     _stop();
     super.dispose();
   }
@@ -629,7 +642,13 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
       for (final hop in path)
         hop == 'DIRECT'
             ? appLocalizations.direct
-            : collapseRepeatedLeadingFlag(hop),
+            // Privacy mode: every hop is a group or
+            // node name and collapses whole — the
+            // registry cannot guarantee a recent
+            // record's hops still exist in the
+            // current groups. The path's shape
+            // (device → hops → target) stays visible.
+            : PrivacyMask.maskWhole(collapseRepeatedLeadingFlag(hop)),
       appLocalizations.chainTarget,
     ];
     return hops.join('  \u2192  ');
@@ -676,7 +695,7 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              MaskedText(
                 _pathText(group.path, internal: group.internal),
                 style: context.textTheme.titleMedium,
               ),
@@ -697,11 +716,21 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
                 style: secondaryStyle,
               ),
               if (group.targets.isNotEmpty)
-                Text(group.targets.join('  \u00b7  '), style: secondaryStyle),
+                MaskedText(
+                  group.targets.join('  \u00b7  '),
+                  style: secondaryStyle,
+                ),
               if (group.rules.isNotEmpty)
-                Text(group.rules.join('  \u00b7  '), style: secondaryStyle),
+                MaskedText(
+                  group.rules.join('  \u00b7  '),
+                  style: secondaryStyle,
+                ),
               if (group.processes.isNotEmpty)
-                Text(group.processes.join('  \u00b7  '), style: secondaryStyle),
+                MaskedText(
+                  group.processes.join('  \u00b7  '),
+                  style: secondaryStyle,
+                  whole: true,
+                ),
             ],
           ),
         ),
@@ -787,7 +816,7 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      MaskedText(
                         _pathText(
                           chainPathOf(item),
                           internal: isInternalConnection(item),
@@ -803,7 +832,7 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
                       ),
                       if (item.metadata.host.isNotEmpty ||
                           item.metadata.destinationIP.isNotEmpty)
-                        Text(
+                        MaskedText(
                           item.metadata.host.isNotEmpty
                               ? item.metadata.host
                               : item.metadata.destinationIP,

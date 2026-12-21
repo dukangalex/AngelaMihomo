@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// is on, and show the exact original when it is off.
 /// Surfaces audited: dashboard/proxies/profiles rows go
 /// through EmojiText/TooltipText/ListItem/CommonChip;
-/// connections through TooltipText + chips; tailscale status
+/// connections through TooltipText + chips (2026-12-21:
+/// TooltipText's plain-Text child itself must mask, not
+/// only its tooltip message; MaskedText covers the
+/// trajectory log line and chain-path rows); tailscale status
 /// account/copy rows through EmojiText; dialogs through
 /// ListItem. Plain Text with a sensitive value must use
 /// EmojiText or PrivacyMask.mask itself.
@@ -48,5 +51,36 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Tokyo Node 01'), findsOneWidget);
     expect(find.textContaining('My Subscription'), findsOneWidget);
+  });
+
+  testWidgets('TooltipText plain-Text child and MaskedText mask', (
+    tester,
+  ) async {
+    PrivacyMask.register(['Tokyo Node 01']);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              TooltipText(text: Text('tcp://www.example.com:443')),
+              MaskedText('[TCP] www.example.com --> Tokyo Node 01'),
+              MaskedText('Example Group', whole: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('www.example.com'), findsNWidgets(2));
+
+    PrivacyMask.enabled.value = true;
+    await tester.pump();
+    expect(find.textContaining('example.com'), findsNothing);
+    expect(find.textContaining('Tokyo Node 01'), findsNothing);
+    expect(find.textContaining('Example Group'), findsNothing);
+
+    PrivacyMask.enabled.value = false;
+    await tester.pump();
+    expect(find.textContaining('www.example.com'), findsNWidgets(2));
+    expect(find.textContaining('Example Group'), findsOneWidget);
   });
 }

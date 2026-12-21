@@ -3181,6 +3181,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Конфигурация изменена. Отключить автообновление?",
     ),
     "profileImportFailed": m75,
+    "profileManage": MessageLookupByLibrary.simpleMessage(
+      "Управление профилями",
+    ),
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Введите имя профиля",
     ),

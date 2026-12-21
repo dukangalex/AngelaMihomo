@@ -1115,6 +1115,16 @@ class AppLocalizations {
     return Intl.message('Profile', name: 'profile', desc: '', args: []);
   }
 
+  /// `Profile management`
+  String get profileManage {
+    return Intl.message(
+      'Profile management',
+      name: 'profileManage',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Profiles`
   String get profiles {
     return Intl.message('Profiles', name: 'profiles', desc: '', args: []);

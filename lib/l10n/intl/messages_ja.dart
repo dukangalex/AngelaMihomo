@@ -2612,6 +2612,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "プロファイルが変更されました。自動更新をオフにしますか？",
     ),
     "profileImportFailed": m75,
+    "profileManage": MessageLookupByLibrary.simpleMessage("プロファイル管理"),
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "設定名を入力してください",
     ),

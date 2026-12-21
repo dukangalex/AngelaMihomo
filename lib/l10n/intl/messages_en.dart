@@ -3024,6 +3024,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Profile modified. Disable auto-update?",
     ),
     "profileImportFailed": m75,
+    "profileManage": MessageLookupByLibrary.simpleMessage("Profile management"),
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Please enter a profile name",
     ),

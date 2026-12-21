@@ -165,7 +165,12 @@ TextSpan _logSpan(Log log, _LogMetrics metrics, _LogColors colors) {
           style: TextStyle(color: colors.tagOf(log)),
         ),
       ],
-      ...EmojiText.buildSpans(log.payload, style),
+      // Privacy mode (2026-12-21 dual-check): the log
+      // line renders masked — domains, IPs and
+      // registered group/node names collapse, the
+      // rest of the line stays readable. Display
+      // only; copy/export keep their own redaction.
+      ...EmojiText.buildSpans(PrivacyMask.mask(log.payload), style),
     ],
   );
 }
@@ -492,10 +497,21 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
   void initState() {
     super.initState();
     _scrollController = _LogScrollController()..addListener(_handleScroll);
+    // Privacy flips change every line's rendered text
+    // (and its measured height): drop the row/height
+    // caches so the list re-measures masked/unmasked.
+    PrivacyMask.enabled.addListener(_handlePrivacyChanged);
+  }
+
+  void _handlePrivacyChanged() {
+    _heights = Expando<double>();
+    _rows = Expando<Widget>();
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    PrivacyMask.enabled.removeListener(_handlePrivacyChanged);
     _scrollController.dispose();
     _newCount.dispose();
     super.dispose();
@@ -682,9 +698,7 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
   Future<void> _copy(Log log) async {
     // Copying is a sharing surface: same scrub as log export, so a
     // pasted line never carries domains, IPs or node/group names.
-    await Clipboard.setData(
-      ClipboardData(text: redactLogForExport(log.raw)),
-    );
+    await Clipboard.setData(ClipboardData(text: redactLogForExport(log.raw)));
     if (!mounted) return;
     context.showNotifier(appLocalizations.copySuccess);
   }

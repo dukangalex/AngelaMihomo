@@ -22,11 +22,11 @@ import 'package:material_ui/material_ui.dart';
 /// into the hero; they moved here unchanged — same rendering,
 /// same behaviour.)
 ///
-/// T390: the profile switch sheet that lived here is deleted —
-/// it was the subscription card title's tap, a second
-/// presentation of the profile switching the profiles page
-/// does whole-page; the card body now takes the whole-page
-/// route and the sheet presentation is cancelled outright.
+/// T390 deleted the profile switch sheet that lived
+/// here; the 2026-12-21 ruling restored the picker as
+/// the subscription card's tap, rebuilt in
+/// profile_picker_sheet.dart on the same switch path
+/// the profiles page uses.
 Future<void> _updateProfile(Profile profile) async {
   final appController = globalState.appController;
   try {
