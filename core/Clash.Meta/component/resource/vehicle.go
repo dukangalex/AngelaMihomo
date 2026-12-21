@@ -78,9 +78,6 @@ func (f *FileVehicle) Read(ctx context.Context, oldHash utils.HashType) (buf []b
 	return
 }
 
-// SetPurpose is a no-op: a file vehicle makes no dial to label.
-func (f *FileVehicle) SetPurpose(string) {}
-
 func (f *FileVehicle) Proxy() string {
 	return ""
 }
@@ -88,10 +85,6 @@ func (f *FileVehicle) Proxy() string {
 func (f *FileVehicle) Write(buf []byte) error {
 	return safeWrite(f.path, buf)
 }
-
-// SetPurpose is a no-op for file vehicles: only HTTP dials
-// carry the desensitized purpose label.
-func (f *FileVehicle) SetPurpose(string) {}
 
 func NewFileVehicle(path string) *FileVehicle {
 	return &FileVehicle{path: path}
