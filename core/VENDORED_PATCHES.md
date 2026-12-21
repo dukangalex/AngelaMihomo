@@ -114,6 +114,17 @@ Memory audit follow-up on `feat/memory-opt`; both changes are in
   `TestVerifyGeoDataStreamStreamingCorruption`) plus the existing
   T612 tests in `init_test.go`.
 
+
+### Mem65 — DNS cache default cap (2026-12-21)
+
+Core ≤65MB target follow-up; one change in `dns/resolver.go`:
+the unset `cache-max-size` default drops from 4096 to 1024
+entries per resolver. Three resolvers (main/proxy/direct)
+each carried a 4096-entry stale-allowed LRU of full DNS
+messages — up to roughly 10MB of heap on a phone once filled,
+for hit-rate headroom a single-device client does not use.
+An explicit `cache-max-size` in the config is untouched.
+
 ### T654 — dependency security floors in vendored go.mod (2026-12-17)
 
 govulncheck showed 14 reachable (symbol-level) findings against the

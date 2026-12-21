@@ -495,7 +495,14 @@ type Config struct {
 
 func (config Config) newCache() dnsCache {
 	if config.CacheMaxSize == 0 {
-		config.CacheMaxSize = 4096
+		// AngelaMihomo: upstream defaults to 4096 entries per
+		// resolver (main/proxy/direct = 3 caches); on a phone
+		// that is up to ~10MB of cached DNS messages for a
+		// hit-rate gain the stale-allowed LRU does not need.
+		// 1024 per resolver keeps the working set; an explicit
+		// cache-max-size in the config still wins. Registered
+		// in core/VENDORED_PATCHES.md (mem65).
+		config.CacheMaxSize = 1024
 	}
 	switch config.CacheAlgorithm {
 	case "arc":

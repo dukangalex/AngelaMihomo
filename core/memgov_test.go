@@ -1,0 +1,53 @@
+package main
+
+import (
+	"runtime"
+	"testing"
+)
+
+func TestSplitFromMemStatsReading(t *testing.T) {
+	m := &runtime.MemStats{
+		HeapAlloc:    40 << 20,
+		HeapInuse:    50 << 20,
+		HeapIdle:     90 << 20,
+		HeapReleased: 30 << 20,
+		StackInuse:   2 << 20,
+	}
+	s := splitFromMemStats(m, 123)
+	if s.retainedIdle != 60<<20 {
+		t.Fatalf("retainedIdle = %d, want %d", s.retainedIdle, 60<<20)
+	}
+	if s.reading != 112<<20 {
+		t.Fatalf("reading = %d, want %d (inuse+retained+stack)", s.reading, 112<<20)
+	}
+	if s.alloc != 40<<20 || s.goroutines != 123 {
+		t.Fatalf("alloc/goroutines not carried: %+v", s)
+	}
+	// Released beyond idle (MADV_FREE accounting) must not
+	// underflow into a huge retained figure.
+	m.HeapReleased = 200 << 20
+	if s := splitFromMemStats(m, 0); s.retainedIdle != 0 || s.reading != 52<<20 {
+		t.Fatalf("over-released split = %+v", s)
+	}
+}
+
+func TestShouldReclaimMemory(t *testing.T) {
+	cases := []struct {
+		name string
+		s    memSplit
+		want bool
+	}{
+		{"small retained, small reading", memSplit{reading: 60 << 20, retainedIdle: 8 << 20}, false},
+		{"retained at floor", memSplit{reading: 70 << 20, retainedIdle: 24 << 20}, true},
+		{"retained above floor", memSplit{reading: 181 << 20, retainedIdle: 80 << 20}, true},
+		{"high reading, retained at high floor", memSplit{reading: 96 << 20, retainedIdle: 12 << 20}, true},
+		{"high reading, retained below high floor", memSplit{reading: 181 << 20, retainedIdle: 11 << 20}, false},
+		{"live-set bound: huge reading, no retained", memSplit{reading: 181 << 20, retainedIdle: 0}, false},
+		{"under target, retained just below floor", memSplit{reading: 64 << 20, retainedIdle: 23 << 20}, false},
+	}
+	for _, c := range cases {
+		if got := shouldReclaimMemory(c.s); got != c.want {
+			t.Errorf("%s: shouldReclaimMemory = %v, want %v", c.name, got, c.want)
+		}
+	}
+}

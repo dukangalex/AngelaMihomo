@@ -100,6 +100,7 @@ func handleInitClash(paramsString string) bool {
 		ensureLogSubscriber()
 		initPermissionGuard(params.HomeDir)
 		startIPv6Monitor()
+		startMemGovernor()
 	}
 	return isInit
 }
@@ -1111,13 +1112,7 @@ var homeMemoryCache memStatsCache
 const homeMemoryCacheTTL = 5 * time.Second
 
 func readMemoryBytes() uint64 {
-	var m runtime.MemStats
-	runtime.ReadMemStats(&m)
-	var retainedIdle uint64
-	if m.HeapIdle > m.HeapReleased {
-		retainedIdle = m.HeapIdle - m.HeapReleased
-	}
-	return m.HeapInuse + retainedIdle + m.StackInuse
+	return readMemSplit().reading
 }
 
 func handleGetMemory(fn func(value string)) {
@@ -1253,6 +1248,9 @@ func handleGetCoreStatus(fn func(value string)) {
 			// NextGC the heap target the collector aims at, and
 			// the permille keeps GCCPUFraction exact over JSON.
 			"heap-alloc":      m.HeapAlloc,
+			"heap-idle":       m.HeapIdle,
+			"heap-released":   m.HeapReleased,
+			"stack-inuse":     m.StackInuse,
 			"next-gc":         m.NextGC,
 			"num-gc":          m.NumGC,
 			"gc-cpu-permille": int(m.GCCPUFraction * 1000),

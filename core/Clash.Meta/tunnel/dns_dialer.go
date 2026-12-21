@@ -120,7 +120,12 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
 			return nil, fmt.Errorf("proxy adapter [%s] UDP is not supported", proxyAdapter.Name())
 		}
 
+		if gateErr := internalGateCheck(metadata, proxyAdapter.Name()); gateErr != nil {
+			logMetadataErr(metadata, rule, proxyAdapter, gateErr)
+			return nil, gateErr
+		}
 		packetConn, err := proxyAdapter.ListenPacketContext(ctx, metadata)
+		internalGateRecord(metadata, proxyAdapter.Name(), err)
 		if err != nil {
 			logMetadataErr(metadata, rule, proxyAdapter, err)
 			return nil, err
@@ -183,7 +188,12 @@ func (d *DNSDialer) ListenPacket(ctx context.Context, network, addr string) (net
 		return nil, fmt.Errorf("proxy adapter [%s] UDP is not supported", proxyAdapter.Name())
 	}
 
+	if gateErr := internalGateCheck(metadata, proxyAdapter.Name()); gateErr != nil {
+		logMetadataErr(metadata, rule, proxyAdapter, gateErr)
+		return nil, gateErr
+	}
 	packetConn, err := proxyAdapter.ListenPacketContext(ctx, metadata)
+	internalGateRecord(metadata, proxyAdapter.Name(), err)
 	if err != nil {
 		logMetadataErr(metadata, rule, proxyAdapter, err)
 		return nil, err

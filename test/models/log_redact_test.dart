@@ -627,6 +627,48 @@ void main() {
       expect(redactLogForExport(out), out);
     });
 
+    test('combined11/12 新行形打码（fast retest/UDP entry/WG peer）', () {
+      const raw =
+          'ProxyGroup: Synth Group Alpha fast retest of '
+          '🇯🇵 Synth Node 01 failed, switching away\n'
+          '2026-12-21T01:02:03.123\twarning\tcore\tProxyGroup\t'
+          'ProxyGroup: Synth Group Beta fast retest of '
+          'Synth Node 02 failed, switching away\n'
+          '[UDP](Synth Group Alpha) entry Synth Node 01 cannot '
+          'relay UDP (boom); UDP picks skip it for 5m0s\n'
+          '(Synth Group Alpha) entry Synth Node 01 cannot relay '
+          'UDP (boom); UDP picks skip it for 5m0s\n'
+          '[WG](Synth Node 01) peer(AbCd…WxYz) - Failed to send '
+          'handshake initiation: boom\n'
+          'peer(AbCd...WxYz) - Failed to send handshake '
+          'initiation: boom\n'
+          '[WG](Synth Node 01) endpoint synthbarehost '
+          'resolution failed (boom), reusing last known address '
+          '203.0.113.7';
+      final out = redactLogForExport(raw);
+      for (final id in [
+        'Synth Group',
+        'Synth Node',
+        'AbCd',
+        'WxYz',
+        'synthbarehost',
+        '203.0.113',
+      ]) {
+        expect(out, isNot(contains(id)), reason: '$id in:\n$out');
+      }
+      expect(
+        out,
+        contains(
+          'ProxyGroup: *** fast retest of *** failed, '
+          'switching away',
+        ),
+      );
+      expect(out, contains('[UDP](***) entry *** cannot relay UDP'));
+      expect(out, contains('(***) entry *** cannot relay UDP'));
+      expect(out, contains('peer(***) - Failed to send handshake'));
+      expect(redactLogForExport(out), out);
+    });
+
     test('文件名/版本/规则名保留', () {
       const raw =
           'load config.yaml libmeta.so version 1.19.8-chain.36 '

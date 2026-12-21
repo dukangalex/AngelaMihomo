@@ -509,6 +509,31 @@ String redactLogForExport(String input) {
     (m) => '${m[1] ?? m[3]}***${m[2] ?? m[4]}',
   );
   text = text.replaceAllMapped(_groupBracketRegExp, (m) => '${m[1]}***${m[2]}');
+  // Combined11/12 new log shapes (2026-12-21 user-log review):
+  // the weak-network fast-retest line names group and node,
+  // the UDP-entry learning line names group and entry node,
+  // and wireguard-go device lines carry a peer key fragment
+  // (first/last 4 chars) that stays correlatable across logs.
+  // All mask fully on the export/copy surface.
+  text = text.replaceAllMapped(
+    _fastRetestRegExp,
+    (m) => '${m[1]}***${m[2]}***${m[3]}',
+  );
+  text = text.replaceAllMapped(
+    _udpEntryRelayRegExp,
+    (m) => '${m[1]}(***)${m[2]}***${m[3]}',
+  );
+  text = text.replaceAllMapped(
+    _udpEntryRelayBareRegExp,
+    (m) => '(***)${m[1]}***${m[2]}',
+  );
+  text = text.replaceAll(_wgPeerFragmentRegExp, 'peer(***)');
+  // WG endpoint resolution line names the exit host bare;
+  // the last-known address is masked generically below.
+  text = text.replaceAllMapped(
+    _wgEndpointHostRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
   text = text.replaceAllMapped(
     _rematchProxyRegExp,
     (m) => '${m[1] ?? m[2]}***${m[3] ?? ''}',
@@ -840,6 +865,39 @@ final _groupHealthRegExp = RegExp(
 
 /// `The group [GROUP] with ... configuration ...`
 final _groupBracketRegExp = RegExp(r'(\bThe group \[)[^\]\n]+?(\] with )');
+
+/// `ProxyGroup: GROUP fast retest of NODE failed, switching
+/// away` (weak-network fast redial, combined11). Group and
+/// node names may carry spaces/emoji; both anchors are fixed
+/// wording.
+final _fastRetestRegExp = RegExp(
+  r'(\bProxyGroup: )[^\n]+?( fast retest of )[^\n]+?( failed, switching away)',
+);
+
+/// `[UDP](GROUP) entry NODE cannot relay UDP (ERR); UDP picks
+/// skip it for 5m0s` (UDP entry learning, combined12 batch),
+/// in raw and stream shapes.
+final _udpEntryRelayRegExp = RegExp(
+  r'(\[UDP\]|\[core/UDP\] |\tUDP\t)\([^)\n]*\)( entry )[^\n]+?( cannot relay UDP)',
+);
+
+/// The same line after module extraction leaves the
+/// parenthesised group leading the payload.
+final _udpEntryRelayBareRegExp = RegExp(
+  r'^\([^)\n]*\)( entry )[^\n]+?( cannot relay UDP)',
+  multiLine: true,
+);
+
+/// wireguard-go peer key fragment: `peer(abcd…wxyz) - Failed
+/// to send handshake initiation: ...`. The fragment is only
+/// partially masked by the core; export masks it fully so the
+/// same peer cannot be correlated across shared logs.
+final _wgPeerFragmentRegExp = RegExp(r'\bpeer\([^)\n]*\)');
+
+/// `[WG](NAME) endpoint HOST resolution failed (ERR), reusing
+/// last known address IP` — a bare single-label host has no
+/// dot for the domain pass to catch.
+final _wgEndpointHostRegExp = RegExp(r'(\bendpoint )\S+( resolution failed)');
 
 /// `[Rule] rematch cycle detected on NODE` /
 /// `[Rule] rematch proxy NODE failed to update metadata: ...`.
