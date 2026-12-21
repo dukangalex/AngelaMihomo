@@ -19,6 +19,11 @@ replace github.com/metacubex/mihomo => ../
 // so force v0.5.0 with a replace.
 replace github.com/distribution/reference => github.com/distribution/reference v0.5.0
 
+// tailscale.com requires go-connections v0.7.0, which removed
+// sockets.DialPipe used by docker/docker v20.10.21's client; force
+// the last version that still provides it for this compile gate.
+replace github.com/docker/go-connections => github.com/docker/go-connections v0.4.0
+
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect

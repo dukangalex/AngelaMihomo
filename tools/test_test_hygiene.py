@@ -42,7 +42,7 @@ class SigningAndDependencyGateTest(unittest.TestCase):
         for ecosystem in ("github-actions", "pub", "gomod", "cargo", "gradle"):
             self.assertIn(f"package-ecosystem: {ecosystem}", dependabot)
         vuln = (ROOT / ".github/workflows/vuln-scan.yml").read_text()
-        self.assertIn("govulncheck@v1.1.4", vuln)
+        self.assertIn("govulncheck@v1.11.0", vuln)
         self.assertIn("core/Clash.Meta", vuln)
         self.assertIn("run-govulncheck.py", vuln)
 
@@ -63,7 +63,10 @@ class SigningAndDependencyGateTest(unittest.TestCase):
             module.parse_findings(stream),
             {"GO-2026-0001", "GO-2026-0002"},
         )
-        self.assertTrue(module.read_baseline())
+        # Baseline is empty since T654 cleared the last findings;
+        # any entry added back must be a well-formed OSV id.
+        for osv_id in module.read_baseline():
+            self.assertRegex(osv_id, r"^GO-\d{4}-\d+$")
 
 
 if __name__ == "__main__":
