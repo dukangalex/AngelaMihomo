@@ -110,4 +110,45 @@ void main() {
     expect(managed, contains(ownUi));
     expect(File('lib/state.dart').readAsStringSync(), contains(ownUi));
   });
+
+  // Group-default口径 across the three surfaces (T556 +
+  // 2026-12-21 chain定版): neither the skeleton nor managed.js
+  // generates 链式入口/链式落地 (chained subscriptions carry
+  // them; the core chain pass synthesises them app-locally and
+  // alignGroupDefaults defaults both to auto). The skeleton's
+  // chain shape is the ⛓ auto pair: 默认代理 leads with the
+  // exit auto group, entry auto second. Strategy groups lead
+  // with 默认代理 on both surfaces; managed.js also names it
+  // in default-selected. Known divergence, runtime-aligned:
+  // the skeleton still pins a region default-selected on a
+  // few strategy groups (dual-repo converter口径, golden-
+  // pinned); core alignGroupDefaults rewrites it to 默认代理
+  // at load, and the dual-repo sync is a registered follow-up.
+  test('skeleton and managed group defaults agree', () {
+    final groups = (skeleton['proxy-groups'] as List).cast<Map>();
+    final byName = {for (final g in groups) g['name'] as String: g};
+    expect(byName.containsKey('链式入口'), isFalse);
+    expect(byName.containsKey('链式落地'), isFalse);
+    expect(managed, isNot(contains('链式入口')));
+    expect(managed, isNot(contains('链式落地')));
+    final defaultMembers = byName['默认代理']!['proxies'] as List;
+    expect(defaultMembers[0], '⛓ 出口优选');
+    expect(defaultMembers[1], '⛓ 入口优选');
+    expect(byName['⛓ 出口优选']!['type'], 'url-test');
+    expect(byName['⛓ 入口优选']!['type'], 'url-test');
+    for (final svc in ['Claude', 'AI', 'TikTok', 'Crypto', 'EHentai']) {
+      expect(
+        (byName[svc]!['proxies'] as List).first,
+        '默认代理',
+        reason: '$svc leads with 默认代理',
+      );
+    }
+    // managed.js: region auto leads, 默认代理 defaults to
+    // 自动选择, strategy groups to 默认代理 (behaviour pinned
+    // in managed_hiclash_script_test; markers pinned here so
+    // the three surfaces cannot drift silently).
+    expect(managed, contains('proxies: [urlTestName, ...proxies, loadBalanceName]'));
+    expect(managed, contains("'default-selected': '自动选择'"));
+    expect(managed, contains("'default-selected': '默认代理'"));
+  });
 }

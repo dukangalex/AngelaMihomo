@@ -1,6 +1,12 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
+	"github.com/metacubex/mihomo/tunnel"
+)
 
 // Converter subscriptions carry 链式入口 hidden; the app unhides it
 // and orders 默认代理 -> 链式落地 -> 链式入口.
@@ -10,9 +16,10 @@ proxies:
   - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
   - {name: Exit, type: ss, server: x.example.com, port: 8388, cipher: aes-128-gcm, password: p, dialer-proxy: 链式入口}
 proxy-groups:
-  - {name: 链式入口, type: select, hidden: true, proxies: [链式入口-自动选择, Entry]}
+  - {name: 链式入口, type: select, hidden: true, proxies: [Entry, 链式入口-自动选择], default-selected: Entry}
   - {name: 链式入口-自动选择, type: url-test, hidden: true, url: 'https://example.com', interval: 180, proxies: [Entry]}
-  - {name: 链式落地, type: select, proxies: [Exit]}
+  - {name: 链式落地, type: select, proxies: [Exit, 链式落地-自动选择], default-selected: Exit}
+  - {name: 链式落地-自动选择, type: url-test, hidden: true, url: 'https://example.com', interval: 180, proxies: [Exit]}
   - {name: 默认代理, type: select, proxies: [链式落地]}
 rules: ['MATCH,默认代理']
 `)
@@ -37,11 +44,30 @@ rules: ['MATCH,默认代理']
 	if !(idx["链式落地"] < idx["链式入口"]) {
 		t.Fatalf("order = %v, want landing before entry", order)
 	}
+	// 2026-12-21定版: both chain groups default to their auto
+	// subgroup even when authored manual-first with a pinned
+	// manual default-selected; the groups stay select groups
+	// with the manual nodes still listed (default auto is not
+	// locked auto).
+	for name, auto := range map[string]string{
+		"链式入口": "链式入口-自动选择",
+		"链式落地": "链式落地-自动选择",
+	} {
+		g := findGroup(raw.ProxyGroup, name)
+		members := anyStrings(g["proxies"])
+		if g["type"] != "select" || len(members) != 2 || members[0] != auto {
+			t.Fatalf("%s = %v, want select with %s first", name, g, auto)
+		}
+		if g["default-selected"] != auto {
+			t.Fatalf("%s default-selected = %v, want %s", name, g["default-selected"], auto)
+		}
+	}
 	parseChainConfig(t, raw)
 }
 
 // App-local chain: chosen entry wrapped in visible 链式入口 group
-// (chosen first, auto subgroup hidden, alternatives selectable).
+// (auto subgroup first and default-selected, chosen entry and
+// alternatives selectable manually).
 func TestVisibleChainEntryGroupLocalChain(t *testing.T) {
 	raw := parsePatchProfile(t, `
 proxies:
@@ -61,8 +87,11 @@ rules: ['MATCH,默认代理']
 		t.Fatalf("entry group must exist and be visible: %v", entry)
 	}
 	members := anyStrings(entry["proxies"])
-	if len(members) != 3 || members[0] != "Entry" || members[1] != "链式入口-自动选择" {
-		t.Fatalf("entry members = %v, want [Entry auto Alt...]", members)
+	if len(members) != 3 || members[0] != "链式入口-自动选择" || members[1] != "Entry" || members[2] != "Alt" {
+		t.Fatalf("entry members = %v, want [auto Entry Alt]", members)
+	}
+	if entry["type"] != "select" || entry["default-selected"] != "链式入口-自动选择" {
+		t.Fatalf("entry group = %v, want select defaulting to auto", entry)
 	}
 	auto := findGroup(raw.ProxyGroup, "链式入口-自动选择")
 	if auto == nil || auto["hidden"] != true || auto["type"] != "url-test" {
@@ -147,5 +176,78 @@ rules: ['MATCH,默认代理']
 	}
 	if !found {
 		t.Fatalf("manual entry members = %v, want WsEntry kept", manual)
+	}
+}
+
+// 2026-12-21定版 runtime shape: a freshly imported chained
+// config starts both chain groups on auto; a manual pick in
+// either group takes effect immediately, survives refresh /
+// restart via the stored selection (patchSelectGroup runs
+// after the config loads and wins over the aligned default),
+// and switching back to auto works the same way. Default auto
+// must never become locked auto.
+func TestChainGroupsDefaultAutoManualStoredWins(t *testing.T) {
+	profile := `
+proxies:
+  - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+  - {name: Entry2, type: ss, server: e2.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+  - {name: Exit, type: ss, server: x.example.com, port: 8388, cipher: aes-128-gcm, password: p, dialer-proxy: 链式入口}
+  - {name: Exit2, type: ss, server: x2.example.com, port: 8388, cipher: aes-128-gcm, password: p, dialer-proxy: 链式入口}
+proxy-groups:
+  - {name: 链式入口, type: select, hidden: true, proxies: [Entry, Entry2, 链式入口-自动选择]}
+  - {name: 链式入口-自动选择, type: url-test, hidden: true, url: 'https://example.com', interval: 180, proxies: [Entry, Entry2]}
+  - {name: 链式落地, type: select, proxies: [Exit, Exit2, 链式落地-自动选择]}
+  - {name: 链式落地-自动选择, type: url-test, hidden: true, url: 'https://example.com', interval: 180, proxies: [Exit, Exit2]}
+  - {name: 默认代理, type: select, proxies: [Exit]}
+rules: ['MATCH,默认代理']
+`
+	build := func(stored map[string]string) map[string]string {
+		t.Helper()
+		raw := parsePatchProfile(t, profile)
+		if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+			t.Fatal(err)
+		}
+		parsed := parseChainConfig(t, raw)
+		oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
+		tunnel.UpdateProxies(parsed.Proxies, parsed.Providers)
+		defer tunnel.UpdateProxies(oldProxies, oldProviders)
+		if stored != nil {
+			patchSelectGroup(stored)
+		}
+		now := map[string]string{}
+		for _, name := range []string{"链式入口", "链式落地", "默认代理"} {
+			ap, ok := parsed.Proxies[name].(*adapter.Proxy)
+			if !ok {
+				t.Fatalf("%s missing from parsed config", name)
+			}
+			now[name] = ap.ProxyAdapter.(outboundgroup.ProxyGroup).Now()
+		}
+		return now
+	}
+
+	// Fresh import, nothing stored: both chain groups on auto,
+	// 默认代理 on the chain landing.
+	now := build(nil)
+	if now["链式入口"] != "链式入口-自动选择" || now["链式落地"] != "链式落地-自动选择" {
+		t.Fatalf("fresh now = %v, want both chain groups on auto", now)
+	}
+	if now["默认代理"] != "链式落地" {
+		t.Fatalf("fresh 默认代理 now = %q, want 链式落地", now["默认代理"])
+	}
+
+	// Manual picks stored (refresh / restart re-applies the
+	// same stored map): the manual nodes win over the default.
+	now = build(map[string]string{"链式入口": "Entry2", "链式落地": "Exit2"})
+	if now["链式入口"] != "Entry2" || now["链式落地"] != "Exit2" {
+		t.Fatalf("stored manual now = %v, want Entry2/Exit2", now)
+	}
+
+	// Switching back to auto is stored the same way.
+	now = build(map[string]string{
+		"链式入口": "链式入口-自动选择",
+		"链式落地": "链式落地-自动选择",
+	})
+	if now["链式入口"] != "链式入口-自动选择" || now["链式落地"] != "链式落地-自动选择" {
+		t.Fatalf("stored auto now = %v, want both back on auto", now)
 	}
 }

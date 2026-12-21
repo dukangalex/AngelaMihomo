@@ -2172,9 +2172,11 @@ func isGlobalAutoGroup(group map[string]any) bool {
 // 链式落地 -> 链式入口. Converter subscriptions already carry the
 // group but marked hidden; unhide and reorder it. App-local chains
 // dial the chosen entry directly; wrap that entry in the same
-// visible group (chosen entry first, so current behaviour is the
-// default) with every other leaf node as a manual alternative and
-// the auto subgroup over the same candidates. Exit nodes (dialer-
+// visible group with the auto subgroup as the default selection
+// (2026-12-21定版: chain entry and landing both default to auto,
+// manual choice stays available and a stored manual selection
+// wins over the default), the chosen entry and every other leaf
+// node as manual alternatives. Exit nodes (dialer-
 // proxy carriers) and direct-capable leaves never become entry
 // candidates, so no loop and no direct hop can be selected.
 
@@ -2261,10 +2263,19 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	if entry, ok := groupByName[explicitChainEntryGroup]; ok {
 		delete(entry, "hidden")
 		// Only the chain auto subgroup stays: a global auto group
-		// (自动选择) beside 链式入口-自动选择 is a duplicate.
+		// (自动选择) beside 链式入口-自动选择 is a duplicate. With
+		// no chain auto subgroup the global one is the group's
+		// only automatic choice, so it stays (and alignGroupDefaults
+		// makes it the default).
+		hasChainAuto := false
+		for _, member := range anyStrings(entry["proxies"]) {
+			if name, _ := member.(string); strings.HasPrefix(name, explicitChainEntryGroup+"-自动选择") {
+				hasChainAuto = true
+			}
+		}
 		var kept []any
 		for _, member := range anyStrings(entry["proxies"]) {
-			if name, _ := member.(string); isGlobalAutoGroup(groupByName[name]) {
+			if name, _ := member.(string); hasChainAuto && isGlobalAutoGroup(groupByName[name]) {
 				continue
 			}
 			kept = append(kept, member)
@@ -2355,10 +2366,11 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	if len(autoMembers) == 0 {
 		return
 	}
-	// Chosen entry first, unless it is itself a global auto group:
-	// then the chain auto subgroup is the default and the global
-	// one is dropped (duplicate auto choices confuse).
-	head := []any{policy.Entry, autoName}
+	// The chain auto subgroup leads and is the default selection
+	// (2026-12-21定版); the chosen entry stays one tap away as a
+	// manual alternative, unless it is itself a global auto group:
+	// then it is dropped (duplicate auto choices confuse).
+	head := []any{autoName, policy.Entry}
 	if isGlobalAutoGroup(groupByName[policy.Entry]) {
 		head = []any{autoName}
 	}
@@ -2372,6 +2384,7 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	entry := map[string]any{
 		"name": explicitChainEntryGroup, "type": "select",
 		"empty-fallback": "REJECT", "proxies": members,
+		"default-selected": autoName,
 	}
 	raw.ProxyGroup = append(raw.ProxyGroup, auto, entry)
 	for _, proxy := range raw.Proxy {
@@ -3357,11 +3370,19 @@ func isRegionSelectGroup(group map[string]any, groups []map[string]any) bool {
 	return false
 }
 
-// alignGroupDefaults orders each select group's default member first:
-// chain configured -> 默认代理 defaults to 链式落地; strategy groups
-// default to 默认代理 (never a direct group); region groups default
-// to their paired auto-optimal subgroup. Reordering only sets the
-// default; a stored manual selection is untouched.
+// alignGroupDefaults orders each select group's default member first
+// and names it in default-selected (an authored default-selected
+// would otherwise override the aligned first member in the kernel
+// selector): chain configured -> 默认代理 defaults to 链式落地, and
+// both chain groups （链式落地 / 链式入口） default to their
+// auto-optimal subgroup (2026-12-21定版; the group stays a select
+// group, so manual choice remains available); with no chain
+// 默认代理 defaults to 自动选择; strategy groups default to
+// 默认代理 (never a direct group); region groups default to their
+// paired auto-optimal subgroup. This only sets the initial
+// selection: a stored manual selection is applied after the
+// config loads (patchSelectGroup) and always wins, across
+// refresh and restart.
 //
 // Alignment must never invent a membership: a group that does not
 // already list the default target keeps its authored members. The
@@ -3437,6 +3458,49 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 			g["proxies"] = out
 		}
 	}
+	// setDefault makes an existing member the group's initial
+	// selection: first in the list and named in default-selected.
+	// A name the group does not list changes nothing.
+	setDefault := func(g map[string]any, name string) {
+		for _, m := range anyStrings(g["proxies"]) {
+			if m == name {
+				moveFirst(g, name)
+				g["default-selected"] = name
+				return
+			}
+		}
+	}
+	// chainAutoMember finds a chain group's auto-optimal member:
+	// its paired "<base>-自动选择" subgroup (suffixed variants
+	// included) when listed, else the first automatic
+	// (url-test/fallback/load-balance) member. "" when the group
+	// carries no automatic choice (single-node shapes), where
+	// the authored order stands.
+	chainAutoMember := func(g map[string]any, base string) string {
+		var firstAuto string
+		for _, m := range anyStrings(g["proxies"]) {
+			name, _ := m.(string)
+			child := byName[name]
+			if child == nil {
+				continue
+			}
+			switch strings.ToLower(fmt.Sprint(child["type"])) {
+			case "url-test", "fallback", "load-balance":
+			default:
+				continue
+			}
+			if strings.HasPrefix(name, base+"-自动选择") {
+				return name
+			}
+			if firstAuto == "" {
+				firstAuto = name
+			}
+		}
+		return firstAuto
+	}
+	isChainGroup := func(name, base string) bool {
+		return name == base || strings.HasPrefix(name, base+" ")
+	}
 	for _, g := range groups {
 		name, _ := g["name"].(string)
 		if t, _ := g["type"].(string); t != "select" {
@@ -3461,19 +3525,29 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 							listed = true
 						}
 					}
-					if listed {
-						moveFirst(g, explicitChainGroup)
-					} else {
+					if !listed {
 						g["proxies"] = append(
 							[]any{explicitChainGroup},
 							anyStrings(g["proxies"])...,
 						)
 					}
+					setDefault(g, explicitChainGroup)
 				}
+			} else if !chain {
+				// No chain: the default proxy group's own
+				// default is the auto-select group (T556).
+				setDefault(g, "自动选择")
 			}
-		case name == explicitChainGroup || name == explicitChainEntryGroup:
+		case isChainGroup(name, explicitChainGroup):
+			if auto := chainAutoMember(g, explicitChainGroup); auto != "" {
+				setDefault(g, auto)
+			}
+		case isChainGroup(name, explicitChainEntryGroup):
+			if auto := chainAutoMember(g, explicitChainEntryGroup); auto != "" {
+				setDefault(g, auto)
+			}
 		case isRegionSelectGroup(g, groups):
-			moveFirst(g, name+"-自动选择")
+			setDefault(g, name+"-自动选择")
 		case name == "直连" || name == "DIRECT":
 		default:
 			if byName[defaultProxyGroup] == nil {
@@ -3482,7 +3556,7 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 			if reaches(defaultProxyGroup, name) {
 				removeMember(g, defaultProxyGroup)
 			} else {
-				moveFirst(g, defaultProxyGroup)
+				setDefault(g, defaultProxyGroup)
 			}
 		}
 	}

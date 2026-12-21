@@ -96,3 +96,64 @@ func TestDropRulesWithUnknownTarget(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+// 2026-12-21定版 alignment: an authored default-selected must
+// not bypass the aligned default. Chain landing/entry default
+// to auto (suffixed variants included), strategy groups to
+// 默认代理 (skeleton-pinned region defaults included), region
+// groups to their paired auto, 默认代理 to 链式落地 with a
+// chain and to 自动选择 without one. Manual members stay
+// listed; only the initial selection moves.
+func TestAlignGroupDefaultsAuthoredDefaultSelected(t *testing.T) {
+	raw := &config.RawConfig{ProxyGroup: []map[string]any{
+		{"name": "默认代理", "type": "select", "proxies": []any{"自动选择", "链式落地"}, "default-selected": "自动选择"},
+		{"name": "自动选择", "type": "url-test", "proxies": []any{"hk1"}},
+		{"name": "链式落地", "type": "select", "proxies": []any{"exit", "链式落地-自动选择"}, "default-selected": "exit"},
+		{"name": "链式落地-自动选择", "type": "url-test", "proxies": []any{"exit"}},
+		{"name": "链式入口", "type": "select", "proxies": []any{"entry", "自动选择"}, "default-selected": "entry"},
+		{"name": "链式落地 2", "type": "select", "proxies": []any{"exit2", "链式落地-自动选择 2"}},
+		{"name": "链式落地-自动选择 2", "type": "url-test", "proxies": []any{"exit2"}},
+		{"name": "Claude", "type": "select", "proxies": []any{"默认代理", "美国"}, "default-selected": "美国"},
+		{"name": "美国", "type": "select", "proxies": []any{"us1", "美国-自动选择"}, "default-selected": "us1"},
+		{"name": "美国-自动选择", "type": "url-test", "proxies": []any{"us1"}},
+	}}
+	alignGroupDefaults(raw, &PatchChainPolicy{Enabled: true})
+	want := map[string]string{
+		"默认代理":   "链式落地",
+		"链式落地":   "链式落地-自动选择",
+		"链式入口":   "自动选择",
+		"链式落地 2": "链式落地-自动选择 2",
+		"Claude": "默认代理",
+		"美国":     "美国-自动选择",
+	}
+	for _, g := range raw.ProxyGroup {
+		name := g["name"].(string)
+		target, ok := want[name]
+		if !ok {
+			continue
+		}
+		members := anyStrings(g["proxies"])
+		if len(members) == 0 || members[0] != target {
+			t.Fatalf("%s members = %v, want %s first", name, members, target)
+		}
+		if g["default-selected"] != target {
+			t.Fatalf("%s default-selected = %v, want %s", name, g["default-selected"], target)
+		}
+		if g["type"] != "select" {
+			t.Fatalf("%s type = %v, want select (manual choice kept)", name, g["type"])
+		}
+	}
+
+	// No chain: 默认代理 defaults to 自动选择 even when
+	// authored manual-first with a pinned manual default.
+	raw = &config.RawConfig{ProxyGroup: []map[string]any{
+		{"name": "默认代理", "type": "select", "proxies": []any{"手动选择", "自动选择"}, "default-selected": "手动选择"},
+		{"name": "手动选择", "type": "select", "proxies": []any{"hk1"}},
+		{"name": "自动选择", "type": "url-test", "proxies": []any{"hk1"}},
+	}}
+	alignGroupDefaults(raw, nil)
+	g := raw.ProxyGroup[0]
+	if anyStrings(g["proxies"])[0] != "自动选择" || g["default-selected"] != "自动选择" {
+		t.Fatalf("no-chain 默认代理 = %v, want 自动选择 default", g)
+	}
+}
