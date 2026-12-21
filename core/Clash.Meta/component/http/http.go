@@ -79,7 +79,7 @@ func HttpRequest(ctx context.Context, url, method string, header map[string][]st
 			if opt.dialer != nil {
 				return opt.dialer.DialContext(ctx, network, address)
 			}
-			if conn, err := inner.HandleTcp(inner.GetTunnel(), address, opt.specialProxy); err == nil {
+			if conn, err := inner.HandleTcpWithPurpose(inner.GetTunnel(), address, opt.specialProxy, opt.purpose, opt.manual); err == nil {
 				return conn, nil
 			} else if opt.tunnelRequired {
 				// T614 vendored patch (registered in core/VENDORED_PATCHES.md):
@@ -104,6 +104,8 @@ type option struct {
 	dialer         C.Dialer
 	caOption       ca.Option
 	tunnelRequired bool
+	purpose        string
+	manual         bool
 }
 
 func WithSpecialProxy(name string) Option {
@@ -125,6 +127,23 @@ func WithDialer(dialer C.Dialer) Option {
 func WithTunnelRequired() Option {
 	return func(opt *option) {
 		opt.tunnelRequired = true
+	}
+}
+
+// WithPurpose labels the internal dial with a fixed desensitized
+// purpose enum (dns/provider-proxy/provider-rule/geo/core-update/
+// external-ui) so storm logs name the source without leaking URLs.
+func WithPurpose(purpose string) Option {
+	return func(opt *option) {
+		opt.purpose = purpose
+	}
+}
+
+// WithManual marks an explicit user-triggered fetch; the internal
+// DIRECT cooldown gate must not block it.
+func WithManual() Option {
+	return func(opt *option) {
+		opt.manual = true
 	}
 }
 

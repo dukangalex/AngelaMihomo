@@ -89,8 +89,12 @@ type PatchParams struct {
 	// tolerance 200) stand until the user picks a value.
 	// Chain-hop groups keep their anti-flap floors regardless
 	// (floorChainHopHealthCheck runs later in the pipeline).
-	TestInterval        *int        `json:"test-interval"`
-	TestTolerance       *int        `json:"test-tolerance"`
+	TestInterval  *int `json:"test-interval"`
+	TestTolerance *int `json:"test-tolerance"`
+	// Weak-network tier judged Dart-side from the health data
+	// (weak_network_patch.go). Both false on a normal network.
+	WeakNetwork         bool        `json:"weak-network"`
+	WeakUdpRestricted   bool        `json:"weak-udp-restricted"`
 	OverrideRules       *PatchRules `json:"override-rules"`
 	PrependRules        []string    `json:"prepend-rules"`
 	SystemExplicitRules []string    `json:"system-explicit-rules"`
@@ -327,6 +331,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// chain policy — upstream calls patchNodes at the same
 	// relative position in its pipeline.
 	patchNodes(raw, params.Nodes, params.RegionNames)
+	applyWeakNetwork(raw, params)
 
 	// AngelaMihomo fork: per-profile chain proxy (was applyChainPolicy in
 	// the fork's explicit_policy.dart).

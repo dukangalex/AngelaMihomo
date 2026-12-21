@@ -22,7 +22,6 @@
 // Bench frames land in <systemTemp>/t607_theme_wheel/.
 
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:angelamihomo/common/common.dart';
@@ -220,37 +219,21 @@ const _signIds = [
   'pisces',
 ];
 
-/// The wheel's outer circle, reconstructed from the
-/// twelve disc seats: centre = mean of the disc
-/// centres, orbit = centre-to-disc distance, outer
-/// radius = orbit + the dominant extent (the
-/// unselected orb cell, recovered from its glyph
-/// disc at 0.55 of the cell diameter).
-({Offset center, double outerR}) _wheelCircle(WidgetTester tester) {
-  final centers = <Offset>[];
-  for (final id in _signIds) {
-    centers.add(
-      tester.getRect(find.byKey(ValueKey('t605-zodiac-disc-$id'))).center,
+/// The compact theme card's orb grid (2026-12-17
+/// sample, desktop takes the phone form 2026-12-19):
+/// twelve symbol orbs in two rows of six beside the
+/// info column. The grid's union rect is what must
+/// stay clear of the title and inside the card.
+Rect _orbGrid(WidgetTester tester) {
+  var union = tester.getRect(
+    find.byKey(const ValueKey('t605-zodiac-disc-aries')),
+  );
+  for (final id in _signIds.skip(1)) {
+    union = union.expandToInclude(
+      tester.getRect(find.byKey(ValueKey('t605-zodiac-disc-$id'))),
     );
   }
-  var cx = 0.0, cy = 0.0;
-  for (final c in centers) {
-    cx += c.dx;
-    cy += c.dy;
-  }
-  final center = Offset(cx / 12, cy / 12);
-  final orbit = (centers.first - center).distance;
-  // An unselected disc's rect is its glyph (0.55 of
-  // the orb cell); the selected disc's rect is the
-  // disc itself. Extent = max(cell/2, disc/2 + halo)
-  // in the widget; the cell term dominates on the
-  // desktop tier and the glyph gives it back.
-  var extent = 0.0;
-  for (final id in _signIds) {
-    final rect = tester.getRect(find.byKey(ValueKey('t605-zodiac-disc-$id')));
-    extent = math.max(extent, rect.width / 0.55 / 2);
-  }
-  return (center: center, outerR: orbit + extent);
+  return union;
 }
 
 void main() {
@@ -372,49 +355,26 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-        final track = tester.getRect(
-          find.byKey(const Key('t607-zodiac-track')),
-        );
+        final grid = _orbGrid(tester);
         final titleRect = tester.getRect(find.text(title));
-        // The track (through the orb centres) never
-        // enters the title's rect.
+        // The orb grid never enters the title's rect,
+        // at any title length: the info column and
+        // the grid hold separate seats and the label
+        // row scales down inside its own column.
         expect(
-          track.overlaps(titleRect),
+          grid.overlaps(titleRect),
           isFalse,
-          reason: 'track $track overlaps title $titleRect ($kind, "$title")',
+          reason: 'orb grid $grid overlaps title $titleRect ($kind, "$title")',
         );
-        // (1) The wheel fills the card. The threshold
-        // is 0.80 for the production title and the old
-        // Chinese long title. For the extreme English
-        // title the measured zone spans most of the
-        // card's width at 36pt, and the largest circle
-        // inscribable in the remaining L-shaped free
-        // space is ~0.63 of the card height — 0.80 is
-        // geometrically impossible without touching
-        // the title, so that case asserts the feasible
-        // bound (measured 0.637) with margin.
-        final fillFloor = title == 'Theme · Twelve Constellations'
-            ? 0.58
-            : 0.80;
-        final wheel = _wheelCircle(tester);
+        // The grid fills the card's height (two orb
+        // rows sized from the seat, not a miniature
+        // floating cluster).
         expect(
-          2 * wheel.outerR >= fillFloor * card.height,
+          grid.height >= 0.5 * card.height,
           isTrue,
           reason:
-              'wheel outer diameter ${2 * wheel.outerR} < $fillFloor x '
+              'orb grid height ${grid.height} < 0.5 x '
               'card height ${card.height} ($kind, "$title")',
-        );
-        // (2) The whole wheel disc clears the title.
-        final nx = wheel.center.dx.clamp(titleRect.left, titleRect.right);
-        final ny = wheel.center.dy.clamp(titleRect.top, titleRect.bottom);
-        final dist = (wheel.center - Offset(nx, ny)).distance;
-        expect(
-          dist >= wheel.outerR - 0.5,
-          isTrue,
-          reason:
-              'wheel disc reaches into the title rect: centre '
-              '${wheel.center}, outerR ${wheel.outerR}, closest title '
-              'distance $dist ($kind, "$title")',
         );
         // (3) Every selected position stays in the card.
         for (final sign in _signIds) {
@@ -643,16 +603,13 @@ void main() {
     final titleRect = tester.getRect(
       find.text('Theme · Twelve Constellations'),
     );
-    final wheel = _wheelCircle(tester);
-    final nx = wheel.center.dx.clamp(titleRect.left, titleRect.right);
-    final ny = wheel.center.dy.clamp(titleRect.top, titleRect.bottom);
-    final dist = (wheel.center - Offset(nx, ny)).distance;
+    final grid = _orbGrid(tester);
     expect(
-      dist >= wheel.outerR - 0.5,
-      isTrue,
+      grid.overlaps(titleRect),
+      isFalse,
       reason:
-          'wheel disc reaches into the title rect at max font scale: centre '
-          '${wheel.center}, outerR ${wheel.outerR}, closest $dist',
+          'orb grid reaches into the title rect at max font scale: '
+          'grid $grid, title $titleRect',
     );
   });
 }

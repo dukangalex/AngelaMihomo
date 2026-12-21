@@ -236,10 +236,10 @@ const _benches = <_KindBench>[
   _KindBench(HomeLayoutKind.trio, Size(1156, 290), [389, 767], 'VPN'),
   _KindBench(
     HomeLayoutKind.wide,
-    Size(2242, 1219),
+    Size(2242, 1204),
     [1121],
     '虚拟网卡',
-    bandSplits: [630],
+    bandSplits: [574],
   ),
 ];
 
@@ -317,14 +317,26 @@ void main() {
           // on every kind — the T565 pair exception is
           // abolished with the pair row itself.
           // T618 subscription-first on every tier.
+          // Three-row start card (2026-12-19): the
+          // status label seat is gone; the hub reads
+          // by its status value. On the wide grid the
+          // start card seats left and the subscription
+          // chain right (2026-12-17), so the hub
+          // cluster reads before the chain there; the
+          // phone-proportioned kinds keep the chain
+          // first.
+          // Home ruling (2026-12-18): the start card
+          // seats first on every kind — hub cluster,
+          // then the subscription chain, tiles, and
+          // the theme card closing the page.
           final labels = <String>[
-            'Mango Network(1)',
-            '节点选择',
-            '当前节点',
-            '连接状态',
+            '已连接',
             '规则',
             bench.tunLabel,
             '系统代理',
+            'Mango Network(1)',
+            '节点选择',
+            '当前节点',
             '今日流量',
             '活跃连接',
             '内存信息',
@@ -345,7 +357,8 @@ void main() {
             // and even the trio's column seat is the
             // page's last piece — it reads after every
             // column by rule.
-            if (label == '星座主题') { // elevator card closes stack too
+            if (label == '星座主题') {
+              // elevator card closes stack too
               return bench.columnSplits.length + 1;
             }
             var col = 0;

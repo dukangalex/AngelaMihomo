@@ -72,14 +72,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       final size = tester.getSize(find.byType(PowerButtonWell));
       expect(size, const Size(84, 84));
-      // Full-quadrant disc (2026-12-17): the mark
-      // is the whole button face, edge to edge.
+      // Approved sample (2026-12-17): the mark sits
+      // at 68% centred inside the theme outer ring,
+      // gap between mark and ring.
       final mark = tester.getSize(
         find.byWidgetPredicate(
           (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
         ),
       );
-      expect(mark.width, closeTo(84, 0.01));
+      expect(mark.width, closeTo(84 * 0.68, 0.01));
       expect(find.byIcon(Icons.power_settings_new), findsNothing);
       final painter = painterOf(tester);
       switch (state) {

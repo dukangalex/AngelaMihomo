@@ -35,13 +35,15 @@ Future<void> _loadFonts(WidgetTester tester) async {
     await (FontLoader(
       'NotoSansSC',
     )..addFont(Future.value(ByteData.view(sc.buffer)))).load();
-    final sym = await File('test/fixtures/fonts/NotoSansSymbols-Regular.ttf')
-        .readAsBytes();
+    final sym = await File(
+      'test/fixtures/fonts/NotoSansSymbols-Regular.ttf',
+    ).readAsBytes();
     await (FontLoader(
       'NotoSansSymbols',
     )..addFont(Future.value(ByteData.view(sym.buffer)))).load();
-    final icons = await File('test/fixtures/fonts/MaterialIcons-Regular.otf')
-        .readAsBytes();
+    final icons = await File(
+      'test/fixtures/fonts/MaterialIcons-Regular.otf',
+    ).readAsBytes();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(Future.value(ByteData.view(icons.buffer)))).load();
@@ -370,7 +372,7 @@ void main() {
       }
       double dyOf(String text) => tester.getTopLeft(find.text(text).first).dy;
       final subDy = dyOf('当前订阅');
-      final hubDy = dyOf('连接状态');
+      final hubDy = dyOf('已连接');
       final tilesDy = dyOf('今日流量');
       final themeDy = dyOf('主题');
       // ignore: avoid_print
@@ -378,7 +380,7 @@ void main() {
         'bundle order $tag: sub=$subDy hub=$hubDy '
         'tiles=$tilesDy theme=$themeDy',
       );
-      expect(subDy, lessThan(hubDy), reason: 'subscription above hub');
+      expect(hubDy, lessThan(subDy), reason: 'start card above subscription');
       expect(hubDy, lessThan(tilesDy));
       expect(subDy, lessThan(tilesDy));
       expect(tilesDy, lessThan(themeDy));
@@ -509,10 +511,10 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull, reason: '$kind paints');
     final sub = tester.getTopLeft(find.text('当前订阅').first);
-    final hub = tester.getTopLeft(find.text('连接状态').first);
+    final hub = tester.getTopLeft(find.text('已连接').first);
     // ignore: avoid_print
     print('bundle $kind order: sub=$sub hub=$hub scale=${fit.scale}');
-    expect(sub.dx, lessThan(hub.dx), reason: '$kind subscription first');
+    expect(hub.dx, lessThan(sub.dx), reason: '$kind start card first');
     expect(find.textContaining('已用 211.50'), findsNothing);
     expect(find.textContaining('剩余 812.50 GB (79.3%)'), findsNothing);
     expect(find.textContaining('192.168.3.8'), findsNothing);
@@ -537,7 +539,7 @@ void main() {
     });
   }
 
-  testWidgets('bundle duo subscription-first', (tester) async {
+  testWidgets('bundle duo start-card-first', (tester) async {
     final key = GlobalKey();
     await pumpTier(
       tester,
@@ -553,7 +555,7 @@ void main() {
     await _capture(tester, key, '$_prefix-duo-dark');
   });
 
-  testWidgets('bundle trio subscription-first', (tester) async {
+  testWidgets('bundle trio start-card-first', (tester) async {
     await pumpTier(
       tester,
       brightness: Brightness.light,
@@ -617,8 +619,8 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     final subDy = tester.getTopLeft(find.text('当前订阅').first).dy;
-    final hubDy = tester.getTopLeft(find.text('连接状态').first).dy;
-    expect(subDy, lessThan(hubDy));
+    final hubDy = tester.getTopLeft(find.text('已连接').first).dy;
+    expect(hubDy, lessThan(subDy));
     expect(find.text('192.16…'), findsOneWidget);
     expect(find.textContaining('192.168.3.8'), findsNothing);
     await _capture(tester, key, '$_prefix-phone-dark-1.4');

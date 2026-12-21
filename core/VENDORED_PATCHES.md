@@ -15,6 +15,57 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Internal DIRECT storm gate + purpose labels + family fallback (2026-12-20)
+
+Device evidence: 2613 core-internal "mihomo --> DIRECT" i/o
+timeouts in one day. Internal dials now carry a fixed
+desensitized purpose label (`Metadata.InternalPurpose`:
+dns/provider-proxy/provider-rule/geo/core-update/external-ui/
+inner, allowlisted in `tunnel/patch_internal_gate.go`, never a
+URL or provider name) printed in dial log lines. A narrow
+cooldown gate (`tunnel/patch_internal_gate.go`) applies only to
+core-internal (Type INNER) dials already resolved to DIRECT:
+after a timeout-class failure the same (purpose, target) fails
+fast for 30s doubling to 5m (dns) / 2m (fetch); manual fetches
+bypass, user traffic is never gated, routing is unchanged.
+Repeated timeout warnings dedupe to one line per 5m window.
+Provider pull-loop failure retries floor at 5m
+(`component/resource/fetcher.go`), and vehicle/geo downloads no
+longer immediately re-dial after a timeout
+(`component/resource/vehicle.go`, `component/updater/utils.go`).
+Address-family mismatch falls back instead of failing:
+single-stack dials retry in the other family
+(`component/dialer/dialer.go`), outbound resolution retries the
+other family and literals resolve as themselves
+(`adapter/outbound/util.go`). Tests:
+`tunnel/patch_internal_gate_test.go`,
+`component/dialer/patch_family_fallback_test.go`,
+`adapter/outbound/patch_family_fallback_test.go`, resource
+fetcher/vehicle tests.
+### Windows process lookup accepts SYN-SENT sockets (2026-12-20)
+
+Desktop combined-build field numbers: Rust hot path
+decisions=2861 fallbacks=2112 (~74% fallback), all of it
+unknown process identity under `needs-process=true`. Root
+cause in `component/process/process_windows.go`: the
+`GetExtendedTcpTable` search only accepted ESTABLISHED rows.
+That is the system-proxy shape (app socket to the mixed port
+is established at match time), but under TUN the app socket
+is still SYN-SENT when rules match — the stack answers the
+SYN only after the routing decision — so identity lookup
+missed for nearly every TUN connection and PROCESS rules
+silently never matched in the Go scan either. Fix: table
+parsing extracted to `component/process/windows_table.go`
+(platform-neutral, unit-tested with synthetic tables in
+`windows_table_test.go`); TCP search prefers ESTABLISHED,
+then accepts SYN-SENT/SYN-RECEIVED; LISTEN/TIME-WAIT/other
+states stay excluded so a recycled local port cannot
+attribute a connection to a stale owner. The hot-path half
+(empty-identity decisions counted as unknown-identity,
+early-hit lookup skip) lives outside the vendored tree in
+`core/rust_rule_shadow.go`. Re-sync: re-apply unless
+upstream accepts non-ESTABLISHED originating sockets.
+
 ### Auto-switch dial-failure recovery window (2026-12-20)
 
 Combined5 spare-device acceptance: after the auto-select group moved

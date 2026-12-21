@@ -59,7 +59,7 @@ func TestIsTransientDownloadError(t *testing.T) {
 		{io.EOF, true},
 		{io.ErrUnexpectedEOF, true},
 		{fmt.Errorf("Get x: EOF"), true},
-		{errors.New("dial tcp: i/o timeout"), true},
+		{errors.New("dial tcp: i/o timeout"), false}, // timeout already waited; no immediate re-dial storm
 		{&downloadHTTPError{code: 503}, true},
 		{&downloadHTTPError{code: 429}, true},
 		{&downloadHTTPError{code: 404}, false},

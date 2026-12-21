@@ -394,6 +394,239 @@ void main() {
       expect(redactLogForExport(out), out);
     });
 
+    test('compatible provider 与 RUST-HOT target 三流都打码', () {
+      // The same payload in bracket stream (in-memory line),
+      // tab stream (runtime store) and raw copy shape.
+      const raw =
+          '2026-12-20 01:02:03.123 [info] [core] Start initial '
+          'compatible provider Synth Group Alpha\n'
+          '2026-12-20T01:02:03.123\tinfo\tcore\t\tStart initial '
+          'compatible provider Synth Group Alpha\n'
+          'Start initial compatible provider Synth Group Alpha\n'
+          '2026-12-20 01:02:03.123 [info] [core/RUST-HOT] decision '
+          '#12 rule=34 target=Synth Group Alpha stageA=1 resolved=2 '
+          'fallbacks=0\n'
+          '2026-12-20T01:02:03.123\tinfo\tcore\tRUST-HOT\tdecision '
+          '#12 rule=34 target=Synth Group Alpha stageA=1 resolved=2 '
+          'fallbacks=0\n'
+          '[RUST-HOT] validation mismatch rule=34 '
+          'rust-target=Synth Group Alpha go-matched=true '
+          'go-target=Synth Group Beta\n'
+          '[RUST-HOT] decision #13 rule=35 target=DIRECT stageA=1 '
+          'resolved=0 fallbacks=0\n'
+          '[RUST-SHADOW] mismatch go=34/Synth Group Alpha '
+          'rust=35/Synth Group Beta\n'
+          '[RUST-FAKEIP] probe mismatch go=34/Synth Group Alpha '
+          'rust=35/DIRECT err=none\n'
+          '[RUST-SHADOW] mismatch rust error go=34/Synth Group Alpha '
+          'err=boom\n'
+          '[RUST-HOT] rule provider Synth Provider updated, '
+          'snapshot invalidated, re-probing';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('Synth Group')));
+      expect(out, isNot(contains('Synth Provider')));
+      expect(out, contains('Start initial compatible provider ***'));
+      expect(out, contains('target=*** stageA=1'));
+      expect(out, contains('rust-target=*** go-matched=true'));
+      expect(out, contains('go-target=***'));
+      expect(out, contains('target=DIRECT stageA=1'));
+      expect(out, contains('go=34/*** rust=35/***'));
+      expect(out, contains('rust=35/DIRECT'));
+      expect(out, contains('01:02:03'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('ip version error 完整 IPv6 与裸主机名打码', () {
+      const raw =
+          '[TCP] dial Synth Group Alpha[Synth Node 01] --> '
+          '2001:db8:85a3:0:0:8a2e:370:7334:443 error: ip version '
+          'error: 2001:db8:85a3:0:0:8a2e:370:7334 is an IPv6 '
+          'address, IPv4 was requested\n'
+          '[TCP] dial DIRECT mihomo --> synthbarehost:443 error: '
+          'ip version error: synthbarehost is an IPv6 address, '
+          'IPv4 was requested\n'
+          'dial tcp: lookup synthbarehost: no such host\n'
+          'dial tcp: lookup synthbarehost on 203.0.113.53:53: '
+          'no such host\n'
+          'dial tcp synthbarehost:443: connect: connection refused\n'
+          '[TCP] 198.18.0.1:1234(synthproc, uid=10123) --> '
+          'synthbarehost:443 match Match using DIRECT\n'
+          'peer 2001:db8:abcd::9 and ::ffff:203.0.113.7 and '
+          '2001:db8::203.0.113.7:443 '
+          'and fe80::1%wlan0 and [fe80::1%wlan0]:443 unreachable.\n'
+          'couldn\'t find ip: synthbarehost\n'
+          '[ICMP] failed to connect to synthbarehost';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('2001:db8')));
+      expect(out, isNot(contains('synthbarehost')));
+      expect(out, isNot(contains('203.0.113')));
+      expect(out, isNot(contains('fe80')));
+      expect(out, isNot(contains('wlan0')));
+      expect(out, isNot(contains('synthproc')));
+      expect(out, contains('ip version error: *** is an IPv6'));
+      expect(out, contains('lookup ***: no such host'));
+      expect(out, contains('using DIRECT'));
+      expect(out, contains('uid=10123'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('stored selection 与 provider 名称行打码', () {
+      const raw =
+          '[APP] stored selection "Synth Node 01" in group '
+          '"Synth Group Alpha" is an info node, landing on '
+          '"Synth Node 02" instead\n'
+          '2026-12-20T01:02:03.123\twarning\tcore\tAPP\tstored '
+          'selection "Synth Node 01" is no longer a member of '
+          'group "Synth Group Alpha", discarding it\n'
+          '[APP] group "Synth Group Alpha" landed on info node '
+          '"Synth Node 01", landing on "Synth Node 02" instead\n'
+          '[Provider] Synth Subscription pull error: timeout\n'
+          '2026-12-20 01:02:03.123 [warning] [core/Provider] '
+          'Synth Subscription not updated for a long time, '
+          'force refresh\n'
+          '2026-12-20T01:02:03.123\tinfo\tcore\tProvider\t'
+          "Synth Subscription's content update\n"
+          '[Provider] Synth Subscription extract successful '
+          'from bundle file\n'
+          'initial proxy provider Synth Subscription error: boom\n'
+          'initial rule provider Synth Provider error: boom\n'
+          'Synth Provider provider is domain, only matching '
+          'domain rules in fake-ip-filter';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('Synth Node')));
+      expect(out, isNot(contains('Synth Group')));
+      expect(out, isNot(contains('Synth Subscription')));
+      expect(out, isNot(contains('Synth Provider')));
+      expect(out, contains('stored selection "***" in group "***"'));
+      expect(out, contains('landing on "***" instead'));
+      expect(out, contains('*** pull error: timeout'));
+      expect(out, contains('initial proxy provider *** error: boom'));
+      expect(out, contains('*** provider is domain, only matching'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('其余点名行形打码（适配器/监听/嗅探/DNS/缓存）', () {
+      const raw =
+          'Closing outdated proxy [Synth Node 01]\n'
+          'Synth Node 01 UDP is not supported\n'
+          'proxy adapter [Synth Node 01] UDP is not supported\n'
+          'Synth Node 01 failed to get the second response from '
+          'https://synth.example.invalid/x: boom\n'
+          '[Rule] rematch proxy Synth Node 01 update metadata to '
+          'rematch-name="Synth Group Alpha" sub-rule="synth-rule"\n'
+          'Finished initial GeoIP rule CN => Synth Group Alpha, '
+          'records: 123\n'
+          '[CacheFile] read cache for key selected:Synth Group '
+          'Alpha failed: boom\n'
+          '[CacheFile] evict storage entry Synth Group Alpha to '
+          'make room for Synth Group Beta\n'
+          'Wrong protocol-param for Synth Node 01, only digits '
+          'are expected before \':\'\n'
+          'AnyTLS[synth-inbound] proxy listening at: '
+          '203.0.113.7:443\n'
+          'Tunnel(tcp/synth-tunnel) proxy Synth Node 01 '
+          'listening at: 203.0.113.7:443\n'
+          'Tunnel[synth-tunnel](tcp)proxy listening at: '
+          '203.0.113.7:443\n'
+          'Listener synth-inbound listen err: boom\n'
+          '[Tailscale](Synth Node 01) start login failed: boom\n'
+          '2026-12-20 01:02:03.123 [warning] [core/Tailscale] '
+          '(Synth Node 01) start login failed: boom\n'
+          '2026-12-20T01:02:03.123\twarning\tcore\tTailscale\t'
+          '(Synth Node 01) start login failed: boom\n'
+          'Auth success from 203.0.113.7:1234 -> synthuser\n'
+          '[Sniffer] Skip sni[synthbarehost]\n'
+          '[Sniffer] Skip sniffing[synthbarehost] due to '
+          'multiple failures\n'
+          '[Sniffer] Sniff tcp [198.18.0.1:1234]-->[synthbarehost] '
+          'success, replace domain [synthbarehost]-->[synthother]\n'
+          '[DNS] resolve synthbarehost A from 203.0.113.53:53\n'
+          '[DNS] synthbarehost --> 203.0.113.7 from 203.0.113.53:53\n'
+          '[DNS] cache hit synthbarehost --> 203.0.113.7, expire '
+          'at 2026-12-20 01:02:03\n'
+          '[DNS Server] Exchange ;synthbarehost.\tIN\t A failed: '
+          'boom\n'
+          'DNS [synth-policy] config with ecs: 203.0.113.0\n'
+          '[DNS] system dns update to [synthbarehost '
+          '203.0.113.53]\n'
+          'health check url: synthbarehost/check exists\n'
+          'skip invalid domain from rule provider: synthbarehost\n'
+          'parse classical rule [PROCESS-NAME,synthproc,DIRECT] '
+          'error: boom';
+      final out = redactLogForExport(raw);
+      for (final id in [
+        'Synth Node',
+        'Synth Group',
+        'synth-inbound',
+        'synth-tunnel',
+        'synthuser',
+        'synthbarehost',
+        'synthother',
+        'synth-policy',
+        'synthproc',
+        '203.0.113',
+        'synth.example',
+      ]) {
+        expect(out, isNot(contains(id)), reason: '$id in:\n$out');
+      }
+      expect(out, contains('sub-rule="synth-rule"'));
+      expect(out, contains('GeoIP rule CN => ***'));
+      expect(out, contains('AnyTLS[***] proxy listening at: ***'));
+      expect(out, contains('[Tailscale](***)'));
+      expect(out, contains('[core/Tailscale] (***)'));
+      expect(out, contains('Skip sni[***]'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('合成样本全行形残留为零（邮箱/UUID/tskey/分享链接）', () {
+      const identifiers = [
+        'Synth Group Alpha',
+        'Synth Node 01',
+        'Synth Subscription',
+        'synthbarehost',
+        'synth-node.example.invalid',
+        '203.0.113.7',
+        '2001:db8:abcd::9',
+        'synth@example.invalid',
+        'b831381d-6324-4d53-ad4f-8cda48b30811',
+        'tskey-auth-synthsecret123',
+        'synthsecret123',
+      ];
+      const raw =
+          '2026-12-20 01:02:03.123 [info] [core] Start initial '
+          'compatible provider Synth Group Alpha\n'
+          '[RUST-HOT] decision #1 rule=2 target=Synth Group Alpha '
+          'stageA=1 resolved=2 fallbacks=0\n'
+          '[APP] stored selection "Synth Node 01" in group '
+          '"Synth Group Alpha" is an info node, landing on '
+          '"Synth Node 01" instead\n'
+          '[Provider] Synth Subscription pull error: '
+          'https://synth-node.example.invalid/sub?token=x\n'
+          '[TCP] dial DIRECT mihomo --> synthbarehost:443 error: '
+          'ip version error: 2001:db8:abcd::9 is an IPv6 address, '
+          'IPv4 was requested\n'
+          'login synth@example.invalid uuid '
+          'b831381d-6324-4d53-ad4f-8cda48b30811 key '
+          'tskey-auth-synthsecret123 link '
+          'vless://b831381d-6324-4d53-ad4f-8cda48b30811'
+          '@synth-node.example.invalid:443#Synth Node 01\n'
+          'TCP 198.18.0.1:1 --> synthbarehost:80 match Match '
+          'using DIRECT\n'
+          'TCP 198.18.0.1:2 --> 203.0.113.7:443 match RuleSet/ads '
+          'using REJECT[REJECT]';
+      final out = redactLogForExport(raw);
+      final residual = [
+        for (final id in identifiers)
+          if (out.contains(id)) id,
+      ];
+      expect(residual, isEmpty, reason: 'export residual: $residual\n$out');
+      expect(out, contains('using DIRECT'));
+      expect(out, contains('using REJECT[REJECT]'));
+      expect(out, contains('RuleSet/ads'));
+      expect(out, contains('01:02:03'));
+      expect(redactLogForExport(out), out);
+    });
+
     test('文件名/版本/规则名保留', () {
       const raw =
           'load config.yaml libmeta.so version 1.19.8-chain.36 '

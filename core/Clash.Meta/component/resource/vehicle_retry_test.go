@@ -20,6 +20,7 @@ func TestIsTransientReadError(t *testing.T) {
 		{errors.New("read: connection reset by peer"), true},
 		{errors.New("503 Service Unavailable"), true},
 		{errors.New("429 Too Many Requests"), true},
+		{errors.New("dial tcp: i/o timeout"), false}, // timeout already waited; pull-loop backoff owns next attempt
 		{errors.New("404 Not Found"), false},
 		{errors.New("invalid format"), false},
 		{nil, false},

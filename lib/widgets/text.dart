@@ -1,7 +1,84 @@
 import 'package:emoji_regex/emoji_regex.dart';
+import 'package:angelamihomo/common/privacy_mask.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Privacy-mode masking for a display widget (T669): Text and
+/// EmojiText leaves are masked, common containers are walked
+/// so a title Row of label + value masks the value too.
+/// Anything else passes through untouched.
+Widget privacyMaskedWidget(Widget widget) {
+  return switch (widget) {
+    Text(:final data) when data != null => ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (_, _, _) => Text(
+        PrivacyMask.mask(data),
+        key: widget.key,
+        style: widget.style,
+        strutStyle: widget.strutStyle,
+        textAlign: widget.textAlign,
+        textDirection: widget.textDirection,
+        locale: widget.locale,
+        softWrap: widget.softWrap,
+        overflow: widget.overflow,
+        textScaler: widget.textScaler,
+        maxLines: widget.maxLines,
+        semanticsLabel: widget.semanticsLabel == null
+            ? null
+            : PrivacyMask.mask(widget.semanticsLabel!),
+        textWidthBasis: widget.textWidthBasis,
+        textHeightBehavior: widget.textHeightBehavior,
+        selectionColor: widget.selectionColor,
+      ),
+    ),
+    Row(:final children) => Row(
+      key: widget.key,
+      mainAxisAlignment: widget.mainAxisAlignment,
+      mainAxisSize: widget.mainAxisSize,
+      crossAxisAlignment: widget.crossAxisAlignment,
+      textDirection: widget.textDirection,
+      verticalDirection: widget.verticalDirection,
+      textBaseline: widget.textBaseline,
+      spacing: widget.spacing,
+      children: [for (final child in children) privacyMaskedWidget(child)],
+    ),
+    Column(:final children) => Column(
+      key: widget.key,
+      mainAxisAlignment: widget.mainAxisAlignment,
+      mainAxisSize: widget.mainAxisSize,
+      crossAxisAlignment: widget.crossAxisAlignment,
+      textDirection: widget.textDirection,
+      verticalDirection: widget.verticalDirection,
+      textBaseline: widget.textBaseline,
+      spacing: widget.spacing,
+      children: [for (final child in children) privacyMaskedWidget(child)],
+    ),
+    Expanded(:final child) => Expanded(
+      key: widget.key,
+      flex: widget.flex,
+      child: privacyMaskedWidget(child),
+    ),
+    Flexible(:final child) => Flexible(
+      key: widget.key,
+      flex: widget.flex,
+      fit: widget.fit,
+      child: privacyMaskedWidget(child),
+    ),
+    Padding(:final child) when child != null => Padding(
+      key: widget.key,
+      padding: widget.padding,
+      child: privacyMaskedWidget(child),
+    ),
+    Align(:final child) when child != null => Align(
+      key: widget.key,
+      alignment: widget.alignment,
+      widthFactor: widget.widthFactor,
+      heightFactor: widget.heightFactor,
+      child: privacyMaskedWidget(child),
+    ),
+    _ => widget,
+  };
+}
 
 /// A node name's leading flag segment, parsed for display
 /// de-duplication (T362): the flag emoji, the country code it
@@ -24,7 +101,8 @@ import 'package:material_ui/material_ui.dart';
   final flag = String.fromCharCodes(runes.sublist(0, 2));
   const separators = {' ', '·', '|', '-', '—', '/', ':', '：', '、'};
   var i = 2;
-  while (i < runes.length && separators.contains(String.fromCharCode(runes[i]))) {
+  while (i < runes.length &&
+      separators.contains(String.fromCharCode(runes[i]))) {
     i++;
   }
   // An immediately following two-letter token equal to the
@@ -83,10 +161,7 @@ import 'package:material_ui/material_ui.dart';
     while (i < runes.length && runes[i] == 0x20) {
       i++;
     }
-    return (
-      String.fromCharCodes(runes.sublist(0, skipped)),
-      runes.sublist(i),
-    );
+    return (String.fromCharCodes(runes.sublist(0, skipped)), runes.sublist(i));
   }
   return ('', runes);
 }
@@ -156,16 +231,16 @@ class TooltipText extends StatelessWidget {
         String? message;
         if (text is Text) {
           textWidget = text as Text;
-          message = textWidget.data;
+          message = PrivacyMask.mask(textWidget.data ?? '');
         } else if (text is EmojiText) {
           final emojiText = text as EmojiText;
           textWidget = Text(
-            emojiText.text,
+            PrivacyMask.mask(emojiText.text),
             style: emojiText.style,
             maxLines: emojiText.maxLines,
             overflow: emojiText.overflow,
           );
-          message = emojiText.text;
+          message = PrivacyMask.mask(emojiText.text);
         }
         if (textWidget != null && maxWidth.isFinite) {
           // Self-contained measurement: TooltipText must work in any
@@ -180,8 +255,8 @@ class TooltipText extends StatelessWidget {
             ),
             maxLines: textWidget.maxLines,
             textScaler: MediaQuery.textScalerOf(context),
-            textDirection: textWidget.textDirection ??
-                Directionality.of(context),
+            textDirection:
+                textWidget.textDirection ?? Directionality.of(context),
           )..layout();
           final textWidth = painter.size.width;
           painter.dispose();
@@ -292,11 +367,19 @@ class EmojiText extends StatelessWidget {
   Widget build(BuildContext context) {
     final defaultStyle = DefaultTextStyle.of(context).style;
 
-    return Text.rich(
-      TextSpan(children: buildSpans(text, defaultStyle.merge(style))),
-      textAlign: textAlign ?? TextAlign.start,
-      maxLines: maxLines,
-      overflow: overflow ?? TextOverflow.clip,
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (_, _, _) => Text.rich(
+        TextSpan(
+          children: buildSpans(
+            PrivacyMask.mask(text),
+            defaultStyle.merge(style),
+          ),
+        ),
+        textAlign: textAlign ?? TextAlign.start,
+        maxLines: maxLines,
+        overflow: overflow ?? TextOverflow.clip,
+      ),
     );
   }
 }

@@ -425,7 +425,7 @@ void main() {
     final through = samples[samples.length ~/ 2];
     expect(
       through,
-      inInclusiveRange(0.55, 0.90),
+      inInclusiveRange(0.24, 0.42),
       reason: 'dark tile show-through $through (porcelain band, not solid)',
     );
     expect(tester.takeException(), isNull);

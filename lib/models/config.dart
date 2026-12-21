@@ -868,6 +868,10 @@ abstract class Config with _$Config {
     // Historical node health recording, off by default; the
     // switch lives on the health page (delay_history.dart).
     @Default(false) bool delayHistoryEnabled,
+    // Weak-network adaptation (T672): on by default; when the
+    // recent health data says the network is weak, auto-group
+    // health checks get more room (see weak_network.dart).
+    @Default(true) bool weakNetworkEnabled,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) => _$ConfigFromJson(json);
@@ -1152,6 +1156,7 @@ abstract class Config with _$Config {
     final rawTestInterval = json['testInterval'];
     final rawTestTolerance = json['testTolerance'];
     final rawDelayHistory = json['delayHistoryEnabled'];
+    final rawWeakNetwork = json['weakNetworkEnabled'];
     final rawExclude = json['nodeExcludeFilter'];
     if (rawExclude != null && rawExclude is! String) {
       report(
@@ -1232,6 +1237,7 @@ abstract class Config with _$Config {
       testInterval: rawTestInterval is num ? rawTestInterval.toInt() : null,
       testTolerance: rawTestTolerance is num ? rawTestTolerance.toInt() : null,
       delayHistoryEnabled: rawDelayHistory is bool ? rawDelayHistory : false,
+      weakNetworkEnabled: rawWeakNetwork is bool ? rawWeakNetwork : true,
     );
   }
 }

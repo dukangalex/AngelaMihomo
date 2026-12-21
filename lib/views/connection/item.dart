@@ -13,6 +13,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:angelamihomo/providers/providers.dart';
 
+import 'chain_diagnosis_view.dart';
+
 final _iconCache = <String, Uint8List?>{};
 final _iconPending = <String, Future<Uint8List?>>{};
 const _maxIconCacheSize = 100;
@@ -874,6 +876,8 @@ class TrackerInfoDetailView extends ConsumerWidget {
         builder: (_, rise) => ListView(
           padding: EdgeInsets.fromLTRB(16, 12 + rise, 16, 12),
           children: [
+            ChainDiagnosisCard(trackerInfo: info),
+            const SizedBox(height: 12),
             CommonCard(
               type: CommonCardType.filled,
               child: Column(

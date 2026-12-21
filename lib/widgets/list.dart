@@ -13,6 +13,7 @@ import 'scroll.dart' show FloatingBottomBarScope;
 import 'input.dart';
 import 'scaffold.dart';
 import 'sheet.dart';
+import 'text.dart' show privacyMaskedWidget;
 
 class Delegate {
   const Delegate();
@@ -381,12 +382,17 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
             )
           : null,
       horizontalTitleGap: horizontalTitleGap ?? 14,
-      title: title,
+      title: privacyMaskedWidget(title),
       minVerticalPadding: 10,
       minTileHeight: 52,
-      subtitle: subtitle,
+      subtitle: subtitle == null ? null : privacyMaskedWidget(subtitle!),
       titleAlignment: tileTitleAlignment,
-      onTap: onTap == null ? null : () { AppHaptics.press(); onTap(); },
+      onTap: onTap == null
+          ? null
+          : () {
+              AppHaptics.press();
+              onTap();
+            },
       trailing: trailing ?? this.trailing,
       contentPadding: padding,
     );

@@ -1,4 +1,5 @@
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/profile_info.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,5 +127,67 @@ void main() {
     await tester.pump(const Duration(minutes: 5));
     await tester.pump();
     expect(calls, 1);
+  });
+
+  testWidgets('background stops the 15s re-query, foreground '
+      'refreshes immediately', (tester) async {
+    addTearDown(() => globalState.backgroundMode.value = false);
+    var calls = 0;
+    await tester.pumpWidget(
+      harness(
+        fetcher: ({required start, required end, required top}) async {
+          calls++;
+          return TrafficStatsResult(up: calls);
+        },
+      ),
+    );
+    await tester.pump();
+    expect(calls, 1);
+    expect(find.text('1'), findsOneWidget);
+
+    // Backgrounded: however long passes, no re-query.
+    globalState.backgroundMode.value = true;
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pump();
+    expect(calls, 1);
+
+    // Foreground again: immediate refresh, no 15s wait,
+    // and the foreground cadence resumes from there.
+    globalState.backgroundMode.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 2);
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(calls, 3);
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('a fetch settling in background does not re-arm, '
+      'resume still refreshes', (tester) async {
+    addTearDown(() => globalState.backgroundMode.value = false);
+    var calls = 0;
+    await tester.pumpWidget(
+      harness(
+        fetcher: ({required start, required end, required top}) async {
+          calls++;
+          return TrafficStatsResult(up: calls);
+        },
+      ),
+    );
+    await tester.pump();
+    expect(calls, 1);
+
+    globalState.backgroundMode.value = true;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(calls, 1);
+
+    globalState.backgroundMode.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(calls, 2);
   });
 }

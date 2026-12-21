@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/data_update_backoff.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/common/external_control.dart';
 import 'package:angelamihomo/common/geo_data.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
@@ -13,6 +14,7 @@ import 'package:angelamihomo/manager/manager.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/widgets/privacy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -432,6 +434,42 @@ class ApplicationState extends ConsumerState<Application>
   Future<void> _runDataAutoUpdateOnce() async {
     if (!globalState.isInit) return;
     if (!globalState.config.appSetting.dataAutoUpdate) return;
+    // The timers are cancelled on backgrounding, but a pass
+    // already in flight can schedule its not-due wake-up
+    // after that cancellation; re-checking here keeps every
+    // entry path foreground-only.
+    if (!foregroundWorkAllowed(
+      lifecycleState: WidgetsBinding.instance.lifecycleState,
+      backgroundMode: globalState.backgroundMode.value,
+    )) {
+      return;
+    }
+    // Not-yet-due gate: a fully successful pass stamps its
+    // time persistently, and re-arms inside the interval
+    // skip the whole channel set instead of re-downloading
+    // fresh data on every foreground cycle. The wake-up is
+    // armed for the moment the interval expires so a long
+    // foreground session still refreshes on the daily
+    // cadence rather than a full period after the re-arm;
+    // backgrounding cancels it and the next foreground
+    // re-checks. Manual syncs never pass through here.
+    final lastSuccessAt = await loadDataAutoUpdateLastSuccess();
+    final gateNow = DateTime.now();
+    if (!dataAutoUpdateDue(
+      lastSuccessAt: lastSuccessAt,
+      now: gateNow,
+      interval: geoUpdateInterval,
+    )) {
+      final remaining = lastSuccessAt!
+          .add(geoUpdateInterval)
+          .difference(gateNow);
+      _autoUpdateDataFirstRunTimer?.cancel();
+      _autoUpdateDataFirstRunTimer = Timer(
+        remaining,
+        () => unawaited(_runDataAutoUpdate()),
+      );
+      return;
+    }
     // T614: this pass is re-armed on every background→foreground
     // lifecycle cycle (see _autoUpdateDataTask / _syncAutoUpdateTasks),
     // not just on its 24-hour timer. Without a failure memory, a
@@ -470,8 +508,9 @@ class ApplicationState extends ConsumerState<Application>
       // GeoDataService records/reports its own outcomes.
     }
     try {
-      final outcome = await ManagedScriptUpdateService(baseUrl: geoBaseUrl)
-          .checkAndUpdate();
+      final outcome = await ManagedScriptUpdateService(
+        baseUrl: geoBaseUrl,
+      ).checkAndUpdate();
       if (outcome == ManagedScriptUpdateOutcome.failed) failed = true;
     } catch (_) {
       failed = true;
@@ -527,6 +566,7 @@ class ApplicationState extends ConsumerState<Application>
       _dataUpdateBackoff.recordFailure(DateTime.now());
     } else {
       _dataUpdateBackoff.recordSuccess();
+      await saveDataAutoUpdateLastSuccess(DateTime.now());
     }
   }
 
@@ -568,6 +608,12 @@ class ApplicationState extends ConsumerState<Application>
             }
             globalState.appController.updateLocalNetwork();
             globalState.appController.addCheckIpNumDebounce();
+            if (results.any(
+              (r) =>
+                  r != ConnectivityResult.none && r != ConnectivityResult.vpn,
+            )) {
+              globalState.appController.onNetworkSwitched();
+            }
           },
           child: child,
         ),
@@ -636,9 +682,11 @@ class ApplicationState extends ConsumerState<Application>
                         builder: (_, enabled, _) {
                           return TickerMode(
                             enabled: enabled,
-                            child: _buildApp(
-                              AppSidebarContainer(
-                                child: _buildPlatformApp(child!),
+                            child: PrivacyMaskScope(
+                              child: _buildApp(
+                                AppSidebarContainer(
+                                  child: _buildPlatformApp(child!),
+                                ),
                               ),
                             ),
                           );
@@ -694,6 +742,7 @@ class ApplicationState extends ConsumerState<Application>
     _autoUpdateGroupTaskTimer?.cancel();
     _autoUpdateProfilesTaskTimer?.cancel();
     _autoUpdateDataTaskTimer?.cancel();
+    _autoUpdateDataFirstRunTimer?.cancel();
     ExternalControl.stop();
     if (!system.isAndroid && !globalState.isExiting) {
       unawaited(globalState.appController.handleExit());

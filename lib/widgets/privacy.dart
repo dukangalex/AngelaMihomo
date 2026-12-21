@@ -1,0 +1,90 @@
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart' show detectionState;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Keeps [PrivacyMask]'s literal registry fed from live state
+/// (subscription labels, group and node names, exit city/IP)
+/// and shows the conspicuous banner while privacy mode is on.
+/// Wrap the whole navigator content once (application.dart).
+class PrivacyMaskScope extends ConsumerWidget {
+  final Widget child;
+
+  const PrivacyMaskScope({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profiles = ref.watch(profilesProvider);
+    final groups = ref.watch(groupsProvider);
+    return ValueListenableBuilder(
+      valueListenable: detectionState.state,
+      builder: (context, detection, _) {
+        final ipInfo = detectionState.rawIpInfo;
+        PrivacyMask.register([
+          for (final profile in profiles) profile.label ?? '',
+          for (final group in groups) ...[
+            group.name,
+            for (final proxy in group.all) proxy.name,
+          ],
+          if (ipInfo != null) ...[
+            ipInfo.ip,
+            ipInfo.city ?? '',
+            ipInfo.province ?? '',
+            ipInfo.isp ?? '',
+          ],
+        ]);
+        return ValueListenableBuilder<bool>(
+          valueListenable: PrivacyMask.enabled,
+          builder: (context, on, _) {
+            if (!on) return child;
+            final colorScheme = Theme.of(context).colorScheme;
+            return Column(
+              children: [
+                Material(
+                  color: colorScheme.errorContainer,
+                  child: InkWell(
+                    onTap: () {
+                      AppHaptics.toggle();
+                      PrivacyMask.enabled.value = false;
+                    },
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.visibility_off_outlined,
+                              size: 18,
+                              color: colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                appLocalizations.privacyModeOnBanner,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: colorScheme.onErrorContainer,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(child: child),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}

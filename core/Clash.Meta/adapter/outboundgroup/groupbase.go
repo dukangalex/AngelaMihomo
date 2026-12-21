@@ -31,6 +31,8 @@ type GroupBase struct {
 	failedTimes       int
 	failedTime        time.Time
 	failedTesting     atomic.Bool
+	retesting         bool
+	retestTime        time.Time
 	testTimeout       int
 	maxFailedTimes    int
 	emptyFallback     C.Proxy

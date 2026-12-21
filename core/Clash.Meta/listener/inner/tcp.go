@@ -19,6 +19,13 @@ func GetTunnel() C.Tunnel {
 }
 
 func HandleTcp(tunnel C.Tunnel, address string, proxy string) (conn net.Conn, err error) {
+	return HandleTcpWithPurpose(tunnel, address, proxy, "inner", false)
+}
+
+// HandleTcpWithPurpose is HandleTcp with a desensitized purpose
+// label (fixed enum, never a URL or name) and a manual flag for
+// explicit user-triggered fetches.
+func HandleTcpWithPurpose(tunnel C.Tunnel, address string, proxy string, purpose string, manual bool) (conn net.Conn, err error) {
 	if tunnel == nil {
 		return nil, errors.New("tunnel uninitialized")
 	}
@@ -30,6 +37,8 @@ func HandleTcp(tunnel C.Tunnel, address string, proxy string) (conn net.Conn, er
 	metadata.Type = C.INNER
 	metadata.DNSMode = C.DNSNormal
 	metadata.Process = C.MihomoName
+	metadata.InternalPurpose = purpose
+	metadata.InternalManual = manual
 	if proxy != "" {
 		metadata.SpecialProxy = proxy
 	}

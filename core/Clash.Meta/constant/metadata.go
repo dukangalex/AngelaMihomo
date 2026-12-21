@@ -213,6 +213,16 @@ type Metadata struct {
 	RemoteDst    string     `json:"remoteDestination"`
 	DSCP         uint8      `json:"dscp"`
 
+	// InternalPurpose is a fixed, desensitized label for core-internal
+	// dials (dns/provider-proxy/provider-rule/geo/core-update/
+	// external-ui/inner). It never carries a URL, provider name or
+	// credential, so log lines can name why the core dialed without
+	// leaking what it dialed for. Empty for user traffic.
+	InternalPurpose string `json:"-"`
+	// InternalManual marks an explicit user-triggered internal fetch;
+	// the internal DIRECT cooldown gate never blocks it.
+	InternalManual bool `json:"-"`
+
 	RawSrcAddr net.Addr `json:"-"`
 	RawDstAddr net.Addr `json:"-"`
 	// Only domain rule

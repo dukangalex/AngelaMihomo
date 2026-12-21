@@ -29,15 +29,27 @@ package main
 //     otherwise the host resolves exactly once via the tunnel
 //     helper — as Go would at the trigger rule — and stage B
 //     re-queries with the resolved IP.
-//   - Process/UID rules: the hot path runs the tunnel's
-//     FindProcess helper itself before querying (strict mode
-//     only looks the process up lazily when a PROCESS rule is
-//     evaluated, so without this every connection under a
-//     PROCESS-NAME-bearing set — the managed script always
-//     ships dozens — fell back to Go while the install log
-//     claimed active). Identity still unknown after the lookup
-//     (lookup failure, find-process-mode=off) falls back to Go
-//     for that connection, counted and warned once per install.
+//   - Process/UID rules: strict mode only looks the process
+//     up lazily when a PROCESS rule is evaluated, so the hot
+//     path first tries an empty-identity query — a hit before
+//     the first process-bearing rule is final and needs no
+//     lookup at all, exactly as the Go scan never reaches a
+//     PROCESS rule there. Otherwise it runs the tunnel's
+//     FindProcess helper itself before querying (without this
+//     every connection under a PROCESS-NAME-bearing set — the
+//     managed script always ships dozens — fell back to Go
+//     while the install log claimed active). Identity still
+//     unknown after the lookup (lookup failure,
+//     find-process-mode=off, inner connections) is decided by
+//     Rust with empty identity, which is exactly what the Go
+//     scan does with an unknown process: PROCESS/UID leaves
+//     miss (NOT leaves behave identically) and later rules
+//     decide. Those decisions are counted separately as
+//     unknown-identity and warned once per install, never
+//     silently folded into the decision count. On Windows
+//     the lookup itself accepts SYN-SENT sockets (the TUN
+//     shape at match time), not only ESTABLISHED — see
+//     component/process/windows_table.go.
 //   - The differential probe is sampled equivalence, not an
 //     exhaustive proof: a bounded probe set (fixed corpus plus
 //     rule/provider-derived hosts, IPs and process names) must
@@ -73,6 +85,7 @@ import (
 	"net/netip"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -795,6 +808,63 @@ type shadowJob struct {
 
 const shadowDelay = 8 * time.Second
 
+// reclaimGate runs a memory reclaim asynchronously, coalesced:
+// at most one reclaim runs at a time, and a schedule that lands
+// while one is running queues exactly one more pass (the
+// running pass may have started before the newest garbage
+// existed). Further schedules while a pass is already queued
+// are absorbed. Never blocks the caller.
+type reclaimGate struct {
+	state atomic.Int32 // 0 idle, 1 running, 2 running + one queued
+	run   func()
+}
+
+func (g *reclaimGate) schedule() {
+	for {
+		switch g.state.Load() {
+		case 0:
+			if g.state.CompareAndSwap(0, 1) {
+				go g.loop()
+				return
+			}
+		case 1:
+			if g.state.CompareAndSwap(1, 2) {
+				return
+			}
+		default: // 2: a follow-up pass is already queued
+			return
+		}
+	}
+}
+
+func (g *reclaimGate) loop() {
+	for {
+		g.run()
+		if g.state.CompareAndSwap(1, 0) {
+			return
+		}
+		// A schedule landed during the pass: run once more.
+		g.state.Store(1)
+	}
+}
+
+// shadowReclaimer returns the probe's transient working set
+// (provider snapshot JSON, exported payload lines, probe
+// corpus, a discarded engine) to the OS after each shadow
+// job. The probe allocates tens of MB on a large rule set and
+// nothing reclaimed it afterwards: the freed heap stayed
+// resident until an unrelated GC or suspend, inflating idle
+// PSS. Runs only on probe completion (config apply / rule
+// provider update, already delayed and coalesced by the
+// shadow scheduler) — never per connection, never on the hot
+// path. Same FreeOSMemory+purge pairing as the stop/suspend
+// paths; purge also returns native (Rust/malloc) arenas.
+var shadowReclaimer = &reclaimGate{run: func() {
+	debug.FreeOSMemory()
+	purgeNativeMemory()
+	log.Infoln("[RUST-SHADOW] post-probe memory reclaim done")
+}}
+
 // shadowKey covers rules, sub-rules, fake-ip-filter and the
 // referenced providers' content generations, so a provider
 // update alone re-probes even on an unchanged config.
@@ -938,6 +1008,13 @@ func shadowWorker() {
 		}
 		shadowMu.Unlock()
 		func() {
+			// Every exit path (installed, fallback, stale
+			// discard, switch-off clear, panic) leaves probe
+			// garbage behind; reclaim it off the worker so the
+			// next delayed job and the hot path never wait on
+			// a forced GC. Registered before the recover defer
+			// so it runs after recovery, not instead of it.
+			defer shadowReclaimer.schedule()
 			defer func() {
 				if r := recover(); r != nil {
 					log.Warnln("[RUST-SHADOW] panic recovered, Go engine unaffected: %v", r)
@@ -1051,54 +1128,87 @@ type rustHotEngine struct {
 	refs         []providerRef
 	firstResolve int
 	needsProcess bool
+	// firstProcess is the first top-level rule index that may
+	// need process identity (PROCESS/UID leaf, or a RULE-SET
+	// over a classical provider containing one), or -1.
+	firstProcess int
 	decisions    atomic.Int64
 	stageA       atomic.Int64 // decided without resolving
 	resolved     atomic.Int64 // stage B after helper.ResolveIP
-	fallbacks    atomic.Int64
-	// unknownIdentityWarned: the per-connection process-identity
-	// fallback warns once per install, not once per connection.
+	fallbacks    atomic.Int64 // connections handed back to the Go scan
+	// unknownIdentity counts Rust decisions made with empty
+	// process identity after the lookup failed / was off.
+	// It is a subset of decisions, reported separately so a
+	// high unknown rate is visible instead of masquerading
+	// as either full Rust coverage or Go fallback.
+	unknownIdentity atomic.Int64
+	// unknownIdentityWarned: the unknown-identity state warns
+	// once per install, not once per connection.
 	unknownIdentityWarned atomic.Bool
 }
 
 var rustHot atomic.Pointer[rustHotEngine]
 
-// scanHotFlags decides hot-path eligibility and whether the
-// set needs process identity. Classical rule-provider payloads
-// are scanned too: a PROCESS leaf inside a RULE-SET needs the
+// scanHotFlags decides hot-path eligibility, whether the set
+// needs process identity, and the first top-level rule index
+// that may need it. Classical rule-provider payloads are
+// scanned too: a PROCESS leaf inside a RULE-SET needs the
 // same identity as a top-level one, and missing it would let
-// Rust decide those connections with an empty process.
-func scanHotFlags(rawCfg *config.RawConfig, snap *providerSnapshot) (needsProcess, hotOK bool, why string) {
+// Rust decide those connections with an empty process — and
+// the RULE-SET rule referencing such a provider is where
+// identity starts to matter for the early-hit shortcut.
+func scanHotFlags(rawCfg *config.RawConfig, snap *providerSnapshot) (needsProcess bool, firstProcess int, hotOK bool, why string) {
 	hotOK = true
-	scan := func(line string) {
+	firstProcess = -1
+	scan := func(line string) bool {
 		u := strings.ToUpper(line)
-		if strings.Contains(u, "PROCESS-") || strings.Contains(u, "UID,") {
-			needsProcess = true
-		}
 		// SUB-RULE / REMATCH change which rule list decides; the
 		// override index contract is top-level only.
 		if strings.HasPrefix(u, "SUB-RULE,") || strings.Contains(u, "REMATCH") {
 			hotOK = false
 			why = "sub-rule/rematch present"
 		}
+		return strings.Contains(u, "PROCESS-") || strings.Contains(u, "UID,")
 	}
-	for _, r := range rawCfg.Rule {
-		scan(r)
-	}
-	for _, set := range rawCfg.SubRules {
-		for _, r := range set {
-			scan(r)
-		}
-	}
+	// Classical providers whose payload carries a process leaf.
+	providerProcess := map[string]bool{}
 	if snap != nil {
-		for _, entry := range snap.payload {
+		for name, entry := range snap.payload {
 			m, ok := entry.(map[string]any)
 			if !ok || m["behavior"] != "classical" {
 				continue
 			}
 			if lines, ok := m["payload"].([]string); ok {
 				for _, r := range lines {
-					scan(r)
+					if scan(r) {
+						providerProcess[name] = true
+						needsProcess = true
+					}
 				}
+			}
+		}
+	}
+	for i, r := range rawCfg.Rule {
+		has := scan(r)
+		if !has && len(providerProcess) > 0 {
+			for name := range referencedProviders([]string{r}) {
+				if providerProcess[name] {
+					has = true
+					break
+				}
+			}
+		}
+		if has {
+			needsProcess = true
+			if firstProcess < 0 {
+				firstProcess = i
+			}
+		}
+	}
+	for _, set := range rawCfg.SubRules {
+		for _, r := range set {
+			if scan(r) {
+				needsProcess = true
 			}
 		}
 	}
@@ -1106,7 +1216,7 @@ func scanHotFlags(rawCfg *config.RawConfig, snap *providerSnapshot) (needsProces
 }
 
 func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEngine) {
-	needsProcess, hotOK, why := scanHotFlags(job.rawCfg, snap)
+	needsProcess, firstProcess, hotOK, why := scanHotFlags(job.rawCfg, snap)
 	if !hotOK {
 		engine.close()
 		clearRustHot("hot path not eligible: " + why)
@@ -1115,15 +1225,15 @@ func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEng
 	old := rustHot.Swap(&rustHotEngine{
 		engine: engine, rules: job.cfg.Rules, key: job.key,
 		refs: snap.refs, firstResolve: engine.firstResolveIndex(),
-		needsProcess: needsProcess,
+		needsProcess: needsProcess, firstProcess: firstProcess,
 	})
 	if old != nil {
 		old.engine.close()
 	}
 	tunnel.SetRuleMatchOverride(rustHotMatch)
 	reportRustActive("RUST-HOT")
-	log.Infoln("[RUST-HOT] active rules=%d first-resolve=%d needs-process=%v (sampled differential probe passed, Rust decides, Go fallback armed; connections whose process identity stays unknown fall back to Go and are counted)",
-		len(job.cfg.Rules), engine.firstResolveIndex(), needsProcess)
+	log.Infoln("[RUST-HOT] active rules=%d first-resolve=%d needs-process=%v first-process=%d (sampled differential probe passed, Rust decides, Go fallback armed; connections whose process identity stays unknown are decided by Rust with empty identity, as Go would, and counted as unknown-identity)",
+		len(job.cfg.Rules), engine.firstResolveIndex(), needsProcess, firstProcess)
 }
 
 // clearRustHot uninstalls the hot engine (if any) and makes
@@ -1139,8 +1249,8 @@ func clearRustHot(reason string) {
 	}
 	if rustReasonTransient(reason) {
 		if old != nil {
-			log.Infoln("[RUST-HOT] disabled, whole-set fallback to Go: %s (decisions=%d stageA=%d resolved=%d fallbacks=%d)",
-				reason, old.decisions.Load(), old.stageA.Load(), old.resolved.Load(), old.fallbacks.Load())
+			log.Infoln("[RUST-HOT] disabled, whole-set fallback to Go: %s (decisions=%d stageA=%d resolved=%d fallbacks=%d unknown-identity=%d)",
+				reason, old.decisions.Load(), old.stageA.Load(), old.resolved.Load(), old.fallbacks.Load(), old.unknownIdentity.Load())
 		}
 		return
 	}
@@ -1161,30 +1271,6 @@ func rustHotMatch(metadata *C.Metadata, helper C.RuleMatchHelper) (string, int, 
 		clearRustHot("rule provider updated")
 		return "", -1, false
 	}
-	// Process/uid rules need identity. In strict mode Go looks
-	// it up lazily, only when a PROCESS rule is evaluated, so
-	// at override time it is normally still empty: run the
-	// tunnel's FindProcess helper ourselves first (it is
-	// one-shot; the Go scan reusing it afterwards is a no-op,
-	// and on Android it resolves the package name). Only when
-	// identity stays unknown — lookup failed, or
-	// find-process-mode=off leaves the helper nil — does this
-	// connection fall back to Go, counted and warned once per
-	// install so "active" never silently means "decides
-	// nothing" (the chain.36 audit finding).
-	if hot.needsProcess && metadata.Process == "" && metadata.Uid == 0 {
-		if helper.FindProcess != nil {
-			helper.FindProcess()
-		}
-		if metadata.Process == "" && metadata.Uid == 0 {
-			hot.fallbacks.Add(1)
-			if hot.unknownIdentityWarned.CompareAndSwap(false, true) {
-				log.Warnln("[RUST-HOT] process identity unavailable for some connections (lookup failed or find-process-mode=off); those connections fall back to Go, Rust decides the rest (fallbacks=%d decisions=%d)",
-					hot.fallbacks.Load(), hot.decisions.Load())
-			}
-			return "", -1, false
-		}
-	}
 	q := rustQuery{
 		Host: metadata.RuleHost(), DstPort: metadata.DstPort,
 		SrcPort: metadata.SrcPort, InPort: metadata.InPort,
@@ -1197,6 +1283,7 @@ func rustHotMatch(metadata *C.Metadata, helper C.RuleMatchHelper) (string, int, 
 	if metadata.SrcIP.IsValid() {
 		q.SrcIP = metadata.SrcIP.String()
 	}
+	unknownConn := false // decided with empty process identity
 	validate := func(idx int, target string) (string, int, bool) {
 		if idx < 0 || idx >= len(hot.rules) {
 			hot.fallbacks.Add(1)
@@ -1211,11 +1298,70 @@ func rustHotMatch(metadata *C.Metadata, helper C.RuleMatchHelper) (string, int, 
 			return "", -1, false
 		}
 		n := hot.decisions.Add(1)
+		if unknownConn {
+			hot.unknownIdentity.Add(1)
+			if hot.unknownIdentityWarned.CompareAndSwap(false, true) {
+				log.Warnln("[RUST-HOT] process identity unknown for some connections (lookup failed or find-process-mode=off); Rust decides them with empty identity exactly as the Go scan would (process rules miss), counted separately (unknown-identity=%d decisions=%d fallbacks=%d)",
+					hot.unknownIdentity.Load(), hot.decisions.Load(), hot.fallbacks.Load())
+			}
+		}
 		if n <= 10 || n%1000 == 0 {
-			log.Infoln("[RUST-HOT] decision #%d rule=%d target=%s stageA=%d resolved=%d fallbacks=%d",
-				n, idx, target, hot.stageA.Load(), hot.resolved.Load(), hot.fallbacks.Load())
+			log.Infoln("[RUST-HOT] decision #%d rule=%d target=%s stageA=%d resolved=%d fallbacks=%d unknown-identity=%d",
+				n, idx, target, hot.stageA.Load(), hot.resolved.Load(), hot.fallbacks.Load(), hot.unknownIdentity.Load())
 		}
 		return target, idx, true
+	}
+
+	// Process/uid rules need identity. In strict mode Go looks
+	// it up lazily, only when a PROCESS rule is evaluated, so
+	// at override time it is normally still empty.
+	if hot.needsProcess && metadata.Process == "" && metadata.Uid == 0 {
+		// Early hit: an empty-identity hit before the first
+		// process-bearing rule (and, for unresolved hosts,
+		// before the first resolve-trigger rule) is final —
+		// the Go scan decides there without ever looking the
+		// process up, so neither do we. This keeps prefix
+		// rules (private/CN direct) off the lookup path
+		// entirely instead of paying it per connection.
+		if hot.firstProcess > 0 {
+			eq := q
+			if metadata.DstIP.IsValid() {
+				eq.DstIP = metadata.DstIP.String()
+			}
+			if idx, target, err := hot.engine.matchFields(eq); err == nil &&
+				idx >= 0 && idx < hot.firstProcess &&
+				(metadata.DstIP.IsValid() || hot.firstResolve < 0 || idx < hot.firstResolve) {
+				if !metadata.DstIP.IsValid() {
+					hot.stageA.Add(1)
+				}
+				return validate(idx, target)
+			}
+			// No early hit (or engine error, which the main
+			// query below re-reports and counts once): fall
+			// through to the identity lookup.
+		}
+		// Run the tunnel's FindProcess helper ourselves (it is
+		// one-shot; the Go scan reusing it afterwards is a
+		// no-op, and on Android it resolves the package name).
+		if helper.FindProcess != nil {
+			helper.FindProcess()
+		}
+		q.Process, q.ProcessPath, q.UID = metadata.Process, metadata.ProcessPath, metadata.Uid
+		if metadata.Process == "" && metadata.Uid == 0 {
+			// Identity stays unknown: lookup failed,
+			// find-process-mode=off (helper nil), or an inner
+			// connection. The Go scan decides exactly these
+			// connections with empty identity — PROCESS/UID
+			// leaves miss, NOT leaves match as they would in
+			// Go, later rules decide — and the sampled probe
+			// covers empty-identity queries, so Rust deciding
+			// them the same way is equivalence, not a guess.
+			// Handing them all back to Go instead is what made
+			// "active" mean ~74% fallback on desktop. Count
+			// them separately and warn once per install so
+			// the unknown rate stays visible.
+			unknownConn = true
+		}
 	}
 
 	if metadata.DstIP.IsValid() {

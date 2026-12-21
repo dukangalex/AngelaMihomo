@@ -86,258 +86,268 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m27(latin, sign) => "${latin} · Хранитель ${sign}";
 
-  static String m28(count) => "${count} тестов";
+  static String m28(dimension, points) => "${dimension} −${points}";
 
-  static String m29(count) =>
+  static String m29(grade) => "Оценка ${grade}";
+
+  static String m30(unlocked, limited, blocked, failed) =>
+      "Разблокировано ${unlocked} · ограничено ${limited} · заблокировано ${blocked} · ошибок ${failed}";
+
+  static String m31(count) => "${count} тестов";
+
+  static String m32(count) =>
       "${Intl.plural(count, one: '${count} раз', few: '${count} раза', many: '${count} раз', other: '${count} раза')}";
 
-  static String m30(count) =>
+  static String m33(count) =>
       "${Intl.plural(count, one: 'час', few: 'часа', many: 'часов', other: 'часов')}";
 
-  static String m31(count) => "Значков: ${count}";
+  static String m34(count) => "Значков: ${count}";
 
-  static String m32(inbound, user) => "${inbound} (пользователь ${user})";
+  static String m35(inbound, user) => "${inbound} (пользователь ${user})";
 
-  static String m33(score) =>
+  static String m36(score) =>
       "Scamalytics напрямую видит веб-трафик с этого IP. Оценка ${score} отражает долю этого трафика, подозреваемого в мошенничестве.";
 
-  static String m34(score, isp) =>
+  static String m37(score, isp) =>
       "Scamalytics не видит веб-трафик с этого IP напрямую. Оценка ${score} рассчитана по общему риску IP-адресов ${isp}.";
 
-  static String m35(port) => "Порт ${port} уже занят. Выберите другой";
+  static String m38(port) => "Порт ${port} уже занят. Выберите другой";
 
-  static String m36(code) => "Сервер отклонил тест (ошибка ${code})";
+  static String m39(code) => "Сервер отклонил тест (ошибка ${code})";
 
-  static String m37(lost, total) => "${lost}/${total} пакетов";
+  static String m40(lost, total) => "${lost}/${total} пакетов";
 
-  static String m38(name) => "Отсканировано: ${name}";
+  static String m41(name) => "Отсканировано: ${name}";
 
-  static String m39(value) => "${value} с";
+  static String m42(value) => "${value} с";
 
-  static String m40(port) => "Ожидание на порту ${port}";
+  static String m43(port) => "Ожидание на порту ${port}";
 
-  static String m41(count) => "Потоков: ${count}";
+  static String m44(count) => "Потоков: ${count}";
 
-  static String m42(count) => "${count}";
+  static String m45(count) => "${count}";
 
-  static String m43(count) => "${count} байт";
+  static String m46(count) => "${count} байт";
 
-  static String m44(address) => "От ${address}";
+  static String m47(address) => "От ${address}";
 
-  static String m45(count) =>
+  static String m48(count) =>
       "Показаны последние ${count}. Скопируйте результат, чтобы увидеть все";
 
-  static String m46(min, avg, max, jitter) =>
+  static String m49(min, avg, max, jitter) =>
       "Время отклика: мин. ${min} / сред. ${avg} / макс. ${max} / джиттер ${jitter} мс";
 
-  static String m47(target) => "Статистика Ping для ${target}";
+  static String m50(target) => "Статистика Ping для ${target}";
 
-  static String m48(sent, received, lost, loss) =>
+  static String m51(sent, received, lost, loss) =>
       "Отправлено ${sent}, получено ${received}, потеряно ${lost} (${loss}% потерь)";
 
-  static String m49(level) =>
+  static String m52(level) =>
       "Режим ${level} подходит для отладки сети; в обычной работе его лучше отключить";
 
-  static String m50(version) => "Встроенная ${version}";
+  static String m53(version) => "Встроенная ${version}";
 
-  static String m51(enabled, total) => "Включено ${enabled} из ${total}";
+  static String m54(enabled, total) => "Включено ${enabled} из ${total}";
 
-  static String m52(done, total, unlocked) =>
+  static String m55(done, total, unlocked) =>
       "Проверено ${done}/${total} · доступно ${unlocked}";
 
-  static String m53(size) => "Освобождено ${size}";
+  static String m56(size) => "Освобождено ${size}";
 
-  static String m54(index) => "Объединённая подписка ${index}";
+  static String m57(index) => "Объединённая подписка ${index}";
 
-  static String m55(count) =>
+  static String m58(count) =>
       "${Intl.plural(count, one: 'минуту', few: 'минуты', many: 'минут', other: 'минут')}";
 
-  static String m56(error) =>
+  static String m59(error) =>
       "Состояние применения режима правил / системных явных настроек неопределённо: ${error}";
 
-  static String m57(count) =>
+  static String m60(count) =>
       "${Intl.plural(count, one: 'месяц', few: 'месяца', many: 'месяцев', other: 'месяцев')}";
 
-  static String m58(count) => "${count} записей";
+  static String m61(count) => "${count} записей";
 
-  static String m59(ip) => "через ${ip}";
+  static String m62(ip) => "через ${ip}";
 
-  static String m60(count) => "Новых логов: ${count}";
+  static String m63(count) => "Новых логов: ${count}";
 
-  static String m61(added, skipped) =>
+  static String m64(added, skipped) =>
       "Добавлено: ${added}, пропущено: ${skipped}";
 
-  static String m62(count) => "Пропущено недействительных узлов: ${count}";
+  static String m65(count) => "Пропущено недействительных узлов: ${count}";
 
-  static String m63(prefix) => "Префикс узлов: ${prefix}";
+  static String m66(prefix) => "Префикс узлов: ${prefix}";
 
-  static String m64(label) => "${label} отсутствует";
+  static String m67(label) => "${label} отсутствует";
 
-  static String m65(min, max) => "Введите целое число от ${min} до ${max}";
+  static String m68(min, max) => "Введите целое число от ${min} до ${max}";
 
-  static String m66(label) => "${label} должен быть числом";
+  static String m69(label) => "${label} должен быть числом";
 
-  static String m67(label) => "Только ${label}";
+  static String m70(label) => "Только ${label}";
 
-  static String m68(label) =>
+  static String m71(label) =>
       "${label} должен быть от 1024 до 49151, 0 для отключения";
 
-  static String m69(name, reason) =>
+  static String m72(name, reason) =>
       "Не удалось автоматически обновить профиль ${name}. Причина: ${reason}. Что делать: убедитесь, что сеть телефона открывает веб-страницы, а срок ссылки подписки не истёк (уточните у поставщика); если нужно срочно, нажмите кнопку обновления этого профиля вручную.";
 
-  static String m70(count) =>
+  static String m73(count) =>
       "Ещё ${count} профилей также не удалось обновить.";
 
-  static String m71(statusCode) =>
+  static String m74(statusCode) =>
       "Не удалось импортировать профиль. Проверьте состояние сети или попробуйте сбросить ссылку подписки ( код ошибки HTTP: ${statusCode} )";
 
-  static String m72(reason) =>
+  static String m75(reason) =>
       "Не удалось переключить профиль; текущий профиль не изменён. Причина: ${reason}. Что делать: импортируйте этот профиль заново и повторите переключение; профиль подписки сначала обновите до актуального содержимого; если снова не получится, пришлите нам снимок этого сообщения.";
 
-  static String m73(reason) =>
+  static String m76(reason) =>
       "Не удалось переключить на новый профиль, восстановлен предыдущий. Причина: ${reason}. Что делать: импортируйте этот профиль заново и повторите переключение; профиль подписки сначала обновите до актуального содержимого; если снова не получится, пришлите нам снимок этого сообщения.";
 
-  static String m74(changed, unchanged, skipped) =>
+  static String m77(changed, unchanged, skipped) =>
       "Синхронизация подписок завершена: обновлено ${changed}, уже актуально ${unchanged}, пропущено ${skipped}";
 
-  static String m75(changed, unchanged, skipped, failed) =>
+  static String m78(changed, unchanged, skipped, failed) =>
       "Синхронизация подписок завершена: обновлено ${changed}, уже актуально ${unchanged}, пропущено ${skipped}, с ошибкой ${failed}";
 
-  static String m76(name, reason) =>
+  static String m79(name, reason) =>
       "Не удалось обновить профиль ${name}. Причина: ${reason}. Что делать: убедитесь, что сеть телефона открывает веб-страницы, а срок ссылки подписки не истёк (уточните у поставщика), затем нажмите кнопку обновления этого профиля.";
 
-  static String m77(name) =>
+  static String m80(name) =>
       "${name} — набор правил из подписанного пакета; загруженное содержимое не применено, действует подписанная версия";
 
-  static String m78(name) => "${name} загружен";
+  static String m81(name) => "${name} загружен";
 
-  static String m79(name) => "${name} обновлён";
+  static String m82(name) => "${name} обновлён";
 
-  static String m80(name) => "${name} уже актуален";
+  static String m83(name) => "${name} уже актуален";
 
-  static String m81(count) => "Провайдеров: ${count}";
+  static String m84(count) => "Провайдеров: ${count}";
 
-  static String m82(count) => "Провайдеры обновлены (${count})";
+  static String m85(count) => "Провайдеры обновлены (${count})";
 
-  static String m83(count) => "Наборы прокси обновлены (${count})";
+  static String m86(count) => "Наборы прокси обновлены (${count})";
 
-  static String m84(count) => "Наборы правил обновлены (${count})";
+  static String m87(count) => "Наборы правил обновлены (${count})";
 
-  static String m85(changed, verified) =>
+  static String m88(changed, verified) =>
       "Обновлено провайдеров: ${changed}, проверено актуальных: ${verified}";
 
-  static String m86(changed, verified) =>
+  static String m89(changed, verified) =>
       "Обновлено наборов прокси: ${changed}, проверено актуальных: ${verified}";
 
-  static String m87(changed, verified) =>
+  static String m90(changed, verified) =>
       "Обновлено наборов правил: ${changed}, проверено актуальных: ${verified}";
 
-  static String m88(count) => "Проверено провайдеров: ${count}, все актуальны";
+  static String m91(count) => "Проверено провайдеров: ${count}, все актуальны";
 
-  static String m89(count) =>
+  static String m92(count) =>
       "Проверено наборов прокси: ${count}, все актуальны";
 
-  static String m90(count) =>
+  static String m93(count) =>
       "Проверено наборов правил: ${count}, все актуальны";
 
-  static String m91(terms) =>
+  static String m94(terms) =>
       "В Cloudflare будет зарегистрировано новое устройство WARP. Продолжая, вы принимаете ${terms}.";
 
-  static String m92(count) => "Добавить: ${count}";
+  static String m95(count) => "Добавить: ${count}";
 
-  static String m93(count) => "Удалить: ${count}";
+  static String m96(count) => "Удалить: ${count}";
 
-  static String m94(index, time) => "Разрешено правилом #${index} · ${time} мс";
+  static String m97(index, time) => "Разрешено правилом #${index} · ${time} мс";
 
-  static String m95(ips) => "Совпадение в hosts: ${ips}";
+  static String m98(ips) => "Совпадение в hosts: ${ips}";
 
-  static String m96(total, index) => "Правил: ${total}, совпало #${index}";
+  static String m99(total, index) => "Правил: ${total}, совпало #${index}";
 
-  static String m97(total) => "Правил: ${total}";
+  static String m100(total) => "Правил: ${total}";
 
-  static String m98(count) => "Правил: ${count}";
+  static String m101(count) => "Правил: ${count}";
 
-  static String m99(count, group) =>
+  static String m102(count, group) =>
       "Правил: ${count}, входит в группу ${group}";
 
-  static String m100(name) =>
+  static String m103(rule) =>
+      "${rule}\n\nПравило встанет первым в добавленных правилах этого профиля (переопределение включено) и применится сразу. Больше ничего не меняется.";
+
+  static String m104(name) =>
       "Ошибка загрузки: профиль ссылается на набор правил «${name}», но в итоговой конфигурации такого набора нет, и ядро не может её загрузить. Что делать: ① если эта ссылка есть в самой подписке, запросите у поставщика полную конфигурацию с полным разделом rule-providers или импортируйте другой полный профиль; ② ссылка могла остаться в настройках DNS — откройте «Подробности → Конфигурация ядра → DNS», проверьте fake-ip-filter и nameserver-policy, удалите записи, содержащие «${name}», и повторите.";
 
-  static String m101(count) => "Проверено правил: ${count}";
+  static String m105(count) => "Проверено правил: ${count}";
 
-  static String m102(count) => "Удалено: ${count}";
+  static String m106(count) => "Удалено: ${count}";
 
-  static String m103(count) => "Выбрано: ${count}";
+  static String m107(count) => "Выбрано: ${count}";
 
-  static String m104(reason) =>
+  static String m108(reason) =>
       "Не удалось запустить или остановить службу. Причина: ${reason}. Что делать: если в причине сказано, что порт уже используется, закройте другое прокси-приложение, использующее этот порт, или выберите другой порт в «Подробности → Конфигурация ядра → Общие»; если причина связана с профилем, переключитесь на профиль, который импортируется без ошибок; если снова не получится, полностью закройте приложение и откройте его заново.";
 
-  static String m105(count) =>
+  static String m109(count) =>
       "Несколько — ${count} параллельных соединений для полной загрузки канала";
 
-  static String m106(provider) =>
+  static String m110(provider) =>
       "Выход может блокировать тесты ${provider}. Смените источник теста или выход.";
 
-  static String m107(protocol, fallback) =>
+  static String m111(protocol, fallback) =>
       "${protocol} недоступен, используется ${fallback}";
 
-  static String m108(count) => "Соединений: ${count}";
+  static String m112(count) => "Соединений: ${count}";
 
-  static String m109(provider) => "Переключить на ${provider}";
+  static String m113(provider) => "Переключить на ${provider}";
 
-  static String m110(error) =>
+  static String m114(error) =>
       "Не удалось подтвердить, что эти настройки применены к текущему профилю: ${error}";
 
-  static String m111(error) =>
+  static String m115(error) =>
       "Could not apply the Tailscale settings: ${error}";
 
-  static String m112(name) =>
+  static String m116(name) =>
       "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m113(name) =>
+  static String m117(name) =>
       "Выход ${name} выбран, не проверен: откройте любую веб-страницу; когда подтвердится, что трафик идёт через выход, здесь появится «Выход активен».";
 
-  static String m114(name) => "Empty = automatic (${name}). Leave it.";
+  static String m118(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m115(detail) =>
+  static String m119(detail) =>
       "Последняя попытка подключения не удалась: ${detail}";
 
-  static String m116(front) =>
+  static String m120(front) =>
       "Собственное соединение Tailscale сейчас идёт через: ${front}";
 
-  static String m117(error) => "Could not log out: ${error}";
+  static String m121(error) => "Could not log out: ${error}";
 
-  static String m118(suffix) => "MagicDNS names end with .${suffix}";
+  static String m122(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m119(count) => "Offline ${count}";
+  static String m123(count) => "Offline ${count}";
 
-  static String m120(count) => "Online ${count}";
+  static String m124(count) => "Online ${count}";
 
-  static String m121(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m125(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m122(ms) => "Direct - ${ms} ms";
+  static String m126(ms) => "Direct - ${ms} ms";
 
-  static String m123(ms) => "Via peer relay - ${ms} ms";
+  static String m127(ms) => "Via peer relay - ${ms} ms";
 
-  static String m124(ip) => "This device: ${ip}";
+  static String m128(ip) => "This device: ${ip}";
 
-  static String m125(count) => "${count} subnet routes";
+  static String m129(count) => "${count} subnet routes";
 
-  static String m126(reason) =>
+  static String m130(reason) =>
       "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
 
-  static String m127(reason) =>
+  static String m131(reason) =>
       "Не удалось запустить установщик. Причина: ${reason}. Что делать: откройте загруженный файл сами из папки кэша приложения или скачайте пакет со страницы релизов GitHub и установите вручную.";
 
-  static String m128(success, failed) =>
+  static String m132(success, failed) =>
       "Обновление завершено: успешно ${success}, с ошибкой ${failed}";
 
-  static String m129(changed, verified, failed) =>
+  static String m133(changed, verified, failed) =>
       "Обновление завершено: обновлено ${changed}, проверено актуальных ${verified}, ошибок ${failed}";
 
-  static String m130(label) => "${label} должен быть URL";
+  static String m134(label) => "${label} должен быть URL";
 
-  static String m131(count) =>
+  static String m135(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -396,6 +406,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "addRegion": MessageLookupByLibrary.simpleMessage("Добавить регион"),
     "addRoute": MessageLookupByLibrary.simpleMessage("Управление маршрутами"),
     "addRule": MessageLookupByLibrary.simpleMessage("Добавить правило"),
+    "addRuleFromConnection": MessageLookupByLibrary.simpleMessage(
+      "Добавить правило для этой цели",
+    ),
     "addRuleSet": MessageLookupByLibrary.simpleMessage("Добавить набор правил"),
     "addTunnel": MessageLookupByLibrary.simpleMessage(
       "Добавить перенаправление",
@@ -781,6 +794,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainChooseTarget": MessageLookupByLibrary.simpleMessage(
       "Выберите прокси или группу",
     ),
+    "chainDiagnosis": MessageLookupByLibrary.simpleMessage(
+      "Диагностика цепочки",
+    ),
     "chainEnable": MessageLookupByLibrary.simpleMessage("Включить"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Выберите вход из этого профиля и выходной прокси или группу из другого. После включения выберите созданную цепочку в ручной группе; только трафик, который её использует, пойдёт по цепочке. Исходные конфигурации не меняются.",
@@ -941,6 +957,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage(
       "Условия использования Cloudflare",
     ),
+    "coexistAttention": MessageLookupByLibrary.simpleMessage(
+      "Требует внимания",
+    ),
+    "coexistExitDns": MessageLookupByLibrary.simpleMessage("DNS выхода"),
+    "coexistExitDnsDesc": MessageLookupByLibrary.simpleMessage(
+      "Когда выбран узел выхода, разрешение имён следует за выходом, и ответы совпадают с местом выхода трафика.",
+    ),
+    "coexistMagicDnsDesc": MessageLookupByLibrary.simpleMessage(
+      "Имена устройств разрешаются через резолвер tailnet.",
+    ),
+    "coexistOff": MessageLookupByLibrary.simpleMessage("Выкл. / неприменимо"),
+    "coexistOk": MessageLookupByLibrary.simpleMessage("Действует"),
+    "coexistPacBypass": MessageLookupByLibrary.simpleMessage(
+      "Обход системного прокси",
+    ),
+    "coexistPacBypassDesc": MessageLookupByLibrary.simpleMessage(
+      "Список обхода ОС должен покрывать имя и диапазон tailnet, иначе браузеры сначала отдадут их порту прокси.",
+    ),
+    "coexistTailnetRoute": MessageLookupByLibrary.simpleMessage(
+      "Маршрут tailnet",
+    ),
+    "coexistTailnetRouteDesc": MessageLookupByLibrary.simpleMessage(
+      "Адреса tailnet идут во встроенный вход, а не в прокси-узел.",
+    ),
+    "coexistTunExclude": MessageLookupByLibrary.simpleMessage("Захват TUN"),
+    "coexistTunExcludeDesc": MessageLookupByLibrary.simpleMessage(
+      "При включённом TUN пространство tailnet захватывается и идёт во вход; при выключенном другие приложения могут не достичь адресов tailnet.",
+    ),
+    "coexistenceTitle": MessageLookupByLibrary.simpleMessage(
+      "Проверка сосуществования",
+    ),
     "collapse": MessageLookupByLibrary.simpleMessage("Свернуть"),
     "color": MessageLookupByLibrary.simpleMessage("Цвет"),
     "colorSchemes": MessageLookupByLibrary.simpleMessage("Цветовые схемы"),
@@ -957,6 +1004,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось зашифровать учётные данные для хранения, поэтому конфигурация не была сохранена. Ранее сохранённая конфигурация не изменена. Убедитесь, что системное защищённое хранилище (связка ключей) доступно, и повторите попытку.",
+    ),
+    "configRollbackNotice": MessageLookupByLibrary.simpleMessage(
+      "Новую конфигурацию применить не удалось, сохранена предыдущая рабочая",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
     "congestionController": MessageLookupByLibrary.simpleMessage(
@@ -1218,6 +1268,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
       "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
     ),
+    "coreXhttpTransportRejected": MessageLookupByLibrary.simpleMessage(
+      "Ошибка подключения: транспорт входного узла отклонён его сервером (запрос xhttp не принят). Попробуйте другой входной узел или проверьте настройки транспорта этого узла.",
+    ),
     "country": MessageLookupByLibrary.simpleMessage("Регион"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("Страна / Регион"),
     "crashTest": MessageLookupByLibrary.simpleMessage("Тест сбоя"),
@@ -1371,6 +1424,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "developerModeEnableTip": MessageLookupByLibrary.simpleMessage(
       "Режим разработчика включён.",
+    ),
+    "diagnosisAdviceFailed": MessageLookupByLibrary.simpleMessage(
+      "Запись показывает обрыв на отмеченном этапе. Строка доказательств — слова самой записи. Сначала исправьте этот этап или добавьте правило ниже с предпросмотром.",
+    ),
+    "diagnosisAdviceUnknown": MessageLookupByLibrary.simpleMessage(
+      "Ни у одного этапа в этой записи нет доказательств сбоя, поэтому ничего не угадывается. Если приложение всё ещё не работает, запустите его снова и посмотрите новейшее соединение.",
     ),
     "dialerIp4pConvert": MessageLookupByLibrary.simpleMessage(
       "Включить преобразование IP4P",
@@ -1798,6 +1857,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "guideClearHealthTitle": MessageLookupByLibrary.simpleMessage(
       "Очистить историю",
     ),
+    "guideCoexistenceBody": MessageLookupByLibrary.simpleMessage(
+      "Что: встроенная групповая сеть и прокси делят один TUN, один путь DNS и одну настройку системного прокси. Этот список по каждой поверхности показывает, кто сейчас главный: маршрут tailnet, имена MagicDNS, обход системного прокси, захват TUN и DNS выхода. По умолчанию вход выключен при каждом запуске; пока выключен, трафик tailnet идёт напрямую и не трогается. Включение направляет адреса tailnet во вход и разрешает имена устройств через него. Если строка требует внимания, в ней написано, что изменить; само здесь ничего не переключается.",
+    ),
+    "guideCoexistenceTitle": MessageLookupByLibrary.simpleMessage(
+      "Проверка сосуществования",
+    ),
     "guideConcurrencyBody": MessageLookupByLibrary.simpleMessage(
       "Что: сколько узлов тест задержки измеряет одновременно. По умолчанию: максимум. Снизьте, если тесты мешают соединению. Влияет только на тесты.",
     ),
@@ -1811,7 +1876,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Анимация задержки",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "Что: 7-дневная запись ваших тестов задержки, сведённая по узлам в оценку здоровья, доступность и медианную задержку. Нажмите узел, чтобы увидеть график. Для оценки нужно минимум 3 теста. Записи хранятся только на устройстве и никуда не отправляются.",
+      "Что: 7-дневная запись ваших тестов задержки, сведённая по узлам в оценку здоровья, доступность и медианную задержку. Нажмите узел, чтобы увидеть график. Для оценки нужно минимум 3 теста. Записи хранятся только на устройстве и никуда не отправляются. В деталях также оценка A–F, где потеряны баллы, p90 и стабильность, а также доступность текущего выхода; пропускная способность измеряется только ручным тестом.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "История здоровья",
@@ -1832,6 +1897,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "guideNodeExclusionTitle": MessageLookupByLibrary.simpleMessage(
       "Исключение узлов",
     ),
+    "guidePrivacyModeBody": MessageLookupByLibrary.simpleMessage(
+      "Что: один переключатель скрывает имена подписок, узлов и групп, домены, IP, город выхода и идентификаторы аккаунтов везде, где они показаны, чтобы скриншоты и демонстрация экрана их не выдавали. По умолчанию выключено. Только отображение: соединение, настройки и локальная диагностика сохраняют настоящие значения, выключение всё возвращает. Пока включено, виден баннер. После перезапуска выключается само.",
+    ),
+    "guidePrivacyModeTitle": MessageLookupByLibrary.simpleMessage(
+      "Режим приватности",
+    ),
     "guideRecordHealthBody": MessageLookupByLibrary.simpleMessage(
       "Что: переключатель, начинающий сохранять результаты тестов. По умолчанию: выключено, ничего не записывается. После включения записываются ручные, групповые, глобальные тесты и тесты при переключении. Выключение останавливает запись, но существующие записи остаются до очистки или истечения 7 дней.",
     ),
@@ -1848,6 +1919,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "guideToleranceTitle": MessageLookupByLibrary.simpleMessage(
       "Допуск задержки",
     ),
+    "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "Что: качество сети оценивается по тем же недавним тестам задержки, что и страница здоровья. В слабой сети (много сбоев, высокая задержка или большой джиттер на нескольких узлах) автогруппы расширяют тайм-аут проверки до 5 с и допуск до 300 мс, укорачивают keep-alive до 15 с и быстрее переключают DNS, чтобы джиттер не вызывал ложных переключений. По умолчанию: включено. Ваши ручные настройки допуска/тайм-аута и ручной выбор узла не перекрываются. Если все UDP-узлы падают, а TCP работают, сеть считается ограниченной по UDP, и автогруппы понижают UDP-узлы. Выключите, если нужны фиксированные параметры.",
+    ),
+    "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "Адаптация к слабой сети",
+    ),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("Исправление шрифта"),
     "harmonyFontDesc": MessageLookupByLibrary.simpleMessage(
       "Встроенный шрифт для исправления отображения",
@@ -1863,13 +1940,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "healthCheckTimeoutDesc": MessageLookupByLibrary.simpleMessage(
       "Таймаут проверки работоспособности узлов",
     ),
+    "healthDeductionLine": m28,
+    "healthDeductions": MessageLookupByLibrary.simpleMessage(
+      "Где потеряны баллы",
+    ),
+    "healthGrade": m29,
     "healthInsufficient": MessageLookupByLibrary.simpleMessage(
       "Пока мало данных",
     ),
+    "healthLatencyDim": MessageLookupByLibrary.simpleMessage(
+      "Типичная задержка",
+    ),
     "healthMedian": MessageLookupByLibrary.simpleMessage("Медианная задержка"),
-    "healthSamples": m28,
+    "healthReachability": MessageLookupByLibrary.simpleMessage(
+      "Доступность текущего выхода",
+    ),
+    "healthReachabilityLine": m30,
+    "healthReachabilityNone": MessageLookupByLibrary.simpleMessage(
+      "Для текущего выхода ещё нет завершённой проверки разблокировки. Это описывает выход в момент проверки, а не отдельный узел.",
+    ),
+    "healthSamples": m31,
     "healthScore": MessageLookupByLibrary.simpleMessage("Оценка здоровья"),
     "healthSort": MessageLookupByLibrary.simpleMessage("По здоровью"),
+    "healthStability": MessageLookupByLibrary.simpleMessage("Стабильность"),
+    "healthThroughputNote": MessageLookupByLibrary.simpleMessage(
+      "Пропускная способность измеряется только ручным тестом скорости и никогда сама. Автопереключение остаётся внутри существующих автогрупп и не перекрывает ручной выбор.",
+    ),
     "heapObjects": MessageLookupByLibrary.simpleMessage("Объекты кучи"),
     "hideTimeoutProxies": MessageLookupByLibrary.simpleMessage(
       "Скрыть недоступные узлы",
@@ -1885,7 +1981,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Максимальная частота обновления экрана",
     ),
     "historyHealth": MessageLookupByLibrary.simpleMessage("История здоровья"),
-    "hitCount": m29,
+    "hitCount": m32,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage(
       "Непрозрачность панелей",
     ),
@@ -1949,7 +2045,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Управление приложением с клавиатуры",
     ),
     "hourGlass": MessageLookupByLibrary.simpleMessage("Песочные часы"),
-    "hours": m30,
+    "hours": m33,
     "httpPortSniffer": MessageLookupByLibrary.simpleMessage(
       "HTTP порты сниффера",
     ),
@@ -1964,7 +2060,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "iconConfigurationDesc": MessageLookupByLibrary.simpleMessage(
       "Настройка значков ICON групп прокси",
     ),
-    "iconCount": m31,
+    "iconCount": m34,
     "iconSets": MessageLookupByLibrary.simpleMessage("Наборы значков"),
     "iconStyle": MessageLookupByLibrary.simpleMessage("Стиль иконок"),
     "iconUrl": MessageLookupByLibrary.simpleMessage("URL значка"),
@@ -1978,7 +2074,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "importUrl": MessageLookupByLibrary.simpleMessage("Импорт по URL"),
     "inUse": MessageLookupByLibrary.simpleMessage("Текущий"),
     "inbound": MessageLookupByLibrary.simpleMessage("Входящее"),
-    "inboundWithUser": m32,
+    "inboundWithUser": m35,
     "independentNodes": MessageLookupByLibrary.simpleMessage(
       "Независимые узлы",
     ),
@@ -2088,14 +2184,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipRiskNoteConnection": MessageLookupByLibrary.simpleMessage(
       "Тип подключения",
     ),
-    "ipRiskNoteDirect": m33,
+    "ipRiskNoteDirect": m36,
     "ipRiskNoteFootnote": MessageLookupByLibrary.simpleMessage(
       "Оценка касается только веб-трафика; риск для другого трафика может отличаться.",
     ),
     "ipRiskNoteGeneric": MessageLookupByLibrary.simpleMessage(
       "Оценка мошенничества (0–100) отражает долю веб-трафика с этого IP, которую Scamalytics подозревает в мошенничестве.",
     ),
-    "ipRiskNoteIndirect": m34,
+    "ipRiskNoteIndirect": m37,
     "ipRiskNoteOwner": MessageLookupByLibrary.simpleMessage("Владелец"),
     "ipRiskNoteProxying": MessageLookupByLibrary.simpleMessage(
       "Может проксировать трафик из других регионов; реальный пользователь может находиться где угодно",
@@ -2163,14 +2259,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfErrorListen": MessageLookupByLibrary.simpleMessage(
       "Не удалось запустить сервер. Убедитесь, что другое приложение не занимает этот порт, или выберите другой порт и повторите.",
     ),
-    "iperfErrorPortInUse": m35,
+    "iperfErrorPortInUse": m38,
     "iperfErrorProtocol": MessageLookupByLibrary.simpleMessage(
       "Неожиданный ответ. Возможно, это не сервер iPerf3",
     ),
     "iperfErrorRefused": MessageLookupByLibrary.simpleMessage(
       "Подключение отклонено. Убедитесь, что сервер iPerf3 запущен",
     ),
-    "iperfErrorServer": m36,
+    "iperfErrorServer": m39,
     "iperfErrorTimeout": MessageLookupByLibrary.simpleMessage(
       "Время подключения истекло. Проверьте адрес и сеть",
     ),
@@ -2183,7 +2279,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfFirewallTip": MessageLookupByLibrary.simpleMessage(
       "Если другие устройства не могут подключиться, разрешите входящие подключения для ядра AngelaMihomo в брандмауэре.",
     ),
-    "iperfLostPackets": m37,
+    "iperfLostPackets": m40,
     "iperfNoAddress": MessageLookupByLibrary.simpleMessage(
       "Адрес в локальной сети не найден. Проверьте подключение к Wi-Fi или Ethernet",
     ),
@@ -2212,11 +2308,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfScanInvalid": MessageLookupByLibrary.simpleMessage(
       "Это не QR-код подключения iPerf3",
     ),
-    "iperfScanned": m38,
-    "iperfSeconds": m39,
+    "iperfScanned": m41,
+    "iperfSeconds": m42,
     "iperfSend": MessageLookupByLibrary.simpleMessage("Передача"),
     "iperfServer": MessageLookupByLibrary.simpleMessage("Сервер"),
-    "iperfServerListening": m40,
+    "iperfServerListening": m43,
     "iperfServerOff": MessageLookupByLibrary.simpleMessage("Сервер не запущен"),
     "iperfServerOffHint": MessageLookupByLibrary.simpleMessage(
       "После запуска другие устройства смогут подключиться по QR-коду или по адресу этого устройства",
@@ -2234,7 +2330,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfStopFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось остановить сервер iperf; порт может всё ещё использоваться",
     ),
-    "iperfStreams": m41,
+    "iperfStreams": m44,
     "iperfTest": MessageLookupByLibrary.simpleMessage("Инструмент iPerf3"),
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "Измеряет реальную скорость между двумя устройствами, например телефоном и ПК в локальной сети (совместимо с iperf3)",
@@ -2253,7 +2349,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Разрешить входящие IPv6",
     ),
     "isp": MessageLookupByLibrary.simpleMessage("Провайдер"),
-    "itemsCount": m42,
+    "itemsCount": m45,
     "joinGroups": MessageLookupByLibrary.simpleMessage(
       "Добавить в группы прокси",
     ),
@@ -2308,7 +2404,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "localFile": MessageLookupByLibrary.simpleMessage("Локальный файл"),
     "localPing": MessageLookupByLibrary.simpleMessage("Локальный Ping"),
     "localPingAverage": MessageLookupByLibrary.simpleMessage("Средняя"),
-    "localPingBytes": m43,
+    "localPingBytes": m46,
     "localPingClosed": MessageLookupByLibrary.simpleMessage("Порт закрыт"),
     "localPingCount": MessageLookupByLibrary.simpleMessage("Количество"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
@@ -2330,9 +2426,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось отправить ping. Проверьте подключение к сети и повторите.",
     ),
-    "localPingFrom": m44,
+    "localPingFrom": m47,
     "localPingGateway": MessageLookupByLibrary.simpleMessage("Шлюз"),
-    "localPingListLimit": m45,
+    "localPingListLimit": m48,
     "localPingMax": MessageLookupByLibrary.simpleMessage("Макс."),
     "localPingMin": MessageLookupByLibrary.simpleMessage("Мин."),
     "localPingReady": MessageLookupByLibrary.simpleMessage(
@@ -2343,13 +2439,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Разрешение имени",
     ),
     "localPingResult": MessageLookupByLibrary.simpleMessage("Результат Ping"),
-    "localPingRttSummary": m46,
+    "localPingRttSummary": m49,
     "localPingRunning": MessageLookupByLibrary.simpleMessage("Пингование"),
     "localPingSent": MessageLookupByLibrary.simpleMessage("Отправлено"),
     "localPingSize": MessageLookupByLibrary.simpleMessage("Размер пакета"),
     "localPingStart": MessageLookupByLibrary.simpleMessage("Начать Ping"),
-    "localPingStats": m47,
-    "localPingSummary": m48,
+    "localPingStats": m50,
+    "localPingSummary": m51,
     "localPingTargetHint": MessageLookupByLibrary.simpleMessage(
       "Домен или IP-адрес",
     ),
@@ -2378,7 +2474,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
       "Самый подробный уровень, включая отладочный вывод; для поиска неисправностей.",
     ),
-    "logLevelDebugHint": m49,
+    "logLevelDebugHint": m52,
     "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Только ошибки."),
     "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
       "Обычные рабочие записи и всё, что серьёзнее.",
@@ -2408,7 +2504,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Блокировать петли трафика из-за ошибок",
     ),
     "loose": MessageLookupByLibrary.simpleMessage("Максимальная"),
-    "managedBundled": m50,
+    "managedBundled": m53,
     "managedMode": MessageLookupByLibrary.simpleMessage("Управляемый режим"),
     "managedModeDesc": MessageLookupByLibrary.simpleMessage(
       "Группы прокси и правила создаются встроенным скриптом",
@@ -2419,7 +2515,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedOptions": MessageLookupByLibrary.simpleMessage(
       "Параметры по умолчанию",
     ),
-    "managedOptionsDesc": m51,
+    "managedOptionsDesc": m54,
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "Вернуть встроенный скрипт и пересоздать все объединённые подписки?",
     ),
@@ -2438,7 +2534,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaBatchScope": MessageLookupByLibrary.simpleMessage(
       "Выберите, что проверить",
     ),
-    "mediaBatchSummary": m52,
+    "mediaBatchSummary": m55,
     "mediaBatchTest": MessageLookupByLibrary.simpleMessage(
       "Пакетная проверка узлов",
     ),
@@ -2505,7 +2601,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "memoryAndRuntime": MessageLookupByLibrary.simpleMessage(
       "Память и среда выполнения",
     ),
-    "memoryFreed": m53,
+    "memoryFreed": m56,
     "memoryGcUnknown": MessageLookupByLibrary.simpleMessage(
       "Очистка памяти выполнена, но результат подтвердить не удалось",
     ),
@@ -2521,7 +2617,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Для объединения нужно не менее двух профилей",
     ),
     "merged": MessageLookupByLibrary.simpleMessage("Объединён"),
-    "mergedSubscriptionName": m54,
+    "mergedSubscriptionName": m57,
     "messageTest": MessageLookupByLibrary.simpleMessage("Тест сообщения"),
     "messageTestTip": MessageLookupByLibrary.simpleMessage(
       "Это тестовое сообщение.",
@@ -2534,13 +2630,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimizeOnExitDesc": MessageLookupByLibrary.simpleMessage(
       "Изменить поведение при выходе",
     ),
-    "minutes": m55,
+    "minutes": m58,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Смешанный порт"),
     "mode": MessageLookupByLibrary.simpleMessage("Режим"),
     "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
       "Отправлять весь трафик напрямую, без прокси.",
     ),
-    "modeExplicitApplyUncertain": m56,
+    "modeExplicitApplyUncertain": m59,
     "modeExplicitNotApplied": MessageLookupByLibrary.simpleMessage(
       "Режим правил / системные явные правила не применены: нет активного профиля или подготовка TUN недоступна.",
     ),
@@ -2551,7 +2647,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Маршрутизация по правилам: каждое подключение следует правилу, с которым совпало.",
     ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Монохром"),
-    "months": m57,
+    "months": m60,
     "more": MessageLookupByLibrary.simpleMessage("Подробности"),
     "moreIpInfo": MessageLookupByLibrary.simpleMessage(
       "Подробная информация об IP",
@@ -2582,11 +2678,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsResolveDnsDesc": MessageLookupByLibrary.simpleMessage(
       "Если включено, домены разрешаются в IP по текущей настройке DNS, и эти IP тоже проверяются",
     ),
-    "mrsRules": m58,
+    "mrsRules": m61,
     "mrsTapAction": MessageLookupByLibrary.simpleMessage(
       "Действие при нажатии",
     ),
-    "mrsVia": m59,
+    "mrsVia": m62,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("Список правил"),
     "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
       "Ввести значение MTU вручную.",
@@ -2743,7 +2839,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkType": MessageLookupByLibrary.simpleMessage("Тип сети"),
     "neutralScheme": MessageLookupByLibrary.simpleMessage("Нейтральный"),
-    "newLogsCount": m60,
+    "newLogsCount": m63,
     "noAnimation": MessageLookupByLibrary.simpleMessage("По умолчанию"),
     "noBackupFileFound": MessageLookupByLibrary.simpleMessage(
       "Файл резервной копии не найден",
@@ -2820,14 +2916,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage(
       "Одна ссылка на строку, Base64 или YAML",
     ),
-    "nodeImportResultDesc": m61,
+    "nodeImportResultDesc": m64,
     "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage(
       "Результат импорта",
     ),
     "nodeImportScan": MessageLookupByLibrary.simpleMessage(
       "Сканировать QR-код",
     ),
-    "nodeImportSkipped": m62,
+    "nodeImportSkipped": m65,
     "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage(
       "Неполный узел: нужны имя, тип, сервер и порт",
     ),
@@ -2843,7 +2939,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "nodeName": MessageLookupByLibrary.simpleMessage("Имя узла"),
     "nodePrefix": MessageLookupByLibrary.simpleMessage("Префикс узлов"),
-    "nodePrefixValue": m63,
+    "nodePrefixValue": m66,
     "nodeQrcodeDesc": MessageLookupByLibrary.simpleMessage(
       "Сканировать QR-код узла",
     ),
@@ -2892,12 +2988,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullProfileDesc": MessageLookupByLibrary.simpleMessage(
       "Нет профиля, добавьте его",
     ),
-    "nullTip": m64,
+    "nullTip": m67,
     "nullUdpConnections": MessageLookupByLibrary.simpleMessage(
       "Нет UDP-соединений",
     ),
-    "numberRangeInvalid": m65,
-    "numberTip": m66,
+    "numberRangeInvalid": m68,
+    "numberTip": m69,
     "officialChannel": MessageLookupByLibrary.simpleMessage(
       "Официальный канал",
     ),
@@ -2906,7 +3002,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "onlinePanel": MessageLookupByLibrary.simpleMessage("Онлайн-панель"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("Только иконки"),
     "onlyOtherApps": MessageLookupByLibrary.simpleMessage("Только сторонние"),
-    "onlyShow": m67,
+    "onlyShow": m70,
     "onlyStatisticsProxy": MessageLookupByLibrary.simpleMessage(
       "Только прокси-трафик",
     ),
@@ -3012,7 +3108,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "portConflictTip": MessageLookupByLibrary.simpleMessage(
       "Введите разные порты",
     ),
-    "portTip": m68,
+    "portTip": m71,
     "pouringHourGlass": MessageLookupByLibrary.simpleMessage("Сыплющиеся часы"),
     "pouringHourGlassRefined": MessageLookupByLibrary.simpleMessage(
       "Точные песочные часы",
@@ -3023,6 +3119,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("Нажмите клавиши"),
     "preview": MessageLookupByLibrary.simpleMessage("Предпросмотр"),
+    "privacyMode": MessageLookupByLibrary.simpleMessage("Режим приватности"),
+    "privacyModeDesc": MessageLookupByLibrary.simpleMessage(
+      "Скрывает имена подписок, узлов и групп, домены, IP и идентификаторы аккаунтов для скриншотов. На соединение не влияет.",
+    ),
+    "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
+      "Режим приватности включён — имена и адреса скрыты. Нажмите, чтобы выключить.",
+    ),
     "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
       "Это приложение заявляет разрешение Android REQUEST_INSTALL_PACKAGES только для того, чтобы при выбранном вами обновлении внутри приложения передать загруженный и проверенный пакет обновления системному установщику. Оно никогда ничего не устанавливает молча: Android показывает собственное подтверждение, и вы можете отказаться. Никакой другой пакет через это разрешение не устанавливается.",
     ),
@@ -3050,8 +3153,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileAndRules": MessageLookupByLibrary.simpleMessage(
       "Профиль и правила",
     ),
-    "profileAutoUpdateFailed": m69,
-    "profileAutoUpdateFailedMore": m70,
+    "profileAutoUpdateFailed": m72,
+    "profileAutoUpdateFailedMore": m73,
     "profileAutoUpdateIntervalInvalidValidationDesc":
         MessageLookupByLibrary.simpleMessage(
           "Введите корректный формат интервала",
@@ -3062,21 +3165,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "profileHasUpdate": MessageLookupByLibrary.simpleMessage(
       "Конфигурация изменена. Отключить автообновление?",
     ),
-    "profileImportFailed": m71,
+    "profileImportFailed": m74,
     "profileNameNullValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Введите имя профиля",
     ),
     "profileParseErrorDesc": MessageLookupByLibrary.simpleMessage(
       "Не удалось разобрать профиль. Его содержимое может быть повреждено или иметь неподдерживаемый формат; импортируйте его заново или запросите новый у провайдера.",
     ),
-    "profileSwitchFailedReason": m72,
-    "profileSwitchFailedRollbackReason": m73,
+    "profileSwitchFailedReason": m75,
+    "profileSwitchFailedRollbackReason": m76,
     "profileSwitchMode": MessageLookupByLibrary.simpleMessage(
       "Переключение конфигурации",
     ),
-    "profileSyncSummary": m74,
-    "profileSyncSummaryWithFailures": m75,
-    "profileUpdateFailed": m76,
+    "profileSyncSummary": m77,
+    "profileSyncSummaryWithFailures": m78,
+    "profileUpdateFailed": m79,
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Введите полный URL, начинающийся с http:// или https://.",
     ),
@@ -3091,12 +3194,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "providerSideLoadEmpty": MessageLookupByLibrary.simpleMessage(
       "Выбранный файл пуст; ничего не загружено",
     ),
-    "providerSideLoadSeeded": m77,
-    "providerSideLoaded": m78,
-    "providerUpdated": m79,
-    "providerVerifiedLatest": m80,
+    "providerSideLoadSeeded": m80,
+    "providerSideLoaded": m81,
+    "providerUpdated": m82,
+    "providerVerifiedLatest": m83,
     "providers": MessageLookupByLibrary.simpleMessage("Провайдеры"),
-    "providersCount": m81,
+    "providersCount": m84,
     "providersNoneToUpdate": MessageLookupByLibrary.simpleMessage(
       "Нет провайдеров для обновления",
     ),
@@ -3106,15 +3209,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "providersNoneToUpdateRule": MessageLookupByLibrary.simpleMessage(
       "Нет наборов правил для обновления",
     ),
-    "providersUpdated": m82,
-    "providersUpdatedProxy": m83,
-    "providersUpdatedRule": m84,
-    "providersUpdatedVerified": m85,
-    "providersUpdatedVerifiedProxy": m86,
-    "providersUpdatedVerifiedRule": m87,
-    "providersVerified": m88,
-    "providersVerifiedProxy": m89,
-    "providersVerifiedRule": m90,
+    "providersUpdated": m85,
+    "providersUpdatedProxy": m86,
+    "providersUpdatedRule": m87,
+    "providersUpdatedVerified": m88,
+    "providersUpdatedVerifiedProxy": m89,
+    "providersUpdatedVerifiedRule": m90,
+    "providersVerified": m91,
+    "providersVerifiedProxy": m92,
+    "providersVerifiedRule": m93,
     "provinceAndCity": MessageLookupByLibrary.simpleMessage(
       "Провинция / Город",
     ),
@@ -3238,7 +3341,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "registerWarpFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось зарегистрировать WARP",
     ),
-    "registerWarpTip": m91,
+    "registerWarpTip": m94,
     "regularNode": MessageLookupByLibrary.simpleMessage("Обычный узел"),
     "regularNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Подключается напрямую и добавляется в выбранные группы прокси",
@@ -3341,7 +3444,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotatingPlain": MessageLookupByLibrary.simpleMessage(
       "Вращающаяся плоскость",
     ),
-    "routeAddCount": m92,
+    "routeAddCount": m95,
     "routeCategoryAi": MessageLookupByLibrary.simpleMessage("ИИ"),
     "routeCategoryDeveloper": MessageLookupByLibrary.simpleMessage(
       "Разработка",
@@ -3354,7 +3457,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeNameInvalid": MessageLookupByLibrary.simpleMessage(
       "Имя не может содержать запятые и переносы строк",
     ),
-    "routeRemoveCount": m93,
+    "routeRemoveCount": m96,
     "routeTarget": MessageLookupByLibrary.simpleMessage("Выход по умолчанию"),
     "routeTrace": MessageLookupByLibrary.simpleMessage("Трассировка маршрута"),
     "routeTraceChain": MessageLookupByLibrary.simpleMessage("Цепочка прокси"),
@@ -3368,7 +3471,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Проследить разрешение и маршрут домена",
     ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("Разрешение DNS"),
-    "routeTraceDnsBy": m94,
+    "routeTraceDnsBy": m97,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
       "Цель — IP, разрешение не требуется",
     ),
@@ -3377,7 +3480,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceFinal": MessageLookupByLibrary.simpleMessage("Итоговый выход"),
     "routeTraceHint": MessageLookupByLibrary.simpleMessage("Домен, IP или URL"),
-    "routeTraceHostsHit": m95,
+    "routeTraceHostsHit": m98,
     "routeTraceInput": MessageLookupByLibrary.simpleMessage("Цель"),
     "routeTraceModeDirect": MessageLookupByLibrary.simpleMessage(
       "Прямой режим: весь трафик напрямую",
@@ -3391,8 +3494,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceRules": MessageLookupByLibrary.simpleMessage(
       "Сопоставление правил",
     ),
-    "routeTraceRulesSummary": m96,
-    "routeTraceRulesTotal": m97,
+    "routeTraceRulesSummary": m99,
+    "routeTraceRulesTotal": m100,
     "routeTraceSkipMissing": MessageLookupByLibrary.simpleMessage(
       "Пропущено: цель не найдена",
     ),
@@ -3418,22 +3521,33 @@ class MessageLookup extends MessageLookupByLibrary {
       "Показать проверенные правила",
     ),
     "rule": MessageLookupByLibrary.simpleMessage("По правилам"),
-    "ruleCount": m98,
-    "ruleCountIncluded": m99,
+    "ruleAdded": MessageLookupByLibrary.simpleMessage(
+      "Правило добавлено и применено",
+    ),
+    "ruleAlreadyExists": MessageLookupByLibrary.simpleMessage(
+      "Такое правило уже есть",
+    ),
+    "ruleCount": m101,
+    "ruleCountIncluded": m102,
     "ruleHits": MessageLookupByLibrary.simpleMessage("Срабатывания правил"),
     "ruleName": MessageLookupByLibrary.simpleMessage("Имя правила"),
+    "rulePreviewBody": m103,
+    "rulePreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр правила",
+    ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Провайдеры правил"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("Наборы правил"),
+    "ruleSendTo": MessageLookupByLibrary.simpleMessage("Направить в"),
     "ruleSetFileMismatch": MessageLookupByLibrary.simpleMessage(
       "Файл, полученный для этого набора правил, не соответствует типу, объявленному в профиле. Чаще всего виноват файл, созданный подпиской или сервисом конвертации. Что делать: сообщите источнику или смените источник и повторите синхронизацию.",
     ),
-    "ruleSetMissing": m100,
+    "ruleSetMissing": m104,
     "ruleSets": MessageLookupByLibrary.simpleMessage("Наборы правил"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок правил"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
-    "rulesCheckedCount": m101,
+    "rulesCheckedCount": m105,
     "rulesCount": MessageLookupByLibrary.simpleMessage("Правила"),
-    "rulesRemovedCount": m102,
+    "rulesRemovedCount": m106,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Проверка наборов правил не удалась",
     ),
@@ -3520,10 +3634,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("Выбрать значок"),
     "selected": MessageLookupByLibrary.simpleMessage("Выбрано"),
-    "selectedCountTitle": m103,
+    "selectedCountTitle": m107,
     "serviceReady": MessageLookupByLibrary.simpleMessage("Служба готова"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("Служба запущена"),
-    "serviceStartStopFailed": m104,
+    "serviceStartStopFailed": m108,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "Не удалось выдать file capabilities, выполнен откат на setuid",
     ),
@@ -3635,7 +3749,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("Подключение"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("Соединения"),
-    "speedTestConnectionsDesc": m105,
+    "speedTestConnectionsDesc": m109,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "Не запущен · Прямой тест",
     ),
@@ -3647,7 +3761,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "Тест скорости недоступен",
     ),
-    "speedTestErrorBlockedDesc": m106,
+    "speedTestErrorBlockedDesc": m110,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "Проверьте доступность выхода и повторите.",
     ),
@@ -3690,7 +3804,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 работает поверх QUIC (UDP); если он недоступен — откат на HTTP/2, а если недоступен и HTTP/2 — на HTTP/1.1",
     ),
-    "speedTestProtocolFallback": m107,
+    "speedTestProtocolFallback": m111,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("Качество сети"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("Готово"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage(
@@ -3709,8 +3823,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("Одно"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("Начать тест"),
-    "speedTestStreams": m108,
-    "speedTestSwitchProvider": m109,
+    "speedTestStreams": m112,
+    "speedTestSwitchProvider": m113,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "Разрешать через системный DNS",
     ),
@@ -3721,6 +3835,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "spinningLines": MessageLookupByLibrary.simpleMessage("Вращающиеся линии"),
     "squareCircle": MessageLookupByLibrary.simpleMessage("Квадратный круг"),
     "stackMode": MessageLookupByLibrary.simpleMessage("Режим стека"),
+    "stageAttention": MessageLookupByLibrary.simpleMessage("Внимание"),
+    "stageDns": MessageLookupByLibrary.simpleMessage("DNS"),
+    "stageExit": MessageLookupByLibrary.simpleMessage("Выход / цель"),
+    "stageFailed": MessageLookupByLibrary.simpleMessage("Сбой здесь"),
+    "stageGroup": MessageLookupByLibrary.simpleMessage("Группа политик"),
+    "stageNode": MessageLookupByLibrary.simpleMessage(
+      "Узел / настоящая цепочка",
+    ),
+    "stageOk": MessageLookupByLibrary.simpleMessage("Норма"),
+    "stageProcess": MessageLookupByLibrary.simpleMessage(
+      "Процесс / приложение",
+    ),
+    "stageRule": MessageLookupByLibrary.simpleMessage("Правило"),
+    "stageUnknown": MessageLookupByLibrary.simpleMessage("Нет данных"),
     "standard": MessageLookupByLibrary.simpleMessage("Стандарт"),
     "start": MessageLookupByLibrary.simpleMessage("Запуск"),
     "startSwitchOffLabel": MessageLookupByLibrary.simpleMessage(
@@ -3785,7 +3913,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "Применение настроек не подтверждено",
     ),
-    "systemExplicitApplyUnconfirmed": m110,
+    "systemExplicitApplyUnconfirmed": m114,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage(
       "Блокировать рекламу",
     ),
@@ -3897,6 +4025,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "Настроить системный прокси",
     ),
+    "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
+      "Остаток системного прокси после аварийного выхода очищен",
+    ),
     "tab": MessageLookupByLibrary.simpleMessage("Вкладки"),
     "tailscale": MessageLookupByLibrary.simpleMessage("Tailscale"),
     "tailscaleAcceptRoutes": MessageLookupByLibrary.simpleMessage(
@@ -3909,7 +4040,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Reach networks behind devices. Off by default.",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
-    "tailscaleApplyFailed": m111,
+    "tailscaleApplyFailed": m115,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
       "Alternative sign-in, rarely needed.",
@@ -3983,7 +4114,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default, device kept. Leave it.",
     ),
-    "tailscaleExitActiveDesc": m112,
+    "tailscaleExitActiveDesc": m116,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "Выход не действует: соединения через выход постоянно завершаются ошибкой. Проверьте передний прокси и сеть или выберите «Нет», чтобы вернуть прокси-маршрутизацию.",
     ),
@@ -4036,7 +4167,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "Ретранслятор недоступен, выход не действует: проверьте передний прокси и сеть (попробуйте другой узел или сеть); после восстановления ретранслятора трафик пойдёт через выход автоматически.",
     ),
-    "tailscaleExitUnverifiedDesc": m113,
+    "tailscaleExitUnverifiedDesc": m117,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "Автоматически (группа прокси по умолчанию)",
@@ -4157,7 +4288,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
     "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
-    "tailscaleHostnameDesc": m114,
+    "tailscaleHostnameDesc": m118,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
     ),
@@ -4167,12 +4298,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m115,
+    "tailscaleLastDialFailure": m119,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m116,
+    "tailscaleLoginFrontPath": m120,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -4213,16 +4344,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m117,
+    "tailscaleLogoutFailed": m121,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m118,
+    "tailscaleMagicDnsSuffix": m122,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m119,
-    "tailscaleOnlineCount": m120,
+    "tailscaleOfflineCount": m123,
+    "tailscaleOnlineCount": m124,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -4248,17 +4379,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m121,
-    "tailscalePingDirect": m122,
+    "tailscalePingDerp": m125,
+    "tailscalePingDirect": m126,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m123,
+    "tailscalePingPeerRelay": m127,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("Войти снова"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "Устройство выйдет из сети и начнёт новый вход через браузер. Используйте, когда сохранённый вход больше не работает (например, ключ отозван).",
     ),
-    "tailscaleSelfIp": m124,
+    "tailscaleSelfIp": m128,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -4281,7 +4412,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m125,
+    "tailscaleSubnetRoutesCount": m129,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4562,13 +4693,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Без имени"),
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
-    "updateDownloadFailedReason": m126,
+    "updateDownloadFailedReason": m130,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления",
     ),
-    "updateInstallLaunchFailed": m127,
-    "updatePartialSummary": m128,
-    "updatePartialSummaryDetailed": m129,
+    "updateInstallLaunchFailed": m131,
+    "updatePartialSummary": m132,
+    "updatePartialSummaryDetailed": m133,
     "updatePaused": MessageLookupByLibrary.simpleMessage("Приостановлено"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4593,7 +4724,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m130,
+    "urlTip": m134,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("До"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Осталось"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
@@ -4666,6 +4797,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "wanderingCubes": MessageLookupByLibrary.simpleMessage("Блуждающие кубы"),
     "wave": MessageLookupByLibrary.simpleMessage("Волна"),
     "waveSpinner": MessageLookupByLibrary.simpleMessage("Волновой спиннер"),
+    "weakNetwork": MessageLookupByLibrary.simpleMessage(
+      "Адаптация к слабой сети",
+    ),
+    "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "Когда недавние данные здоровья показывают слабую сеть, автогруппы получают больше запаса, чтобы джиттер не убивал хорошие узлы",
+    ),
+    "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage(
+      "Сейчас: обычная сеть",
+    ),
+    "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
+      "Сейчас: слабая сеть — тайм-аут проверки и допуск расширены, keep-alive укорочен",
+    ),
+    "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
+      "Похоже, UDP в этой сети ограничен: UDP-узлы понижены в автогруппах; TCP-узлы работают стабильнее",
+    ),
     "webDAVConfiguration": MessageLookupByLibrary.simpleMessage(
       "Настройки WebDAV",
     ),
@@ -4680,7 +4826,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
-    "years": m131,
+    "years": m135,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Улучшение DNS Zygisk",
     ),

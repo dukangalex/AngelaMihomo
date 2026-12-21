@@ -3,6 +3,7 @@ package outbound
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net"
 	"net/netip"
 	"strconv"
@@ -33,16 +34,41 @@ func serializesSocksAddr(metadata *C.Metadata) []byte {
 }
 
 func resolveIPWithResolver(ctx context.Context, host string, prefer C.DNSPrefer, r resolver.Resolver) (netip.Addr, error) {
+	// A literal address is already resolved; an ip-version
+	// preference must not turn it into an "ip version error".
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return ip.Unmap(), nil
+	}
 	switch prefer {
 	case C.IPv4Only:
-		return resolver.ResolveIPv4WithResolver(ctx, host, r)
+		ip, err := resolver.ResolveIPv4WithResolver(ctx, host, r)
+		if err != nil && isFamilyMismatch(err) {
+			// Dual-stack fallback: the host only has AAAA;
+			// retry in the other family instead of failing.
+			if fallbackIP, fallbackErr := resolver.ResolveIPv6WithResolver(ctx, host, r); fallbackErr == nil {
+				return fallbackIP, nil
+			}
+		}
+		return ip, err
 	case C.IPv6Only:
-		return resolver.ResolveIPv6WithResolver(ctx, host, r)
+		ip, err := resolver.ResolveIPv6WithResolver(ctx, host, r)
+		if err != nil && isFamilyMismatch(err) {
+			if fallbackIP, fallbackErr := resolver.ResolveIPv4WithResolver(ctx, host, r); fallbackErr == nil {
+				return fallbackIP, nil
+			}
+		}
+		return ip, err
 	case C.IPv6Prefer:
 		return resolver.ResolveIPPrefer6WithResolver(ctx, host, r)
 	default:
 		return resolver.ResolveIPWithResolver(ctx, host, r)
 	}
+}
+
+func isFamilyMismatch(err error) bool {
+	return errors.Is(err, resolver.ErrIPVersion) ||
+		errors.Is(err, resolver.ErrIPNotFound) ||
+		errors.Is(err, resolver.ErrIPv6Disabled)
 }
 
 func resolveUDPAddr(ctx context.Context, network, address string, prefer C.DNSPrefer) (*net.UDPAddr, error) {

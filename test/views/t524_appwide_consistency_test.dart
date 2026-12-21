@@ -124,13 +124,17 @@ void main() {
           ),
         );
         final context = tester.element(find.byType(CommonCard));
-        // Representative-colour edition: the card face is the
-        // sign's own module shade held translucent.
+        // Warm frosted ruling (2026-12-19): the dark
+        // card face steps up toward cream-white at
+        // alpha 0.66; light keeps the shade at 0.88.
         expect(
           card.getBackgroundColor(context, const {}),
-          variant.surface.withValues(
-            alpha: brightness == Brightness.dark ? 0.80 : 0.88,
-          ),
+          brightness == Brightness.dark
+              ? Color.alphaBlend(
+                  const Color(0x14FFF0E1),
+                  variant.surface,
+                ).withValues(alpha: 0.66)
+              : variant.surface.withValues(alpha: 0.88),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.

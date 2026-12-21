@@ -182,6 +182,29 @@ String? connectionInterruptedNoticeOf(Object error) =>
     ? appLocalizations.coreNodeConnectFailed
     : null;
 
+/// Whether [error] is the entry node's xhttp transport being
+/// rejected by its server: the kernel's packet-up upload /
+/// download answers a non-200 status ("xhttp packet-up bad
+/// status: 400 Bad Request"), the HTTP/2 response body closes
+/// mid-stream, or the packet read dies — all one user-facing
+/// cause: the entry transport was refused, so the remedy is
+/// another entry node or fixing this node's transport settings,
+/// never a raw English dump.
+bool isXhttpTransportRejected(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('xhttp') ||
+      text.contains('packet-up bad status') ||
+      text.contains('response body closed') ||
+      text.contains('read packet');
+}
+
+/// The dedicated notice for a rejected entry xhttp transport,
+/// otherwise null.
+String? xhttpTransportRejectedNoticeOf(Object error) =>
+    isXhttpTransportRejected(error)
+    ? appLocalizations.coreXhttpTransportRejected
+    : null;
+
 /// The error's own message with credentials masked out.
 String redactedReasonOf(Object error) => redactSensitiveText(error.formatError);
 
@@ -199,6 +222,11 @@ String failureNoticeOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return dedicated;
+  final xhttpRejected = xhttpTransportRejectedNoticeOf(error);
+  if (xhttpRejected != null) {
+    return '$xhttpRejected\n'
+        '${redactDialTargets(redactedReasonOf(error))}';
+  }
   final interrupted = connectionInterruptedNoticeOf(error);
   if (interrupted != null) {
     return '$interrupted\n'
@@ -258,24 +286,120 @@ String serviceToggleFailureNotice(Object error) {
   return appLocalizations.serviceStartStopFailed(redactedReasonOf(error));
 }
 
-/// Full text for a failed profile update, manual or automatic.
-String profileUpdateFailureNotice(
+/// Short plain-language reason for a profile-update failure, or
+/// null when the cause is not one we can name honestly. Raw
+/// transport text (a DioException's multi-line English —
+/// "HandshakeException: Connection closed during handshake",
+/// socket and timeout dumps) must never be the dialog body.
+String? profileUpdateShortReasonOf(Object error) {
+  final lower = error.toString().toLowerCase();
+  if (lower.contains('status code of')) {
+    // formatError already renders this localised with the code.
+    return redactedReasonOf(error);
+  }
+  const connectionMarkers = [
+    'dioexception',
+    'handshake',
+    'connection closed',
+    'connection reset',
+    'connection refused',
+    'socketexception',
+    'failed host lookup',
+    'timed out',
+    'timeout',
+    'eof',
+  ];
+  if (connectionMarkers.any(lower.contains)) {
+    return appLocalizations.connectivityFailedRemedy;
+  }
+  return null;
+}
+
+/// Summary + folded original for a failed profile update,
+/// manual or automatic: one plain sentence first (what failed,
+/// the named cause when known, what to do), the redacted
+/// original only as expandable detail.
+FailureNoticeParts profileUpdateFailurePartsOf(
   String name,
   Object error, {
   required bool automatic,
 }) {
-  final tun = tunStartFailureNoticeOf(error);
-  if (tun != null) return tun;
-  final stale = chainStaleNoticeOf(error);
-  if (stale != null) return stale;
-  final chainLoad = chainLoadFailureNoticeOf(error);
-  if (chainLoad != null) return chainLoad;
-  final missingRuleSet = missingRuleSetNoticeOf(error);
-  if (missingRuleSet != null) return missingRuleSet;
-  final reason = redactedReasonOf(error);
-  return automatic
-      ? appLocalizations.profileAutoUpdateFailed(name, reason)
-      : appLocalizations.profileUpdateFailed(name, reason);
+  final dedicated =
+      tunStartFailureNoticeOf(error) ??
+      chainStaleNoticeOf(error) ??
+      chainLoadFailureNoticeOf(error) ??
+      missingRuleSetNoticeOf(error) ??
+      ruleSetFileMismatchNoticeOf(error);
+  if (dedicated != null) return FailureNoticeParts(dedicated);
+  final detail = redactDialTargets(redactSensitiveText(error.toString()));
+  final shortReason = profileUpdateShortReasonOf(error);
+  if (shortReason == null) {
+    return FailureNoticeParts(
+      '$name：${appLocalizations.operationFailedDetail}',
+      detail,
+    );
+  }
+  final summary = automatic
+      ? appLocalizations.profileAutoUpdateFailed(name, shortReason)
+      : appLocalizations.profileUpdateFailed(name, shortReason);
+  return FailureNoticeParts(summary, detail);
+}
+
+/// One-sentence text for a failed profile update. Callers with a
+/// detail affordance should use [profileUpdateFailurePartsOf]
+/// and pass the folded original through.
+String profileUpdateFailureNotice(
+  String name,
+  Object error, {
+  required bool automatic,
+}) => profileUpdateFailurePartsOf(name, error, automatic: automatic).summary;
+
+/// Backoff + no-repeat-notice gate for automatic/missed profile
+/// updates. A failed automatic update does not move
+/// lastCheckedDate, so without this gate every missed-update
+/// check (each app resume, throttled to a minute) re-dialed the
+/// subscription and re-popped the same failure. Now: first
+/// failure retries after 30 minutes, doubling to a 12-hour cap,
+/// and the failure notice shows at most once per 12 hours per
+/// profile until a success clears the streak. Manual updates
+/// never pass this gate.
+class ProfileUpdateFailureGate {
+  final Map<
+    String,
+    ({int failures, DateTime nextRetry, DateTime? lastNotified})
+  >
+  _entries = {};
+
+  static const firstRetryDelay = Duration(minutes: 30);
+  static const maxRetryDelay = Duration(hours: 12);
+  static const notifyCooldown = Duration(hours: 12);
+
+  bool shouldAttempt(String profileId, DateTime now) {
+    final entry = _entries[profileId];
+    return entry == null || !now.isBefore(entry.nextRetry);
+  }
+
+  /// Records a failure; returns true when the user should be
+  /// notified this time.
+  bool recordFailure(String profileId, DateTime now) {
+    final previous = _entries[profileId];
+    final failures = (previous?.failures ?? 0) + 1;
+    var delay = firstRetryDelay * (1 << (failures - 1));
+    if (delay > maxRetryDelay) delay = maxRetryDelay;
+    final lastNotified = previous?.lastNotified;
+    final shouldNotify =
+        lastNotified == null || now.difference(lastNotified) >= notifyCooldown;
+    _entries[profileId] = (
+      failures: failures,
+      nextRetry: now.add(delay),
+      lastNotified: shouldNotify ? now : lastNotified,
+    );
+    return shouldNotify;
+  }
+
+  void recordSuccess(String profileId) {
+    _entries.remove(profileId);
+  }
 }
 
 /// A user-facing failure split into a plain-language summary (shown
@@ -309,6 +433,13 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
   if (isTunStartFailure(payload)) {
     // T630 C7: TUN creation failure from the core log stream.
     return FailureNoticeParts(appLocalizations.tunStartFailed, detail);
+  } else if (isXhttpTransportRejected(payload)) {
+    // Entry xhttp transport refused by its server (packet-up
+    // 400, response body closed, packet read died): one plain
+    // sentence, original kept folded in the detail. Checked
+    // before the timeout/TLS/interrupted classes, whose marker
+    // words these payloads often also carry.
+    summary = appLocalizations.coreXhttpTransportRejected;
   } else if (lower.contains(
         'connection closed while writing to ip connection',
       ) ||
@@ -377,6 +508,13 @@ FailureNoticeParts failureNoticePartsOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return FailureNoticeParts(dedicated);
+  final xhttpRejected = xhttpTransportRejectedNoticeOf(error);
+  if (xhttpRejected != null) {
+    return FailureNoticeParts(
+      xhttpRejected,
+      redactDialTargets(redactedReasonOf(error)),
+    );
+  }
   final interrupted = connectionInterruptedNoticeOf(error);
   if (interrupted != null) {
     return FailureNoticeParts(

@@ -507,6 +507,20 @@ class TestTolerance extends _$TestTolerance with AutoDisposeNotifierMixin {
 }
 
 @riverpod
+class WeakNetworkEnabled extends _$WeakNetworkEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.weakNetworkEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(weakNetworkEnabled: value);
+  }
+}
+
+@riverpod
 class DelayHistoryEnabled extends _$DelayHistoryEnabled
     with AutoDisposeNotifierMixin {
   @override

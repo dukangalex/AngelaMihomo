@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as flutter_riverpod;
+import 'package:flutter_svg/svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -459,7 +460,7 @@ class GlobalState {
   Future<void> _checkAndRunBackgroundCoreGc() async {
     if (!backgroundMode.value) return;
     try {
-      await clashCore.requestGc(forceFreeOSMemory: true, purge: false);
+      await clashCore.requestGc(forceFreeOSMemory: true, purge: true);
     } catch (e) {
       commonPrint.debug('Background requestGc ignored: $e');
     }
@@ -469,7 +470,9 @@ class GlobalState {
     if (!backgroundMode.value) return;
 
     final imageCache = PaintingBinding.instance.imageCache;
+    imageCache.clear();
     imageCache.clearLiveImages();
+    svg.cache.clear();
 
     await Future.delayed(const Duration(milliseconds: 250));
     if (!backgroundMode.value) return;
@@ -1410,7 +1413,15 @@ class GlobalState {
       'unified-delay': patchConfig.unifiedDelay,
       'ipv6': patchConfig.ipv6,
       'log-level': patchConfig.logLevel.name,
-      'keep-alive-interval': patchConfig.keepAliveInterval,
+      // Weak-network keep-alive (T673): 30 -> 15 s against
+      // aggressive NAT/idle reaping, only while the user left
+      // the default; a value they set themselves stands.
+      'keep-alive-interval':
+          config.weakNetworkEnabled &&
+              WeakNetworkMonitor.instance.current.isWeak &&
+              patchConfig.keepAliveInterval == defaultKeepAliveInterval
+          ? 15
+          : patchConfig.keepAliveInterval,
       'mixed-port': patchConfig.mixedPort,
       'port': patchConfig.port,
       'socks-port': patchConfig.socksPort,
@@ -1516,6 +1527,16 @@ class GlobalState {
       'health-check-timeout': config.healthCheckTimeout,
       'test-interval': config.testInterval,
       'test-tolerance': config.testTolerance,
+      // Weak-network tier (T672/T673): judged Dart-side from
+      // the health data; the core patch widens auto-group
+      // health-check room and deprioritises UDP nodes only
+      // while this is on. Manual settings win core-side.
+      'weak-network':
+          config.weakNetworkEnabled &&
+          WeakNetworkMonitor.instance.current.isWeak,
+      'weak-udp-restricted':
+          config.weakNetworkEnabled &&
+          WeakNetworkMonitor.instance.current.udpRestricted,
       'override-rules': overrideData.enable
           ? {'rules': overrideData.runningRule}
           : null,

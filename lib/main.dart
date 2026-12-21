@@ -50,7 +50,7 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 50 * 1024 * 1024;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 24 * 1024 * 1024;
 
   final version = await system.version;
   await Future.wait([
@@ -86,7 +86,10 @@ Future<void> _sendControlCommand(String command) async {
 }
 
 Future<void> _runApp() async {
-  await ensureRustLib();
+  // code_forge RustLib loads lazily on first use (JS script
+  // runtime / editor page, both guarded by ensureRustLib) so
+  // its native library stays out of idle PSS for users who
+  // never open either.
 
   if (system.isAndroid) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

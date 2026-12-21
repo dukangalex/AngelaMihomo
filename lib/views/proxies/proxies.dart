@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/common.dart';
 import 'package:angelamihomo/models/profile.dart';
@@ -55,6 +56,18 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
 
   void _autoDelayTest() {
     if (!mounted) return;
+    // Foreground only: the 60s timer keeps ticking while the
+    // app is backgrounded (or the desktop window hidden),
+    // and a full delay run nobody can see is pure CPU and
+    // radio. Returning to the foreground re-tests via the
+    // lifecycle hook and the backgroundMode listener below;
+    // the 45s spacing keeps the two from stacking.
+    if (!foregroundWorkAllowed(
+      lifecycleState: WidgetsBinding.instance.lifecycleState,
+      backgroundMode: globalState.backgroundMode.value,
+    )) {
+      return;
+    }
     final scope = context.getInheritedWidgetOfExactType<PageActivityScope>();
     if (scope != null && !scope.isActive) return;
     if (ref.read(runTimeProvider) == null) return;
@@ -70,6 +83,15 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _autoDelayTest();
+    }
+  }
+
+  // Desktop restore-from-tray/minimise flips backgroundMode
+  // without a lifecycle transition; that return to the
+  // foreground owes the same catch-up test as a resume.
+  void _onBackgroundModeChanged() {
+    if (!globalState.backgroundMode.value) {
       _autoDelayTest();
     }
   }
@@ -303,6 +325,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    globalState.backgroundMode.addListener(_onBackgroundModeChanged);
     globalDelayTestController.addListener(_onDelayTestActivity);
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoDelayTest());
     _autoDelayTestTimer = Timer.periodic(
@@ -383,6 +406,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    globalState.backgroundMode.removeListener(_onBackgroundModeChanged);
     globalDelayTestController.removeListener(_onDelayTestActivity);
     _autoDelayTestTimer?.cancel();
     if (globalDelayTestController.isRunning) {

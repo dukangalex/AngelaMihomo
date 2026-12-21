@@ -141,6 +141,11 @@ class AppController {
   bool _patchSetupPending = false;
   String? _loadedProfileId;
   final Set<String> _updatingProfileIds = {};
+
+  /// Backoff/no-repeat gate for automatic and missed profile
+  /// updates (see ProfileUpdateFailureGate).
+  final ProfileUpdateFailureGate _profileUpdateFailureGate =
+      ProfileUpdateFailureGate();
   // T571: set when a config reload's delay-test teardown killed a
   // measurement that was still in flight (its placeholder stood in
   // the delay store, or a switch test sat in its settle window).
@@ -310,6 +315,39 @@ class AppController {
     final fakeIp = await clashCore.flushFakeIP();
     final dns = await clashCore.flushDnsCache();
     return fakeIp && dns;
+  }
+
+  DateTime? _lastNetworkSwitchRecovery;
+
+  /// Network-switch recovery (T672): the connectivity layer
+  /// already closes stale connections; on top of that, flush
+  /// the DNS cache (answers from the old network may point at
+  /// unreachable addresses) and pre-warm the current landing
+  /// node with one delay test, so the first user packet does
+  /// not pay the cold dial. Debounced: connectivity flaps
+  /// during a handover must not storm the core. Fake-IP
+  /// mappings are deliberately kept — live app sockets hold
+  /// them, and the DNS cache flush is the stale part.
+  void onNetworkSwitched() {
+    final now = DateTime.now();
+    final last = _lastNetworkSwitchRecovery;
+    if (last != null && now.difference(last) < const Duration(seconds: 10)) {
+      return;
+    }
+    _lastNetworkSwitchRecovery = now;
+    unawaited(
+      clashCore.flushDnsCache().then<void>(
+        (_) {},
+        onError: (Object e) =>
+            commonPrint.debug('flushDnsCache on switch ignored: $e'),
+      ),
+    );
+    final groupName =
+        getCurrentGroupName() ??
+        (getCurrentGroups().isEmpty ? null : getCurrentGroups().first.name);
+    if (groupName != null) {
+      scheduleSwitchDelayTest(groupName);
+    }
   }
 
   /// [resumeRunning] overrides the was-running detection for the
@@ -751,6 +789,12 @@ class AppController {
             '${currentProfile.id}: $message',
       );
       await _rollbackTunOnFailure(message);
+      if (message.contains('previous configuration restored')) {
+        globalState.showNotifier(
+          appLocalizations.configRollbackNotice,
+          kind: ToastKind.error,
+        );
+      }
       throw SetupConfigFailure(message, applied: result.applied);
     }
     _applyGlobalSelection(result.global);
@@ -2170,6 +2214,9 @@ class AppController {
   }
 
   bool _isProfileUpdateNeeded(Profile profile) {
+    if (!_profileUpdateFailureGate.shouldAttempt(profile.id, DateTime.now())) {
+      return false;
+    }
     if (!profile.autoUpdate) return false;
     if (profile.type != ProfileType.url) return false;
     if (profile.isUpdating) return false;
@@ -2189,7 +2236,12 @@ class AppController {
       if (!_isProfileUpdateNeeded(profile)) continue;
       try {
         await updateProfile(profile, validate: false, applyUnchanged: false);
+        _profileUpdateFailureGate.recordSuccess(profile.id);
       } catch (e) {
+        final shouldNotify = _profileUpdateFailureGate.recordFailure(
+          profile.id,
+          DateTime.now(),
+        );
         commonPrint.error(
           '[AutoUpdate] Failed to update ${profile.id}: ${e.formatErrorLog}',
         );
@@ -2198,7 +2250,9 @@ class AppController {
           'auto update failed for profile ${profile.id}: '
               '${e.formatErrorLog}',
         );
-        failures.add((profile.label ?? profile.id, e));
+        if (shouldNotify) {
+          failures.add((profile.label ?? profile.id, e));
+        }
       }
     }
     _notifyAutoUpdateFailures(failures);
@@ -2210,12 +2264,15 @@ class AppController {
   void _notifyAutoUpdateFailures(List<(String, Object)> failures) {
     if (failures.isEmpty) return;
     final (name, error) = failures.first;
-    var text = profileUpdateFailureNotice(name, error, automatic: true);
+    final parts = profileUpdateFailurePartsOf(name, error, automatic: true);
+    var text = parts.summary;
     if (failures.length > 1) {
       text =
           '$text ${appLocalizations.profileAutoUpdateFailedMore(failures.length - 1)}';
     }
-    globalState.showNotifier(text);
+    // One plain sentence; the raw DioException text stays folded
+    // in detail, and the toast keeps its close affordance.
+    globalState.showNotifier(text, kind: ToastKind.error, detail: parts.detail);
   }
 
   /// T438: update every URL subscription now — the broadcast
@@ -2271,8 +2328,13 @@ class AppController {
       for (final profile in profilesToUpdate) {
         try {
           await updateProfile(profile, validate: false, applyUnchanged: false);
+          _profileUpdateFailureGate.recordSuccess(profile.id);
           updated = true;
         } catch (e) {
+          final shouldNotify = _profileUpdateFailureGate.recordFailure(
+            profile.id,
+            DateTime.now(),
+          );
           commonPrint.error(
             '[MissedUpdate] Failed to update ${profile.id}: ${e.formatErrorLog}',
           );
@@ -2281,7 +2343,9 @@ class AppController {
             'missed update failed for profile ${profile.id}: '
                 '${e.formatErrorLog}',
           );
-          failures.add((profile.label ?? profile.id, e));
+          if (shouldNotify) {
+            failures.add((profile.label ?? profile.id, e));
+          }
         }
         if (profilesToUpdate.length > 1) {
           await Future.delayed(const Duration(seconds: 2));
@@ -2683,6 +2747,8 @@ class AppController {
       await savePreferences();
       if (proxy != null) {
         await proxy!.stopProxy();
+        final prefs = await preferences.sharedPreferencesCompleter.future;
+        await prefs?.setBool('system_proxy_owned', false);
       }
       await clashCore.shutdown();
       if (clashService != null) {
@@ -2746,6 +2812,8 @@ class AppController {
     _ref.read(testToleranceProvider.notifier).value = config.testTolerance;
     _ref.read(delayHistoryEnabledProvider.notifier).value =
         config.delayHistoryEnabled;
+    _ref.read(weakNetworkEnabledProvider.notifier).value =
+        config.weakNetworkEnabled;
     await savePreferences();
   }
 
@@ -5040,6 +5108,8 @@ class AppController {
       _ref.read(testToleranceProvider.notifier).value = config.testTolerance;
       _ref.read(delayHistoryEnabledProvider.notifier).value =
           config.delayHistoryEnabled;
+      _ref.read(weakNetworkEnabledProvider.notifier).value =
+          config.weakNetworkEnabled;
     }
 
     // Ensure current profile exists

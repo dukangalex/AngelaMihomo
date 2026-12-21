@@ -61,6 +61,7 @@ func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Co
 		c.AppendToChains(u)
 	} else {
 		u.onDialFailed(proxy.Type(), err, u.healthCheck)
+		u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 	}
 
 	if N.NeedHandshake(c) {
@@ -69,6 +70,7 @@ func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Co
 				u.onDialSuccess()
 			} else {
 				u.onDialFailed(proxy.Type(), err, u.healthCheck)
+				u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 			}
 		})
 	}
@@ -84,6 +86,7 @@ func (u *URLTest) ListenPacketContext(ctx context.Context, metadata *C.Metadata)
 		pc.AppendToChains(u)
 	} else {
 		u.onDialFailed(proxy.Type(), err, u.healthCheck)
+		u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 	}
 
 	return pc, err

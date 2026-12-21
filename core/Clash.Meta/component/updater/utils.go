@@ -22,14 +22,14 @@ func downloadForBytes(url string) ([]byte, error) {
 	// T647 batch 5: the external-UI download is the only
 	// remaining caller; it runs against a running core and
 	// must not fall back to a direct connection either.
-	return downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired())
+	return downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired(), mihomoHttp.WithPurpose("external-ui"))
 }
 
 // downloadGeoForBytes is downloadForBytes with the tunnel required (T614):
 // geo database downloads run against a running core and must never fall
 // back to a direct connection.
 func downloadGeoForBytes(url string) ([]byte, error) {
-	data, err := downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired())
+	data, err := downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired(), mihomoHttp.WithPurpose("geo"), mihomoHttp.WithManual())
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +37,7 @@ func downloadGeoForBytes(url string) ([]byte, error) {
 	// signed sibling manifest, fail-closed; a custom source is
 	// explicitly logged as unsigned (the UI labels it too).
 	signed, err := geodata.VerifyGeoDownload(url, data, func(manifestURL string) ([]byte, error) {
-		return downloadForBytesWithOptions(manifestURL, mihomoHttp.WithTunnelRequired())
+		return downloadForBytesWithOptions(manifestURL, mihomoHttp.WithTunnelRequired(), mihomoHttp.WithPurpose("geo"), mihomoHttp.WithManual())
 	})
 	if err != nil {
 		return nil, err
@@ -89,8 +89,6 @@ func isTransientDownloadError(err error) bool {
 		"connection refused",
 		"broken pipe",
 		"server closed idle connection",
-		"tls handshake timeout",
-		"i/o timeout",
 	} {
 		if strings.Contains(text, marker) {
 			return true

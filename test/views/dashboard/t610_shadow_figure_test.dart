@@ -82,7 +82,7 @@ void main() {
       }
 
       // Labels and label-class lines: no tracking.
-      for (final text in ['今日流量', '活跃连接', '内存信息', '剩余', '连接时长', '已连接']) {
+      for (final text in ['今日流量', '活跃连接', '内存信息', '剩余', '已连接']) {
         final s = styleOf(text);
         expect(s.letterSpacing, isNull, reason: 'no tracking on label: $text');
       }

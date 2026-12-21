@@ -162,7 +162,7 @@ void main() {
     expect(find.byType(BlockHomePanel), findsOneWidget);
     BlockHomeData data() =>
         tester.widget<BlockHomePanel>(find.byType(BlockHomePanel)).data;
-    expect(data().opacitySetting, 0.5);
+    expect(data().opacitySetting, 0.0);
     expect(data().gapScale, 1.0);
     expect(data().fontScale, 1.0);
     expect(data().labelColor, isNull);
@@ -174,7 +174,7 @@ void main() {
         .read(appSettingProvider.notifier)
         .updateState(
           (s) => s.copyWith(
-            homeLayoutOpacity: 0,
+            homeLayoutOpacity: 1.0,
             homeModuleGap: 1.75,
             homeFontScale: 1.25,
             homeLabelColorId: presetId,
@@ -182,7 +182,7 @@ void main() {
           ),
         );
     await tester.pump();
-    expect(data().opacitySetting, 0);
+    expect(data().opacitySetting, 1.0);
     expect(data().gapScale, 1.75);
     expect(data().fontScale, 1.25);
     expect(data().labelColor, resolveHomeLabelColor(presetId, Brightness.dark));
@@ -297,9 +297,7 @@ void main() {
     expect(find.byIcon(Icons.public), findsNothing);
     container
         .read(proxiesStyleSettingProvider.notifier)
-        .updateState(
-          (s) => s.copyWith(iconStyle: ProxiesIconStyle.standard),
-        );
+        .updateState((s) => s.copyWith(iconStyle: ProxiesIconStyle.standard));
     await tester.pump();
     expect(find.byIcon(Icons.public), findsOneWidget);
     expect(tester.takeException(), isNull);

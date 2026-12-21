@@ -24,6 +24,8 @@ import (
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/log"
 
+	mdns "github.com/miekg/dns"
+
 	amneziav3 "github.com/metacubex/amneziawg-go/device"
 	amnezia "github.com/metacubex/amneziawg-go/device_v1"
 	"github.com/metacubex/mipstack"
@@ -495,17 +497,242 @@ func NewWireGuard(option WireGuardOption) (*WireGuard, error) {
 	return outbound, nil
 }
 
+// WireGuard endpoint resolution.
+//
+// The endpoint hostname used to resolve in exactly one place:
+// ProxyServerHostResolver, the bootstrap (direct, domestic DoH)
+// resolver, in exactly the node's preferred family. For a chained
+// exit that both leaks the exit endpoint domain to the direct
+// resolver and dies outright ("couldn't find ip") whenever that
+// resolver returns an empty or single-family answer for a foreign
+// endpoint — the entry, which could have resolved it, was never
+// asked, and every retry repeated the same failing lookup.
+//
+// Resolution now falls back in stages, preferred family first and
+// the other family second (the endpoint's family is independent
+// of the tunnel's local family; the entry relays UDP to either):
+//
+//   - chained (dialer-proxy set): DNS query through the entry
+//     dialer first (no direct leak, answer from the entry's
+//     vantage), then DefaultResolver (foreign DoH via the proxy
+//     group), then the bootstrap resolver as the guide-resolution
+//     last resort. Traffic itself never leaves the chain; only
+//     this bootstrap lookup may, and only after the entry paths
+//     have failed.
+//   - unchained: bootstrap resolver first (unchanged behaviour),
+//     then DefaultResolver.
+//
+// If every stage fails but this instance resolved the same
+// endpoint before, the last good address is reused instead of
+// killing the tunnel on a transient DNS failure.
+const (
+	wgEntryDNSTimeout   = 2500 * time.Millisecond
+	wgResolverStageTime = 5 * time.Second
+)
+
+// Public resolvers queried through the entry dialer. The query
+// travels inside the entry tunnel; the resolver sees the entry's
+// egress address, never the local one.
+var wgEntryDNSResolvers = []netip.Addr{
+	netip.MustParseAddr("1.1.1.1"),
+	netip.MustParseAddr("8.8.8.8"),
+	netip.MustParseAddr("2606:4700:4700::1111"),
+	netip.MustParseAddr("2001:4860:4860::8888"),
+}
+
 func (w *WireGuard) resolve(ctx context.Context, address M.Socksaddr) (netip.AddrPort, error) {
 	if address.Addr.IsValid() {
 		return address.AddrPort(), nil
 	}
-	udpAddr, err := resolveUDPAddr(ctx, "udp", address.String(), w.prefer)
-	if err != nil {
-		return netip.AddrPort{}, err
+	host := address.Fqdn
+	port := strconv.Itoa(int(address.Port))
+	if host == "" {
+		h, p, err := net.SplitHostPort(address.String())
+		if err != nil {
+			return netip.AddrPort{}, err
+		}
+		host, port = h, p
 	}
-	// net.ResolveUDPAddr maybe return 4in6 address, so unmap at here
-	addrPort := udpAddr.AddrPort()
-	return netip.AddrPortFrom(addrPort.Addr().Unmap(), addrPort.Port()), nil
+	families := []int{4, 6}
+	if w.prefer == C.IPv6Only || w.prefer == C.IPv6Prefer {
+		families = []int{6, 4}
+	}
+	type stage struct {
+		name string
+		fn   func(context.Context) (netip.Addr, error)
+	}
+	viaResolver := func(r resolver.Resolver) func(context.Context) (netip.Addr, error) {
+		return func(ctx context.Context) (netip.Addr, error) {
+			return wgResolveWithResolver(ctx, host, families, r)
+		}
+	}
+	var stages []stage
+	if w.option.DialerProxy != "" {
+		stages = append(stages, stage{"via entry", func(ctx context.Context) (netip.Addr, error) {
+			return w.resolveViaEntry(ctx, host, families)
+		}})
+		stages = append(stages, stage{"default resolver", viaResolver(resolver.DefaultResolver)})
+		stages = append(stages, stage{"bootstrap resolver", viaResolver(resolver.ProxyServerHostResolver)})
+	} else {
+		stages = append(stages, stage{"bootstrap resolver", viaResolver(resolver.ProxyServerHostResolver)})
+		stages = append(stages, stage{"default resolver", viaResolver(resolver.DefaultResolver)})
+	}
+	var errs []error
+	for _, s := range stages {
+		ip, err := s.fn(ctx)
+		if err == nil && ip.IsValid() {
+			ip, port = resolver.LookupIP4P(ip.Unmap(), port)
+			portNum, perr := strconv.ParseUint(port, 10, 16)
+			if perr != nil {
+				return netip.AddrPort{}, perr
+			}
+			return netip.AddrPortFrom(ip.Unmap(), uint16(portNum)), nil
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", s.name, err))
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	// Last good address for this endpoint beats a dead tunnel.
+	// Callers serialize map access (initMutex on init,
+	// serverAddrMutex on refresh), so no lock here — taking it
+	// would deadlock the refresh path, which already holds it.
+	lastGood, ok := w.serverAddrMap[address]
+	if ok && lastGood.IsValid() {
+		log.Warnln("[WG](%s) endpoint %s resolution failed (%v), reusing last known address %s",
+			w.option.Name, host, errors.Join(errs...), lastGood)
+		return lastGood, nil
+	}
+	return netip.AddrPort{}, fmt.Errorf("couldn't find ip: %s: %w", host, errors.Join(errs...))
+}
+
+// wgResolveWithResolver tries the preferred family, then the
+// other, against one configured resolver. An unconfigured
+// resolver is skipped outright: the resolver package would
+// otherwise fall through to the system resolver, a direct leak
+// this path must not introduce for chained exits.
+func wgResolveWithResolver(ctx context.Context, host string, families []int, r resolver.Resolver) (netip.Addr, error) {
+	if r == nil || !r.Invalid() {
+		return netip.Addr{}, errors.New("resolver not configured")
+	}
+	var errs []error
+	for _, fam := range families {
+		stageCtx, cancel := context.WithTimeout(ctx, wgResolverStageTime)
+		var ips []netip.Addr
+		var err error
+		if fam == 4 {
+			ips, err = resolver.LookupIPv4WithResolver(stageCtx, host, r)
+		} else {
+			ips, err = resolver.LookupIPv6WithResolver(stageCtx, host, r)
+		}
+		cancel()
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		for _, ip := range ips {
+			ip = ip.Unmap()
+			if ip.IsValid() && ip.Is4() == (fam == 4) {
+				return ip, nil
+			}
+		}
+		errs = append(errs, fmt.Errorf("%w: %s (ipv%d)", resolver.ErrIPNotFound, host, fam))
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return netip.Addr{}, errors.Join(errs...)
+}
+
+// resolveViaEntry sends plain DNS queries for the endpoint host
+// through the entry dialer (the same UDP relay the tunnel itself
+// will use), preferred family first.
+func (w *WireGuard) resolveViaEntry(ctx context.Context, host string, families []int) (netip.Addr, error) {
+	if w.dialer == nil {
+		return netip.Addr{}, errors.New("no entry dialer")
+	}
+	var errs []error
+	seen := make(map[string]bool)
+	for _, fam := range families {
+		for _, server := range wgEntryDNSResolvers {
+			ip, err := w.queryEntryDNS(ctx, server, host, fam)
+			if err == nil {
+				return ip, nil
+			}
+			// A dead entry fails every query identically; report
+			// each distinct cause once, not once per attempt.
+			if !seen[err.Error()] {
+				seen[err.Error()] = true
+				errs = append(errs, err)
+			}
+			if ctx.Err() != nil {
+				return netip.Addr{}, errors.Join(errs...)
+			}
+		}
+	}
+	return netip.Addr{}, errors.Join(errs...)
+}
+
+func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host string, fam int) (netip.Addr, error) {
+	qtype := uint16(mdns.TypeA)
+	if fam == 6 {
+		qtype = mdns.TypeAAAA
+	}
+	msg := new(mdns.Msg)
+	msg.SetQuestion(mdns.Fqdn(host), qtype)
+	msg.RecursionDesired = true
+	packed, err := msg.Pack()
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	qctx, cancel := context.WithTimeout(ctx, wgEntryDNSTimeout)
+	defer cancel()
+	pc, err := w.dialer.ListenPacket(qctx, "udp", "", netip.AddrPortFrom(server, 53))
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	defer pc.Close()
+	_ = pc.SetDeadline(time.Now().Add(wgEntryDNSTimeout))
+	dst := &net.UDPAddr{IP: server.AsSlice(), Port: 53}
+	if _, err := pc.WriteTo(packed, dst); err != nil {
+		return netip.Addr{}, err
+	}
+	buf := make([]byte, 2048)
+	for {
+		n, _, err := pc.ReadFrom(buf)
+		if err != nil {
+			return netip.Addr{}, err
+		}
+		resp := new(mdns.Msg)
+		if err := resp.Unpack(buf[:n]); err != nil {
+			continue
+		}
+		if resp.Id != msg.Id {
+			continue
+		}
+		if resp.Rcode != mdns.RcodeSuccess {
+			return netip.Addr{}, fmt.Errorf("dns rcode %d for %s", resp.Rcode, host)
+		}
+		for _, rr := range resp.Answer {
+			switch rec := rr.(type) {
+			case *mdns.A:
+				if fam == 4 {
+					if ip, ok := netip.AddrFromSlice(rec.A); ok {
+						return ip.Unmap(), nil
+					}
+				}
+			case *mdns.AAAA:
+				if fam == 6 {
+					if ip, ok := netip.AddrFromSlice(rec.AAAA); ok {
+						return ip.Unmap(), nil
+					}
+				}
+			}
+		}
+		return netip.Addr{}, fmt.Errorf("%w: %s (ipv%d via entry)", resolver.ErrIPNotFound, host, fam)
+	}
 }
 
 func (w *WireGuard) init(ctx context.Context) error {
@@ -532,7 +759,12 @@ func (w *WireGuard) init0(ctx context.Context) (err error) {
 	}
 
 	w.bind.ResetReservedForEndpoint()
-	w.serverAddrMap = make(map[M.Socksaddr]netip.AddrPort)
+	// Keep last-known endpoint addresses across init retries:
+	// resolve() falls back to them when every DNS stage fails,
+	// instead of the tunnel dying on a transient lookup failure.
+	if w.serverAddrMap == nil {
+		w.serverAddrMap = make(map[M.Socksaddr]netip.AddrPort)
+	}
 	ipcConf, err := w.genIpcConf(ctx, false)
 	if err != nil {
 		// !!! do not set initErr here !!!

@@ -390,6 +390,121 @@ proxies:
         isFalse,
       );
     });
+
+    test('native policy keeps the node mode, defaults only when absent', () {
+      ConvNode nodeWithMode(String? mode) => {
+        'name': 'xh-example',
+        'type': 'vless',
+        'network': 'xhttp',
+        'xhttp-opts': {'mode': ?mode, 'path': '/xh-example'},
+      };
+      for (final mode in ['stream-one', 'stream-up', 'packet-up', 'auto']) {
+        final native = applyXhttpPolicy([
+          nodeWithMode(mode),
+        ], xhttpNative: true).first;
+        expect((native['xhttp-opts'] as Map)['mode'], mode, reason: mode);
+      }
+      // No mode at all: default is auto (kernel picks by
+      // transport), never a forced packet-up that stream
+      // endpoints answer with 400.
+      final native = applyXhttpPolicy([
+        nodeWithMode(null),
+      ], xhttpNative: true).first;
+      expect((native['xhttp-opts'] as Map)['mode'], 'auto');
+      // A share link's own mode survives parsing + native policy.
+      final linked = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&mode=stream-one&path=/xh-example#香港 XHTTP',
+      );
+      final linkedNative = applyXhttpPolicy([linked!], xhttpNative: true).first;
+      expect((linkedNative['xhttp-opts'] as Map)['mode'], 'stream-one');
+    });
+
+    test('xhttp extra passes every kernel field through', () {
+      final extra = Uri.encodeComponent(
+        jsonEncode({
+          'headers': {'X-Example': '1', 'User-Agent': 'ExampleUA/1.0'},
+          'noGRPCHeader': false,
+          'xPaddingBytes': '100-1000',
+          'xPaddingObfsMode': true,
+          'xPaddingKey': 'pad-key-example',
+          'xPaddingHeader': 'X-Pad-Example',
+          'xPaddingPlacement': 'header',
+          'xPaddingMethod': 'tokenish',
+          'uplinkHTTPMethod': 'PUT',
+          'sessionPlacement': 'header',
+          'sessionKey': 'X-Session-Example',
+          'seqPlacement': 'header',
+          'seqKey': 'X-Seq-Example',
+          'uplinkDataPlacement': 'header',
+          'uplinkDataKey': 'X-Data-Example',
+          'uplinkChunkSize': 4096,
+          'scMaxEachPostBytes': '100000-200000',
+          'scMinPostsIntervalMs': 30,
+          'downloadSettings': {
+            'address': 'dl.example.com',
+            'port': 8443,
+            'security': 'reality',
+            'tlsSettings': {
+              'serverName': 'dl-sni.example.com',
+              'fingerprint': 'chrome',
+              'alpn': ['h2'],
+            },
+            'realitySettings': {
+              'publicKey': 'example-public-key',
+              'shortId': 'abcd',
+            },
+            'xhttpSettings': {
+              'path': '/dl-example',
+              'host': 'dl-host.example.com',
+              'headers': {'X-Dl': '2'},
+              'extra': {
+                'xmux': {'maxConcurrency': '4', 'hKeepAlivePeriod': 15},
+              },
+            },
+          },
+        }),
+      );
+      final node = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&mode=packet-up&path=/xh-example'
+        '&extra=$extra#香港 XHTTP',
+      );
+      final xh = node!['xhttp-opts'] as Map;
+      expect(xh['mode'], 'packet-up');
+      expect((xh['headers'] as Map)['X-Example'], '1');
+      expect(xh['no-grpc-header'], isFalse);
+      expect(xh['x-padding-bytes'], '100-1000');
+      expect(xh['x-padding-obfs-mode'], isTrue);
+      expect(xh['x-padding-key'], 'pad-key-example');
+      expect(xh['x-padding-header'], 'X-Pad-Example');
+      expect(xh['x-padding-placement'], 'header');
+      expect(xh['x-padding-method'], 'tokenish');
+      expect(xh['uplink-http-method'], 'PUT');
+      expect(xh['session-placement'], 'header');
+      expect(xh['session-key'], 'X-Session-Example');
+      expect(xh['seq-placement'], 'header');
+      expect(xh['seq-key'], 'X-Seq-Example');
+      expect(xh['uplink-data-placement'], 'header');
+      expect(xh['uplink-data-key'], 'X-Data-Example');
+      expect(xh['uplink-chunk-size'], 4096);
+      expect(xh['sc-max-each-post-bytes'], '100000-200000');
+      expect(xh['sc-min-posts-interval-ms'], 30);
+      final ds = xh['download-settings'] as Map;
+      expect(ds['server'], 'dl.example.com');
+      expect(ds['port'], 8443);
+      expect(ds['tls'], isTrue);
+      expect(ds['servername'], 'dl-sni.example.com');
+      expect(ds['client-fingerprint'], 'chrome');
+      expect(ds['alpn'], ['h2']);
+      expect((ds['reality-opts'] as Map)['public-key'], 'example-public-key');
+      expect((ds['reality-opts'] as Map)['short-id'], 'abcd');
+      expect(ds['path'], '/dl-example');
+      expect(ds['host'], 'dl-host.example.com');
+      expect((ds['headers'] as Map)['X-Dl'], '2');
+      expect((ds['reuse-settings'] as Map)['max-concurrency'], '4');
+      expect((ds['reuse-settings'] as Map)['h-keep-alive-period'], 15);
+    });
   });
 
   group('sing-box WireGuard mapping', () {

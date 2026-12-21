@@ -24,6 +24,7 @@ class ProxiesAdvancedSettings extends ConsumerWidget {
             const _HealthCheckTimeoutItem(),
             const _TestIntervalItem(),
             const _TestToleranceItem(),
+            const _WeakNetworkItem(),
             const _DelayAnimationItem(),
             const _IconConfigItem(),
           ],
@@ -285,6 +286,54 @@ class _TestToleranceItem extends ConsumerWidget {
       textBuilder: (value) => '${value}ms',
       onChanged: (value) =>
           ref.read(testToleranceProvider.notifier).value = value,
+    );
+  }
+}
+
+/// Weak-network adaptation switch with the live tier shown
+/// under it (T672): normal / weak, plus the UDP-restricted
+/// hint when the health data says UDP nodes all fail while
+/// TCP nodes work. Toggling re-applies the profile so the
+/// core parameters follow at once.
+class _WeakNetworkItem extends ConsumerWidget {
+  const _WeakNetworkItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(weakNetworkEnabledProvider);
+    final l10n = appLocalizations;
+    return ValueListenableBuilder<WeakNetworkAssessment>(
+      valueListenable: WeakNetworkMonitor.instance.assessment,
+      builder: (context, assessment, _) {
+        final tierText = !enabled
+            ? l10n.weakNetworkDesc
+            : assessment.isWeak
+            ? l10n.weakNetworkTierWeak
+            : l10n.weakNetworkTierNormal;
+        return ListItem.switchItem(
+          leading: const Icon(Icons.signal_cellular_alt_outlined),
+          trailing: const ProxiesGuideInfoButton(
+            ProxiesGuideSection.weakNetwork,
+          ),
+          title: Text(l10n.weakNetwork),
+          subtitle: Text(
+            assessment.udpRestricted && enabled
+                ? '$tierText\n${l10n.weakNetworkUdpRestricted}'
+                : tierText,
+          ),
+          delegate: SwitchDelegate(
+            value: enabled,
+            onChanged: (value) {
+              AppHaptics.toggle();
+              ref.read(weakNetworkEnabledProvider.notifier).value = value;
+              globalState.appController.applyProfileDebounce(
+                silence: true,
+                reason: 'weak-network-toggle',
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

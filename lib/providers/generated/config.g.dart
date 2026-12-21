@@ -1256,6 +1256,59 @@ abstract class _$TestTolerance extends $Notifier<int?> {
   }
 }
 
+@ProviderFor(WeakNetworkEnabled)
+final weakNetworkEnabledProvider = WeakNetworkEnabledProvider._();
+
+final class WeakNetworkEnabledProvider
+    extends $NotifierProvider<WeakNetworkEnabled, bool> {
+  WeakNetworkEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'weakNetworkEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$weakNetworkEnabledHash();
+
+  @$internal
+  @override
+  WeakNetworkEnabled create() => WeakNetworkEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$weakNetworkEnabledHash() =>
+    r'599b46dd15e85bdada0ede1c6894d89f0759665b';
+
+abstract class _$WeakNetworkEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(DelayHistoryEnabled)
 final delayHistoryEnabledProvider = DelayHistoryEnabledProvider._();
 

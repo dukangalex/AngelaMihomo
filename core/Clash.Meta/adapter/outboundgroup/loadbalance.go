@@ -127,6 +127,7 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 		c.AppendToChains(lb)
 	} else {
 		lb.onDialFailed(proxy.Type(), err, lb.healthCheck)
+		lb.maybeFastRetest(proxy, lb.testUrl, lb.expectedStatus, false, nil)
 	}
 
 	if N.NeedHandshake(c) {
@@ -135,6 +136,7 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 				lb.onDialSuccess()
 			} else {
 				lb.onDialFailed(proxy.Type(), err, lb.healthCheck)
+				lb.maybeFastRetest(proxy, lb.testUrl, lb.expectedStatus, false, nil)
 			}
 		})
 	}

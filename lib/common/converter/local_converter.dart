@@ -1079,7 +1079,7 @@ ConverterResult buildFromGathered(
       'lazy': true,
       'max-failed-times': 3,
       'empty-fallback': 'REJECT',
-      'tolerance': 50,
+      'tolerance': 200,
       'exclude-type': 'DIRECT',
       'icon': kConverterAutoIcon,
       'hidden': true,

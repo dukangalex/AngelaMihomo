@@ -62,7 +62,7 @@ void main() {
     dio.httpClientAdapter = StubAdapter((options) async {
       expect(
         options.uri.toString(),
-        'https://api.github.com/repos/$geoRepo/releases?per_page=20',
+        'https://api.github.com/repos/$geoRepo/releases?per_page=30',
       );
       return ResponseBody.fromString(
         jsonEncode([
@@ -83,8 +83,7 @@ void main() {
     );
   });
 
-  test('latestWithAsset returns null when no release ships the asset',
-      () async {
+  test('latestWithAsset returns null when no release ships the asset', () async {
     const geoRepo = 'dukangalex/angelamihomo-geo';
     final geo = ReleaseUpdates(repository: geoRepo, client: dio);
     dio.httpClientAdapter = StubAdapter((options) async {

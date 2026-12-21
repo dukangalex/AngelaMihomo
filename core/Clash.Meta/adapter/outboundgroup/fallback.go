@@ -36,6 +36,7 @@ func (f *Fallback) DialContext(ctx context.Context, metadata *C.Metadata) (C.Con
 		c.AppendToChains(f)
 	} else {
 		f.onDialFailed(proxy.Type(), err, f.healthCheck)
+		f.maybeFastRetest(proxy, f.testUrl, f.expectedStatus, f.selected != "", nil)
 	}
 
 	if N.NeedHandshake(c) {
@@ -44,6 +45,7 @@ func (f *Fallback) DialContext(ctx context.Context, metadata *C.Metadata) (C.Con
 				f.onDialSuccess()
 			} else {
 				f.onDialFailed(proxy.Type(), err, f.healthCheck)
+				f.maybeFastRetest(proxy, f.testUrl, f.expectedStatus, f.selected != "", nil)
 			}
 		})
 	}

@@ -222,15 +222,56 @@ void main() {
     });
 
     test('update failure names the profile, the reason and the remedy', () {
-      final notice = profileUpdateFailureNotice(
+      final parts = profileUpdateFailurePartsOf(
         'Airport A',
-        'dial failed https://example.com/feed?token=secret-token-value',
+        'DioException [connection error]: HandshakeException: '
+            'Connection closed during handshake '
+            'https://example.com/feed?token=secret-token-value',
         automatic: false,
       );
-      expect(notice, contains('Airport A'));
-      expect(notice, contains('更新失败'));
-      expect(notice, contains('订阅链接'));
-      expect(notice, isNot(contains('secret-token-value')));
+      // One plain sentence first; no raw English in the summary.
+      expect(parts.summary, contains('Airport A'));
+      expect(parts.summary, contains('更新失败'));
+      expect(parts.summary, contains('订阅链接'));
+      expect(parts.summary, isNot(contains('DioException')));
+      expect(parts.summary, isNot(contains('HandshakeException')));
+      expect(parts.summary, isNot(contains('secret-token-value')));
+      // Original folded as detail, credentials masked.
+      expect(parts.detail, contains('HandshakeException'));
+      expect(parts.detail, isNot(contains('secret-token-value')));
+    });
+
+    test('missed-update gate backs off and notifies once', () {
+      final gate = ProfileUpdateFailureGate();
+      final t0 = DateTime(2026, 12, 20, 12);
+      expect(gate.shouldAttempt('p1', t0), isTrue);
+      expect(gate.recordFailure('p1', t0), isTrue);
+      // No per-minute re-dial or repeat popup after a failure.
+      expect(
+        gate.shouldAttempt('p1', t0.add(const Duration(minutes: 1))),
+        isFalse,
+      );
+      expect(
+        gate.shouldAttempt('p1', t0.add(const Duration(minutes: 29))),
+        isFalse,
+      );
+      expect(
+        gate.shouldAttempt('p1', t0.add(const Duration(minutes: 31))),
+        isTrue,
+      );
+      final t1 = t0.add(const Duration(minutes: 31));
+      expect(gate.recordFailure('p1', t1), isFalse);
+      expect(
+        gate.shouldAttempt('p1', t1.add(const Duration(minutes: 59))),
+        isFalse,
+      );
+      expect(
+        gate.shouldAttempt('p1', t1.add(const Duration(minutes: 61))),
+        isTrue,
+      );
+      gate.recordSuccess('p1');
+      expect(gate.shouldAttempt('p1', t1), isTrue);
+      expect(gate.recordFailure('p1', t1), isTrue);
     });
 
     test('core restart failure appends the remedy to the reason', () {
@@ -312,6 +353,41 @@ void main() {
         isConnectionInterrupted('geo manifest signature verification failed'),
         isFalse,
       );
+    });
+  });
+
+  group('xhttp transport rejected notices', () {
+    const payloads = [
+      '(Entry) connect error: xhttp packet-up bad status: 400 Bad Request',
+      '(Entry) xhttp packet-up download bad status: 400 Bad Request',
+      '(Entry) read packet: http2: response body closed',
+      '(Entry) xhttp dial: stream reset by server',
+    ];
+
+    test('core payloads read as entry transport rejected, detail kept', () {
+      for (final payload in payloads) {
+        expect(isXhttpTransportRejected(payload), isTrue, reason: payload);
+        final parts = coreErrorNoticeParts(payload);
+        expect(parts.summary, contains('入口节点的传输方式被服务器拒绝'));
+        expect(parts.summary, isNot(contains('原因未能识别')));
+        expect(parts.detail, isNotNull);
+        expect(parts.detail, contains('Entry'));
+      }
+    });
+
+    test('generic failure surfaces keep the original folded', () {
+      final parts = failureNoticePartsOf(payloads.first);
+      expect(parts.summary, contains('入口节点的传输方式被服务器拒绝'));
+      expect(parts.detail, contains('packet-up bad status'));
+      expect(
+        failureNoticeOf(payloads.first),
+        startsWith('连接失败：入口节点的传输方式被服务器拒绝'),
+      );
+    });
+
+    test('unrelated errors are not claimed as xhttp rejected', () {
+      expect(isXhttpTransportRejected('dns resolve failed'), isFalse);
+      expect(isXhttpTransportRejected('connection refused'), isFalse);
     });
   });
 }

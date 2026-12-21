@@ -1,0 +1,269 @@
+import 'package:angelamihomo/common/chain_diagnosis.dart';
+import 'package:angelamihomo/common/coexistence.dart';
+import 'package:angelamihomo/common/delay_history.dart';
+import 'package:angelamihomo/common/privacy_mask.dart';
+import 'package:angelamihomo/common/system_proxy_marker.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+TrackerInfo info({
+  String host = 'www.example.com',
+  String destIp = '93.184.216.34',
+  String process = 'browser',
+  String rule = 'DomainSuffix',
+  String rulePayload = 'example.com',
+  List<String> chains = const ['Node A', 'Proxy'],
+  int upload = 100,
+  int download = 200,
+}) {
+  return TrackerInfo(
+    id: '1',
+    start: DateTime(2026),
+    upload: upload,
+    download: download,
+    metadata: Metadata(
+      host: host,
+      destinationIP: destIp,
+      destinationPort: '443',
+      process: process,
+      network: 'tcp',
+    ),
+    chains: chains,
+    rule: rule,
+    rulePayload: rulePayload,
+  );
+}
+
+void main() {
+  group('health grade and deductions', () {
+    test('insufficient samples: no grade, no deductions', () {
+      final stats = delayHealthStatsOf('n', const [
+        DelaySample(1, 100),
+        DelaySample(2, 110),
+      ]);
+      expect(stats.score, -1);
+      expect(stats.grade, '');
+      expect(stats.deductions, isEmpty);
+    });
+
+    test('deductions sum to 100 - score', () {
+      final stats = delayHealthStatsOf('n', [
+        for (var i = 0; i < 8; i++) DelaySample(i, 200 + i * 40),
+        const DelaySample(9, -1),
+        const DelaySample(10, -1),
+      ]);
+      final lost = stats.deductions.fold<double>(0, (s, d) => s + d.points);
+      expect((100 - stats.score - lost).abs(), lessThan(1.5));
+      expect(stats.grade, isNotEmpty);
+      expect(stats.p90, greaterThan(stats.median));
+      expect(stats.stabilityScore, inInclusiveRange(0, 100));
+    });
+
+    test('perfect node grades A with near-zero deductions', () {
+      final stats = delayHealthStatsOf('n', [
+        for (var i = 0; i < 10; i++) DelaySample(i, 80),
+      ]);
+      expect(stats.grade, 'A');
+      expect(
+        stats.deductions.fold<double>(0, (s, d) => s + d.points),
+        lessThan(1),
+      );
+    });
+  });
+
+  group('privacy mask', () {
+    tearDown(PrivacyMask.resetForTest);
+
+    test('identity when off', () {
+      PrivacyMask.register(['My Subscription']);
+      expect(
+        PrivacyMask.mask('My Subscription 1.2.3.4'),
+        'My Subscription 1.2.3.4',
+      );
+    });
+
+    test('masks literals, domains, IPs and emails when on', () {
+      PrivacyMask.register(['My Subscription', 'Tokyo Node 01', 'Shibuya']);
+      PrivacyMask.enabled.value = true;
+      final out = PrivacyMask.mask(
+        'My Subscription · Tokyo Node 01 · www.example.com · '
+        '93.184.216.34 · user' '@' 'example.org · Shibuya · 12:30:45 · v1.19.7',
+      );
+      expect(out, isNot(contains('My Subscription')));
+      expect(out, isNot(contains('Tokyo')));
+      expect(out, isNot(contains('example.com')));
+      expect(out, isNot(contains('93.184')));
+      expect(out, isNot(contains('user@')));
+      expect(out, isNot(contains('Shibuya')));
+      expect(out, contains('12:30:45'));
+      expect(out, contains('v1.19.7'));
+    });
+
+    test('short literals are not registered', () {
+      PrivacyMask.register(['US', 'HK']);
+      PrivacyMask.enabled.value = true;
+      expect(PrivacyMask.mask('US HK'), 'US HK');
+    });
+  });
+
+  group('chain diagnosis', () {
+    test('healthy closed flow: six ok stages', () {
+      final d = diagnoseChain(info(), isLive: false);
+      expect(d.stages.length, 6);
+      expect(d.failedStage, isNull);
+      expect(d.stages.every((s) => s.status == ChainStageStatus.ok), isTrue);
+    });
+
+    test('host without destination on closed flow fails DNS stage', () {
+      final d = diagnoseChain(info(destIp: ''), isLive: false);
+      expect(d.failedStage?.kind, ChainStageKind.dns);
+    });
+
+    test('same record live does not guess a DNS failure', () {
+      final d = diagnoseChain(info(destIp: ''), isLive: true);
+      expect(d.failedStage, isNull);
+    });
+
+    test('REJECT rule fails at rule stage with evidence', () {
+      final d = diagnoseChain(
+        info(rule: 'REJECT', rulePayload: '', chains: const ['REJECT']),
+        isLive: false,
+      );
+      expect(d.failedStage?.kind, ChainStageKind.rule);
+      expect(d.failedStage?.evidence, contains('REJECT'));
+    });
+
+    test('upload with zero download closed is exit attention', () {
+      final d = diagnoseChain(info(download: 0), isLive: false);
+      final exit = d.stages.last;
+      expect(exit.kind, ChainStageKind.exit);
+      expect(exit.status, ChainStageStatus.attention);
+    });
+
+    test('empty record stays unknown, never invented', () {
+      final d = diagnoseChain(
+        info(host: '', destIp: '', process: '', rule: '', chains: const []),
+        isLive: false,
+      );
+      expect(d.stages.first.status, ChainStageStatus.unknown);
+    });
+  });
+
+  group('rule proposal', () {
+    test('domain suffix proposal to a group', () {
+      final p = proposeRule(info(), 'Proxy');
+      expect(p?.ruleText, 'DOMAIN-SUFFIX,example.com,Proxy');
+      expect(p?.direct, isFalse);
+    });
+
+    test('DIRECT refused for public host (routing invariant)', () {
+      expect(proposeRule(info(), 'DIRECT'), isNull);
+      expect(directProposalAllowed(info()), isFalse);
+    });
+
+    test('DIRECT allowed for tailnet host', () {
+      final ts = info(host: 'my-pc.example.ts.net', destIp: '100.64.0.2');
+      expect(directProposalAllowed(ts), isTrue);
+      expect(proposeRule(ts, 'DIRECT')?.direct, isTrue);
+    });
+
+    test('IP literal proposal carries no-resolve', () {
+      final p = proposeRule(info(host: '', destIp: '8.8.8.8'), 'Proxy');
+      expect(p?.ruleText, 'IP-CIDR,8.8.8.8/32,Proxy,no-resolve');
+    });
+  });
+
+  group('system proxy marker', () {
+    test('crash leftover: marker without running core recovers', () {
+      expect(
+        decideSystemProxyAction(
+          isStart: false,
+          systemProxy: true,
+          ownedMarker: true,
+          firstRun: true,
+        ),
+        SystemProxyAction.stopRecovered,
+      );
+    });
+
+    test('not ours: no marker and setting off leaves OS proxy alone', () {
+      expect(
+        decideSystemProxyAction(
+          isStart: false,
+          systemProxy: false,
+          ownedMarker: false,
+          firstRun: true,
+        ),
+        SystemProxyAction.none,
+      );
+    });
+
+    test('running with setting on starts; stopping stops', () {
+      expect(
+        decideSystemProxyAction(
+          isStart: true,
+          systemProxy: true,
+          ownedMarker: false,
+          firstRun: false,
+        ),
+        SystemProxyAction.start,
+      );
+      expect(
+        decideSystemProxyAction(
+          isStart: false,
+          systemProxy: true,
+          ownedMarker: true,
+          firstRun: false,
+        ),
+        SystemProxyAction.stop,
+      );
+    });
+  });
+
+  group('coexistence', () {
+    test('entry off: every surface off, no alarms', () {
+      final items = evaluateCoexistence(
+        const CoexistenceInputs(
+          tailscaleEnabled: false,
+          tailscaleConnected: false,
+          tunEnabled: true,
+          systemProxyEnabled: true,
+        ),
+      );
+      expect(items.length, 5);
+      expect(items.every((i) => i.status == CoexistenceStatus.off), isTrue);
+    });
+
+    test('on and healthy: ok rows, bypass checked', () {
+      final items = evaluateCoexistence(
+        const CoexistenceInputs(
+          tailscaleEnabled: true,
+          tailscaleConnected: true,
+          magicDnsSuffix: 'example.ts.net',
+          tunEnabled: true,
+          systemProxyEnabled: true,
+          bypassDomains: ['*.ts.net', '100.64.*'],
+          exitNodeChosen: true,
+          dnsMode: 'fake-ip',
+        ),
+      );
+      expect(items.every((i) => i.status == CoexistenceStatus.ok), isTrue);
+    });
+
+    test('missing bypass and TUN off raise attention', () {
+      final items = evaluateCoexistence(
+        const CoexistenceInputs(
+          tailscaleEnabled: true,
+          tailscaleConnected: true,
+          tunEnabled: false,
+          systemProxyEnabled: true,
+          bypassDomains: ['localhost'],
+        ),
+      );
+      final byKind = {for (final i in items) i.kind: i.status};
+      expect(byKind[CoexistenceKind.pacBypass], CoexistenceStatus.attention);
+      expect(byKind[CoexistenceKind.tunExclude], CoexistenceStatus.attention);
+      expect(byKind[CoexistenceKind.magicDns], CoexistenceStatus.attention);
+    });
+  });
+}

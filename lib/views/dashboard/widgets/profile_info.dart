@@ -47,15 +47,15 @@ Future<void> _updateProfile(Profile profile) async {
     }
   } on Object catch (e) {
     appController.setProfile(profile.copyWith(isUpdating: false));
+    final parts = profileUpdateFailurePartsOf(
+      profile.label ?? profile.id,
+      e,
+      automatic: false,
+    );
     globalState.showMessage(
       title: appLocalizations.tip,
-      message: TextSpan(
-        text: profileUpdateFailureNotice(
-          profile.label ?? profile.id,
-          e,
-          automatic: false,
-        ),
-      ),
+      message: TextSpan(text: parts.summary),
+      detail: parts.detail,
       cancelable: false,
     );
   }
@@ -720,11 +720,64 @@ final todayTrafficProvider =
     >((ref) async {
       // Schedule the next read only after this one settles,
       // so a slow core answer can never stack up re-queries.
+      //
+      // Background gate: while the app is backgrounded
+      // (backgroundMode — mobile pause/hidden and desktop
+      // minimise/hide both land there) the 15s re-query
+      // does not re-arm and an armed timer is cancelled, so
+      // an unseen tile stops waking the core. Returning to
+      // the foreground invalidates immediately instead of
+      // waiting out a fresh interval. The foreground 15s
+      // cadence itself is unchanged — it is what keeps the
+      // readout from freezing at its first fetch.
       Timer? timer;
-      ref.onDispose(() => timer?.cancel());
+      var fetchSettled = false;
+      var refreshOwedOnSettle = false;
       void scheduleRefresh() {
-        timer = Timer(const Duration(seconds: 15), ref.invalidateSelf);
+        // The fetch can settle after disposal; a timer
+        // armed then would never be cancelled.
+        if (!ref.mounted) return;
+        fetchSettled = true;
+        if (globalState.backgroundMode.value) return;
+        if (refreshOwedOnSettle) {
+          // The app returned to the foreground while this
+          // fetch was in flight; its answer predates the
+          // return, so re-read now instead of arming.
+          refreshOwedOnSettle = false;
+          ref.invalidateSelf();
+          return;
+        }
+        timer?.cancel();
+        timer = Timer(const Duration(seconds: 15), () {
+          // Fired in the same moment as backgrounding: the
+          // resume listener below owes the refresh instead.
+          if (globalState.backgroundMode.value) return;
+          ref.invalidateSelf();
+        });
       }
+
+      void onBackgroundModeChanged() {
+        if (globalState.backgroundMode.value) {
+          timer?.cancel();
+          timer = null;
+          return;
+        }
+        // Back in the foreground: refresh now. A fetch
+        // still in flight is left to settle, and owes an
+        // immediate re-read when it does.
+        if (!ref.mounted) return;
+        if (fetchSettled) {
+          ref.invalidateSelf();
+        } else {
+          refreshOwedOnSettle = true;
+        }
+      }
+
+      globalState.backgroundMode.addListener(onBackgroundModeChanged);
+      ref.onDispose(() {
+        timer?.cancel();
+        globalState.backgroundMode.removeListener(onBackgroundModeChanged);
+      });
 
       final now = ref.read(todayTrafficClockProvider)();
       String two(int value) => value.toString().padLeft(2, '0');

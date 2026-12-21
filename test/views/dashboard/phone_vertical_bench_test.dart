@@ -145,13 +145,21 @@ void main() {
       ));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      // Six vertical cards in one row (2026-12-17):
-      // lefts strictly increasing, tops aligned; theme
-      // card full width below them. Start card on top:
-      // no status/duration labels anywhere.
+      // Six cards in a 3-column, 2-row grid
+      // (2026-12-18): row-major lefts, second row
+      // below the first; theme card full width below
+      // them. Start card on top: no status/duration
+      // labels anywhere.
       const labels = ['今日流量','活跃连接','内存信息','内网 IP','解锁检测','工具箱'];
-      final lefts = [for (final l in labels) tester.getTopLeft(find.text(l).first).dx];
-      for (var i = 1; i < 6; i++) { expect(lefts[i], greaterThan(lefts[i-1])); }
+      final tops = [for (final l in labels) tester.getTopLeft(find.text(l).first)];
+      for (var i = 1; i < 3; i++) {
+        expect(tops[i].dx, greaterThan(tops[i - 1].dx));
+        expect((tops[i].dy - tops[0].dy).abs(), lessThan(1));
+      }
+      for (var i = 3; i < 6; i++) {
+        expect(tops[i].dy, greaterThan(tops[0].dy));
+        expect((tops[i].dx - tops[i - 3].dx).abs(), lessThan(1));
+      }
       expect(find.text('连接状态'), findsNothing);
       expect(find.text('连接时长'), findsNothing);
       final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));

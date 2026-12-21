@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/models/models.dart' show MediaUnlockStatus;
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -104,10 +105,16 @@ class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
                 ),
                 delegate: SwitchDelegate(
                   value: enabled,
-                  onChanged: (value) {
+                  onChanged: (value) async {
                     AppHaptics.toggle();
                     ref.read(delayHistoryEnabledProvider.notifier).value =
                         value;
+                    if (!value) {
+                      // Off means no data kept (T669): turning
+                      // recording off deletes the history file.
+                      await DelayHistoryStore.instance.clear();
+                      await _load();
+                    }
                   },
                 ),
               ),
@@ -127,6 +134,17 @@ class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
                 onTap: _usage.sampleCount == 0 ? null : _clear,
               ),
             ],
+          ),
+          const _ReachabilityCard(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              l10n.healthThroughputNote,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
           ),
           if (_loading)
             const Padding(
@@ -252,9 +270,10 @@ class _NodeHealthCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  l10n.healthScore,
+                  score < 0 ? l10n.healthScore : l10n.healthGrade(stats.grade),
                   style: context.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    color: scoreColor,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -277,6 +296,8 @@ class _NodeHealthCard extends StatelessWidget {
                       ? '${l10n.healthInsufficient} · ${l10n.healthSamples(stats.total)}'
                       : '${l10n.healthAvailability} ${(stats.availability * 100).round()}%'
                             ' · ${l10n.healthMedian} ${stats.median}ms'
+                            ' · p90 ${stats.p90}ms'
+                            ' · ${l10n.healthStability} ${stats.stabilityScore}'
                             ' · ${l10n.healthSamples(stats.total)}',
                   style: context.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
@@ -371,6 +392,29 @@ class _TrendView extends StatelessWidget {
                   ),
                 ),
               ),
+              if (score >= 0) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${l10n.healthGrade(stats.grade)} · '
+                  '${l10n.healthStability} ${stats.stabilityScore} · '
+                  '${l10n.healthDeductions}',
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final deduction in stats.deductions)
+                  Text(
+                    l10n.healthDeductionLine(switch (deduction.dimension) {
+                      HealthDimension.availability => l10n.healthAvailability,
+                      HealthDimension.latency => l10n.healthLatencyDim,
+                      HealthDimension.stability => l10n.healthStability,
+                    }, deduction.points.toStringAsFixed(1)),
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
               if (first != null && last != null) ...[
                 const SizedBox(height: 8),
                 Row(
@@ -495,4 +539,78 @@ class _TrendPainter extends CustomPainter {
   @override
   bool shouldRepaint(_TrendPainter old) =>
       old.samples != samples || old.color != color || old.filled != filled;
+}
+
+/// Current-exit reachability (unlock suite verdicts) shown
+/// beside the per-node history. It describes the exit at check
+/// time, never a single node, and it only reads results the
+/// suite already produced — opening this page probes nothing.
+class _ReachabilityCard extends StatelessWidget {
+  const _ReachabilityCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    return ValueListenableBuilder(
+      valueListenable: MediaUnlockStateNotifier().state,
+      builder: (context, state, _) {
+        var unlocked = 0, limited = 0, blocked = 0, failed = 0;
+        for (final result in state.results.values) {
+          switch (result.status) {
+            case MediaUnlockStatus.unlocked:
+              unlocked++;
+            case MediaUnlockStatus.limited:
+            case MediaUnlockStatus.flagged:
+              limited++;
+            case MediaUnlockStatus.blocked:
+              blocked++;
+            case MediaUnlockStatus.failed:
+              failed++;
+            case MediaUnlockStatus.testing:
+            case MediaUnlockStatus.unknown:
+              break;
+          }
+        }
+        final summary = ReachabilitySummary(
+          unlocked: unlocked,
+          limited: limited,
+          blocked: blocked,
+          failed: failed,
+          lastChecked: state.lastChecked,
+        );
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: CommonCard(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.healthReachability,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  summary.hasEvidence
+                      ? l10n.healthReachabilityLine(
+                          summary.unlocked,
+                          summary.limited,
+                          summary.blocked,
+                          summary.failed,
+                        )
+                      : l10n.healthReachabilityNone,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

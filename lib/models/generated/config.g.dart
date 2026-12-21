@@ -849,6 +849,7 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   testInterval: (json['testInterval'] as num?)?.toInt(),
   testTolerance: (json['testTolerance'] as num?)?.toInt(),
   delayHistoryEnabled: json['delayHistoryEnabled'] as bool? ?? false,
+  weakNetworkEnabled: json['weakNetworkEnabled'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -877,4 +878,5 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'testInterval': instance.testInterval,
   'testTolerance': instance.testTolerance,
   'delayHistoryEnabled': instance.delayHistoryEnabled,
+  'weakNetworkEnabled': instance.weakNetworkEnabled,
 };

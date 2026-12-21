@@ -320,6 +320,172 @@ String redactLogForExport(String input) {
     _bundleMemberLabelRegExp,
     (m) => '${m[1]}***${m[2]}',
   );
+  // Provider lines whose name leads the payload or follows a
+  // fixed prefix (2026-12-20 export audit): the compatible-
+  // provider start line, provider initialisation errors, the
+  // [Provider] lifecycle lines, rule-provider behaviour
+  // warnings and the Rust hot-path provider refresh. A proxy
+  // provider's name is the subscription label, so all of
+  // these mask like the plain provider start line below.
+  text = text.replaceAllMapped(
+    _initialProviderErrorRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = _maskPayloadLeadingName(
+    text,
+    r'(?: extract successful from bundle file'
+    r'| not updated for a long time, force refresh'
+    r'| pull error:| read bundle file error:'
+    r"|'s content (?:doesn't change|update)\b)",
+  );
+  text = _maskPayloadLeadingName(
+    text,
+    r' provider is (?:domain|ip|classical), only matching',
+  );
+  text = text.replaceAllMapped(
+    _rustHotRuleProviderRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  // Rust decision targets are group names: the sampled
+  // decision line, the validation-mismatch line and the
+  // differential-probe mismatch details (go=N/NAME forms).
+  // DIRECT/REJECT/GLOBAL stay, as in connection lines.
+  text = text.replaceAllMapped(_rustDecisionTargetRegExp, (m) {
+    if (_exportPreservedOutcomes.contains(m[2]!.trim())) return m[0]!;
+    return '${m[1]}***${m[3]}';
+  });
+  text = text.replaceAllMapped(_rustValidationTargetRegExp, (m) {
+    if (_exportPreservedOutcomes.contains(m[2]!.trim())) return m[0]!;
+    return '${m[1]}***${m[3] ?? ''}';
+  });
+  text = text.replaceAllMapped(_rustProbeTargetRegExp, (m) {
+    if (_exportPreservedOutcomes.contains(m[2]!.trim())) return m[0]!;
+    return '${m[1]}***${m[3]}';
+  });
+  text = text.replaceAllMapped(_rustProbeRustTargetRegExp, (m) {
+    if (_exportPreservedOutcomes.contains(m[2]!.trim())) return m[0]!;
+    return '${m[1]}***${m[3] ?? ''}';
+  });
+  // Stored-selection restore lines quote the node and group
+  // names (%q): mask every quoted string on those lines, the
+  // fixed wording around them stays diagnosable.
+  text = text.replaceAllMapped(
+    _storedSelectionLineRegExp,
+    (m) => m[0]!.replaceAll(_quotedNameRegExp, '"***"'),
+  );
+  // Remaining core lines that name a proxy/group/provider
+  // directly: outdated-proxy close, UDP-unsupported adapter,
+  // second-response failure, rematch metadata update (before
+  // the generic rematch pass below, which would otherwise
+  // eat the whole tail), GeoIP/GeoSite initialisation target,
+  // cache-file storage keys, protocol-param owner, inbound
+  // listener tags and outbound adapter tags.
+  text = text.replaceAllMapped(
+    _closingOutdatedProxyRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = _maskPayloadLeadingName(text, r' UDP is not supported$');
+  text = text.replaceAllMapped(
+    _proxyAdapterUdpRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = _maskPayloadLeadingName(
+    text,
+    r' failed to get the second response from ',
+  );
+  text = text.replaceAllMapped(
+    _rematchUpdateRegExp,
+    (m) => '${m[1]}***${m[2]}"***"',
+  );
+  text = text.replaceAllMapped(
+    _geoInitialTargetRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = text.replaceAllMapped(
+    _cacheFileKeyRegExp,
+    (m) => m[1] != null ? '${m[1]}***${m[2]}' : '${m[3]}***${m[4]}',
+  );
+  text = text.replaceAllMapped(
+    _cacheFileEvictRegExp,
+    (m) => '${m[1]}***${m[2]}***',
+  );
+  text = text.replaceAllMapped(
+    _wrongProtocolParamRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = text.replaceAllMapped(
+    _inboundListenerNameRegExp,
+    (m) => '${m[1]}[***]${m[3]}',
+  );
+  text = text.replaceAllMapped(
+    _tunnelListenerNameRegExp,
+    (m) => m[1] != null ? '${m[1]}***${m[2]}***${m[3]}' : '${m[4]}***${m[5]}',
+  );
+  text = text.replaceAllMapped(_listenerNameRegExp, (m) => '${m[1]}***${m[2]}');
+  text = text.replaceAllMapped(_outboundTagRegExp, (m) => '${m[1]}(***)');
+  text = text.replaceAllMapped(_authSuccessUserRegExp, (m) => '${m[1]}***');
+  // Sniffer lines bracket the sniffed host / connection ends;
+  // a bare single-label host there has no dot for the domain
+  // pass below to catch.
+  text = text.replaceAllMapped(
+    _snifferBracketHostRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = text.replaceAllMapped(
+    _snifferReplaceDomainRegExp,
+    (m) => '${m[1]}***${m[2]}***${m[3]}',
+  );
+  text = text.replaceAllMapped(
+    _snifferConnectionRegExp,
+    (m) => '${m[1]}***${m[2]}***${m[3]}',
+  );
+  // DNS lines naming the queried host bare (no dot): resolve,
+  // answer, cache-hit and acme-challenge forms, plus the
+  // miekg question shape (`;host. IN A`) in exchange and
+  // truncated-reply lines, and the nameserver-policy name in
+  // the ECS config line.
+  text = text.replaceAllMapped(_dnsBareHostRegExp, (m) => '${m[1]}***${m[3]}');
+  text = text.replaceAllMapped(_dnsQuestionRegExp, (m) => ';***${m[1]}');
+  text = text.replaceAllMapped(_dnsEcsNameRegExp, (m) => '${m[1]}***${m[2]}');
+  text = text.replaceAllMapped(_dnsNameserverListRegExp, (m) => '${m[1]}***');
+  // Bare-host error contexts: resolver lookup, ip-version
+  // mismatch, not-found, connect and interface detection.
+  // A single-label host has no dot, so the domain pass below
+  // cannot see it; the fixed wording is the only anchor.
+  text = text.replaceAllMapped(_lookupHostRegExp, (m) {
+    const kept = {'failed', 'failure', 'error', 'class'};
+    if (kept.contains(m[2]!.toLowerCase())) return m[0]!;
+    return '${m[1]}***';
+  });
+  text = text.replaceAllMapped(
+    _ipVersionHostRegExp,
+    (m) => '${m[1]}***${m[3] ?? ''}',
+  );
+  text = text.replaceAllMapped(_connectHostRegExp, (m) => '${m[1]}***');
+  text = text.replaceAllMapped(
+    _autoDetectInterfaceRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  // Health-check / geo-source URLs may be written bare (no
+  // scheme for the authority pass below); invalid-domain and
+  // classical-rule payloads name user domains/processes.
+  text = text.replaceAllMapped(_bareUrlValueRegExp, (m) {
+    final value = m[2]!;
+    final scheme = value.startsWith('https://')
+        ? 'https://***'
+        : value.startsWith('http://')
+        ? 'http://***'
+        : '***';
+    return '${m[1]}$scheme';
+  });
+  text = text.replaceAllMapped(
+    _invalidDomainRegExp,
+    (m) => '${m[1]}***${m[2] ?? ''}',
+  );
+  text = text.replaceAllMapped(
+    _classicalRulePayloadRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
   // Core health-check / group-health lines naming a proxy or
   // group, and provider start lines naming the provider (a
   // subscription label for proxy providers).
@@ -332,7 +498,10 @@ String redactLogForExport(String input) {
     (m) => '${m[1] ?? m[3]}***${m[2] ?? m[4]}',
   );
   text = text.replaceAllMapped(_groupBracketRegExp, (m) => '${m[1]}***${m[2]}');
-  text = text.replaceAllMapped(_rematchProxyRegExp, (m) => '${m[1]}***${m[2]}');
+  text = text.replaceAllMapped(
+    _rematchProxyRegExp,
+    (m) => '${m[1] ?? m[2]}***${m[3] ?? ''}',
+  );
   text = text.replaceAllMapped(_providerStartRegExp, (m) => '${m[1]}***');
   // Bare outcome at end of line, name may carry spaces:
   // `... --> host:443 match Match using My Group`. The generic
@@ -360,26 +529,55 @@ String redactLogForExport(String input) {
     RegExp(r'\([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)+\)'),
     '(***)',
   );
-  // Bracketed IPv6 with optional port.
-  text = text.replaceAll(RegExp(r'\[[0-9A-Fa-f:]+\](:\d{1,5})?'), '***');
-  // Bare IPv6, including ::-compressed forms that end or start
-  // with the compression (2001:db8:1::, fe80::, ::1). A trailing
-  // \b cannot anchor after '::' (colon is a non-word character),
-  // which is exactly how the ::-ending form used to leak; use
-  // explicit lookarounds instead. Clock times (19:04:08) carry
-  // no hex letters, no :: and at most three groups — keep them.
+  // Bracketed IPv6 with optional zone id and port. A colon is
+  // required inside the brackets so module tags ([TCP], [DNS])
+  // and masked names ([***]) survive.
+  text = text.replaceAll(
+    RegExp(r'\[[0-9A-Fa-f]*:[0-9A-Fa-f:.]*(?:%[A-Za-z0-9_-]+)?\](:\d{1,5})?'),
+    '***',
+  );
+  // IPv4-embedded IPv6 (::ffff:203.0.113.7, 2001:db8::203.0.113.7),
+  // with an optional unbracketed port. The dotted tail defeats
+  // both the bare-IPv6 and IPv4 passes, so it goes first.
+  text = text.replaceAll(
+    RegExp(
+      r'(?<![0-9A-Za-z:.])[0-9A-Fa-f]*:[0-9A-Fa-f:]*'
+      r'(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?(?![0-9A-Za-z:]|\.\d)',
+    ),
+    '***',
+  );
+  // Bare IPv6 in every written form: ::-compressed with tail
+  // groups (2001:db8::1, fe80::1), ending or starting with
+  // the compression (2001:db8:1::, fe80::, ::1), plain
+  // multi-group, a full eight-group address with an
+  // unbracketed port glued on (2001:db8:85a3:0:0:8a2e:370:
+  // 7334:443 — nine groups, which the plain address pattern
+  // cannot match, exactly how the ip-version-error dial line
+  // leaked), and zone ids (fe80::1%wlan0). The compressed-
+  // with-tail form matched no alternative of the previous
+  // pattern at all; only bracketed and ::-ending forms were
+  // covered. A trailing \b cannot anchor after '::' (colon
+  // is a non-word character), which is exactly how the
+  // ::-ending form used to leak; use explicit lookarounds
+  // instead. A sentence-final dot must not block the match,
+  // only a dot that continues an address. Clock times
+  // (19:04:08) carry no hex letters, no :: and at most three
+  // groups — keep them.
   text = text.replaceAllMapped(
     RegExp(
-      r'(?<![0-9A-Fa-f:.])(?:'
-      r'(?:[0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{1,4}'
-      r'|(?:[0-9A-Fa-f]{1,4}:){1,7}:'
+      r'(?<![0-9A-Za-z:.])(?:'
+      r'(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}:\d{1,5}'
+      r'|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?'
       r'|:(?::[0-9A-Fa-f]{1,4}){1,7}'
-      r')(?![0-9A-Fa-f:.])',
+      r'|::'
+      r'|(?:[0-9A-Fa-f]{1,4}:){1,7}[0-9A-Fa-f]{1,4}'
+      r')(?:%[A-Za-z0-9_-]+)?(?![0-9A-Za-z:]|\.\d)',
     ),
     (m) {
       final v = m[0]!;
       final looksV6 =
           v.contains('::') ||
+          v.contains('%') ||
           RegExp(r'[A-Fa-f]').hasMatch(v) ||
           v.split(':').length > 3;
       return looksV6 ? '***' : v;
@@ -390,6 +588,22 @@ String redactLogForExport(String input) {
     RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}(:\d{1,5})?\b'),
     '***',
   );
+  // Bare single-label host with a port (synthhost:443 as a
+  // dial destination or in a Go dial error): no dot for the
+  // domain pass below. Protocol words keep their shape
+  // (hijack tcp:443); digit-led tokens are times, not hosts.
+  text = text.replaceAllMapped(_bareHostPortRegExp, (m) {
+    const kept = {'tcp', 'udp', 'http', 'https', 'ws', 'wss', 'dns'};
+    if (kept.contains(m[1]!.toLowerCase())) return m[0]!;
+    return '***';
+  });
+  // Source process name in parentheses after the (now masked)
+  // source address: ***(synthproc, uid=123). Dotted package
+  // names were masked above; a bare process name was not.
+  text = text.replaceAllMapped(_sourceProcessRegExp, (m) {
+    if (m[1]!.startsWith('***')) return m[0]!;
+    return '***(***${m[2] ?? ''})';
+  });
   // File paths down to the file-name level: a backup/profile
   // file name routinely carries the subscription label
   // (`/home/***/Downloads/MySub-backup.zip`), so the final
@@ -617,17 +831,270 @@ final _groupHealthRegExp = RegExp(
 final _groupBracketRegExp = RegExp(r'(\bThe group \[)[^\]\n]+?(\] with )');
 
 /// `[Rule] rematch cycle detected on NODE` /
-/// `[Rule] rematch proxy NODE failed to update metadata: ...`
+/// `[Rule] rematch proxy NODE failed to update metadata: ...`.
+/// The proxy form anchors on its fixed tail only: an
+/// end-of-line alternative would also eat the update-metadata
+/// form (already masked above, sub-rule name kept).
 final _rematchProxyRegExp = RegExp(
-  r'(\brematch (?:cycle detected on |proxy ))[^\n]+?( failed to update metadata:|$)',
+  r'(\brematch cycle detected on )[^\n]+$'
+  r'|(\brematch proxy )[^\n]+?( failed to update metadata:)',
   multiLine: true,
 );
 
-/// `Start initial provider NAME` at end of line.
+/// `Start initial provider NAME` and the compatible-provider
+/// twin `Start initial compatible provider NAME`, at end of
+/// line. The compatible form carries the group name and used
+/// to slip past the plain pattern in both log streams.
 final _providerStartRegExp = RegExp(
-  r'(\bStart initial provider )[^\n]+$',
+  r'(\bStart initial (?:compatible )?provider )[^\n]+$',
   multiLine: true,
 );
+
+/// Masks a name that leads the log payload, anchored only by
+/// the fixed wording that follows it ([suffix], non-capturing
+/// groups only). The same payload reaches the export in three
+/// shapes — bracket stream (`time [level] [core/Module] NAME
+/// ...`), tab stream (`time\tlevel\tcore\tModule\tNAME ...`)
+/// and raw copy (`[Module] NAME ...` or bare `NAME ...`) — so
+/// the name is located after the last `] ` or tab, or at line
+/// start when neither is present. The name itself may carry
+/// spaces/emoji but never `]` or a tab (the runtime store
+/// flattens tabs in payloads), which is what stops the match
+/// from swallowing the stream header.
+String _maskPayloadLeadingName(String text, String suffix) {
+  var out = text.replaceAllMapped(
+    RegExp('(\t|\\] )[^\\]\\n\\t]+?($suffix)', multiLine: true),
+    (m) => '${m[1]}***${m[2]}',
+  );
+  out = out.replaceAllMapped(
+    RegExp('^[^\\]\\n\\t]+?($suffix)', multiLine: true),
+    (m) => '***${m[1]}',
+  );
+  return out;
+}
+
+/// `initial proxy provider NAME error: ...` and the rule twin.
+final _initialProviderErrorRegExp = RegExp(
+  r'(\binitial (?:proxy|rule) provider )[^\n]+?( error:)',
+);
+
+/// `[RUST-HOT] rule provider NAME updated, snapshot ...`
+final _rustHotRuleProviderRegExp = RegExp(
+  r'(\brule provider )[^\n]+?( updated, snapshot invalidated)',
+);
+
+/// `[RUST-HOT] decision #N rule=N target=NAME stageA=...`
+final _rustDecisionTargetRegExp = RegExp(r'(\btarget=)([^\n]+?)( stageA=)');
+
+/// `[RUST-HOT] validation mismatch rule=N rust-target=NAME
+/// go-matched=... go-target=NAME` (second form ends the line).
+final _rustValidationTargetRegExp = RegExp(
+  r'(\b(?:rust|go)-target=)([^\n]+?)( go-matched=|$)',
+  multiLine: true,
+);
+
+/// Probe mismatch details: `go=N/NAME rust=N/NAME`,
+/// `rust error go=N/NAME err=...`.
+final _rustProbeTargetRegExp = RegExp(
+  r'(\bgo=\d+/)([^\n]+?)( rust=\d+/| err=)',
+);
+
+/// Probe mismatch tail: `rust=N/NAME` or `rust=N/NAME err=...`.
+final _rustProbeRustTargetRegExp = RegExp(
+  r'(\brust=\d+/)([^\n]+?)( err=|$)',
+  multiLine: true,
+);
+
+/// Whole stored-selection / info-node landing line; every
+/// quoted name on it is masked by the caller.
+final _storedSelectionLineRegExp = RegExp(
+  r'[^\n]*\b(?:stored selection|landed on info node)\b[^\n]*',
+);
+
+/// Go %q quoted string.
+final _quotedNameRegExp = RegExp(r'"(?:\\.|[^"\\\n])*"');
+
+/// `Closing outdated proxy [NAME]`
+final _closingOutdatedProxyRegExp = RegExp(
+  r'(\bClosing outdated proxy \[)[^\]\n]+(\])',
+);
+
+/// `proxy adapter [NAME] UDP is not supported`
+final _proxyAdapterUdpRegExp = RegExp(
+  r'(\bproxy adapter \[)[^\]\n]+(\] UDP is not supported)',
+);
+
+/// `rematch proxy NAME update metadata to rematch-name="X"
+/// sub-rule="Y"` — the sub-rule name is a rule name, kept.
+final _rematchUpdateRegExp = RegExp(
+  r'(\brematch proxy )[^\n]+?( update metadata to rematch-name=)"(?:\\.|[^"\\\n])*"',
+);
+
+/// `Finished initial GeoIP rule CN => GROUP, records: N`
+/// (country is a rule name, kept; the target is a group).
+final _geoInitialTargetRegExp = RegExp(
+  r'(\bFinished initial Geo(?:IP|Site) rule \S+ => )[^\n]+?(, records:)',
+);
+
+/// Cache-file storage keys name groups/providers and may
+/// themselves contain colons (`selected:GROUP`), so the
+/// suffix anchor is the full fixed wording, never a bare
+/// colon. The corrupted-entry form ends `KEY: err`; the key
+/// is taken greedily so a colon inside it cannot truncate
+/// the mask and leave the group name behind.
+final _cacheFileKeyRegExp = RegExp(
+  r'(\b(?:read cache for key |skip storage for key ))[^\n]+?'
+  r'( failed:|: (?:key|payload) exceeds)'
+  r'|(\bdrop corrupted storage entry )[^\n]+(: \S[^\n]*)$',
+  multiLine: true,
+);
+
+/// `evict storage entry KEY to make room for KEY`
+final _cacheFileEvictRegExp = RegExp(
+  r'(\bevict storage entry )[^\n]+?( to make room for )[^\n]+$',
+  multiLine: true,
+);
+
+/// `Wrong protocol-param for NAME, only digits ...`
+final _wrongProtocolParamRegExp = RegExp(
+  r'(\bWrong protocol-param for )[^\n]+?(, only digits)',
+);
+
+/// Inbound listener tag: `AnyTLS[NAME] proxy listening at:`
+/// and twins. The tag is user-chosen in the config.
+final _inboundListenerNameRegExp = RegExp(
+  r'\b(AnyTLS|HTTP|Hysteria2(?:_Realm)?|Mieru|Redir|ShadowQuic|ShadowSocks|Snell|SOCKS|Sudoku|TProxy|Trojan|TrustTunnel|Tuic|Tun|Vless|Vmess|Mixed\(http\+socks\))\[([^\]\n]+)\]( (?:proxy|inbound) listening at:)',
+);
+
+/// `Tunnel(tcp/NAME) proxy NAME listening at:` and
+/// `Tunnel[NAME](TYPE)proxy listening at:`.
+final _tunnelListenerNameRegExp = RegExp(
+  r'(\bTunnel\((?:tcp|udp)/)[^)\n]+(\) proxy )[^\n]+?( listening at:)|(\bTunnel\[)[^\]\n]+(\]\([^)\n]+\)proxy listening at:)',
+);
+
+/// `Listener NAME listen err: ...`
+final _listenerNameRegExp = RegExp(r'(\bListener )[^\n]+?( listen err:)');
+
+/// Outbound adapter tag carrying the node name, in all three
+/// stream shapes: `[Tailscale](NAME) ...` raw,
+/// `[core/Tailscale] (NAME) ...` bracket stream (the module
+/// was split off, leaving the parenthesised name leading the
+/// payload), `Tailscale\t(NAME) ...` tab stream.
+final _outboundTagRegExp = RegExp(
+  r'(\[(?:Tailscale|EasyTier|WG|Masque|OpenVPN|ZeroTier)\]'
+  r'|\[(?:core|app)/(?:Tailscale|EasyTier|WG|Masque|OpenVPN|ZeroTier)\] '
+  r'|(?:^|\t)(?:Tailscale|EasyTier|WG|Masque|OpenVPN|ZeroTier)\t)'
+  r'\([^)\n]+\)',
+  multiLine: true,
+);
+
+/// `Auth success from ADDR -> USER` — the user name is a
+/// credential identifier; the address is masked generically.
+final _authSuccessUserRegExp = RegExp(
+  r'(\bAuth success from \S+ -> )[^\n]+$',
+  multiLine: true,
+);
+
+/// `[Sniffer] Skip sni[HOST]` / `Skip sniffing[HOST] ...`
+final _snifferBracketHostRegExp = RegExp(
+  r'(\bSkip (?:sni|sniffing)\[)[^\]\n]+(\])',
+);
+
+/// `replace domain [HOST]-->[HOST]`
+final _snifferReplaceDomainRegExp = RegExp(
+  r'(\breplace domain \[)[^\]\n]+(\]-->\[)[^\]\n]+(\])',
+);
+
+/// `Sniff TYPE [SRC]-->[DST] success, ...`
+final _snifferConnectionRegExp = RegExp(
+  r'(\bSniff \S+ \[)[^\]\n]+(\]-->\[)[^\]\n]+(\] success)',
+);
+
+/// Bare queried host in DNS lines: `resolve HOST A from ...`,
+/// `[DNS] HOST --> ...` (all stream shapes), `cache hit HOST
+/// --> ...`, `acme challenge for: HOST`.
+final _dnsBareHostRegExp = RegExp(
+  r'(\bresolve |\[DNS\] |/DNS\] |\tDNS\t|\bcache hit |\bacme challenge for: )'
+  r'([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)'
+  r'( (?:A|AAAA|CNAME|MX|TXT|SRV|NS|SOA|PTR|HTTPS|SVCB|ANY) from | --> |$)',
+  multiLine: true,
+);
+
+/// miekg question shape: `;HOST. IN A` (exchange failures,
+/// truncated replies). The class/type tail is kept.
+final _dnsQuestionRegExp = RegExp(
+  r';[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(\s+(?:IN|CH|HS)\s+)',
+);
+
+/// `DNS [NAME] config with ecs: ...` (and the invalid twin).
+final _dnsEcsNameRegExp = RegExp(
+  r'(\bDNS \[)[^\]\n]+(\] config with (?:invalid )?ecs:)',
+);
+
+/// `system dns update to [NS ...]` / `updateDns NS ...` —
+/// the whole nameserver list is masked; its shape (count of
+/// servers) is not worth keeping a bare host for.
+final _dnsNameserverListRegExp = RegExp(
+  r'(\bsystem dns update to |\bupdateDns )[^\n]+$',
+  multiLine: true,
+);
+
+/// `lookup HOST:` / `lookup HOST on NS:53: ...` (Go resolver
+/// errors). The caller spares fixed wording (`lookup failed`).
+final _lookupHostRegExp = RegExp(
+  r'(\blookup )([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)(?=[:\s]|$)',
+  multiLine: true,
+);
+
+/// `ip version error: HOST is an IPv6 address, ...` and
+/// `couldn't find ip: HOST` at end of line. The host here is
+/// the node server as written in the config — a full IPv6
+/// literal is masked generically below, a bare host is not.
+final _ipVersionHostRegExp = RegExp(
+  r"(ip version error: |couldn't find ip: )(\S+?)( is an IPv|$)",
+  multiLine: true,
+);
+
+/// `failed to connect to HOST` / `success connect to HOST`
+/// (ICMP) and generic `connect to HOST[:PORT]` error tails.
+final _connectHostRegExp = RegExp(
+  r'(\b(?:failed to connect|success connect|connect) to )'
+  r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*(?::\d{1,5})?(?=[\s:,]|$)',
+  multiLine: true,
+);
+
+/// `[TUN] Auto detect interface for DST --> SRC`
+final _autoDetectInterfaceRegExp = RegExp(
+  r'(\bAuto detect interface for )\S+( --> )',
+);
+
+/// URL-valued lines that may carry a bare host with no scheme.
+final _bareUrlValueRegExp = RegExp(
+  r'(\bhealth check url: |\bignore invalid health check url: '
+  r'|\bcustom geo source is unsigned \(no project signature\): )(\S+)',
+);
+
+/// `skip invalid domain from rule provider: DOMAIN` and the
+/// quoted `invalid domain "DOMAIN": slash is not allowed`.
+final _invalidDomainRegExp = RegExp(
+  r'(\bskip invalid domain from rule provider: (?:invalid domain )?)'
+  r'"?[^"\s:\n]+"?(: slash is not allowed)?',
+);
+
+/// `parse classical rule [PAYLOAD] error: ...` — the payload
+/// names user domains/processes.
+final _classicalRulePayloadRegExp = RegExp(
+  r'(\bparse classical rule \[)[^\]\n]+(\] error:)',
+);
+
+/// Bare single-label host with port: `synthhost:443`.
+final _bareHostPortRegExp = RegExp(
+  r'(?<![\w.-])([A-Za-z][A-Za-z0-9_-]*):\d{1,5}(?!\w)',
+);
+
+/// Masked source address plus parenthesised process name:
+/// `***(synthproc, uid=123)`.
+final _sourceProcessRegExp = RegExp(r'\*\*\*\(([^,)\n]+)(, uid=\d+)?\)');
 
 /// `... --> DST ... using NAME WITH SPACES` at end of line.
 final _usingEndOfLineRegExp = RegExp(

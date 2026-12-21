@@ -81,6 +81,89 @@ class DelayHealthStats {
   DateTime? get lastTime => samples.isEmpty
       ? null
       : DateTime.fromMillisecondsSinceEpoch(samples.last.time * 1000);
+
+  // ---- Five-dimension fusion (T669) ----
+  // The score above already weighs availability, typical
+  // latency and stability; what was missing is the explanation:
+  // a letter grade, the per-dimension deduction, and the
+  // stability figure in plain terms. Reachability (unlock
+  // detection) and throughput stay separate evidence — see
+  // [ReachabilitySummary] — and are never folded into this
+  // score, because they describe the current exit at check
+  // time, not this node's history. Throughput is only ever
+  // measured by the manual speed test; nothing here probes.
+
+  /// A–F grade of [score]; empty when unscored (too few
+  /// samples — the UI must say so instead of showing a grade).
+  String get grade {
+    final value = score;
+    if (value < 0) return '';
+    if (value >= 90) return 'A';
+    if (value >= 75) return 'B';
+    if (value >= 60) return 'C';
+    if (value >= 40) return 'D';
+    return 'F';
+  }
+
+  /// Points lost per dimension, summing (within rounding) to
+  /// 100 - score. Empty when unscored.
+  List<HealthDeduction> get deductions {
+    if (score < 0) return const [];
+    final availLost = (1 - availability) * 60;
+    final latencyLost = median < 0
+        ? 25.0
+        : (1 - (1 - ((median - 100) / 900)).clamp(0.0, 1.0)) * 25;
+    final stabilityLost = swing < 0
+        ? 15.0
+        : (1 - (1 - (swing / 300)).clamp(0.0, 1.0)) * 15;
+    return [
+      HealthDeduction(HealthDimension.availability, availLost),
+      HealthDeduction(HealthDimension.latency, latencyLost),
+      HealthDeduction(HealthDimension.stability, stabilityLost),
+    ];
+  }
+
+  /// Stability as a 0..100 figure (100 = p90 equals the
+  /// median); -1 when it cannot be judged.
+  int get stabilityScore {
+    if (swing < 0) return -1;
+    return ((1 - (swing / 300)).clamp(0.0, 1.0) * 100).round();
+  }
+}
+
+enum HealthDimension { availability, latency, stability }
+
+class HealthDeduction {
+  final HealthDimension dimension;
+
+  /// Points lost in this dimension, one decimal of precision
+  /// is all the UI shows.
+  final double points;
+
+  const HealthDeduction(this.dimension, this.points);
+}
+
+/// Reachability evidence from the unlock suite, summarised for
+/// the health page. This describes the exit that was current
+/// when the check ran — it is shown beside the per-node
+/// history, never attributed to a node it did not measure.
+class ReachabilitySummary {
+  final int unlocked;
+  final int limited;
+  final int blocked;
+  final int failed;
+  final DateTime? lastChecked;
+
+  const ReachabilitySummary({
+    this.unlocked = 0,
+    this.limited = 0,
+    this.blocked = 0,
+    this.failed = 0,
+    this.lastChecked,
+  });
+
+  int get judged => unlocked + limited + blocked;
+  bool get hasEvidence => judged > 0;
 }
 
 /// Sort key for the proxies "by health" order, larger first:

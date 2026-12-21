@@ -506,7 +506,56 @@ var (
 	asnUnloaded  bool
 )
 
+// geoHasFoldPrefix is strings.HasPrefix with case-insensitive
+// comparison and no allocation (unlike ToUpper on the line).
+func geoHasFoldPrefix(s, prefix string) bool {
+	return len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix)
+}
+
+// geoUsageInRuleLine reports whether one raw rule line
+// references geosite, geoip/mmdb or ASN data. It covers the
+// shapes a geo leaf can hide in outside the top-level rule
+// list: sub-rule sets, fake-ip-filter (rule mode GEOSITE,cn
+// and blacklist geosite:cn), classical rule-provider
+// payloads, sniffer address lists (geoip:cn) and logic-rule
+// leaves (AND,((GEOSITE,cn),(GEOIP,cn))). A false positive
+// only keeps a cache resident; a false negative would make
+// tryUnloadGeoData clear a matcher the next match rebuilds
+// from disk, so the scan errs wide.
+func geoUsageInRuleLine(line string) (site, mmdbUse, asn bool) {
+	switch {
+	case geoHasFoldPrefix(line, "GEOSITE,"), geoHasFoldPrefix(line, "geosite:"):
+		site = true
+	case geoHasFoldPrefix(line, "GEOIP,"), geoHasFoldPrefix(line, "SRCGEOIP,"),
+		geoHasFoldPrefix(line, "geoip:"):
+		mmdbUse = true
+	case geoHasFoldPrefix(line, "IPASN,"), geoHasFoldPrefix(line, "SRCIPASN,"):
+		asn = true
+	}
+	if strings.Contains(line, "(") {
+		upper := strings.ToUpper(line)
+		site = site || strings.Contains(upper, "(GEOSITE,")
+		mmdbUse = mmdbUse || strings.Contains(upper, "(GEOIP,") ||
+			strings.Contains(upper, "(SRCGEOIP,")
+		asn = asn || strings.Contains(upper, "(IPASN,") ||
+			strings.Contains(upper, "(SRCIPASN,")
+	}
+	return
+}
+
 func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
+	scanLines := func(lines []string) {
+		for _, line := range lines {
+			site, mmdbUse, asn := geoUsageInRuleLine(line)
+			hasSite = hasSite || site
+			hasMMDB = hasMMDB || mmdbUse
+			hasASN = hasASN || asn
+			if hasMMDB && hasSite && hasASN {
+				return
+			}
+		}
+	}
+	allUsed := func() bool { return hasMMDB && hasSite && hasASN }
 	for _, r := range tunnel.Rules() {
 		if r == nil {
 			continue
@@ -536,6 +585,22 @@ func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
 	}
 
 	if currentRawConfig != nil {
+		// Geo leaves the top-level scan cannot see: sub-rule
+		// sets (the SUB-RULE payload is only the set name) and
+		// fake-ip-filter entries. Resident raw config retains
+		// both verbatim.
+		for _, set := range currentRawConfig.SubRules {
+			scanLines(set)
+			if allUsed() {
+				return
+			}
+		}
+		if currentRawConfig.DNS.Enable {
+			scanLines(currentRawConfig.DNS.FakeIPFilter)
+			if allUsed() {
+				return
+			}
+		}
 		if !hasSite && currentRawConfig.DNS.Enable && currentRawConfig.DNS.NameServerPolicy != nil {
 			for pair := currentRawConfig.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
 				if strings.HasPrefix(strings.ToLower(pair.Key), "geosite:") {
@@ -565,13 +630,59 @@ func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
 					}
 				}
 			}
+			// Sniffer address lists accept geoip:cn entries,
+			// which build GEOIP matchers the rule scan misses.
+			if !hasMMDB {
+				scanLines(currentRawConfig.Sniffer.SkipSrcAddress)
+				scanLines(currentRawConfig.Sniffer.SkipDstAddress)
+			}
+		}
+	}
+
+	// Classical rule-provider payloads can carry GEOSITE /
+	// GEOIP / IPASN leaves behind a plain RULE-SET rule.
+	// Domain/ipcidr strategies have no DumpPayload and cannot
+	// contain geo leaves. DumpPayload copies only the slice
+	// header array; this runs on config apply / force-GC /
+	// status-dialog paths, never per connection.
+	if !allUsed() {
+		for _, prov := range tunnel.RuleProviders() {
+			if prov == nil {
+				continue
+			}
+			strat, ok := prov.Strategy().(interface{ DumpPayload() []string })
+			if !ok {
+				continue
+			}
+			scanLines(strat.DumpPayload())
+			if allUsed() {
+				return
+			}
 		}
 	}
 	return
 }
 
 func tryUnloadGeoData() {
-	hasMMDB, _, hasASN := checkActiveGeoUsage()
+	hasMMDB, hasSite, hasASN := checkActiveGeoUsage()
+
+	// Built geosite/geoip matchers stay cached in the geodata
+	// singleflight store for the life of the process, even
+	// after the config that needed them is gone (or after a
+	// Verify() CN load that no rule ever used). Rule objects
+	// hold no matcher reference — GEOSITE/GEOIP Match reloads
+	// through LoadGeoSiteMatcher/LoadGeoIPMatcher on every
+	// call — so clearing an unused cache cannot break a live
+	// rule; a later config that needs it rebuilds from disk
+	// on first use. checkActiveGeoUsage scans every place a
+	// geo leaf can hide, so this does not churn rebuilds for
+	// configs that still use geo data.
+	if !hasSite {
+		geodata.ClearGeoSiteCache()
+	}
+	if !hasMMDB {
+		geodata.ClearGeoIPCache()
+	}
 
 	if hasMMDB {
 		mmdbUnloaded = false
@@ -964,6 +1075,12 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	reclaimUnreferencedBundledRuleSets(prepared.rawCfg)
 	applyStart := time.Now()
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
+	// T670 config transaction: keep the previous working
+	// configuration until the candidate has fully landed
+	// (applied AND listeners up). Candidate validation already
+	// happened in prepareSetup; a failure past ApplyConfig
+	// rolls back to this instead of leaving partial state.
+	prevConfig, prevRawConfig := currentConfig, currentRawConfig
 	currentConfig = prepared.cfg
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
 	// The cached external-provider map describes the previous
@@ -1000,11 +1117,31 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// creation fails the setup visibly instead of applying
 	// "successfully" into silent direct.
 	if err := updateListeners(); err != nil {
+		lastAppliedSetupKey = ""
+		lastAppliedSetupGlobal = ""
+		// Roll back to the previous working configuration so a
+		// candidate that cannot bring its listeners up never
+		// costs the user their usable connection. Only a
+		// successful rollback reports applied=false (previous
+		// configuration intact); a failed rollback keeps the
+		// fail-closed applied=true.
+		if prevConfig != nil && prevConfig != prepared.cfg {
+			currentConfig = prevConfig
+			currentRawConfig = prevRawConfig
+			hub.ApplyConfig(currentConfig)
+			resetGroupShapes()
+			resetDelayState()
+			patchSelectGroup(params.SelectedMap)
+			if rollbackErr := updateListeners(); rollbackErr == nil {
+				log.Warnln("[APP] setup config failed (%v); previous configuration restored", err)
+				return "", prepared.report, false, false, fmt.Errorf("%w (previous configuration restored)", err)
+			} else {
+				log.Errorln("[APP] setup config rollback failed: %v (original: %v)", rollbackErr, err)
+			}
+		}
 		// The configuration is installed (applied) but the TUN
 		// is down: never let a later identical setup skip past
 		// the retry.
-		lastAppliedSetupKey = ""
-		lastAppliedSetupGlobal = ""
 		return "", prepared.report, true, false, err
 	}
 	tryUnloadGeoData()

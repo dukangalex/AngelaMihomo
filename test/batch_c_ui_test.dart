@@ -19,10 +19,7 @@ Widget _app(Widget child, {Brightness brightness = Brightness.light}) {
     theme: ThemeData(
       brightness: brightness,
       extensions: [
-        ZodiacThemeExtension.of(
-          resolveZodiacTheme('aries'),
-          brightness,
-        ),
+        ZodiacThemeExtension.of(resolveZodiacTheme('aries'), brightness),
         StarRailTokens.forBrightness(brightness),
       ],
     ),
@@ -180,10 +177,7 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(
-        tester.getSize(find.byType(SlidingSegmentedControl)).height,
-        44,
-      );
+      expect(tester.getSize(find.byType(SlidingSegmentedControl)).height, 44);
       // Selected segment announces selected; others do not.
       expect(
         tester.getSemantics(find.bySemanticsLabel('سراسر جهان بسیار طولانی')),
@@ -245,9 +239,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final tiles = tester
-          .widgetList<ListTile>(find.byType(ListTile))
-          .toList();
+      final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
       expect(tiles[0].enabled, isFalse);
       expect(tiles[0].onTap, isNull);
       expect(tiles[1].enabled, isFalse);
@@ -283,7 +275,7 @@ void main() {
       expect(find.byType(FittedBox), findsWidgets);
     });
 
-    testWidgets('phone panel: 系统代理/On gap floor and '
+    testWidgets('phone panel: 系统代理/switch gap floor and '
         'constellation icon accent ($brightness)', (tester) async {
       tester.view.devicePixelRatio = 2.0;
       tester.view.physicalSize = const Size(411 * 2, 914 * 2);
@@ -314,15 +306,20 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      // Label-to-state-word spacing: the 系统代理 label
-      // never crowds its On word.
+      // Row 3 pair seat (2026-12-19): label + switch
+      // only, no state word; the 系统代理 label never
+      // crowds its switch.
+      expect(find.text('On'), findsNothing);
       final labelRect = tester.getRect(find.text('系统代理').first);
-      final onRects = [
-        for (final e in find.text('On').evaluate())
+      final switches = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_BlockSwitch',
+      );
+      final switchRects = [
+        for (final e in switches.evaluate())
           tester.getRect(find.byWidget(e.widget)),
       ];
-      expect(onRects, isNotEmpty);
-      final nearest = onRects.reduce(
+      expect(switchRects, isNotEmpty);
+      final nearest = switchRects.reduce(
         (a, b) =>
             (a.center.dy - labelRect.center.dy).abs() <
                 (b.center.dy - labelRect.center.dy).abs()

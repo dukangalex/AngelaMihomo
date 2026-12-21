@@ -683,13 +683,13 @@ rules:
 	if err != nil {
 		t.Fatal(err)
 	}
-	needsProcess, hotOK, why := scanHotFlags(raw, nil)
-	if !needsProcess || !hotOK {
-		t.Fatalf("scanHotFlags needsProcess=%v hotOK=%v why=%q", needsProcess, hotOK, why)
+	needsProcess, firstProcess, hotOK, why := scanHotFlags(raw, nil)
+	if !needsProcess || !hotOK || firstProcess != 0 {
+		t.Fatalf("scanHotFlags needsProcess=%v firstProcess=%d hotOK=%v why=%q", needsProcess, firstProcess, hotOK, why)
 	}
 	hot := &rustHotEngine{
 		engine: &fakeHotEngine{}, rules: cfg.Rules, key: "fake",
-		firstResolve: -1, needsProcess: needsProcess,
+		firstResolve: -1, needsProcess: needsProcess, firstProcess: firstProcess,
 	}
 	rustHot.Store(hot)
 	t.Cleanup(func() { clearRustHot("test done") })
@@ -735,28 +735,171 @@ func TestRustHotFindsProcessBeforeDeciding(t *testing.T) {
 }
 
 // Identity still unknown after the lookup (lookup failure or
-// find-process-mode=off, helper nil): that connection falls
-// back to Go, counted, and the fallback is warned once.
-func TestRustHotUnknownIdentityFallsBackCounted(t *testing.T) {
+// find-process-mode=off, helper nil): Rust decides with empty
+// identity exactly as the Go scan would (the PROCESS rule
+// misses, MATCH decides), counted as unknown-identity — a
+// subset of decisions, not a Go fallback. Handing these back
+// to Go was the desktop ~74% fallback (decisions=2861
+// fallbacks=2112 on the combined build).
+func TestRustHotUnknownIdentityDecidedCounted(t *testing.T) {
 	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
 	hotSwitchChecked.Store(0)
 	hot := installFakeHot(t)
 	md := &C.Metadata{Host: "www.example.com", DstPort: 443}
 	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
-	if _, _, ok := rustHotMatch(md, helper); ok {
-		t.Fatal("unknown identity must fall back to Go")
+	ada, idx, ok := rustHotMatch(md, helper)
+	if !ok || idx != 1 || ada != "PROXY" {
+		t.Fatalf("unknown identity must be decided by Rust as Go would: ada=%s idx=%d ok=%v", ada, idx, ok)
 	}
-	// find-process-mode=off: helper is nil.
+	// find-process-mode=off: helper is nil, Go identity is
+	// deterministically empty, same decision.
 	helper.FindProcess = nil
-	if _, _, ok := rustHotMatch(md, helper); ok {
-		t.Fatal("off mode must fall back to Go")
+	ada, idx, ok = rustHotMatch(md, helper)
+	if !ok || idx != 1 || ada != "PROXY" {
+		t.Fatalf("off mode must be decided by Rust as Go would: ada=%s idx=%d ok=%v", ada, idx, ok)
 	}
-	if hot.decisions.Load() != 0 || hot.fallbacks.Load() != 2 {
-		t.Fatalf("decisions=%d fallbacks=%d, want 0/2",
-			hot.decisions.Load(), hot.fallbacks.Load())
+	if hot.decisions.Load() != 2 || hot.fallbacks.Load() != 0 || hot.unknownIdentity.Load() != 2 {
+		t.Fatalf("decisions=%d fallbacks=%d unknown-identity=%d, want 2/0/2",
+			hot.decisions.Load(), hot.fallbacks.Load(), hot.unknownIdentity.Load())
 	}
 	if !hot.unknownIdentityWarned.Load() {
-		t.Fatal("unknown-identity fallback must warn (once per install)")
+		t.Fatal("unknown-identity decisions must warn (once per install)")
+	}
+}
+
+// Counter accounting over a synthetic desktop mix, same accounting as the field report (decisions/fallbacks): every
+// attempted connection is either a Rust decision or a Go
+// fallback, and unknown-identity is a labelled subset of
+// decisions. Under the old handling the 40 unknown
+// connections below were fallbacks (decisions=60
+// fallbacks=40); they must now be Rust decisions.
+func TestRustHotCounterAccountingSyntheticMix(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	hot := installFakeHot(t)
+	const known, lookupFail, off = 60, 25, 15
+	for i := 0; i < known; i++ {
+		md := &C.Metadata{Host: "www.example.com", DstPort: 443}
+		name := "com.example.chat"
+		if i%2 == 0 {
+			name = "com.example.bank"
+		}
+		helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() { md.Process = name }}
+		if _, _, ok := rustHotMatch(md, helper); !ok {
+			t.Fatalf("known-identity connection %d not decided by Rust", i)
+		}
+	}
+	for i := 0; i < lookupFail; i++ {
+		md := &C.Metadata{Host: "www.example.com", DstPort: 443}
+		helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+		if _, _, ok := rustHotMatch(md, helper); !ok {
+			t.Fatalf("lookup-fail connection %d not decided by Rust", i)
+		}
+	}
+	for i := 0; i < off; i++ {
+		md := &C.Metadata{Host: "www.example.com", DstPort: 443}
+		helper := C.RuleMatchHelper{ResolveIP: func() {}}
+		if _, _, ok := rustHotMatch(md, helper); !ok {
+			t.Fatalf("off-mode connection %d not decided by Rust", i)
+		}
+	}
+	total := int64(known + lookupFail + off)
+	if hot.decisions.Load()+hot.fallbacks.Load() != total {
+		t.Fatalf("decisions+fallbacks=%d+%d, want attempted=%d",
+			hot.decisions.Load(), hot.fallbacks.Load(), total)
+	}
+	if hot.decisions.Load() != total || hot.fallbacks.Load() != 0 {
+		t.Fatalf("decisions=%d fallbacks=%d, want %d/0", hot.decisions.Load(), hot.fallbacks.Load(), total)
+	}
+	if hot.unknownIdentity.Load() != lookupFail+off {
+		t.Fatalf("unknown-identity=%d, want %d", hot.unknownIdentity.Load(), lookupFail+off)
+	}
+}
+
+// earlyHitEngine: private.example -> rule 0, bank process ->
+// rule 1, else MATCH rule 2.
+type earlyHitEngine struct{ closed bool }
+
+func (f *earlyHitEngine) matchFields(q rustQuery) (int, string, error) {
+	if strings.HasSuffix(q.Host, "private.example") {
+		return 0, "DIRECT", nil
+	}
+	if strings.Contains(strings.ToLower(q.Process), "bank") {
+		return 1, "DIRECT", nil
+	}
+	return 2, "PROXY", nil
+}
+func (f *earlyHitEngine) firstResolveIndex() int { return -1 }
+func (f *earlyHitEngine) ruleCount() int         { return 3 }
+func (f *earlyHitEngine) close()                 { f.closed = true }
+
+// A hit before the first process-bearing rule needs no
+// identity lookup at all (the Go scan never reaches a
+// PROCESS rule there): the lookup must not run, and the
+// decision must not be counted unknown-identity.
+func TestRustHotEarlyHitSkipsProcessLookup(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - DOMAIN-SUFFIX,private.example,DIRECT
+  - PROCESS-NAME-WILDCARD,*bank*,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	needsProcess, firstProcess, hotOK, why := scanHotFlags(raw, nil)
+	if !needsProcess || !hotOK || firstProcess != 1 {
+		t.Fatalf("scanHotFlags needsProcess=%v firstProcess=%d hotOK=%v why=%q", needsProcess, firstProcess, hotOK, why)
+	}
+	hot := &rustHotEngine{
+		engine: &earlyHitEngine{}, rules: cfg.Rules, key: "early",
+		firstResolve: -1, needsProcess: needsProcess, firstProcess: firstProcess,
+	}
+	rustHot.Store(hot)
+	t.Cleanup(func() { clearRustHot("test done") })
+
+	lookups := 0
+	md := &C.Metadata{Host: "nas.private.example", DstPort: 443}
+	helper := C.RuleMatchHelper{
+		ResolveIP:   func() {},
+		FindProcess: func() { lookups++; md.Process = "com.example.bank" },
+	}
+	ada, idx, ok := rustHotMatch(md, helper)
+	if !ok || idx != 0 || ada != "DIRECT" {
+		t.Fatalf("early hit ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+	if lookups != 0 {
+		t.Fatalf("early hit must skip process lookup, lookups=%d", lookups)
+	}
+	if hot.unknownIdentity.Load() != 0 || hot.decisions.Load() != 1 {
+		t.Fatalf("decisions=%d unknown-identity=%d, want 1/0", hot.decisions.Load(), hot.unknownIdentity.Load())
+	}
+
+	// Past the prefix rule the lookup runs and identity decides.
+	// (One-shot guard mirrors the tunnel helper: validate's Go
+	// rule check re-calling FindProcess is a no-op there.)
+	md = &C.Metadata{Host: "www.example.com", DstPort: 443}
+	attempted := false
+	helper.FindProcess = func() {
+		if !attempted {
+			attempted = true
+			lookups++
+			md.Process = "com.example.bank"
+		}
+	}
+	ada, idx, ok = rustHotMatch(md, helper)
+	if !ok || idx != 1 || ada != "DIRECT" || lookups != 1 {
+		t.Fatalf("process hit ada=%s idx=%d ok=%v lookups=%d", ada, idx, ok, lookups)
 	}
 }
 
@@ -837,9 +980,14 @@ func TestRustScanHotFlagsClassicalProviderProcess(t *testing.T) {
 	snap := &providerSnapshot{payload: map[string]any{
 		"cls": map[string]any{"behavior": "classical", "payload": []string{"PROCESS-NAME,ChatApp.exe,DIRECT"}},
 	}}
-	needsProcess, hotOK, _ := scanHotFlags(raw, snap)
-	if !needsProcess || !hotOK {
-		t.Fatalf("needsProcess=%v hotOK=%v, want true/true", needsProcess, hotOK)
+	needsProcess, firstProcess, hotOK, _ := scanHotFlags(raw, snap)
+	if !needsProcess || !hotOK || firstProcess != 0 {
+		t.Fatalf("needsProcess=%v firstProcess=%d hotOK=%v, want true/0/true", needsProcess, firstProcess, hotOK)
+	}
+	// A prefix rule before the RULE-SET shifts firstProcess.
+	raw.Rule = []string{"DOMAIN-SUFFIX,example.com,DIRECT", "RULE-SET,cls,DIRECT", "MATCH,PROXY"}
+	if _, firstProcess, _, _ = scanHotFlags(raw, snap); firstProcess != 1 {
+		t.Fatalf("firstProcess=%d, want 1", firstProcess)
 	}
 }
 

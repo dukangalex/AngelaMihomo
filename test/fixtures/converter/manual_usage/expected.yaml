@@ -310,7 +310,7 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
     icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
@@ -401,7 +401,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
     hidden: true
     name: 自动选择
@@ -771,7 +771,7 @@ proxy-groups:
       - 默认代理
       - DIRECT
       - REJECT-DROP
-    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/TeamViewer.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Remote.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html

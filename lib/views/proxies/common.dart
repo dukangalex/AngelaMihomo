@@ -86,16 +86,33 @@ class DelayTestRequestPool {
     // exactly once, so recording here covers manual, group,
     // global and switch-triggered tests without double
     // counting shared requests. Local file only.
-    if (globalState.config.delayHistoryEnabled) {
-      unawaited(
-        request.then((delay) {
-          final value = delay.value ?? -1;
-          if (value != 0) {
-            DelayHistoryStore.instance.record(delay.name, value);
+    unawaited(
+      request.then((delay) {
+        final value = delay.value ?? -1;
+        if (value == 0) return;
+        if (globalState.config.delayHistoryEnabled) {
+          DelayHistoryStore.instance.record(delay.name, value);
+        }
+        // Weak-network tier (T672): same funnel, memory-only
+        // recent samples, same health maths. A tier transition
+        // re-applies the profile so the core patch parameters
+        // follow the network; no transition, no re-apply.
+        final monitor = WeakNetworkMonitor.instance;
+        monitor.typeLookup ??= () => {
+          for (final group in globalState.appController.getCurrentGroups())
+            for (final proxy in group.all) proxy.name: proxy.type,
+        };
+        monitor.onTierChanged ??= (_) {
+          if (globalState.config.weakNetworkEnabled) {
+            globalState.appController.applyProfileDebounce(
+              silence: true,
+              reason: 'weak-network-tier',
+            );
           }
-        }, onError: (_) {}),
-      );
-    }
+        };
+        monitor.record(delay.name, value);
+      }, onError: (_) {}),
+    );
     _pendingRequests[target] = request;
     return request.whenComplete(() {
       if (identical(_pendingRequests[target], request)) {

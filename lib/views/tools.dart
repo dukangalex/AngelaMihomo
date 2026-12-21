@@ -19,6 +19,7 @@ import 'package:angelamihomo/views/config/sniffer.dart';
 import 'package:angelamihomo/views/config/tailscale.dart';
 import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/config/tunnel.dart';
+import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/hotkey.dart';
 import 'package:angelamihomo/views/other_setting.dart';
@@ -1558,6 +1559,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                   _LocaleItem(),
                   ...navigationRows([PageLabel.resources, PageLabel.script]),
                   _BackupItem(),
+                  const _PrivacyModeItem(),
                   _SettingItem(),
                   if (system.isDesktop) _HotkeyItem(),
                   _InfoItem(),
@@ -1696,6 +1698,30 @@ class _BackupItem extends _ToolsItem {
       delegate: NextDelegate(
         title: appLocalizations.backupAndRecovery,
         builder: (_) => const BackupAndRecovery(),
+      ),
+    );
+  }
+}
+
+class _PrivacyModeItem extends _ToolsItem {
+  const _PrivacyModeItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (context, on, _) => ListItem.switchItem(
+        leading: const Icon(Icons.visibility_off_outlined),
+        title: Text(appLocalizations.privacyMode),
+        subtitle: Text(appLocalizations.privacyModeDesc),
+        trailing: const ProxiesGuideInfoButton(ProxiesGuideSection.privacyMode),
+        delegate: SwitchDelegate(
+          value: on,
+          onChanged: (value) {
+            AppHaptics.toggle();
+            PrivacyMask.enabled.value = value;
+          },
+        ),
       ),
     );
   }

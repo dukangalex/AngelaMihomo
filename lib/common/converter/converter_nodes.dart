@@ -48,6 +48,25 @@ int? xhttpWindow(Object? v) {
   return (n >= 0 && n <= 2147483647) ? n.toInt() : null;
 }
 
+/// xhttpReuseSettings(): an xray xmux map -> mihomo
+/// reuse-settings (root extra and downloadSettings alike).
+Map<String, dynamic> xhttpReuseSettings(Map xm) {
+  final rs = <String, dynamic>{};
+  const xmuxMap = [
+    ['maxConnections', 'max-connections'],
+    ['maxConcurrency', 'max-concurrency'],
+    ['cMaxReuseTimes', 'c-max-reuse-times'],
+    ['hMaxRequestTimes', 'h-max-request-times'],
+    ['hMaxReusableSecs', 'h-max-reusable-secs'],
+    ['hKeepAlivePeriod', 'h-keep-alive-period'],
+  ];
+  for (final [src, dst] in xmuxMap) {
+    final v = xm[src];
+    if (v != null && v != '') rs[dst] = v;
+  }
+  return rs;
+}
+
 /// applyTransport(): the type= query param (tcp/ws/grpc/
 /// xhttp) mapped onto clash transport options.
 void applyTransport(ConvNode node, Map<String, List<String>> q) {
@@ -76,21 +95,78 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
       try {
         final ex = jsonDecode(extra);
         if (ex is Map) {
+          // Full xray extra -> xhttp-opts mapping, mirroring the
+          // kernel's parseXHTTPExtra (core/Clash.Meta/common/
+          // convert/v.go) field for field. Dropping any of these
+          // silently changes the wire shape the server expects —
+          // a packet-up session/seq placement or padding key the
+          // server was configured with then answers 400. Range
+          // fields (xPaddingBytes, scMaxEachPostBytes, ...) keep
+          // their "min-max" string form; plain numbers stay
+          // numeric where the kernel emits them numeric.
+          void strField(List<String> srcs, String dst) {
+            for (final src in srcs) {
+              final v = ex[src];
+              if (v != null && jsStr(v).isNotEmpty) {
+                xh[dst] = jsStr(v);
+                return;
+              }
+            }
+          }
+
+          void rangeField(String src, String dst, {bool numeric = false}) {
+            final v = ex[src];
+            if (v is num) {
+              xh[dst] = numeric ? v.toInt() : '${v.toInt()}';
+            } else if (v != null && jsStr(v).isNotEmpty) {
+              xh[dst] = jsStr(v);
+            }
+          }
+
+          Map<String, String>? strMap(Object? v) {
+            if (v is! Map || v.isEmpty) return null;
+            return {for (final e in v.entries) jsStr(e.key): jsStr(e.value)};
+          }
+
+          final headers = strMap(ex['headers']);
+          if (headers != null) xh['headers'] = headers;
+          if (ex['noGRPCHeader'] is bool) {
+            xh['no-grpc-header'] = ex['noGRPCHeader'];
+          }
+          rangeField('xPaddingBytes', 'x-padding-bytes');
           if (jsTruthy(ex['xPaddingObfsMode'])) {
             xh['x-padding-obfs-mode'] = true;
           }
-          if (ex['xPaddingKey'] != null) {
-            xh['x-padding-key'] = jsStr(ex['xPaddingKey']);
+          strField(['xPaddingKey'], 'x-padding-key');
+          strField(['xPaddingHeader'], 'x-padding-header');
+          strField(['xPaddingPlacement'], 'x-padding-placement');
+          strField(['xPaddingMethod'], 'x-padding-method');
+          strField(['uplinkHTTPMethod'], 'uplink-http-method');
+          strField([
+            'sessionIDPlacement',
+            'sessionPlacement',
+          ], 'session-placement');
+          strField(['sessionIDKey', 'sessionKey'], 'session-key');
+          strField(['sessionIDTable', 'sessionTable'], 'session-table');
+          rangeField('sessionIDLength', 'session-length');
+          if (!xh.containsKey('session-length')) {
+            rangeField('sessionLength', 'session-length');
           }
-          if (ex['xPaddingHeader'] != null) {
-            xh['x-padding-header'] = jsStr(ex['xPaddingHeader']);
-          }
-          if (ex['xPaddingPlacement'] != null) {
-            xh['x-padding-placement'] = jsStr(ex['xPaddingPlacement']);
-          }
-          if (ex['xPaddingMethod'] != null) {
-            xh['x-padding-method'] = jsStr(ex['xPaddingMethod']);
-          }
+          strField(['seqPlacement'], 'seq-placement');
+          strField(['seqKey'], 'seq-key');
+          strField(['uplinkDataPlacement'], 'uplink-data-placement');
+          strField(['uplinkDataKey'], 'uplink-data-key');
+          rangeField('uplinkChunkSize', 'uplink-chunk-size', numeric: true);
+          rangeField(
+            'scMaxEachPostBytes',
+            'sc-max-each-post-bytes',
+            numeric: true,
+          );
+          rangeField(
+            'scMinPostsIntervalMs',
+            'sc-min-posts-interval-ms',
+            numeric: true,
+          );
           final win = xhttpWindow(
             ex['maxReceiveBufferPerStream'] ??
                 ex['max-receive-buffer-per-stream'],
@@ -110,24 +186,72 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
             }
             if (jsTruthy(dl['path'])) ds['path'] = jsStr(dl['path']);
             if (jsTruthy(dl['host'])) ds['host'] = jsStr(dl['host']);
-            if (dl['headers'] is Map) ds['headers'] = dl['headers'];
+            final dlHeaders = strMap(dl['headers']);
+            if (dlHeaders != null) ds['headers'] = dlHeaders;
+            // xray downloadSettings shape (kernel parseXHTTPExtra):
+            // a separate download endpoint with its own security
+            // and nested xhttpSettings. The flat path/host/headers
+            // above keep precedence; nested values fill the rest.
+            if (jsTruthy(dl['address'])) ds['server'] = jsStr(dl['address']);
+            final dlPort = dl['port'];
+            if (dlPort is num) ds['port'] = dlPort.toInt();
+            final sec = jsStr(dl['security'] ?? '').toLowerCase();
+            if (sec == 'tls' || sec == 'reality') {
+              ds['tls'] = true;
+              final tlsS = dl['tlsSettings'];
+              if (tlsS is Map) {
+                if (jsTruthy(tlsS['serverName'])) {
+                  ds['servername'] = jsStr(tlsS['serverName']);
+                }
+                if (jsTruthy(tlsS['fingerprint'])) {
+                  ds['client-fingerprint'] = jsStr(tlsS['fingerprint']);
+                }
+                final alpn = tlsS['alpn'];
+                if (alpn is List && alpn.isNotEmpty) {
+                  ds['alpn'] = [for (final a in alpn) jsStr(a)];
+                }
+                if (jsTruthy(tlsS['allowInsecure'])) {
+                  ds['skip-cert-verify'] = true;
+                }
+              }
+              if (sec == 'reality') {
+                final rS = dl['realitySettings'];
+                if (rS is Map) {
+                  final ro = <String, dynamic>{};
+                  if (jsTruthy(rS['publicKey'])) {
+                    ro['public-key'] = jsStr(rS['publicKey']);
+                  }
+                  if (jsTruthy(rS['shortId'])) {
+                    ro['short-id'] = jsStr(rS['shortId']);
+                  }
+                  if (ro.isNotEmpty) ds['reality-opts'] = ro;
+                }
+              }
+            }
+            final xhS = dl['xhttpSettings'];
+            if (xhS is Map) {
+              if (!ds.containsKey('path') && jsTruthy(xhS['path'])) {
+                ds['path'] = jsStr(xhS['path']);
+              }
+              if (!ds.containsKey('host') && jsTruthy(xhS['host'])) {
+                ds['host'] = jsStr(xhS['host']);
+              }
+              final xhHeaders = strMap(xhS['headers']);
+              if (!ds.containsKey('headers') && xhHeaders != null) {
+                ds['headers'] = xhHeaders;
+              }
+              final dsExtra = xhS['extra'];
+              final dsXmux = dsExtra is Map ? dsExtra['xmux'] : null;
+              if (dsXmux is Map) {
+                final rs = xhttpReuseSettings(dsXmux);
+                if (rs.isNotEmpty) ds['reuse-settings'] = rs;
+              }
+            }
             if (ds.isNotEmpty) xh['download-settings'] = ds;
           }
           final xm = ex['xmux'];
           if (xm is Map) {
-            final rs = <String, dynamic>{};
-            const xmuxMap = [
-              ['maxConnections', 'max-connections'],
-              ['maxConcurrency', 'max-concurrency'],
-              ['cMaxReuseTimes', 'c-max-reuse-times'],
-              ['hMaxRequestTimes', 'h-max-request-times'],
-              ['hMaxReusableSecs', 'h-max-reusable-secs'],
-              ['hKeepAlivePeriod', 'h-keep-alive-period'],
-            ];
-            for (final [src, dst] in xmuxMap) {
-              final v = xm[src];
-              if (v != null && v != '') rs[dst] = v;
-            }
+            final rs = xhttpReuseSettings(xm);
             if (rs.isNotEmpty) xh['reuse-settings'] = rs;
           }
         }
@@ -164,7 +288,15 @@ List<ConvNode> applyXhttpPolicy(
       if (jsStr(n['network'] ?? '').toLowerCase() != 'xhttp') continue;
       final xh = (n['xhttp-opts'] as Map<String, dynamic>?) ?? {};
       n['xhttp-opts'] = xh;
-      xh['mode'] = 'packet-up';
+      // The node's own mode is the server's contract: forcing
+      // packet-up onto a stream-one/stream-up endpoint makes
+      // the server answer the upload POSTs with 400. Only a
+      // node with no mode at all gets the default, and that
+      // default is auto (the kernel then picks by transport),
+      // never a hard packet-up.
+      if (jsStr(xh['mode'] ?? '').trim().isEmpty) {
+        xh['mode'] = 'auto';
+      }
     }
     return nodes;
   }

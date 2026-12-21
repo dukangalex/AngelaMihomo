@@ -165,6 +165,9 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
     while (_moduleSvgCache.length > _maxCacheEntries) {
       _moduleSvgCache.remove(_moduleSvgCache.keys.first);
     }
+    while (_moduleFailureCache.length > _maxCacheEntries) {
+      _moduleFailureCache.remove(_moduleFailureCache.keys.first);
+    }
   }
 
   bool _shouldRetry(String key) {
@@ -327,9 +330,11 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
         await _processFile(file, cacheSize, key);
       } else {
         _moduleFailureCache[key] = DateTime.now();
+        _ensureCacheLimit();
       }
     } catch (_) {
       _moduleFailureCache[key] = DateTime.now();
+      _ensureCacheLimit();
     }
   }
 

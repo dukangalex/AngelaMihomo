@@ -4170,7 +4170,7 @@ class _PieceContent extends StatelessWidget {
               Expanded(
                 child: _fit(
                   label,
-                  pair ? (tall ? 19 : 17) : 20,
+                  pair ? (tall ? 19 : 16) : 20,
                   labelColor,
                   weight: FontWeight.w700,
                 ),
@@ -4242,7 +4242,7 @@ class _PieceContent extends StatelessWidget {
               Expanded(
                 child: _fit(
                   data.sysProxyLabel,
-                  pair ? (tall ? 19 : 17) : 20,
+                  pair ? (tall ? 19 : 16) : 20,
                   labelColor,
                   weight: FontWeight.w700,
                 ),
@@ -5960,30 +5960,35 @@ extension _PieceContentBlocks on _PieceContent {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              data.zodiacLabel,
-              maxLines: 1,
-              softWrap: false,
-              style: ink.style(
-                m(11),
-                ink.aux,
-                weight: FontWeight.w600,
-                letterSpacing: u(m(2)),
-              ),
+        // The label row scales down as one unit when a
+        // long locale label (or enlarged text scale)
+        // outgrows the info column — full display,
+        // never an overflow (the fixed label text alone
+        // overflowed the phone seat by 11px).
+        SizedBox(
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  data.zodiacLabel,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: ink.style(
+                    m(11),
+                    ink.aux,
+                    weight: FontWeight.w600,
+                    letterSpacing: u(m(2)),
+                  ),
+                ),
+                SizedBox(width: u(m(8))),
+                _fit('· $glaze', m(11.5), ink.aux, weight: FontWeight.w500),
+              ],
             ),
-            SizedBox(width: u(m(8))),
-            Flexible(
-              child: _fit(
-                '· $glaze',
-                m(11.5),
-                ink.aux,
-                weight: FontWeight.w500,
-              ),
-            ),
-          ],
+          ),
         ),
         SizedBox(height: u(m(4))),
         Row(
@@ -6565,6 +6570,10 @@ extension _PieceContentBlocks on _PieceContent {
     // readout and tap keeps its existing path.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
+    // Compact density seats (piece height under the
+    // 150 design seat) trim the fixed spacers so the
+    // column never overflows its seat.
+    final compact = size.height < 140;
     // No usage data (user 2026-12-18): the rates row
     // grows to fill the seat the remaining/bar rows
     // vacated — label over a large value, centred in
@@ -6581,13 +6590,15 @@ extension _PieceContentBlocks on _PieceContent {
           _fit(arrow, hasUsage ? 13.5 : 19, ink.aux, weight: FontWeight.w600),
           SizedBox(width: u(hasUsage ? 3 : 6)),
           if (value != null)
-            _liveFit(
-              (live) => isDown ? live.downRate : live.upRate,
-              value,
-              hasUsage ? 15 : 24,
-              ink.title,
-              weight: FontWeight.w700,
-              figure: true,
+            Flexible(
+              child: _liveFit(
+                (live) => isDown ? live.downRate : live.upRate,
+                value,
+                hasUsage ? 15 : 24,
+                ink.title,
+                weight: FontWeight.w700,
+                figure: true,
+              ),
             ),
         ],
       );
@@ -6609,7 +6620,12 @@ extension _PieceContentBlocks on _PieceContent {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(18), u(8), u(18), u(7)),
+      padding: EdgeInsets.fromLTRB(
+        u(18),
+        u(compact ? 5 : 8),
+        u(18),
+        u(compact ? 4 : 7),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -6663,7 +6679,7 @@ extension _PieceContentBlocks on _PieceContent {
               style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
             ),
           ),
-          SizedBox(height: u(tier2 ? 5 : 10)),
+          SizedBox(height: u(tier2 ? 5 : (compact ? 6 : 8))),
           if (hasUsage) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -6714,7 +6730,7 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ),
             if (data.usageRemainingFraction != null) ...[
-              SizedBox(height: u(9)),
+              SizedBox(height: u(compact ? 6 : 7)),
               Row(
                 children: [
                   Expanded(child: _usageBar(height: 8)),
@@ -6731,15 +6747,18 @@ extension _PieceContentBlocks on _PieceContent {
                 ],
               ),
             ],
-            SizedBox(height: u(10)),
+            SizedBox(height: u(compact ? 6 : 8)),
           ],
           const Spacer(),
+          // Rates and expiry share the row by flex
+          // weight: long values shrink-to-fit instead
+          // of overflowing the card on narrow tiers.
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              rate('↓', data.downRate, isDown: true),
+              Flexible(flex: 3, child: rate('↓', data.downRate, isDown: true)),
               SizedBox(width: u(hasUsage ? 12 : 28)),
-              rate('↑', data.upRate, isDown: false),
+              Flexible(flex: 3, child: rate('↑', data.upRate, isDown: false)),
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
@@ -6752,6 +6771,7 @@ extension _PieceContentBlocks on _PieceContent {
                   SizedBox(width: u(4)),
                 ],
                 Flexible(
+                  flex: 2,
                   child: _fit(
                     expiry,
                     11.5,
@@ -6823,13 +6843,15 @@ extension _PieceContentBlocks on _PieceContent {
           _fit(arrow, hasUsage ? 37 : 44, ink.aux, weight: FontWeight.w600),
           SizedBox(width: u(hasUsage ? 10 : 14)),
           if (value != null)
-            _liveFit(
-              (live) => isDown ? live.downRate : live.upRate,
-              value,
-              hasUsage ? 42 : 58,
-              ink.title,
-              weight: FontWeight.w700,
-              figure: true,
+            Flexible(
+              child: _liveFit(
+                (live) => isDown ? live.downRate : live.upRate,
+                value,
+                hasUsage ? 42 : 58,
+                ink.title,
+                weight: FontWeight.w700,
+                figure: true,
+              ),
             ),
         ],
       );
@@ -6851,7 +6873,12 @@ extension _PieceContentBlocks on _PieceContent {
     }
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(48), u(20), u(48), u(15)),
+      padding: EdgeInsets.fromLTRB(
+        u(48),
+        u(nameLines > 1 ? 12 : 20),
+        u(48),
+        u(nameLines > 1 ? 8 : 15),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -6984,9 +7011,9 @@ extension _PieceContentBlocks on _PieceContent {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              rate('↓', data.downRate, isDown: true),
+              Flexible(flex: 3, child: rate('↓', data.downRate, isDown: true)),
               SizedBox(width: u(hasUsage ? 40 : 72)),
-              rate('↑', data.upRate, isDown: false),
+              Flexible(flex: 3, child: rate('↑', data.upRate, isDown: false)),
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
@@ -6994,6 +7021,7 @@ extension _PieceContentBlocks on _PieceContent {
                   SizedBox(width: u(10)),
                 ],
                 Flexible(
+                  flex: 2,
                   child: _fit(
                     expiry,
                     32,

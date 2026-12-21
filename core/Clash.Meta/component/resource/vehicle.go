@@ -58,6 +58,9 @@ func (f *FileVehicle) Type() P.VehicleType {
 	return P.File
 }
 
+// SetPurpose is a no-op for file vehicles: no internal dials.
+func (f *FileVehicle) SetPurpose(string) {}
+
 func (f *FileVehicle) Path() string {
 	return f.path
 }
@@ -75,6 +78,9 @@ func (f *FileVehicle) Read(ctx context.Context, oldHash utils.HashType) (buf []b
 	return
 }
 
+// SetPurpose is a no-op: a file vehicle makes no dial to label.
+func (f *FileVehicle) SetPurpose(string) {}
+
 func (f *FileVehicle) Proxy() string {
 	return ""
 }
@@ -82,6 +88,10 @@ func (f *FileVehicle) Proxy() string {
 func (f *FileVehicle) Write(buf []byte) error {
 	return safeWrite(f.path, buf)
 }
+
+// SetPurpose is a no-op for file vehicles: only HTTP dials
+// carry the desensitized purpose label.
+func (f *FileVehicle) SetPurpose(string) {}
 
 func NewFileVehicle(path string) *FileVehicle {
 	return &FileVehicle{path: path}
@@ -108,10 +118,29 @@ type HTTPVehicle struct {
 	// and a direct fetch would leak the real IP plus the
 	// provider URL's token).
 	tunnelRequired bool
+	purpose        string
+}
+
+type manualCtxKey struct{}
+
+// WithManualUpdate marks a vehicle read as an explicit user action;
+// the internal DIRECT cooldown gate must not block it.
+func WithManualUpdate(ctx context.Context) context.Context {
+	return context.WithValue(ctx, manualCtxKey{}, true)
+}
+
+func manualFromCtx(ctx context.Context) bool {
+	v, _ := ctx.Value(manualCtxKey{}).(bool)
+	return v
 }
 
 func (h *HTTPVehicle) SetTunnelRequired(required bool) {
 	h.tunnelRequired = required
+}
+
+// SetPurpose labels internal dials with a fixed desensitized enum.
+func (h *HTTPVehicle) SetPurpose(purpose string) {
+	h.purpose = purpose
 }
 
 func (h *HTTPVehicle) Url() string {
@@ -167,8 +196,6 @@ func isTransientReadError(err error) bool {
 		"connection refused",
 		"broken pipe",
 		"server closed idle connection",
-		"tls handshake timeout",
-		"i/o timeout",
 	} {
 		if strings.Contains(text, marker) {
 			return true
@@ -211,6 +238,12 @@ func (h *HTTPVehicle) readOnce(ctx context.Context, oldHash utils.HashType) (buf
 		}
 	}
 	options := []mihomoHttp.Option{mihomoHttp.WithSpecialProxy(h.proxy)}
+	if h.purpose != "" {
+		options = append(options, mihomoHttp.WithPurpose(h.purpose))
+	}
+	if manualFromCtx(ctx) {
+		options = append(options, mihomoHttp.WithManual())
+	}
 	if h.tunnelRequired {
 		options = append(options, mihomoHttp.WithTunnelRequired())
 	}

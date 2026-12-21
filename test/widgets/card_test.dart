@@ -31,7 +31,7 @@ void main() {
       paints..rsuperellipse(
         rsuperellipse: RSuperellipse.fromRectAndRadius(
           const Rect.fromLTWH(0.5, 0.5, 199, 79),
-          const Radius.circular(23.5),
+          const Radius.circular(commonCardRadius - 0.5),
         ),
         strokeWidth: 1,
       ),

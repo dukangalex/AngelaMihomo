@@ -39,6 +39,14 @@ class MediaUnlockStateNotifier {
   String? _lastCheckedOutboundNode;
   bool? _preIsStart;
 
+  /// A preheat round the background gate suppressed and the
+  /// next foreground resume therefore owes. Set only when
+  /// the round would otherwise have run (widget placed,
+  /// switch on where the path requires it), so the owed
+  /// round keeps exactly the authorisation it was
+  /// suppressed under.
+  bool _backgroundPreheatPending = false;
+
   final state = ValueNotifier<MediaUnlockState>(const MediaUnlockState());
   final Set<MediaPlatform> _batchTestingPlatforms = {};
 
@@ -346,6 +354,18 @@ class MediaUnlockStateNotifier {
     if (!globalState.hasMediaUnlockWidget) return;
     if (!globalState.config.appSetting.mediaUnlockRefreshOnNodeChange) return;
 
+    // Background gate: node changes keep arriving while the
+    // app is backgrounded (the core keeps running), but a
+    // preheat round nobody can see is pure CPU and radio.
+    // The round is owed to the next foreground resume
+    // instead of dropped. The non-startup timer below
+    // already gated on backgroundMode; the startup path
+    // did not.
+    if (globalState.backgroundMode.value) {
+      _backgroundPreheatPending = true;
+      return;
+    }
+
     if (isStartup) {
       _nodeChangeTimer?.cancel();
       _checker.cancel();
@@ -364,6 +384,12 @@ class MediaUnlockStateNotifier {
         await Future.delayed(const Duration(seconds: 2));
       }
       if (requestId != _requestId || globalState.appState.runTime == null) {
+        return;
+      }
+      // Backgrounded during the startup wait: owe the round
+      // to the next resume rather than probing unseen.
+      if (globalState.backgroundMode.value) {
+        _backgroundPreheatPending = true;
         return;
       }
       final nextResults = Map<MediaPlatform, MediaUnlockResult>.from(
@@ -385,7 +411,10 @@ class MediaUnlockStateNotifier {
     _nodeChangeTimer?.cancel();
     _nodeChangeTimer = Timer(_nodeChangeDelay, () {
       if (globalState.appState.runTime == null) return;
-      if (globalState.backgroundMode.value) return;
+      if (globalState.backgroundMode.value) {
+        _backgroundPreheatPending = true;
+        return;
+      }
 
       final currentNode = globalState.getCurrentOutboundNode();
       if (_lastCheckedOutboundNode == currentNode &&
@@ -411,11 +440,26 @@ class MediaUnlockStateNotifier {
   void checkOnForegroundResume() {
     final isRunning = globalState.appState.runTime != null;
     if (!isRunning) return;
+    // A resume signal that arrives while still backgrounded
+    // (desktop tray restore ordering) must not probe unseen;
+    // any owed round stays owed for the real return.
+    if (globalState.backgroundMode.value) return;
     if (!globalState.hasMediaUnlockWidget) return;
-    if (!globalState.config.appSetting.mediaUnlockRefreshOnNodeChange) return;
-    if (state.value.isLoading || state.value.testingPlatforms.isNotEmpty) {
+    // An owed round runs under the authorisation it was
+    // suppressed with — the startup try owes one even with
+    // the node-change switch off, exactly as it would have
+    // run at startup. Routine resumes keep the switch gate.
+    if (!_backgroundPreheatPending &&
+        !globalState.config.appSetting.mediaUnlockRefreshOnNodeChange) {
       return;
     }
+    if (state.value.isLoading || state.value.testingPlatforms.isNotEmpty) {
+      // A round is already probing; it serves the owed
+      // round's purpose.
+      _backgroundPreheatPending = false;
+      return;
+    }
+    _backgroundPreheatPending = false;
     final currentNode = globalState.getCurrentOutboundNode();
     if (state.value.results.isNotEmpty &&
         _lastCheckedOutboundNode == currentNode) {
@@ -448,6 +492,12 @@ class MediaUnlockStateNotifier {
       (p) => !state.value.results.containsKey(p),
     );
     if (!needsInitialCheck) return;
+    // Background gate, as in startCheckOnNodeChange: the
+    // initial round is owed to the next foreground resume.
+    if (globalState.backgroundMode.value) {
+      _backgroundPreheatPending = true;
+      return;
+    }
     checkPinned();
   }
 
@@ -461,6 +511,7 @@ class MediaUnlockStateNotifier {
     _batchTestingPlatforms.clear();
     _lastCheckedOutboundNode = null;
     _preIsStart = null;
+    _backgroundPreheatPending = false;
     state.value = const MediaUnlockState();
   }
 }

@@ -15818,6 +15818,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Connection failed: the entry node's transport was rejected by its server (the xhttp request was not accepted). Try another entry node, or check this node's transport settings.`
+  String get coreXhttpTransportRejected {
+    return Intl.message(
+      'Connection failed: the entry node\'s transport was rejected by its server (the xhttp request was not accepted). Try another entry node, or check this node\'s transport settings.',
+      name: 'coreXhttpTransportRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.`
   String get coreErrorUnknown {
     return Intl.message(
@@ -17813,6 +17823,76 @@ class AppLocalizations {
     );
   }
 
+  /// `Weak-Network Adaptation`
+  String get weakNetwork {
+    return Intl.message(
+      'Weak-Network Adaptation',
+      name: 'weakNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When recent health data shows a weak network, auto groups get more room so jitter does not kill good nodes`
+  String get weakNetworkDesc {
+    return Intl.message(
+      'When recent health data shows a weak network, auto groups get more room so jitter does not kill good nodes',
+      name: 'weakNetworkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current: normal network`
+  String get weakNetworkTierNormal {
+    return Intl.message(
+      'Current: normal network',
+      name: 'weakNetworkTierNormal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current: weak network — health-check timeout and tolerance widened, keep-alive shortened`
+  String get weakNetworkTierWeak {
+    return Intl.message(
+      'Current: weak network — health-check timeout and tolerance widened, keep-alive shortened',
+      name: 'weakNetworkTierWeak',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `UDP looks restricted on this network: UDP nodes are deprioritised in auto groups; TCP-type nodes work better`
+  String get weakNetworkUdpRestricted {
+    return Intl.message(
+      'UDP looks restricted on this network: UDP nodes are deprioritised in auto groups; TCP-type nodes work better',
+      name: 'weakNetworkUdpRestricted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Weak-Network Adaptation`
+  String get guideWeakNetworkTitle {
+    return Intl.message(
+      'Weak-Network Adaptation',
+      name: 'guideWeakNetworkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: the app judges network quality from the same recent delay-test results behind the health page. On a weak network (many failures, high delay, or wide jitter across nodes) auto groups automatically widen their health-check timeout to 5 s and tolerance to 300 ms, shorten keep-alive to 15 s, and give DNS a shorter fail-fast timeout, so jitter does not misjudge nodes or flap switches. Default: on. Your manual choices are never overridden: a tolerance or timeout you set yourself stays, and manual node selection is untouched. If UDP nodes all fail while TCP nodes work, the network is treated as UDP-restricted and auto groups deprioritise UDP nodes. Turn it off if you want fixed parameters.`
+  String get guideWeakNetworkBody {
+    return Intl.message(
+      'What: the app judges network quality from the same recent delay-test results behind the health page. On a weak network (many failures, high delay, or wide jitter across nodes) auto groups automatically widen their health-check timeout to 5 s and tolerance to 300 ms, shorten keep-alive to 15 s, and give DNS a shorter fail-fast timeout, so jitter does not misjudge nodes or flap switches. Default: on. Your manual choices are never overridden: a tolerance or timeout you set yourself stays, and manual node selection is untouched. If UDP nodes all fail while TCP nodes work, the network is treated as UDP-restricted and auto groups deprioritise UDP nodes. Turn it off if you want fixed parameters.',
+      name: 'guideWeakNetworkBody',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `History Health`
   String get historyHealth {
     return Intl.message(
@@ -18123,10 +18203,10 @@ class AppLocalizations {
     );
   }
 
-  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded.`
+  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit's reachability; throughput is only measured by the manual speed test.`
   String get guideHistoryHealthBody {
     return Intl.message(
-      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded.',
+      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit\'s reachability; throughput is only measured by the manual speed test.',
       name: 'guideHistoryHealthBody',
       desc: '',
       args: [],
@@ -18388,6 +18468,461 @@ class AppLocalizations {
     return Intl.message(
       'Path unknown',
       name: 'chainPathUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy Mode`
+  String get privacyMode {
+    return Intl.message(
+      'Privacy Mode',
+      name: 'privacyMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mask subscription, node and group names, domains, IPs and account identifiers for screenshots. Connection is unaffected.`
+  String get privacyModeDesc {
+    return Intl.message(
+      'Mask subscription, node and group names, domains, IPs and account identifiers for screenshots. Connection is unaffected.',
+      name: 'privacyModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy mode on — names and addresses are masked. Tap to turn off.`
+  String get privacyModeOnBanner {
+    return Intl.message(
+      'Privacy mode on — names and addresses are masked. Tap to turn off.',
+      name: 'privacyModeOnBanner',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy Mode`
+  String get guidePrivacyModeTitle {
+    return Intl.message(
+      'Privacy Mode',
+      name: 'guidePrivacyModeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: one switch masks subscription, node and group names, domains, IP addresses, exit city and account identifiers everywhere they are shown, so screenshots and screen-shares do not leak them. Default: off. It is display-only: the connection, stored settings and local diagnostics keep the real values, and turning it off restores the exact text. A banner stays visible while it is on so masked text is never mistaken for lost data. It resets when the app restarts.`
+  String get guidePrivacyModeBody {
+    return Intl.message(
+      'What: one switch masks subscription, node and group names, domains, IP addresses, exit city and account identifiers everywhere they are shown, so screenshots and screen-shares do not leak them. Default: off. It is display-only: the connection, stored settings and local diagnostics keep the real values, and turning it off restores the exact text. A banner stays visible while it is on so masked text is never mistaken for lost data. It resets when the app restarts.',
+      name: 'guidePrivacyModeBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Grade {grade}`
+  String healthGrade(Object grade) {
+    return Intl.message(
+      'Grade $grade',
+      name: 'healthGrade',
+      desc: '',
+      args: [grade],
+    );
+  }
+
+  /// `Stability`
+  String get healthStability {
+    return Intl.message(
+      'Stability',
+      name: 'healthStability',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Where points were lost`
+  String get healthDeductions {
+    return Intl.message(
+      'Where points were lost',
+      name: 'healthDeductions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{dimension} −{points}`
+  String healthDeductionLine(Object dimension, Object points) {
+    return Intl.message(
+      '$dimension −$points',
+      name: 'healthDeductionLine',
+      desc: '',
+      args: [dimension, points],
+    );
+  }
+
+  /// `Typical latency`
+  String get healthLatencyDim {
+    return Intl.message(
+      'Typical latency',
+      name: 'healthLatencyDim',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current exit reachability`
+  String get healthReachability {
+    return Intl.message(
+      'Current exit reachability',
+      name: 'healthReachability',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{unlocked} unlocked · {limited} limited · {blocked} blocked · {failed} failed`
+  String healthReachabilityLine(
+    Object unlocked,
+    Object limited,
+    Object blocked,
+    Object failed,
+  ) {
+    return Intl.message(
+      '$unlocked unlocked · $limited limited · $blocked blocked · $failed failed',
+      name: 'healthReachabilityLine',
+      desc: '',
+      args: [unlocked, limited, blocked, failed],
+    );
+  }
+
+  /// `No unlock check has produced a verdict for the current exit yet. This describes the exit at check time, not a single node.`
+  String get healthReachabilityNone {
+    return Intl.message(
+      'No unlock check has produced a verdict for the current exit yet. This describes the exit at check time, not a single node.',
+      name: 'healthReachabilityNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Throughput is only measured by the manual speed test — it never runs on its own. Auto-switching stays inside existing auto groups and never overrides your manual choice.`
+  String get healthThroughputNote {
+    return Intl.message(
+      'Throughput is only measured by the manual speed test — it never runs on its own. Auto-switching stays inside existing auto groups and never overrides your manual choice.',
+      name: 'healthThroughputNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain diagnosis`
+  String get chainDiagnosis {
+    return Intl.message(
+      'Chain diagnosis',
+      name: 'chainDiagnosis',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process / app`
+  String get stageProcess {
+    return Intl.message(
+      'Process / app',
+      name: 'stageProcess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS`
+  String get stageDns {
+    return Intl.message('DNS', name: 'stageDns', desc: '', args: []);
+  }
+
+  /// `Rule`
+  String get stageRule {
+    return Intl.message('Rule', name: 'stageRule', desc: '', args: []);
+  }
+
+  /// `Policy group`
+  String get stageGroup {
+    return Intl.message('Policy group', name: 'stageGroup', desc: '', args: []);
+  }
+
+  /// `Node / true chain`
+  String get stageNode {
+    return Intl.message(
+      'Node / true chain',
+      name: 'stageNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit / target`
+  String get stageExit {
+    return Intl.message('Exit / target', name: 'stageExit', desc: '', args: []);
+  }
+
+  /// `OK`
+  String get stageOk {
+    return Intl.message('OK', name: 'stageOk', desc: '', args: []);
+  }
+
+  /// `Check`
+  String get stageAttention {
+    return Intl.message('Check', name: 'stageAttention', desc: '', args: []);
+  }
+
+  /// `Failed here`
+  String get stageFailed {
+    return Intl.message('Failed here', name: 'stageFailed', desc: '', args: []);
+  }
+
+  /// `No evidence`
+  String get stageUnknown {
+    return Intl.message(
+      'No evidence',
+      name: 'stageUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The record shows the break at the marked stage. The evidence line is the record's own words; fix that stage first, or add a rule below with preview.`
+  String get diagnosisAdviceFailed {
+    return Intl.message(
+      'The record shows the break at the marked stage. The evidence line is the record\'s own words; fix that stage first, or add a rule below with preview.',
+      name: 'diagnosisAdviceFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No stage has failure evidence in this record, so nothing is guessed. If the app still fails, run it again and check the newest connection.`
+  String get diagnosisAdviceUnknown {
+    return Intl.message(
+      'No stage has failure evidence in this record, so nothing is guessed. If the app still fails, run it again and check the newest connection.',
+      name: 'diagnosisAdviceUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a rule for this target`
+  String get addRuleFromConnection {
+    return Intl.message(
+      'Add a rule for this target',
+      name: 'addRuleFromConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Preview rule`
+  String get rulePreviewTitle {
+    return Intl.message(
+      'Preview rule',
+      name: 'rulePreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{rule}\n\nIt will be added at the top of this profile's added rules (override on) and applied immediately. Nothing else changes.`
+  String rulePreviewBody(Object rule) {
+    return Intl.message(
+      '$rule\n\nIt will be added at the top of this profile\'s added rules (override on) and applied immediately. Nothing else changes.',
+      name: 'rulePreviewBody',
+      desc: '',
+      args: [rule],
+    );
+  }
+
+  /// `Send to`
+  String get ruleSendTo {
+    return Intl.message('Send to', name: 'ruleSendTo', desc: '', args: []);
+  }
+
+  /// `Rule added and applied`
+  String get ruleAdded {
+    return Intl.message(
+      'Rule added and applied',
+      name: 'ruleAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This rule already exists`
+  String get ruleAlreadyExists {
+    return Intl.message(
+      'This rule already exists',
+      name: 'ruleAlreadyExists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Coexistence check`
+  String get coexistenceTitle {
+    return Intl.message(
+      'Coexistence check',
+      name: 'coexistenceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailnet route`
+  String get coexistTailnetRoute {
+    return Intl.message(
+      'Tailnet route',
+      name: 'coexistTailnetRoute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailnet addresses go to the built-in entry, not the proxy node.`
+  String get coexistTailnetRouteDesc {
+    return Intl.message(
+      'Tailnet addresses go to the built-in entry, not the proxy node.',
+      name: 'coexistTailnetRouteDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device names resolve through the tailnet resolver.`
+  String get coexistMagicDnsDesc {
+    return Intl.message(
+      'Device names resolve through the tailnet resolver.',
+      name: 'coexistMagicDnsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System-proxy bypass`
+  String get coexistPacBypass {
+    return Intl.message(
+      'System-proxy bypass',
+      name: 'coexistPacBypass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The OS bypass list must cover the tailnet name and range, or browsers hand them to the proxy port first.`
+  String get coexistPacBypassDesc {
+    return Intl.message(
+      'The OS bypass list must cover the tailnet name and range, or browsers hand them to the proxy port first.',
+      name: 'coexistPacBypassDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN capture`
+  String get coexistTunExclude {
+    return Intl.message(
+      'TUN capture',
+      name: 'coexistTunExclude',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `With TUN on, tailnet space is pulled in and routed to the entry; with TUN off, other apps may not reach tailnet addresses.`
+  String get coexistTunExcludeDesc {
+    return Intl.message(
+      'With TUN on, tailnet space is pulled in and routed to the entry; with TUN off, other apps may not reach tailnet addresses.',
+      name: 'coexistTunExcludeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit DNS`
+  String get coexistExitDns {
+    return Intl.message('Exit DNS', name: 'coexistExitDns', desc: '', args: []);
+  }
+
+  /// `With an exit node chosen, name resolution follows the exit so answers match where traffic leaves.`
+  String get coexistExitDnsDesc {
+    return Intl.message(
+      'With an exit node chosen, name resolution follows the exit so answers match where traffic leaves.',
+      name: 'coexistExitDnsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In effect`
+  String get coexistOk {
+    return Intl.message('In effect', name: 'coexistOk', desc: '', args: []);
+  }
+
+  /// `Needs attention`
+  String get coexistAttention {
+    return Intl.message(
+      'Needs attention',
+      name: 'coexistAttention',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off / not applicable`
+  String get coexistOff {
+    return Intl.message(
+      'Off / not applicable',
+      name: 'coexistOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Coexistence Check`
+  String get guideCoexistenceTitle {
+    return Intl.message(
+      'Coexistence Check',
+      name: 'guideCoexistenceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it and resolves device names through it. If a row needs attention, its line says what to change; nothing here switches anything by itself.`
+  String get guideCoexistenceBody {
+    return Intl.message(
+      'What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it and resolves device names through it. If a row needs attention, its line says what to change; nothing here switches anything by itself.',
+      name: 'guideCoexistenceBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A leftover system proxy from an abnormal exit was cleared`
+  String get systemProxyRecovered {
+    return Intl.message(
+      'A leftover system proxy from an abnormal exit was cleared',
+      name: 'systemProxyRecovered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The new configuration could not take effect, so the previous working configuration was kept`
+  String get configRollbackNotice {
+    return Intl.message(
+      'The new configuration could not take effect, so the previous working configuration was kept',
+      name: 'configRollbackNotice',
       desc: '',
       args: [],
     );

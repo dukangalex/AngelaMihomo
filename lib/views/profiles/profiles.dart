@@ -789,15 +789,15 @@ class _ProfileItemState extends State<ProfileItem> {
     } on Object catch (e) {
       _showSyncResult(SyncActionState.failure);
       appController.setProfile(profile.copyWith(isUpdating: false));
+      final parts = profileUpdateFailurePartsOf(
+        profile.label ?? profile.id,
+        e,
+        automatic: false,
+      );
       globalState.showMessage(
         title: appLocalizations.tip,
-        message: TextSpan(
-          text: profileUpdateFailureNotice(
-            profile.label ?? profile.id,
-            e,
-            automatic: false,
-          ),
-        ),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
     }

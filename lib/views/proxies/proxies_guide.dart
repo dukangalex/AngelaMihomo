@@ -14,11 +14,15 @@ enum ProxiesGuideSection {
   timeout,
   interval,
   tolerance,
+  weakNetwork,
   delayAnimation,
   icon,
   historyHealth,
   recordHealth,
   clearHealth,
+  privacyMode,
+  coexistence,
+  chainDiagnosis,
 }
 
 /// The ⓘ button placed beside a settings item.
@@ -105,6 +109,10 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
         l10n.guideToleranceTitle,
         l10n.guideToleranceBody,
       ),
+      ProxiesGuideSection.weakNetwork => (
+        l10n.guideWeakNetworkTitle,
+        l10n.guideWeakNetworkBody,
+      ),
       ProxiesGuideSection.delayAnimation => (
         l10n.guideDelayAnimationTitle,
         l10n.guideDelayAnimationBody,
@@ -121,6 +129,18 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
       ProxiesGuideSection.clearHealth => (
         l10n.guideClearHealthTitle,
         l10n.guideClearHealthBody,
+      ),
+      ProxiesGuideSection.privacyMode => (
+        l10n.guidePrivacyModeTitle,
+        l10n.guidePrivacyModeBody,
+      ),
+      ProxiesGuideSection.coexistence => (
+        l10n.guideCoexistenceTitle,
+        l10n.guideCoexistenceBody,
+      ),
+      ProxiesGuideSection.chainDiagnosis => (
+        l10n.chainDiagnosis,
+        '${l10n.diagnosisAdviceFailed}\n\n${l10n.diagnosisAdviceUnknown}',
       ),
     };
   }

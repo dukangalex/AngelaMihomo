@@ -50,14 +50,17 @@ void main() {
     final offenders = <String>[];
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      if (entity.path.contains('/generated/')) continue;
-      if (entity.path.endsWith('lib/common/managed_script.dart')) continue;
+      // Windows lists paths with backslashes; normalise before
+      // matching so the migration-table exemption holds there too.
+      final path = entity.path.replaceAll('\\', '/');
+      if (path.contains('/generated/')) continue;
+      if (path.endsWith('lib/common/managed_script.dart')) continue;
       final text = entity.readAsStringSync();
       for (final legacy in [
         ...legacyManagedQuicBlockOptions,
         ...legacyManagedQuicAllowDirectOptions,
       ]) {
-        if (text.contains(legacy)) offenders.add('${entity.path}: $legacy');
+        if (text.contains(legacy)) offenders.add('$path: $legacy');
       }
     }
     expect(offenders, isEmpty);

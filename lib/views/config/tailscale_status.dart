@@ -6,6 +6,7 @@ import 'package:angelamihomo/models/config.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/tailscale_common.dart';
+import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/tailscale_guide.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -672,7 +673,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
         children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 220),
-            child: Text(
+            child: EmojiText(
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -722,7 +723,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 ),
                 if (status.account.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text(
+                  EmojiText(
                     status.account,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
@@ -827,7 +828,88 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
           title: l10n.tailscaleOfflineCount(offline.length),
           items: [for (final peer in offline) _peerRow(context, peer)],
         ),
+      ..._coexistenceSection(context, props, status),
     ]);
+  }
+
+  /// Coexistence arbitration (T670): each shared surface with
+  /// its current winner, evaluated from live settings. The
+  /// rows explain; they never change a setting by themselves.
+  List<Widget> _coexistenceSection(
+    BuildContext context,
+    TailscaleProps props,
+    TailscaleStatus? status,
+  ) {
+    final l10n = appLocalizations;
+    final network = ref.watch(networkSettingProvider);
+    final patch = ref.watch(patchClashConfigProvider);
+    final items = evaluateCoexistence(
+      CoexistenceInputs(
+        tailscaleEnabled: props.enabled,
+        tailscaleConnected: status?.kind == TailscaleStatusKind.connected,
+        magicDnsSuffix: status?.magicDnsSuffix ?? '',
+        tunEnabled: patch.tun.enable,
+        systemProxyEnabled: network.systemProxy,
+        bypassDomains: network.bypassDomain,
+        exitNodeChosen: props.exitNode.trim().isNotEmpty,
+        dnsMode: patch.dns.enhancedMode.name,
+      ),
+    );
+    (String, String) textOf(CoexistenceKind kind) => switch (kind) {
+      CoexistenceKind.tailnetRoute => (
+        l10n.coexistTailnetRoute,
+        l10n.coexistTailnetRouteDesc,
+      ),
+      CoexistenceKind.magicDns => ('MagicDNS', l10n.coexistMagicDnsDesc),
+      CoexistenceKind.pacBypass => (
+        l10n.coexistPacBypass,
+        l10n.coexistPacBypassDesc,
+      ),
+      CoexistenceKind.tunExclude => (
+        l10n.coexistTunExclude,
+        l10n.coexistTunExcludeDesc,
+      ),
+      CoexistenceKind.exitDns => (l10n.coexistExitDns, l10n.coexistExitDnsDesc),
+    };
+    return generateSection(
+      title: l10n.coexistenceTitle,
+      items: [
+        for (final item in items)
+          ListItem(
+            leading: Icon(
+              switch (item.status) {
+                CoexistenceStatus.ok => Icons.check_circle_outline,
+                CoexistenceStatus.attention => Icons.warning_amber_outlined,
+                CoexistenceStatus.off => Icons.remove_circle_outline,
+              },
+              color: switch (item.status) {
+                CoexistenceStatus.ok => Colors.green,
+                CoexistenceStatus.attention => const Color(0xFFC57F0A),
+                CoexistenceStatus.off => Theme.of(
+                  context,
+                ).colorScheme.onSurfaceVariant,
+              },
+            ),
+            title: Text(textOf(item.kind).$1),
+            subtitle: Text(
+              item.detail.isEmpty
+                  ? textOf(item.kind).$2
+                  : '${textOf(item.kind).$2} (${item.detail})',
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(switch (item.status) {
+                  CoexistenceStatus.ok => l10n.coexistOk,
+                  CoexistenceStatus.attention => l10n.coexistAttention,
+                  CoexistenceStatus.off => l10n.coexistOff,
+                }, style: Theme.of(context).textTheme.labelSmall),
+                const ProxiesGuideInfoButton(ProxiesGuideSection.coexistence),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _peerRow(BuildContext context, TailscalePeer peer) {

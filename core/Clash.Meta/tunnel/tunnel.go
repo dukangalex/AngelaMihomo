@@ -633,7 +633,11 @@ func handleTCPConn(connCtx C.ConnContext) {
 	ctx, cancel := context.WithTimeout(context.Background(), C.DefaultTCPTimeout)
 	defer cancel()
 	remoteConn, err := retry(ctx, func(ctx context.Context) (remoteConn C.Conn, err error) {
+		if gateErr := internalGateCheck(metadata, proxy.Name()); gateErr != nil {
+			return nil, gateErr
+		}
 		remoteConn, err = proxy.DialContext(ctx, dialMetadata)
+		internalGateRecord(metadata, proxy.Name(), err)
 		if err != nil {
 			return
 		}
@@ -684,10 +688,20 @@ func handleTCPConn(connCtx C.ConnContext) {
 }
 
 func logMetadataErr(metadata *C.Metadata, rule C.Rule, proxy C.ProxyAdapter, err error) {
+	if !internalGateShouldLog(metadata, proxy.Name(), err) {
+		return
+	}
+	// Internal dials carry a fixed desensitized purpose label so a
+	// DIRECT timeout storm names its source (dns/provider/geo/...)
+	// without leaking URLs or provider names into the log.
+	purpose := ""
+	if metadata.Type == C.INNER {
+		purpose = fmt.Sprintf(" (purpose=%s)", internalPurposeLabel(metadata))
+	}
 	if rule == nil {
-		log.Warnln("[%s] dial %s %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
+		log.Warnln("[%s] dial %s%s %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), purpose, metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
 	} else {
-		log.Warnln("[%s] dial %s (match %s/%s) %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), rule.RuleType().String(), rule.Payload(), metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
+		log.Warnln("[%s] dial %s%s (match %s/%s) %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), purpose, rule.RuleType().String(), rule.Payload(), metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
 	}
 }
 
@@ -832,6 +846,15 @@ func shouldStopRetry(err error) bool {
 		return true
 	}
 	if errors.Is(err, loopback.ErrReject) {
+		return true
+	}
+	if errors.Is(err, ErrInternalDirectCooldown) {
+		return true
+	}
+	// A dial that already burned its full timeout must not be
+	// re-dialed inside the same retry loop; the next attempt
+	// belongs to the caller's backoff, not an immediate storm.
+	if isDialTimeoutError(err) {
 		return true
 	}
 	return false

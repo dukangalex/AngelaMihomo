@@ -290,8 +290,15 @@ object GlobalState {
     fun isServiceEngineRunning(): Boolean = serviceEngine != null
 
     fun notifyLowMemory() {
+        // UI and service engines each own a Dart heap; warn both
+        // (separately, so one failing cannot skip the other).
         runCatching {
-            (flutterEngine ?: serviceEngine)?.dartExecutor?.notifyLowMemoryWarning()
+            flutterEngine?.dartExecutor?.notifyLowMemoryWarning()
+        }
+        if (serviceEngine !== flutterEngine) {
+            runCatching {
+                serviceEngine?.dartExecutor?.notifyLowMemoryWarning()
+            }
         }
     }
 

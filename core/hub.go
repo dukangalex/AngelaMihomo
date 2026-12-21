@@ -28,6 +28,7 @@ import (
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/common/yaml"
 	"github.com/metacubex/mihomo/component/age"
+	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/iface"
 	"github.com/metacubex/mihomo/component/mmdb"
 	"github.com/metacubex/mihomo/component/resolver"
@@ -176,6 +177,13 @@ func handleShutdown() bool {
 	stopListeners()
 	executor.Shutdown()
 	tryUnloadGeoData()
+	// Shutdown drops the configuration; tryUnloadGeoData may
+	// still see geo usage in the resident raw config and keep
+	// the matcher caches. Nothing can match rules after
+	// shutdown, so clear them unconditionally — a later init
+	// rebuilds on demand instead of inheriting stale matchers.
+	geodata.ClearGeoSiteCache()
+	geodata.ClearGeoIPCache()
 	handleClearRequests()
 	handleClearLogs()
 	isStreamingRequests.Store(false)
@@ -1069,15 +1077,52 @@ func handleGetIpGeo(ip string, fn func(value string)) {
 	}()
 }
 
+// memStatsCache coalesces ReadMemStats calls inside a TTL
+// window. ReadMemStats stops the world briefly to snapshot
+// runtime counters; the home page polls the memory figure
+// every 2s, so an uncached read pays that pause 30x/minute
+// for a number that moves slowly. A 5s core-side cache cuts
+// the pause rate ~3x (a fresh read every ~6s of polling) at
+// the cost of a figure up to 5s
+// stale — invisible on a dashboard gauge. The on-demand core
+// status dialog keeps reading fresh stats; only the polled
+// home figure goes through the cache. The mutex is held
+// across the read so concurrent polls single-flight instead
+// of stacking pauses.
+type memStatsCache struct {
+	mu  sync.Mutex
+	at  time.Time
+	mem uint64
+}
+
+func (c *memStatsCache) get(now time.Time, ttl time.Duration, read func() uint64) uint64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.at.IsZero() && now.Sub(c.at) < ttl {
+		return c.mem
+	}
+	c.mem = read()
+	c.at = now
+	return c.mem
+}
+
+var homeMemoryCache memStatsCache
+
+const homeMemoryCacheTTL = 5 * time.Second
+
+func readMemoryBytes() uint64 {
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	var retainedIdle uint64
+	if m.HeapIdle > m.HeapReleased {
+		retainedIdle = m.HeapIdle - m.HeapReleased
+	}
+	return m.HeapInuse + retainedIdle + m.StackInuse
+}
+
 func handleGetMemory(fn func(value string)) {
 	go func() {
-		var m runtime.MemStats
-		runtime.ReadMemStats(&m)
-		var retainedIdle uint64
-		if m.HeapIdle > m.HeapReleased {
-			retainedIdle = m.HeapIdle - m.HeapReleased
-		}
-		mem := m.HeapInuse + retainedIdle + m.StackInuse
+		mem := homeMemoryCache.get(time.Now(), homeMemoryCacheTTL, readMemoryBytes)
 		fn(strconv.FormatUint(mem, 10))
 	}()
 }
