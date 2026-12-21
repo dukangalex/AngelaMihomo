@@ -174,18 +174,21 @@ void main() {
   });
 
   group('failure notices', () {
-    test('switch failure with a stale exit profile selects the chain notice', () {
-      final notice = profileSwitchFailureNotice(
-        const ChainSelectionStaleException(
-          ChainStaleReference.exitProfile,
-          'The selected exit profile is no longer available.',
-        ),
-        rolledBack: true,
-      );
-      expect(notice, contains('链式出口所选的配置已不存在'));
-      expect(notice, contains('重新选择出口配置'));
-      expect(notice, isNot(contains('已切回原来的配置')));
-    });
+    test(
+      'switch failure with a stale exit profile selects the chain notice',
+      () {
+        final notice = profileSwitchFailureNotice(
+          const ChainSelectionStaleException(
+            ChainStaleReference.exitProfile,
+            'The selected exit profile is no longer available.',
+          ),
+          rolledBack: true,
+        );
+        expect(notice, contains('链式出口所选的配置已不存在'));
+        expect(notice, contains('重新选择出口配置'));
+        expect(notice, isNot(contains('已切回原来的配置')));
+      },
+    );
 
     test('switch failure with a stale exit group selects the chain notice', () {
       final notice = profileSwitchFailureNotice(
@@ -206,20 +209,23 @@ void main() {
       expect(notice, isNot(contains('链式出口')));
     });
 
-    test('switch failure passes the reason through redacted, with a remedy', () {
-      final notice = profileSwitchFailureNotice(
-        'parse failed for https://example.com/sub?token=secret-token-value',
-        rolledBack: true,
-      );
-      expect(notice, contains('已切回原来的配置'));
-      expect(notice, contains('原因'));
-      expect(notice, contains('重新导入'));
-      // The reason is really interpolated, then redacted: the host
-      // survives, the credential does not.
-      expect(notice, contains('example.com'));
-      expect(notice, isNot(contains('secret-token-value')));
-      expect(notice, isNot(contains('token=')));
-    });
+    test(
+      'switch failure passes the reason through redacted, with a remedy',
+      () {
+        final notice = profileSwitchFailureNotice(
+          'parse failed for https://example.com/sub?token=secret-token-value',
+          rolledBack: true,
+        );
+        expect(notice, contains('已切回原来的配置'));
+        expect(notice, contains('原因'));
+        expect(notice, contains('重新导入'));
+        // The reason is really interpolated, then redacted: the host
+        // survives, the credential does not.
+        expect(notice, contains('example.com'));
+        expect(notice, isNot(contains('secret-token-value')));
+        expect(notice, isNot(contains('token=')));
+      },
+    );
 
     test('update failure names the profile, the reason and the remedy', () {
       final parts = profileUpdateFailurePartsOf(
@@ -272,6 +278,44 @@ void main() {
       gate.recordSuccess('p1');
       expect(gate.shouldAttempt('p1', t1), isTrue);
       expect(gate.recordFailure('p1', t1), isTrue);
+    });
+
+    test('gate state survives a cold start (persisted)', () {
+      // User 2026-12-21: in-memory only, every cold start
+      // re-dialed and re-notified the same missed-update
+      // failure. Encode -> fresh gate -> restore must keep
+      // both the backoff and the notify cooldown.
+      final t0 = DateTime(2026, 12, 21, 12);
+      String? persisted;
+      final gate = ProfileUpdateFailureGate()
+        ..onChanged = (encoded) => persisted = encoded;
+      expect(gate.recordFailure('p1', t0), isTrue);
+      expect(persisted, isNotNull);
+
+      final restarted = ProfileUpdateFailureGate()..restore(persisted);
+      // Cold start five minutes later: no retry, no re-notify.
+      final cold = t0.add(const Duration(minutes: 5));
+      expect(restarted.shouldAttempt('p1', cold), isFalse);
+      expect(
+        restarted.shouldAttempt('p1', t0.add(const Duration(minutes: 31))),
+        isTrue,
+      );
+      final t1 = t0.add(const Duration(minutes: 31));
+      expect(restarted.recordFailure('p1', t1), isFalse);
+      // Backoff kept doubling across the restart (60 min).
+      expect(
+        restarted.shouldAttempt('p1', t1.add(const Duration(minutes: 59))),
+        isFalse,
+      );
+      // Success clears and persists the clear.
+      String? afterSuccess;
+      restarted.onChanged = (encoded) => afterSuccess = encoded;
+      restarted.recordSuccess('p1');
+      final cleared = ProfileUpdateFailureGate()..restore(afterSuccess);
+      expect(cleared.shouldAttempt('p1', cold), isTrue);
+      // Corrupt persisted state never blocks updates.
+      final corrupt = ProfileUpdateFailureGate()..restore('{not json');
+      expect(corrupt.shouldAttempt('p1', cold), isTrue);
     });
 
     test('core restart failure appends the remedy to the reason', () {
@@ -415,7 +459,9 @@ void main() {
         isFalse,
       );
       expect(
-        isXhttpTransportRejected('(Entry) read packet: http2: response body closed'),
+        isXhttpTransportRejected(
+          '(Entry) read packet: http2: response body closed',
+        ),
         isFalse,
       );
       expect(isXhttpTransportRejected('xhttp dial: i/o timeout'), isFalse);

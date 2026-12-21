@@ -308,11 +308,11 @@ void main() {
       // metering rows, and the rates ride in the flow
       // directly under the name instead of being
       // pinned to the card's foot.
-      expect(panel.height, closeTo(1204 * s, 2));
+      expect(panel.height, closeTo(1096 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(340 * s, 2),
+        closeTo(312 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
       // Down and up both read 0.00 B/s without usage;
@@ -320,7 +320,7 @@ void main() {
       final down = tester.getRect(find.text('0.00 B/s').first);
       expect(
         down.top,
-        lessThan(panel.top + 345 * s),
+        lessThan(panel.top + 317 * s),
         reason: 'down rate rides the flow inside the zone',
       );
       expect(
@@ -345,10 +345,10 @@ void main() {
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(340 * s, 2),
+        closeTo(312 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
-      expect(panel.height, closeTo(1204 * s, 2));
+      expect(panel.height, closeTo(1096 * s, 2));
       final down = tester.getRect(find.text('82.78 KB/s'));
       expect(
         down.top,
@@ -357,7 +357,7 @@ void main() {
       );
       expect(
         down.top,
-        lessThan(panel.top + 345 * s),
+        lessThan(panel.top + 317 * s),
         reason: 'speed rows stay inside the subscription zone',
       );
       _expectFullyShown(tester, 'Mango Network(1)');

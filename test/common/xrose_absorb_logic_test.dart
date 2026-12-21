@@ -87,7 +87,9 @@ void main() {
       PrivacyMask.enabled.value = true;
       final out = PrivacyMask.mask(
         'My Subscription · Tokyo Node 01 · www.example.com · '
-        '93.184.216.34 · user' '@' 'example.org · Shibuya · 12:30:45 · v1.19.7',
+        '93.184.216.34 · user'
+        '@'
+        'example.org · Shibuya · 12:30:45 · v1.19.7',
       );
       expect(out, isNot(contains('My Subscription')));
       expect(out, isNot(contains('Tokyo')));
@@ -156,15 +158,70 @@ void main() {
       expect(p?.direct, isFalse);
     });
 
-    test('DIRECT refused for public host (routing invariant)', () {
-      expect(proposeRule(info(), 'DIRECT'), isNull);
-      expect(directProposalAllowed(info()), isFalse);
+    test('DIRECT for public host offered but flagged warning', () {
+      // User 2026-12-21: DIRECT always offered; a target not
+      // judged domestic must warn + second-confirm, never
+      // silently break the routing invariant.
+      final p = proposeRule(info(), 'DIRECT');
+      expect(p?.direct, isTrue);
+      expect(p?.needsDirectWarning, isTrue);
+      expect(targetIsDomesticOrLocal(info()), isFalse);
     });
 
-    test('DIRECT allowed for tailnet host', () {
+    test('DIRECT for tailnet host needs no warning', () {
       final ts = info(host: 'my-pc.example.ts.net', destIp: '100.64.0.2');
-      expect(directProposalAllowed(ts), isTrue);
-      expect(proposeRule(ts, 'DIRECT')?.direct, isTrue);
+      expect(targetIsDomesticOrLocal(ts), isTrue);
+      final p = proposeRule(ts, 'DIRECT');
+      expect(p?.direct, isTrue);
+      expect(p?.needsDirectWarning, isFalse);
+    });
+
+    test('GeoIP(cn) hit is domestic: DIRECT no warning, default DIRECT', () {
+      final cn = info(
+        host: 'cdn.example-cloud.cn',
+        rule: 'GeoIP',
+        rulePayload: 'cn',
+        chains: const ['DIRECT'],
+      );
+      expect(targetIsDomesticOrLocal(cn), isTrue);
+      expect(proposeRule(cn, 'DIRECT')?.needsDirectWarning, isFalse);
+      expect(defaultRuleTarget(cn, const ['GLOBAL', '默认代理', '链式落地']), 'DIRECT');
+    });
+
+    test('REJECT proposal blocks the target', () {
+      final p = proposeRule(info(), 'REJECT');
+      expect(p?.ruleText, 'DOMAIN-SUFFIX,example.com,REJECT');
+      expect(p?.reject, isTrue);
+      expect(p?.needsDirectWarning, isFalse);
+    });
+
+    test('options: DIRECT/REJECT first, all groups, GLOBAL last', () {
+      expect(ruleTargetOptions(const ['GLOBAL', '默认代理', '链式落地', '链式入口']), [
+        'DIRECT',
+        'REJECT',
+        '默认代理',
+        '链式落地',
+        '链式入口',
+        'GLOBAL',
+      ]);
+      expect(ruleTargetOptions(const []), ['DIRECT', 'REJECT']);
+    });
+
+    test('default never GLOBAL: current hit group wins', () {
+      expect(
+        defaultRuleTarget(info(), const ['GLOBAL', '默认代理', 'Proxy']),
+        'Proxy',
+      );
+    });
+
+    test('default falls back to 默认代理, then first non-GLOBAL', () {
+      final hitGlobal = info(chains: const ['Node A', 'GLOBAL']);
+      expect(
+        defaultRuleTarget(hitGlobal, const ['GLOBAL', '默认代理', '链式落地']),
+        '默认代理',
+      );
+      expect(defaultRuleTarget(hitGlobal, const ['GLOBAL', '链式落地']), '链式落地');
+      expect(defaultRuleTarget(hitGlobal, const ['GLOBAL']), 'DIRECT');
     });
 
     test('IP literal proposal carries no-resolve', () {

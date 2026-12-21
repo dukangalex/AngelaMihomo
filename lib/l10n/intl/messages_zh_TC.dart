@@ -230,93 +230,95 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m95(terms) => "將向 Cloudflare 註冊一個新的 WARP 裝置，繼續即表示你同意${terms}。";
 
-  static String m96(count) => "新增 ${count} 項";
+  static String m96(size) => "正在下載備份（${size}）…";
 
-  static String m97(count) => "移除 ${count} 項";
+  static String m97(count) => "新增 ${count} 項";
 
-  static String m98(index, time) => "第 ${index} 條規則觸發解析 · ${time} ms";
+  static String m98(count) => "移除 ${count} 項";
 
-  static String m99(ips) => "命中 Hosts：${ips}";
+  static String m99(index, time) => "第 ${index} 條規則觸發解析 · ${time} ms";
 
-  static String m100(total, index) => "共 ${total} 條規則，命中第 ${index} 條";
+  static String m100(ips) => "命中 Hosts：${ips}";
 
-  static String m101(total) => "共 ${total} 條規則";
+  static String m101(total, index) => "共 ${total} 條規則，命中第 ${index} 條";
 
-  static String m102(count) => "${count} 條規則";
+  static String m102(total) => "共 ${total} 條規則";
 
-  static String m103(count, group) => "${count} 條規則，已包含在 ${group} 策略組";
+  static String m103(count) => "${count} 條規則";
 
-  static String m104(rule) => "${rule}\n\n將加到目前訂閱「附加規則」最前面（同時開啟覆寫）並立即生效，其它不變。";
+  static String m104(count, group) => "${count} 條規則，已包含在 ${group} 策略組";
 
-  static String m105(name) =>
+  static String m105(rule) => "${rule}\n\n將加到目前訂閱「附加規則」最前面（同時開啟覆寫）並立即生效，其它不變。";
+
+  static String m106(name) =>
       "載入失敗：配置引用了規則集「${name}」，但最終配置裡沒有這個規則集，內核無法載入。怎麼辦：① 若是這份訂閱自帶的引用，請向提供方索取包含完整 rule-providers 段的配置，或換一份完整配置匯入；② 也可能是 DNS 設定裡殘留的引用——到「更多 → 內核配置 → DNS」，檢查 fake-ip-filter 和 nameserver-policy，刪掉含「${name}」的條目後重試。";
 
-  static String m106(count) => "規則已檢查 ${count} 條";
+  static String m107(count) => "規則已檢查 ${count} 條";
 
-  static String m107(count) => "已移除 ${count} 條";
+  static String m108(count) => "已移除 ${count} 條";
 
-  static String m108(count) => "已選擇 ${count} 項";
+  static String m109(count) => "已選擇 ${count} 項";
 
-  static String m109(reason) =>
+  static String m110(reason) =>
       "服務啟動或停止失敗。原因：${reason}。怎麼辦：若原因提到連接埠被占用，關掉占用該連接埠的其他代理軟體，或到「更多 → 內核配置 → 一般」換一個連接埠再試；若原因提到配置，換一份能正常匯入的配置；仍失敗，請完全退出應用後重新開啟再試。";
 
-  static String m110(count) => "多執行緒會並行 ${count} 條連線以跑滿頻寬";
+  static String m111(count) => "多執行緒會並行 ${count} 條連線以跑滿頻寬";
 
-  static String m111(provider) => "出站節點可能封鎖了 ${provider} 測速，可切換測速源或更換出站";
+  static String m112(provider) => "出站節點可能封鎖了 ${provider} 測速，可切換測速源或更換出站";
 
-  static String m112(protocol, fallback) => "${protocol} 不可用，已回退到 ${fallback}";
+  static String m113(protocol, fallback) => "${protocol} 不可用，已回退到 ${fallback}";
 
-  static String m113(count) => "${count} 條連線";
+  static String m114(count) => "${count} 條連線";
 
-  static String m114(provider) => "切換到 ${provider}";
+  static String m115(provider) => "切換到 ${provider}";
 
-  static String m115(error) => "无法确认设置已应用到当前配置：${error}";
+  static String m116(error) => "无法确认设置已应用到当前配置：${error}";
 
-  static String m116(error) => "Tailscale 设置未能生效：${error}";
+  static String m117(error) => "Tailscale 设置未能生效：${error}";
 
-  static String m117(name) =>
+  static String m118(name) =>
       "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m118(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
+  static String m119(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
 
-  static String m119(name) => "留空自动（${name}），不用动。";
+  static String m120(name) => "留空自动（${name}），不用动。";
 
-  static String m120(detail) => "最近一次連線嘗試失敗：${detail}";
+  static String m121(detail) => "最近一次連線嘗試失敗：${detail}";
 
-  static String m121(front) => "Tailscale 自身連線目前經：${front}";
+  static String m122(front) => "Tailscale 自身連線目前經：${front}";
 
-  static String m122(error) => "Could not log out: ${error}";
+  static String m123(error) => "Could not log out: ${error}";
 
-  static String m123(suffix) => "MagicDNS 名稱後綴：.${suffix}";
+  static String m124(suffix) => "MagicDNS 名稱後綴：.${suffix}";
 
-  static String m124(count) => "Offline ${count}";
+  static String m125(count) => "Offline ${count}";
 
-  static String m125(count) => "Online ${count}";
+  static String m126(count) => "Online ${count}";
 
-  static String m126(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m127(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m127(ms) => "Direct - ${ms} ms";
+  static String m128(ms) => "Direct - ${ms} ms";
 
-  static String m128(ms) => "Via peer relay - ${ms} ms";
+  static String m129(ms) => "Via peer relay - ${ms} ms";
 
-  static String m129(ip) => "本機位址：${ip}";
+  static String m130(ip) => "本機位址：${ip}";
 
-  static String m130(count) => "${count} subnet routes";
-
-  static String m131(reason) =>
-      "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
+  static String m131(count) => "${count} subnet routes";
 
   static String m132(reason) =>
+      "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
+
+  static String m133(reason) =>
       "安裝程式未能啟動。原因：${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
-  static String m133(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
+  static String m134(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
 
-  static String m134(changed, verified, failed) =>
+  static String m135(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m135(label) => "${label}必須為 URL";
+  static String m136(label) => "${label}必須為 URL";
 
-  static String m136(count) => "${Intl.plural(count, other: '年')}";
+  static String m137(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -353,9 +355,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "add": MessageLookupByLibrary.simpleMessage("新增"),
     "addBundleMember": MessageLookupByLibrary.simpleMessage("添加成員"),
     "addNode": MessageLookupByLibrary.simpleMessage("新增節點"),
-    "addNodeDesc": MessageLookupByLibrary.simpleMessage(
-      "從剪貼簿、QR 碼、檔案或手動輸入新增，也可註冊 WARP",
-    ),
+    "addNodeDesc": MessageLookupByLibrary.simpleMessage("剪貼簿、QR 碼、檔案或手動新增"),
     "addProfile": MessageLookupByLibrary.simpleMessage("新增配置"),
     "addRegion": MessageLookupByLibrary.simpleMessage("新增地區"),
     "addRoute": MessageLookupByLibrary.simpleMessage("分流管理"),
@@ -435,7 +435,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage("開啟後部分應用可繞過 VPN"),
     "allowDirectQuic": MessageLookupByLibrary.simpleMessage("放行直連QUIC"),
     "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
-      "禁用QUIC時放行區域網路等直連流量，只攔走代理的國外QUIC",
+      "放行直連 QUIC，只攔代理 QUIC",
     ),
     "allowLan": MessageLookupByLibrary.simpleMessage("區域網路代理"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage("允許透過區域網路存取代理"),
@@ -487,9 +487,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoSetSystemDns": MessageLookupByLibrary.simpleMessage("自動設定系統 DNS"),
     "autoStickyHeader": MessageLookupByLibrary.simpleMessage("展開組吸頂"),
     "autoUpdate": MessageLookupByLibrary.simpleMessage("自動更新"),
-    "autoUpdateDesc": MessageLookupByLibrary.simpleMessage(
-      "開啟後按設定的間隔自動更新這個訂閱，不用手動點",
-    ),
+    "autoUpdateDesc": MessageLookupByLibrary.simpleMessage("按設定間隔自動更新訂閱"),
     "autoUpdateInterval": MessageLookupByLibrary.simpleMessage("自動更新間隔（分鐘）"),
     "back": MessageLookupByLibrary.simpleMessage("返回"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景浮水印"),
@@ -508,7 +506,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupExportAnyway": MessageLookupByLibrary.simpleMessage("仍要匯出"),
     "backupPassword": MessageLookupByLibrary.simpleMessage("備份密碼"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
-      "使用 AES-256 加密備份，留空則不加密",
+      "AES-256 加密，留空不加密",
     ),
     "backupPasswordRequired": MessageLookupByLibrary.simpleMessage(
       "該備份已加密，請輸入密碼",
@@ -629,9 +627,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainCoreInternal": MessageLookupByLibrary.simpleMessage("核心內部"),
     "chainDiagnosis": MessageLookupByLibrary.simpleMessage("鏈路診斷"),
     "chainEnable": MessageLookupByLibrary.simpleMessage("启用"),
-    "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "入口来自当前配置；出口可选其他配置的节点或策略组。开启后请在策略组中选择“链式落地”，只有走该选项的流量才经过链路；不改订阅原文。",
-    ),
+    "chainEnableDesc": MessageLookupByLibrary.simpleMessage("入口到出口的真鏈式代理"),
     "chainEntry": MessageLookupByLibrary.simpleMessage("入口"),
     "chainExit": MessageLookupByLibrary.simpleMessage("出口"),
     "chainExitProfile": MessageLookupByLibrary.simpleMessage("出口配置"),
@@ -660,7 +656,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoExits": MessageLookupByLibrary.simpleMessage("这份配置没有可选出口。"),
     "chainNoOtherProfiles": MessageLookupByLibrary.simpleMessage("没有其它配置"),
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
-      "出口必须来自其它配置；先添加另一份配置后再选择。",
+      "出口須來自其它配置",
     ),
     "chainNoRecent": MessageLookupByLibrary.simpleMessage("暫無記錄"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage("当前配置中已不存在"),
@@ -1104,7 +1100,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dialerIp4pConvert": MessageLookupByLibrary.simpleMessage("啟用撥號 IP4P 位址轉換"),
     "dialerIp4pConvertDesc": MessageLookupByLibrary.simpleMessage(
-      "把 IP4P 格式的地址轉成普通 IPv6 地址再連接，一般不用動",
+      "IP4P 位址轉普通 IPv6",
     ),
     "direct": MessageLookupByLibrary.simpleMessage("直連"),
     "directNameserver": MessageLookupByLibrary.simpleMessage("直連網域名稱伺服器"),
@@ -1113,7 +1109,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "直連 DNS 遵循規則",
     ),
     "directNameserverFollowPolicyDesc": MessageLookupByLibrary.simpleMessage(
-      "開啟後，直連流量的 DNS 解析也按分流規則選伺服器",
+      "直連 DNS 也按分流規則選伺服器",
     ),
     "directRulesRetargeted": m17,
     "disableQuic": MessageLookupByLibrary.simpleMessage("禁用QUIC"),
@@ -1140,9 +1136,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsDesc": MessageLookupByLibrary.simpleMessage("更新 DNS 相關設定"),
     "dnsHijack": MessageLookupByLibrary.simpleMessage("DNS 劫持"),
     "dnsHijackDesc": MessageLookupByLibrary.simpleMessage("接管系統 DNS 並導入到內核處理"),
-    "dnsIpv6Desc": MessageLookupByLibrary.simpleMessage(
-      "允許 DNS 返回 IPv6 地址；網絡不支持 IPv6 時建議關掉",
-    ),
+    "dnsIpv6Desc": MessageLookupByLibrary.simpleMessage("允許 DNS 回傳 IPv6 位址"),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 模式"),
     "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
       "分配 FakeIP 並按域名匹配規則（目前預設）。",
@@ -1228,9 +1222,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "editUser": MessageLookupByLibrary.simpleMessage("編輯用戶"),
     "emptyTip": m23,
     "enableOverride": MessageLookupByLibrary.simpleMessage("啟用覆寫"),
-    "enableOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "開啟後，先用下面的覆寫內容改一遍這份配置，再交給內核運行",
-    ),
+    "enableOverrideDesc": MessageLookupByLibrary.simpleMessage("執行前先用覆寫改一遍配置"),
     "enableRecording": MessageLookupByLibrary.simpleMessage("開啟記錄"),
     "enableTraySpeed": MessageLookupByLibrary.simpleMessage("網速顯示"),
     "enableTraySpeedDesc": MessageLookupByLibrary.simpleMessage(
@@ -1277,7 +1269,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "禁用 FakeIP 映射",
     ),
     "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
-      "FakeIP 模式下不再記錄每個假 IP 對應的域名",
+      "不再記錄假 IP 對應的域名",
     ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "名單內域名返回真實 IP，其餘返回 FakeIP。",
@@ -1293,9 +1285,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "僅名單內域名返回 FakeIP，其餘返回真實 IP。",
     ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIP 過濾列表"),
-    "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
-      "名單裡的域名不用虛擬 IP、按真實地址連接（局域網設備、部分遊戲需要）",
-    ),
+    "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage("名單域名不用虛擬 IP"),
     "fakeipRange": MessageLookupByLibrary.simpleMessage("FakeIP 範圍"),
     "fakeipRangeV6": MessageLookupByLibrary.simpleMessage("FakeIPv6 範圍"),
     "fakeipTtl": MessageLookupByLibrary.simpleMessage("FakeIP 有效時間"),
@@ -1310,7 +1300,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "fallbackFilter": MessageLookupByLibrary.simpleMessage("Fallback 過濾"),
     "fallbackIpcidrDesc": MessageLookupByLibrary.simpleMessage(
-      "默認 DNS 返回這些網段的地址時視為被污染，改用後備 DNS",
+      "這些網段視為污染，改用後備 DNS",
     ),
     "fast": MessageLookupByLibrary.simpleMessage("快"),
     "fcmAndroidTip": MessageLookupByLibrary.simpleMessage(
@@ -1352,12 +1342,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "fontFamily": MessageLookupByLibrary.simpleMessage("字體"),
     "forceDnsMapping": MessageLookupByLibrary.simpleMessage("強制 DNS 映射"),
     "forceDnsMappingDesc": MessageLookupByLibrary.simpleMessage(
-      "把識別出的域名按 DNS 結果對應回連接，判斷線路更準",
+      "按 DNS 結果把域名對應回連接",
     ),
     "forceDomain": MessageLookupByLibrary.simpleMessage("強制嗅探網域"),
-    "forceDomainDesc": MessageLookupByLibrary.simpleMessage(
-      "對名單裡的域名強制做流量識別，看清它真正要連到哪裡",
-    ),
+    "forceDomainDesc": MessageLookupByLibrary.simpleMessage("對名單域名強制流量識別"),
     "forceGCDesc": MessageLookupByLibrary.simpleMessage(
       "是否進行強制內核垃圾回收？實驗性功能，請謹慎使用",
     ),
@@ -1408,9 +1396,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage("使用 GEO 低記憶體載入器"),
     "geodataUse": MessageLookupByLibrary.simpleMessage("GEO載入"),
     "geoipCode": MessageLookupByLibrary.simpleMessage("GeoIP 代碼"),
-    "geoipFilterDesc": MessageLookupByLibrary.simpleMessage(
-      "按 IP 歸屬地判斷後備 DNS 的結果可不可信，防止解析被污染",
-    ),
+    "geoipFilterDesc": MessageLookupByLibrary.simpleMessage("按 IP 歸屬地校驗後備 DNS"),
     "getOriginRules": MessageLookupByLibrary.simpleMessage("獲取原始規則"),
     "global": MessageLookupByLibrary.simpleMessage("全域"),
     "globalDelayTest": MessageLookupByLibrary.simpleMessage("全局聯動測速"),
@@ -1474,6 +1460,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "是什麼：開始保存測速結果的開關。預設：關，不記錄任何東西。開啟後從那一刻起記錄手動、整組、全域和切換觸發的測速，之前的不會補。關閉只是停記，已有記錄保留到你清除或滿 7 天過期。關閉時同時刪掉已記錄的歷史，關就是不留資料。",
     ),
     "guideRecordHealthTitle": MessageLookupByLibrary.simpleMessage("記錄測速歷史"),
+    "guideRuleTargetsBody": MessageLookupByLibrary.simpleMessage(
+      "從連接加規則時各指向的後果：直連不經代理直接連接，國內、內網、組網目標預設直連；未判定為國內的目標選直連必須先確認警告，因為直連會暴露你的真實網路位址。拒絕是直接攔截這個目標。指向策略組是把流量交給該組、按組內當前選擇走。預設選中永不為 GLOBAL：國內目標預設直連，其餘預設該連接當前命中的策略組，沒有則預設「預設代理」。",
+    ),
     "guideTimeoutBody": MessageLookupByLibrary.simpleMessage(
       "是什麼：節點在這個時間內沒回應就算測速失敗。預設：5 秒。想測得快就調短；慢但能用的節點總顯示超時就調長。",
     ),
@@ -1483,7 +1472,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideToleranceTitle": MessageLookupByLibrary.simpleMessage("延遲容差"),
     "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
-      "是什麼：用健康度同源的最近測速結果判斷網路品質。弱網時（多個節點失敗多、延遲高或抖動大），自動組自動把健康檢查逾時放寬到 5 秒、容差放寬到 300 毫秒，保活縮短到 15 秒，DNS 快速失敗切換，避免抖動誤判節點、來回切換。預設：開。你手動設的容差/逾時不覆蓋，手動選的節點不動。若 UDP 節點全失敗而 TCP 節點正常，判定為 UDP 受限，自動組降低 UDP 節點優先級。不想自動調整可關。",
+      "本意：網路變弱時自動調整，盡量保證暢通——連得上、節點斷了盡快換到能通的、不卡死。預設開，好網時不做任何調整。\n\n它怎麼判斷：看最近測速的健康資料，多個節點失敗多、延遲高或抖動大才算弱網，單個節點壞不觸發。\n\n弱網時會做：自動組更勤地檢查節點、失敗兩次就換走（斷了快恢復）；同時判定放寬，抖動不誤殺好節點；保活更勤，防連接被中間設備掐掉；DNS 更快放棄無回應的伺服器。若 UDP 節點全失敗而 TCP 節點正常，判定網路限制 UDP，自動組優先用 TCP 類節點。\n\n你手動設的檢查間隔、容差、逾時和手動選的節點都不動。不想自動調整可以關。",
     ),
     "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage("弱網自適應"),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("字體修復"),
@@ -2263,7 +2252,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "overrideDesc": MessageLookupByLibrary.simpleMessage("覆寫代理相關配置"),
     "overrideDestination": MessageLookupByLibrary.simpleMessage("覆蓋目標地址"),
     "overrideDestinationDesc": MessageLookupByLibrary.simpleMessage(
-      "以識別出的真實域名為準來選線路，而不是只看要連的 IP",
+      "以識別出的真實域名選線路",
     ),
     "overrideDns": MessageLookupByLibrary.simpleMessage("覆寫 DNS"),
     "overrideDnsDesc": MessageLookupByLibrary.simpleMessage(
@@ -2297,9 +2286,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "palette": MessageLookupByLibrary.simpleMessage("調色盤"),
     "parsePureIp": MessageLookupByLibrary.simpleMessage("解析純 IP 連線"),
-    "parsePureIpDesc": MessageLookupByLibrary.simpleMessage(
-      "連接裡只有 IP、沒有域名時，也嘗試識別它要去哪裡",
-    ),
+    "parsePureIpDesc": MessageLookupByLibrary.simpleMessage("只有 IP 時也識別目標"),
     "password": MessageLookupByLibrary.simpleMessage("密碼"),
     "paste": MessageLookupByLibrary.simpleMessage("貼上"),
     "pianoWave": MessageLookupByLibrary.simpleMessage("琴鍵律動"),
@@ -2327,9 +2314,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("請按下按鍵"),
     "preview": MessageLookupByLibrary.simpleMessage("預覽"),
     "privacyMode": MessageLookupByLibrary.simpleMessage("隱私模式"),
-    "privacyModeDesc": MessageLookupByLibrary.simpleMessage(
-      "遮罩訂閱、節點與組名、網域、IP 與帳號標識，方便截圖分享；不影響連線。",
-    ),
+    "privacyModeDesc": MessageLookupByLibrary.simpleMessage("遮罩敏感資訊，方便截圖分享"),
     "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
       "隱私模式已開——名稱與地址已遮罩，點此關閉。",
     ),
@@ -2439,11 +2424,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage("掃描二維碼導入設定檔"),
     "quicGoDisableEcn": MessageLookupByLibrary.simpleMessage("停用 QUIC 顯式壅塞通知"),
     "quicGoDisableEcnDesc": MessageLookupByLibrary.simpleMessage(
-      "打開後 QUIC 不再用擁塞通知標記；個別網絡下連接更穩",
+      "QUIC 不用擁塞通知標記",
     ),
     "quicGoDisableGso": MessageLookupByLibrary.simpleMessage("停用 QUIC 通用分段卸載"),
     "quicGoDisableGsoDesc": MessageLookupByLibrary.simpleMessage(
-      "打開後 QUIC 不再用分段卸載加速；個別網卡兼容不好時打開更穩",
+      "QUIC 不用分段卸載加速",
     ),
     "quicPortSniffer": MessageLookupByLibrary.simpleMessage("QUIC 連接埠嗅探"),
     "quickResponse": MessageLookupByLibrary.simpleMessage("快速響應"),
@@ -2525,9 +2510,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resources": MessageLookupByLibrary.simpleMessage("外部資源"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage("查看外部資源或規則集合"),
     "respectRules": MessageLookupByLibrary.simpleMessage("遵守規則"),
-    "respectRulesDesc": MessageLookupByLibrary.simpleMessage(
-      "DNS 解析也按分流規則來選伺服器，和流量走同一套規則",
-    ),
+    "respectRulesDesc": MessageLookupByLibrary.simpleMessage("DNS 也按分流規則選伺服器"),
     "restart": MessageLookupByLibrary.simpleMessage("重啟"),
     "restartApp": MessageLookupByLibrary.simpleMessage("重啟軟件"),
     "restartCoreDesc": MessageLookupByLibrary.simpleMessage("是否手動重啟內核？"),
@@ -2538,6 +2521,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "restartTip": MessageLookupByLibrary.simpleMessage("重啟 TUN 後生效"),
     "restore": MessageLookupByLibrary.simpleMessage("還原"),
     "restoreBundled": MessageLookupByLibrary.simpleMessage("恢復內建版本"),
+    "restoreInProgress": MessageLookupByLibrary.simpleMessage(
+      "已有還原正在進行，請等它完成後再試。",
+    ),
+    "restoreStageApplying": MessageLookupByLibrary.simpleMessage(
+      "正在套用備份，請保持應用開啟…",
+    ),
+    "restoreStageDecrypting": MessageLookupByLibrary.simpleMessage(
+      "正在解密並讀取備份…",
+    ),
+    "restoreStageDownloading": m96,
+    "restoreStageListing": MessageLookupByLibrary.simpleMessage(
+      "正在從伺服器拉取備份清單…",
+    ),
     "retry": MessageLookupByLibrary.simpleMessage("重試"),
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("右鍵點擊"),
     "ring": MessageLookupByLibrary.simpleMessage("光環流轉"),
@@ -2564,7 +2560,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootStatusRooted": MessageLookupByLibrary.simpleMessage("Root 權限：已獲得"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("單圓自轉"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("靈板翻轉"),
-    "routeAddCount": m96,
+    "routeAddCount": m97,
     "routeCategoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "routeCategoryDeveloper": MessageLookupByLibrary.simpleMessage("開發工具"),
     "routeCategoryFinance": MessageLookupByLibrary.simpleMessage("金融支付"),
@@ -2573,7 +2569,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeCategoryStreaming": MessageLookupByLibrary.simpleMessage("串流媒體"),
     "routeCategoryTech": MessageLookupByLibrary.simpleMessage("科技平台"),
     "routeNameInvalid": MessageLookupByLibrary.simpleMessage("名稱不能包含逗號或換行"),
-    "routeRemoveCount": m97,
+    "routeRemoveCount": m98,
     "routeTarget": MessageLookupByLibrary.simpleMessage("預設出口"),
     "routeTrace": MessageLookupByLibrary.simpleMessage("路由追蹤"),
     "routeTraceChain": MessageLookupByLibrary.simpleMessage("代理鏈"),
@@ -2583,14 +2579,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceDescShort": MessageLookupByLibrary.simpleMessage("追蹤域名的解析與分流過程"),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS 解析"),
-    "routeTraceDnsBy": m98,
+    "routeTraceDnsBy": m99,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage("目標本身是 IP，無需解析"),
     "routeTraceDnsSkipped": MessageLookupByLibrary.simpleMessage(
       "比對過程中無需解析 IP",
     ),
     "routeTraceFinal": MessageLookupByLibrary.simpleMessage("最終出站"),
     "routeTraceHint": MessageLookupByLibrary.simpleMessage("輸入網域、IP 或網址"),
-    "routeTraceHostsHit": m99,
+    "routeTraceHostsHit": m100,
     "routeTraceInput": MessageLookupByLibrary.simpleMessage("目標"),
     "routeTraceModeDirect": MessageLookupByLibrary.simpleMessage("直連模式：所有流量直連"),
     "routeTraceModeGlobal": MessageLookupByLibrary.simpleMessage(
@@ -2598,8 +2594,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceNoMatch": MessageLookupByLibrary.simpleMessage("沒有規則命中，以直連處理"),
     "routeTraceRules": MessageLookupByLibrary.simpleMessage("規則比對"),
-    "routeTraceRulesSummary": m100,
-    "routeTraceRulesTotal": m101,
+    "routeTraceRulesSummary": m101,
+    "routeTraceRulesTotal": m102,
     "routeTraceSkipMissing": MessageLookupByLibrary.simpleMessage("目標不存在，略過"),
     "routeTraceSkipPass": MessageLookupByLibrary.simpleMessage("PASS 略過"),
     "routeTraceSkipUdp": MessageLookupByLibrary.simpleMessage("不支援 UDP，略過"),
@@ -2613,25 +2609,41 @@ class MessageLookup extends MessageLookupByLibrary {
     "rule": MessageLookupByLibrary.simpleMessage("規則"),
     "ruleAdded": MessageLookupByLibrary.simpleMessage("規則已添加並生效"),
     "ruleAlreadyExists": MessageLookupByLibrary.simpleMessage("這條規則已存在"),
-    "ruleCount": m102,
-    "ruleCountIncluded": m103,
+    "ruleCount": m103,
+    "ruleCountIncluded": m104,
+    "ruleDirectConfirmAction": MessageLookupByLibrary.simpleMessage("仍要直連"),
+    "ruleDirectConsequence": MessageLookupByLibrary.simpleMessage(
+      "直連：不經代理，直接連接。這個目標判定為國內、內網或組網，直連符合分流規則。",
+    ),
+    "ruleDirectForeignWarning": MessageLookupByLibrary.simpleMessage(
+      "警告：這個目標未判定為國內。直連會繞過代理，你的真實網路位址會直接暴露給目標，這條規則也會改掉「非中國流量必須走代理」的分流。確定要直連嗎？",
+    ),
+    "ruleDirectWarningTitle": MessageLookupByLibrary.simpleMessage("繞過代理直連？"),
+    "ruleGroupConsequence": MessageLookupByLibrary.simpleMessage(
+      "指向策略組：這個目標的流量交給所選策略組，按組內當前選擇走。",
+    ),
     "ruleHits": MessageLookupByLibrary.simpleMessage("規則命中"),
     "ruleName": MessageLookupByLibrary.simpleMessage("規則名稱"),
-    "rulePreviewBody": m104,
+    "rulePreviewBody": m105,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("預覽規則"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("規則提供者"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("規則集"),
+    "ruleRejectConsequence": MessageLookupByLibrary.simpleMessage(
+      "拒絕：攔截這個目標，連接會被直接斷開，應用將無法存取它。",
+    ),
     "ruleSendTo": MessageLookupByLibrary.simpleMessage("指向"),
     "ruleSetFileMismatch": MessageLookupByLibrary.simpleMessage(
       "該規則集下發的檔案與設定宣告的類型不一致，多半是訂閱或轉換服務產生的檔案有誤。解決辦法：向來源方反映，或改用其他來源後重新同步。",
     ),
-    "ruleSetMissing": m105,
+    "ruleSetMissing": m106,
     "ruleSets": MessageLookupByLibrary.simpleMessage("規則集"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("規則排序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("規則目標"),
-    "rulesCheckedCount": m106,
+    "ruleTargetDirect": MessageLookupByLibrary.simpleMessage("直連"),
+    "ruleTargetReject": MessageLookupByLibrary.simpleMessage("拒絕"),
+    "rulesCheckedCount": m107,
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由規則"),
-    "rulesRemovedCount": m107,
+    "rulesRemovedCount": m108,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage("規則集校驗失敗"),
     "runMode": MessageLookupByLibrary.simpleMessage("運行模式"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS（Root）"),
@@ -2666,7 +2678,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage("Rust 規則引擎說明"),
     "rustEngineSwitch": MessageLookupByLibrary.simpleMessage("Rust 規則引擎"),
     "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
-      "預設開：規則匹配由 Rust 引擎決定（探針校驗通過才生效，不過自動回退）。關掉則全部回純 Go。切換後核心自動重載生效。",
+      "規則匹配由 Rust 引擎決定",
     ),
     "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
       "Rust 引擎開關未能儲存，狀態未改變。",
@@ -2696,10 +2708,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectBackupVersion": MessageLookupByLibrary.simpleMessage("選擇備份版本"),
     "selectIcon": MessageLookupByLibrary.simpleMessage("選擇圖示"),
     "selected": MessageLookupByLibrary.simpleMessage("已選擇"),
-    "selectedCountTitle": m108,
+    "selectedCountTitle": m109,
     "serviceReady": MessageLookupByLibrary.simpleMessage("服務已就緒"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("服務正在執行中"),
-    "serviceStartStopFailed": m109,
+    "serviceStartStopFailed": m110,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "無法授予檔案能力，已回退到 setuid",
     ),
@@ -2775,7 +2787,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("連線中"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("連線方式"),
-    "speedTestConnectionsDesc": m110,
+    "speedTestConnectionsDesc": m111,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage("未啟動 · 直連測速"),
     "speedTestCredit": MessageLookupByLibrary.simpleMessage(
       "測速伺服器由網路上公開的第三方提供，特別感謝 Apple、Cloudflare 以及 Speedtest by Ookla。",
@@ -2783,7 +2795,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestDataUsed": MessageLookupByLibrary.simpleMessage("已用流量"),
     "speedTestDuration": MessageLookupByLibrary.simpleMessage("測試時長"),
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage("測速服務不可用"),
-    "speedTestErrorBlockedDesc": m111,
+    "speedTestErrorBlockedDesc": m112,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "請檢查出站是否可用後重試",
     ),
@@ -2816,7 +2828,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 基於 QUIC (UDP)，不可用時依次回退到 HTTP/2、（HTTP/2 不可用時）HTTP/1.1",
     ),
-    "speedTestProtocolFallback": m112,
+    "speedTestProtocolFallback": m113,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("網路品質"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("準備就緒"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("即時速率"),
@@ -2829,8 +2841,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("測速設定"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("單執行緒"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("開始測速"),
-    "speedTestStreams": m113,
-    "speedTestSwitchProvider": m114,
+    "speedTestStreams": m114,
+    "speedTestSwitchProvider": m115,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "使用系統 DNS 解析",
     ),
@@ -2895,7 +2907,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "设置应用状态待确认",
     ),
-    "systemExplicitApplyUnconfirmed": m115,
+    "systemExplicitApplyUnconfirmed": m116,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("广告拦截"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "默认关闭。按 Mihomo 的 GEOSITE category-ads-all 分类阻断广告域名；仅替换配置中同类广告规则，其它规则保留。",
@@ -2990,9 +3002,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("系統字體"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("系統代理"),
-    "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "與虛擬網卡雙開是預設分工；只開它，不認代理的應用會漏走直連",
-    ),
+    "systemProxyDesc": MessageLookupByLibrary.simpleMessage("與虛擬網卡雙開為預設分工"),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "已清除異常退出殘留的系統代理",
     ),
@@ -3006,7 +3016,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "访问设备背后的局域网，默认关。",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("進階"),
-    "tailscaleApplyFailed": m116,
+    "tailscaleApplyFailed": m117,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage("备选登录，一般不用。"),
     "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
@@ -3049,9 +3059,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "登录服务器，默认官方不用动。",
     ),
     "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("目前出口"),
-    "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
-      "在应用内加入你的 tailnet：打开开关，在浏览器登录即可",
-    ),
+    "tailscaleDesc": MessageLookupByLibrary.simpleMessage("加入你的 tailnet"),
     "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage(
       "本機將斷開與 tailnet 的連接；設定與登入狀態會保留，下次打開直接恢復。",
     ),
@@ -3066,7 +3074,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "默认关，保留设备，不用动。",
     ),
-    "tailscaleExitActiveDesc": m117,
+    "tailscaleExitActiveDesc": m118,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。",
     ),
@@ -3113,7 +3121,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "中繼不可達，出口未生效：請檢查前置代理與網路（換一個前置節點或網路後再看），中繼恢復後會自動經出口出去。",
     ),
-    "tailscaleExitUnverifiedDesc": m118,
+    "tailscaleExitUnverifiedDesc": m119,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "自動（只走代理，預設代理群組）",
@@ -3224,7 +3232,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("健康警告"),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("裝置名"),
     "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("自動"),
-    "tailscaleHostnameDesc": m119,
+    "tailscaleHostnameDesc": m120,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
       "已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。",
     ),
@@ -3234,12 +3242,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "设备名只能用字母、数字和连字符，且不能以连字符开头或结尾。",
     ),
-    "tailscaleLastDialFailure": m120,
+    "tailscaleLastDialFailure": m121,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登入"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "沒拿到登入連結，請檢查網絡後重試；也可以複製連結到瀏覽器開啟。",
     ),
-    "tailscaleLoginFrontPath": m121,
+    "tailscaleLoginFrontPath": m122,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。",
     ),
@@ -3270,16 +3278,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "登出後本機將離開 tailnet，需要重新登入才能連上。",
     ),
-    "tailscaleLogoutFailed": m122,
+    "tailscaleLogoutFailed": m123,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "你是用認證金鑰登入的非臨時裝置：登出後該金鑰將失效。",
     ),
-    "tailscaleMagicDnsSuffix": m123,
+    "tailscaleMagicDnsSuffix": m124,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。",
     ),
-    "tailscaleOfflineCount": m124,
-    "tailscaleOnlineCount": m125,
+    "tailscaleOfflineCount": m125,
+    "tailscaleOnlineCount": m126,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("位址"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("域名"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("金鑰到期"),
@@ -3293,17 +3301,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("未啟動"),
     "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("等待批准"),
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登入"),
-    "tailscalePingDerp": m126,
-    "tailscalePingDirect": m127,
+    "tailscalePingDerp": m127,
+    "tailscalePingDirect": m128,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping 失敗"),
-    "tailscalePingPeerRelay": m128,
+    "tailscalePingPeerRelay": m129,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("正在 Ping…"),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("接收"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("重新登入"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "將登出目前登入並重新走瀏覽器登入。儲存的登入已失效（例如密鑰被撤銷）時用它。",
     ),
-    "tailscaleSelfIp": m129,
+    "tailscaleSelfIp": m130,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("傳送"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("狀態"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("立即檢查"),
@@ -3322,7 +3330,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "未能确认连接（超时）。请检查网络与 auth key 后再查一次。",
     ),
-    "tailscaleSubnetRoutesCount": m130,
+    "tailscaleSubnetRoutesCount": m131,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。",
     ),
@@ -3444,9 +3452,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "助手在啟動時退出：看應用日誌裡 hev-socks5-tunnel 的訊息；多半是上次異常退出留下的 TUN 設備，規則守護清掉後重新啟動即可。\nUDP 為主的應用（遊戲、通話）覺得卡：這條路徑多一跳，TUN（Root）或 TPROXY 更精簡。\n啟動時報 Root 錯誤：重新授權超級用戶。",
     ),
-    "tunDesc": MessageLookupByLibrary.simpleMessage(
-      "與系統代理雙開是預設分工；兜住不認代理的流量，只開它少域名直達",
-    ),
+    "tunDesc": MessageLookupByLibrary.simpleMessage("與系統代理雙開為預設分工"),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "啟用 TUN 虛擬網卡功能需要管理員或 Root 權限",
     ),
@@ -3523,11 +3529,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m131,
+    "updateDownloadFailedReason": m132,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
-    "updateInstallLaunchFailed": m132,
-    "updatePartialSummary": m133,
-    "updatePartialSummaryDetailed": m134,
+    "updateInstallLaunchFailed": m133,
+    "updatePartialSummary": m134,
+    "updatePartialSummaryDetailed": m135,
     "updatePaused": MessageLookupByLibrary.simpleMessage("已暫停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3550,7 +3556,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m135,
+    "urlTip": m136,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -3566,9 +3572,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "usageUsedLabel": MessageLookupByLibrary.simpleMessage("已用"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage("按配置指定腳本"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用 Hosts"),
-    "useHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "解析域名時，先查 hosts 文件裡寫死的對應關係",
-    ),
+    "useHostsDesc": MessageLookupByLibrary.simpleMessage("先查 hosts 檔案的對應關係"),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage("使用系統 Hosts"),
     "useSystemHostsDesc": MessageLookupByLibrary.simpleMessage(
       "系統自帶的 hosts 文件也一起生效",
@@ -3591,9 +3595,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
       "VPN 啟動失敗。請稍後再試；若反覆出現，請重新啟動應用程式。",
     ),
-    "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "與 VPN 同時開啟是預設用法；僅 VPN 執行時生效",
-    ),
+    "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage("與 VPN 雙開為預設用法"),
     "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
       "手機上 VPN 與系統代理同時開啟是正常預設用法，兩者不是二選一。\n\nVPN 把應用流量路由進核心；系統代理再給 VPN 附加一個 HTTP 代理（本機混合連接埠），讀取系統 HTTP 代理的應用會經它把請求交給核心，應用也可以忽略它，忽略的應用仍走 VPN。關掉它不會關 VPN，流量仍按 VPN 與分流規則走。\n\n它只在 VPN 執行時生效（安卓 10 及以上）。VPN 關閉時這個開關只是被記住、單獨不起作用，不像桌面系統代理可脫離 TUN 單獨工作。執行中改動需重啟 VPN 才生效。",
     ),
@@ -3612,12 +3614,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "wave": MessageLookupByLibrary.simpleMessage("波浪起伏"),
     "waveSpinner": MessageLookupByLibrary.simpleMessage("波瀾疊轉"),
     "weakNetwork": MessageLookupByLibrary.simpleMessage("弱網自適應"),
-    "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
-      "最近健康資料顯示網路弱時，自動組放寬判定，抖動不誤殺好節點",
-    ),
+    "weakNetworkDesc": MessageLookupByLibrary.simpleMessage("弱網時自動調整，盡量保證網路暢通"),
     "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage("目前：網路正常"),
     "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
-      "目前：弱網——健康檢查逾時與容差已放寬，保活已縮短",
+      "當前：弱網——已自動調整，優先保證暢通",
     ),
     "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
       "目前網路疑似限制 UDP：自動組已降低 UDP 節點優先級，TCP 類節點更穩",
@@ -3630,7 +3630,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m136,
+    "years": m137,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",

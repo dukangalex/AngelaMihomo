@@ -37,13 +37,15 @@ func TestShouldReclaimMemory(t *testing.T) {
 		s    memSplit
 		want bool
 	}{
-		{"small retained, small reading", memSplit{reading: 60 << 20, retainedIdle: 8 << 20}, false},
-		{"retained at floor", memSplit{reading: 70 << 20, retainedIdle: 24 << 20}, true},
+		{"under target, small retained", memSplit{reading: 60 << 20, retainedIdle: 8 << 20}, false},
+		{"under target, retained at floor", memSplit{reading: 64 << 20, retainedIdle: 16 << 20}, true},
+		{"desktop band: over target, retained 12", memSplit{reading: 82 << 20, retainedIdle: 12 << 20}, true},
+		{"over target, retained at over-target floor", memSplit{reading: 70 << 20, retainedIdle: 4 << 20}, true},
+		{"over target, retained below floor, no garbage", memSplit{reading: 82 << 20, retainedIdle: 3 << 20, inuse: 76 << 20, alloc: 74 << 20}, false},
+		{"over target, garbage in in-use spans", memSplit{reading: 82 << 20, retainedIdle: 1 << 20, inuse: 78 << 20, alloc: 60 << 20}, true},
+		{"over target, garbage below floor", memSplit{reading: 70 << 20, retainedIdle: 1 << 20, inuse: 66 << 20, alloc: 60 << 20}, false},
+		{"live-set bound: huge reading, no returnable share", memSplit{reading: 181 << 20, retainedIdle: 0, inuse: 178 << 20, alloc: 176 << 20}, false},
 		{"retained above floor", memSplit{reading: 181 << 20, retainedIdle: 80 << 20}, true},
-		{"high reading, retained at high floor", memSplit{reading: 96 << 20, retainedIdle: 12 << 20}, true},
-		{"high reading, retained below high floor", memSplit{reading: 181 << 20, retainedIdle: 11 << 20}, false},
-		{"live-set bound: huge reading, no retained", memSplit{reading: 181 << 20, retainedIdle: 0}, false},
-		{"under target, retained just below floor", memSplit{reading: 64 << 20, retainedIdle: 23 << 20}, false},
 	}
 	for _, c := range cases {
 		if got := shouldReclaimMemory(c.s); got != c.want {

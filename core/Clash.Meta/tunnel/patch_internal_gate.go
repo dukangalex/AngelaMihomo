@@ -70,8 +70,28 @@ type internalGateEntry struct {
 	cooldownTo time.Time
 	lastLog    time.Time
 	suppressed int
-	probing    bool
-	probeStart time.Time
+	// Per-class split of suppressed (2026-12-21): a private-
+	// range refused rate and the internal-DNS timeout storm
+	// are different sources; folding them into one number
+	// made the log read as if the storm were back. Behaviour
+	// is unchanged — only the counting display splits.
+	suppressedTimeout int
+	suppressedRefused int
+	suppressedOther   int
+	probing           bool
+	probeStart        time.Time
+}
+
+// dialFailureClass buckets a dial failure for the suppressed
+// count display: timeout / refused / other.
+func dialFailureClass(err error) string {
+	if isDialTimeoutError(err) {
+		return "timeout"
+	}
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "connection refused") {
+		return "refused"
+	}
+	return "other"
 }
 
 type internalGateProbeMark struct {
@@ -278,14 +298,26 @@ func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bo
 	if !entry.lastLog.IsZero() && now.Sub(entry.lastLog) < internalGateLogWindow {
 		if isDialFailureError(err) {
 			entry.suppressed++
+			switch dialFailureClass(err) {
+			case "timeout":
+				entry.suppressedTimeout++
+			case "refused":
+				entry.suppressedRefused++
+			default:
+				entry.suppressedOther++
+			}
 		}
 		return false
 	}
 	if entry.suppressed > 0 {
-		log.Warnln("[TCP] dial DIRECT (purpose=%s) %s --> %s suppressed %d repeated dial failure warnings in the last %s",
+		log.Warnln("[TCP] dial DIRECT (purpose=%s) %s --> %s suppressed %d repeated dial failure warnings (timeout %d, refused %d, other %d) in the last %s",
 			internalPurposeLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(),
-			entry.suppressed, internalGateLogWindow)
+			entry.suppressed, entry.suppressedTimeout, entry.suppressedRefused,
+			entry.suppressedOther, internalGateLogWindow)
 		entry.suppressed = 0
+		entry.suppressedTimeout = 0
+		entry.suppressedRefused = 0
+		entry.suppressedOther = 0
 	}
 	entry.lastLog = now
 	return true

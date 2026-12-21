@@ -17,7 +17,16 @@ const double dashboardCellCrossAxisCount = 4;
 // narrower windows are unaffected (the cap only binds
 // above it) and the fit solver still buys one-screen
 // fit with scale alone.
-const double dashboardMaxGridWidth = 1760.0;
+// Combined12 tail (2026-12-21, user: 小屏可以，大屏
+// 不行，没有做好屏幕自适应): 1760 re-created the
+// island one size up — a 2560x1440 window got the
+// same 1728 panel as 1920x1080, proportion-mismatched
+// to the window. The cap rises to 2400 so large
+// windows scale the panel with the screen (the fit
+// solver still bounds it by height, and the panel's
+// own magnification cap keeps text sane); 1920 and
+// narrower are unchanged, the cap only binds above.
+const double dashboardMaxGridWidth = 2400.0;
 const double baseUnitHeight = 84.0;
 const double maxUnitHeight = 100.0;
 const double minContentWidth = 560.0;

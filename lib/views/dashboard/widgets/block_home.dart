@@ -1795,6 +1795,20 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // so the theme keys get the wider half. The panel
   // stands 1204 tall (was 1271), so the fit scale
   // grows and every card renders larger.
+  // Combined12 tail (2026-12-21): the maximised
+  // 1920x1080 window's real content viewport is
+  // 894 tall (window header 40 + toolbar 56 + dock
+  // reserve 90 in the shell flow), so the panel
+  // budget is ~850 and a 1204-tall design could
+  // only fit by pressing the whole scale (fonts
+  // included) below the width-bound 0.77. The bands
+  // re-tighten instead — start/subscription block
+  // 560 -> 512, six-card row 232 -> 208, trend/theme
+  // row 356 -> 320, internal seats re-seated in
+  // proportion — and the panel stands 1096 tall:
+  // width-bound at 0.77 it renders 845 tall and
+  // shows whole on one screen with breathing room,
+  // no font shrink, no clipping, no scroll-hiding.
   const rPanel = 42.0;
   const rInner = 32.0;
   const rTile = 34.0;
@@ -1804,7 +1818,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   final gap = 28 * gapScale;
   final blockW = (width - gap) / 2;
   final rightX = blockW + gap;
-  const blockH = 560.0;
+  const blockH = 512.0;
   final row2Y = blockH + gap;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
@@ -1828,23 +1842,23 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(rightX, 0, blockW, 340),
+      Rect.fromLTWH(rightX, 0, blockW, 312),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 340));
+  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 312));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(rightX, 341, blockW, 104),
+      Rect.fromLTWH(rightX, 313, blockW, 94),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 445));
+  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 407));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(rightX, 446, blockW, blockH - 446),
+      Rect.fromLTWH(rightX, 408, blockW, blockH - 408),
       tier: _BlockTier.main,
     ),
   );
@@ -1865,11 +1879,11 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(0, 0, blockW, 224),
+      Rect.fromLTWH(0, 0, blockW, 196),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(36, 234, blockW - 72, 316);
+  final cabinRect = Rect.fromLTWH(36, 206, blockW - 72, 296);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1882,7 +1896,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 6, cabinRect.width, 138),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 6, cabinRect.width, 128),
       tier: _BlockTier.sub,
     ),
   );
@@ -1890,14 +1904,14 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _DividerLayout(
       cabinRect.left + 40,
       cabinRect.right - 40,
-      cabinRect.top + 145,
+      cabinRect.top + 135,
     ),
   );
   final tunW = cabinRect.width / 2;
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 146, tunW, 164),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 136, tunW, 152),
       tier: _BlockTier.sub,
     ),
   );
@@ -1906,9 +1920,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 146,
+        cabinRect.top + 136,
         cabinRect.width - tunW,
-        164,
+        152,
       ),
       tier: _BlockTier.sub,
     ),
@@ -1929,7 +1943,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // own surface, tap and gap).
   const tileGap = 18.0;
   final tileW = (width - 5 * tileGap) / 6;
-  const sixH = 232.0;
+  const sixH = 208.0;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
     Rect.fromLTWH(i * (tileW + tileGap), row2Y, tileW, sixH),
@@ -1948,7 +1962,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // Row 3 — today's traffic trend and the theme card side by
   // side, filling the width (desktop sample 2026-12-19:
   // trend wider, theme keys enlarged in their half).
-  const themeH = 356.0;
+  const themeH = 320.0;
   final row3Y = row2Y + sixH + gap;
   final trendW = (width - gap) * 0.50;
   final trendRect = Rect.fromLTWH(0, row3Y, trendW, themeH);
@@ -3535,7 +3549,7 @@ class BlockHomePanel extends StatelessWidget {
           textScaler: MediaQuery.textScalerOf(context).scale(1),
         );
         // T607 (FlClash column-cap absorption, study
-        // §6.3): the wide kind's scale is capped at
+        // §6.3): the wide kind's scale is capped near
         // the design size. The wide grid is a fixed
         // design space, so proportions never distort —
         // but past the design width the whole panel
@@ -3544,8 +3558,14 @@ class BlockHomePanel extends StatelessWidget {
         // surplus becomes centred margins instead of
         // ever-larger cards; at or below the design
         // width nothing changes for any kind.
+        // Combined12 tail (2026-12-21): the cap moves
+        // 1.0 -> 1.15 with the content-width cap, so a
+        // 2560-class window actually grows the panel
+        // with the screen instead of centring the
+        // 1920-sized island; beyond 1.15 margins take
+        // the surplus as before.
         final rawScale = constraints.maxWidth / layout.size.width;
-        final scale = desktop ? math.min(rawScale, 1.0) : rawScale;
+        final scale = desktop ? math.min(rawScale, 1.15) : rawScale;
         final panelWidth = layout.size.width * scale;
         final surplusLeft = (constraints.maxWidth - panelWidth) / 2;
         Rect seat(Rect rect) =>
@@ -4991,14 +5011,19 @@ class _PieceContent extends StatelessWidget {
     // footnote seat as one centred group (the phone
     // tile's rhythm) instead of the footnote pinned
     // to the foot under a blank middle.
+    // Combined12 tail: the six-card row tightened
+    // 232 -> 208 for the one-screen fit; the tile's
+    // vertical padding/gaps tighten with it so the
+    // group keeps clearance inside the shorter seat
+    // (font sizes unchanged).
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(24)),
+      padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(14)),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _fit(label, 32, ink.aux, weight: FontWeight.w500),
-          SizedBox(height: u(14)),
+          SizedBox(height: u(10)),
           _fit(
             value,
             48,
@@ -5007,7 +5032,7 @@ class _PieceContent extends StatelessWidget {
             figure: true,
             sensitive: valueSensitive,
           ),
-          SizedBox(height: u(12)),
+          SizedBox(height: u(8)),
           SizedBox(
             height: u(36),
             child: footnote.isEmpty
@@ -6974,12 +6999,16 @@ extension _PieceContentBlocks on _PieceContent {
       );
     }
 
+    // Combined12 tail: seat tightened 340 -> 308 for
+    // the one-screen fit; vertical padding/gaps below
+    // tighten in step (font sizes unchanged) so the
+    // column keeps clearance in the shorter seat.
     return Padding(
       padding: EdgeInsets.fromLTRB(
         u(48),
-        u(nameLines > 1 ? 12 : 20),
+        u(nameLines > 1 ? 4 : 12),
         u(48),
-        u(nameLines > 1 ? 8 : 15),
+        u(nameLines > 1 ? 2 : 8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -7018,7 +7047,7 @@ extension _PieceContentBlocks on _PieceContent {
               SizedBox(width: u(92)),
             ],
           ),
-          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 6)),
+          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 4)),
           Padding(
             padding: EdgeInsets.only(right: u(84)),
             child: ValueListenableBuilder<bool>(
@@ -7033,7 +7062,7 @@ extension _PieceContentBlocks on _PieceContent {
             ),
           ),
           SizedBox(
-            height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 12),
+            height: u((nameLines > 1 || data.fontScale > 1.05) ? 3 : 6),
           ),
           if (hasUsage) ...[
             Row(
@@ -7086,7 +7115,7 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             if (data.usageRemainingFraction != null) ...[
               SizedBox(
-                height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 12),
+                height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 8),
               ),
               // Desktop polish (2026-12-20): the
               // remaining percentage seats beside the
@@ -7109,7 +7138,7 @@ extension _PieceContentBlocks on _PieceContent {
               ),
             ],
             SizedBox(
-              height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 14),
+              height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 8),
             ),
           ],
           const Spacer(),
@@ -7290,7 +7319,24 @@ void showCurrentExitIpInfo(BuildContext context, {required bool coreRunning}) {
 /// same theme setting the theme page writes,
 /// re-theming the whole app and its watermark.
 class BlockHomeHero extends ConsumerStatefulWidget {
-  const BlockHomeHero({super.key});
+  /// The exact height the caller can give the panel
+  /// (combined12 tail, 2026-12-21): the dashboard's
+  /// own bounded viewport minus its scroll padding,
+  /// the grid below and a bottom breathing room.
+  /// When set, the fit solver prices THIS budget —
+  /// never a media-size reconstruction. The old
+  /// reconstruction (window height − toolbar − dock
+  /// reserve − 16) missed the desktop window header
+  /// (40) and the scroll view's top padding, so a
+  /// maximised wide window priced the panel ~40dp
+  /// taller than the viewport and the trend/theme
+  /// row's lower half sat below the fold. Null keeps
+  /// the legacy reconstruction (phone capsule shell,
+  /// where the overlay reserve is not in the layout
+  /// flow and the verified account stands).
+  final double? heightBudget;
+
+  const BlockHomeHero({super.key, this.heightBudget});
 
   @override
   ConsumerState<BlockHomeHero> createState() => _BlockHomeHeroState();
@@ -8076,7 +8122,12 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
         final fit = solveBlockHomeFit(
           desktop: desktop,
           availWidth: constraints.maxWidth,
-          heightBudget: room - bandReserve,
+          // Caller-priced budget (desktop dock shell):
+          // the dashboard already charged its padding,
+          // grid and breathing room, and the watermark
+          // figure may pass behind the panel (T624),
+          // so no band reserve is charged again here.
+          heightBudget: widget.heightBudget ?? (room - bandReserve),
           userGapScale: homeGapScale,
           subHasUsage: data.remainingValue != null,
           textScaler: media.textScaler.scale(1),

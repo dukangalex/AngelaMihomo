@@ -546,7 +546,9 @@ void main() {
     }
 
     final at1920 = await cardAt(1920);
-    final at2400 = await cardAt(2400);
+    // Combined12 tail: magnification cap 1.15, so
+    // the identical-past-cap pair sits at 2880/3200.
+    final at2400 = await cardAt(3200);
     final key = GlobalKey();
     await _pumpPanel(
       tester,
@@ -559,8 +561,8 @@ void main() {
     expect(tester.takeException(), isNull);
     final at2880 = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
     // Uncapped, the 2880 card would be 1.5x the 1920
-    // card; capped at the design scale it is ~1.17x,
-    // and identical between 2400 and 2880.
+    // card; capped at 1.15x design it stops growing
+    // and is identical between 2880 and 3200.
     expect(
       (at2880.width - at2400.width).abs() <= 1.0,
       isTrue,
@@ -568,15 +570,15 @@ void main() {
           'card width grew past the design width: 2400=${at2400.width}, 2880=${at2880.width}',
     );
     expect(
-      at2880.width / at1920.width < 1.25,
+      at2880.width / at1920.width < 1.35,
       isTrue,
       reason:
           'card width ratio 2880/1920 = ${at2880.width / at1920.width} (uncapped would be 1.5)',
     );
-    // Centred surplus: the extra 480 of window width
-    // splits evenly, so the card moves right by 240.
+    // Centred surplus: the 320 narrower window
+    // splits evenly, so the card moves left by 160.
     expect(
-      (at2880.left - at2400.left - 240).abs() <= 1.5,
+      (at2880.left - at2400.left + 160).abs() <= 1.5,
       isTrue,
       reason:
           'surplus not centred: card left 2400=${at2400.left}, 2880=${at2880.left}',

@@ -143,9 +143,34 @@ class AppController {
   final Set<String> _updatingProfileIds = {};
 
   /// Backoff/no-repeat gate for automatic and missed profile
-  /// updates (see ProfileUpdateFailureGate).
+  /// updates (see ProfileUpdateFailureGate). Persisted across
+  /// cold starts (user 2026-12-21): in-memory only, every
+  /// launch re-dialed and re-notified the same failure.
   final ProfileUpdateFailureGate _profileUpdateFailureGate =
       ProfileUpdateFailureGate();
+  Future<void>? _profileUpdateGateRestore;
+
+  static const _profileUpdateGateKey = 'profileUpdateFailureGate.v1';
+
+  /// Restores the persisted gate once, before the first
+  /// automatic/missed check consults it; every later mutation
+  /// writes through to preferences.
+  Future<void> _ensureProfileUpdateGateRestored() {
+    return _profileUpdateGateRestore ??= () async {
+      final prefs = await preferences.sharedPreferencesCompleter.future;
+      _profileUpdateFailureGate.restore(
+        prefs?.getString(_profileUpdateGateKey),
+      );
+      _profileUpdateFailureGate.onChanged = (encoded) {
+        unawaited(
+          preferences.sharedPreferencesCompleter.future.then(
+            (p) => p?.setString(_profileUpdateGateKey, encoded),
+          ),
+        );
+      };
+    }();
+  }
+
   // T571: set when a config reload's delay-test teardown killed a
   // measurement that was still in flight (its placeholder stood in
   // the delay store, or a switch test sat in its settle window).
@@ -2241,6 +2266,7 @@ class AppController {
   }
 
   Future<void> autoUpdateProfiles() async {
+    await _ensureProfileUpdateGateRestored();
     final failures = <(String, Object)>[];
     for (final profile in _ref.read(profilesProvider)) {
       if (!_isProfileUpdateNeeded(profile)) continue;
@@ -2327,6 +2353,7 @@ class AppController {
   }
 
   Future<void> checkAndUpdateMissedProfiles() async {
+    await _ensureProfileUpdateGateRestored();
     final profilesToUpdate = <Profile>[];
     for (final profile in _ref.read(profilesProvider)) {
       if (!_isProfileUpdateNeeded(profile)) continue;
@@ -4481,8 +4508,9 @@ class AppController {
   Future<({bool decrypted})?> _processRecoveryArchive(
     Future<({Archive archive, bool encrypted})> Function(String? password)
     getArchive,
-    RecoveryOption recoveryOption,
-  ) async {
+    RecoveryOption recoveryOption, {
+    void Function(RestoreStage stage)? onStage,
+  }) async {
     final savedPassword = _ref.read(
       appSettingProvider.select((state) => state.backupPassword),
     );
@@ -4492,8 +4520,15 @@ class AppController {
     try {
       while (true) {
         try {
+          onStage?.call(RestoreStage.decrypting);
           final (:archive, :encrypted) = await getArchive(password);
           commonPrint.log('Archive decoded: ${archive.files.length} files');
+          onStage?.call(RestoreStage.applying);
+          // Let the progress dialog paint the applying stage before
+          // the file work starts; the apply loops yield periodically
+          // so a multi-thousand-file archive cannot freeze the UI
+          // (and the success dialog) for its whole duration.
+          await Future<void>.delayed(Duration.zero);
           await _recoveryFromArchive(archive, recoveryOption);
           if (userInput && password != null && savedPassword.isEmpty) {
             final value = password;
@@ -4522,22 +4557,25 @@ class AppController {
   /// Restore data from bytes
   Future<({bool decrypted})?> recoveryData(
     List<int> data,
-    RecoveryOption recoveryOption,
-  ) async {
+    RecoveryOption recoveryOption, {
+    void Function(RestoreStage stage)? onStage,
+  }) async {
     commonPrint.log('Starting recovery from bytes: ${data.length} bytes');
     return _processRecoveryArchive(
       (password) => Isolate.run(
         () => decodeBackupArchive(InputMemoryStream(data), password),
       ),
       recoveryOption,
+      onStage: onStage,
     );
   }
 
   /// Restore data from file path
   Future<({bool decrypted})?> recoveryDataFromFile(
     String path,
-    RecoveryOption recoveryOption,
-  ) async {
+    RecoveryOption recoveryOption, {
+    void Function(RestoreStage stage)? onStage,
+  }) async {
     commonPrint.log('Starting recovery from file: $path');
     return _processRecoveryArchive(
       (password) => Isolate.run(() {
@@ -4561,6 +4599,7 @@ class AppController {
         return decodeBackupArchive(InputMemoryStream(bytes), password);
       }),
       recoveryOption,
+      onStage: onStage,
     );
   }
 
@@ -4744,10 +4783,14 @@ class AppController {
       homeDirPath,
       replaceExisting: replaceExisting,
     );
+    var applied = 0;
     for (final profile in profiles) {
       final file = fileMap[profile.id];
       if (file != null) {
         await profile.saveFile(Uint8List.fromList(readBackupFile(file)));
+        if (++applied % 16 == 0) {
+          await Future<void>.delayed(Duration.zero);
+        }
       }
     }
   }

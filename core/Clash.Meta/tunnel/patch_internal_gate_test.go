@@ -182,6 +182,34 @@ func TestInternalGateCooldownRejectionNotCounted(t *testing.T) {
 	}
 }
 
+// The suppressed count splits timeout / refused / other so a
+// private-range refused rate cannot be misread as the
+// internal-DNS timeout storm (2026-12-21). Counting only;
+// gate behaviour unchanged.
+func TestInternalGateSuppressedSplitByClass(t *testing.T) {
+	resetGate(t)
+	m := gateMetadata("dns", false)
+	errRefused := errors.New("dial tcp 192.168.1.1:53: connect: connection refused")
+	errReset := errors.New("dial tcp: connection reset by peer")
+	if !internalGateShouldLog(m, "DIRECT", errTimeout) {
+		t.Fatal("first real failure must log")
+	}
+	for _, err := range []error{errTimeout, errTimeout, errRefused, errReset} {
+		if internalGateShouldLog(m, "DIRECT", err) {
+			t.Fatal("repeat real failure inside window must be suppressed")
+		}
+	}
+	internalGateMu.Lock()
+	entry := internalGateEntries[internalGateKey(m)]
+	total, timeout, refused, other := entry.suppressed,
+		entry.suppressedTimeout, entry.suppressedRefused, entry.suppressedOther
+	internalGateMu.Unlock()
+	if total != 4 || timeout != 2 || refused != 1 || other != 1 {
+		t.Fatalf("suppressed split = total %d timeout %d refused %d other %d, want 4/2/1/1",
+			total, timeout, refused, other)
+	}
+}
+
 // Combined12: probe dials are single-flight per target and
 // budgeted across targets of one purpose, so many dead
 // endpoints cannot sum to a storm; the same target re-probing

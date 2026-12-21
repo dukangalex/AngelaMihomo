@@ -18,6 +18,81 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:webdav_client/webdav_client.dart' as webdav;
 
+/// Modal restore progress. Restore used to rely on the loading
+/// indicator alone — a thin sidebar line on desktop — so a click
+/// looked like nothing happened and users clicked again, stacking
+/// concurrent restores. This dialog appears immediately on tap,
+/// names the current stage, and cannot be dismissed while the
+/// restore runs; it is closed exactly once when the stage work
+/// finishes, before any success/failure dialog.
+class _RestoreProgress {
+  final ValueNotifier<String> _stageText;
+  BuildContext? _dialogContext;
+  bool _closed = false;
+
+  _RestoreProgress(String initialText)
+    : _stageText = ValueNotifier(initialText);
+
+  void show() {
+    globalState.showCommonDialog<void>(
+      dismissible: false,
+      child: Builder(
+        builder: (context) {
+          _dialogContext = context;
+          return PopScope(
+            canPop: false,
+            child: CommonDialog(
+              title: appLocalizations.recovery,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ValueListenableBuilder<String>(
+                        valueListenable: _stageText,
+                        builder: (_, text, _) => Text(text),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void update(String text) {
+    if (!_closed) _stageText.value = text;
+  }
+
+  void updateStage(RestoreStage stage) {
+    update(switch (stage) {
+      RestoreStage.listing => appLocalizations.restoreStageListing,
+      RestoreStage.downloading => appLocalizations.restoreStageDownloading(''),
+      RestoreStage.decrypting => appLocalizations.restoreStageDecrypting,
+      RestoreStage.applying => appLocalizations.restoreStageApplying,
+    });
+  }
+
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    final context = _dialogContext;
+    if (context != null && context.mounted) {
+      Navigator.of(context).pop();
+    }
+    _stageText.dispose();
+  }
+}
+
 class BackupAndRecovery extends ConsumerStatefulWidget {
   const BackupAndRecovery({super.key});
 
@@ -113,54 +188,86 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     _showBackupSuccess(encrypted);
   }
 
+  /// Download + decrypt + apply one remote backup under the modal
+  /// progress dialog. The caller holds [restoreGate].
   Future<void> _recoveryOnWebDAV(
-    BuildContext context,
     DAVClient client,
-    String targetFileName,
+    webdav.File selectedFile,
     RecoveryOption recoveryOption,
   ) async {
-    final res = await globalState.appController.safeRun(
-      () async {
-        final data = await client.recovery(targetFileName);
-        return await globalState.appController.recoveryData(
-          data,
-          recoveryOption,
-        );
-      },
-      needLoading: true,
-      title: appLocalizations.recovery,
-    );
-    if (res == null) return;
-    _showRecoverySuccess(res.decrypted);
+    final fileName = selectedFile.name ?? client.fileName;
+    final sizeText = TrafficValue(value: selectedFile.size ?? 0).show;
+    final progress = _RestoreProgress(
+      appLocalizations.restoreStageDownloading(sizeText),
+    )..show();
+    try {
+      final res = await globalState.appController.safeRun(
+        () async {
+          final data = await client.recovery(fileName);
+          return await globalState.appController.recoveryData(
+            data,
+            recoveryOption,
+            onStage: progress.updateStage,
+          );
+        },
+        title: appLocalizations.recovery,
+        silence: false,
+      );
+      progress.close();
+      if (res == null) return;
+      _showRecoverySuccess(res.decrypted);
+    } finally {
+      progress.close();
+    }
   }
 
   Future<void> _handleRecoveryOnWebDAV(
     BuildContext context,
     DAVClient client,
   ) async {
-    final files = await globalState.appController.safeRun<List<webdav.File>>(
-      () => client.getBackupFiles(),
-      needLoading: true,
-      title: appLocalizations.recovery,
-    );
-    if (!context.mounted) return;
-    if (files == null || files.isEmpty) {
-      globalState.showNotifier(appLocalizations.noBackupFileFound);
+    // One restore at a time, from the first tap: extra taps while
+    // listing/downloading/applying are told so, not queued.
+    if (!restoreGate.tryAcquire()) {
+      globalState.showNotifier(appLocalizations.restoreInProgress);
       return;
     }
+    try {
+      final progress = _RestoreProgress(appLocalizations.restoreStageListing)
+        ..show();
+      final List<webdav.File>? files;
+      try {
+        files = await globalState.appController.safeRun<List<webdav.File>>(
+          () => client.getBackupFiles(),
+          title: appLocalizations.recovery,
+          silence: false,
+        );
+      } finally {
+        progress.close();
+      }
+      if (!context.mounted || files == null) return;
+      if (files.isEmpty) {
+        await globalState.showMessage(
+          title: appLocalizations.recovery,
+          message: TextSpan(text: appLocalizations.noBackupFileFound),
+          cancelable: false,
+        );
+        return;
+      }
 
-    final selectedFile = await globalState.showAdaptiveSheet<webdav.File>(
-      child: BackupVersionsDialog(files: files),
-    );
-    if (selectedFile == null || !context.mounted) return;
+      final selectedFile = await globalState.showAdaptiveSheet<webdav.File>(
+        child: BackupVersionsDialog(files: files),
+      );
+      if (selectedFile == null || !context.mounted) return;
 
-    final recoveryOption = await globalState.showCommonDialog<RecoveryOption>(
-      child: const RecoveryOptionsDialog(),
-    );
-    if (recoveryOption == null || !context.mounted) return;
+      final recoveryOption = await globalState.showCommonDialog<RecoveryOption>(
+        child: const RecoveryOptionsDialog(),
+      );
+      if (recoveryOption == null || !context.mounted) return;
 
-    final fileName = selectedFile.name ?? client.fileName;
-    _recoveryOnWebDAV(context, client, fileName, recoveryOption);
+      await _recoveryOnWebDAV(client, selectedFile, recoveryOption);
+    } finally {
+      restoreGate.release();
+    }
   }
 
   Future<void> _backupOnLocal(BuildContext context) async {
@@ -204,28 +311,52 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
   }
 
   Future<void> _recoveryOnLocal(RecoveryOption recoveryOption) async {
-    final file = await picker.pickerFile();
-    final path = file?.path;
-    final res = await globalState.appController.safeRun(
-      () async {
-        if (path != null) {
-          return await globalState.appController.recoveryDataFromFile(
-            path,
-            recoveryOption,
-          );
-        }
-        if (file == null) return null;
-        final bytes = await file.readAsBytes();
-        return await globalState.appController.recoveryData(
-          List<int>.from(bytes),
-          recoveryOption,
+    if (!restoreGate.tryAcquire()) {
+      globalState.showNotifier(appLocalizations.restoreInProgress);
+      return;
+    }
+    try {
+      // The picker runs inside safeRun so a picker failure is a
+      // visible dialog, not a silent no-op; cancelling returns
+      // null and simply ends the flow.
+      final file = await globalState.appController.safeRun(
+        () => picker.pickerFile(),
+        title: appLocalizations.recovery,
+        silence: false,
+      );
+      if (file == null) return;
+      final path = file.path;
+      final progress = _RestoreProgress(appLocalizations.restoreStageDecrypting)
+        ..show();
+      try {
+        final res = await globalState.appController.safeRun(
+          () async {
+            if (path != null) {
+              return await globalState.appController.recoveryDataFromFile(
+                path,
+                recoveryOption,
+                onStage: progress.updateStage,
+              );
+            }
+            final bytes = await file.readAsBytes();
+            return await globalState.appController.recoveryData(
+              List<int>.from(bytes),
+              recoveryOption,
+              onStage: progress.updateStage,
+            );
+          },
+          title: appLocalizations.recovery,
+          silence: false,
         );
-      },
-      needLoading: true,
-      title: appLocalizations.recovery,
-    );
-    if (res == null) return;
-    _showRecoverySuccess(res.decrypted);
+        progress.close();
+        if (res == null) return;
+        _showRecoverySuccess(res.decrypted);
+      } finally {
+        progress.close();
+      }
+    } finally {
+      restoreGate.release();
+    }
   }
 
   Future<void> _handleRecoveryOnLocal(BuildContext context) async {
@@ -233,7 +364,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
       child: const RecoveryOptionsDialog(),
     );
     if (recoveryOption == null || !context.mounted) return;
-    _recoveryOnLocal(recoveryOption);
+    await _recoveryOnLocal(recoveryOption);
   }
 
   // Set/create-time gate only. The restore prompt in the controller

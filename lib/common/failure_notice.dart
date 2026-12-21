@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
@@ -412,6 +413,12 @@ String profileUpdateFailureNotice(
 /// and the failure notice shows at most once per 12 hours per
 /// profile until a success clears the streak. Manual updates
 /// never pass this gate.
+///
+/// State is persisted (user 2026-12-21): in-memory only, a cold
+/// start zeroed the backoff and the same failure re-dialed and
+/// re-notified on every launch. [encode]/[restore] round-trip
+/// through preferences; [onChanged] fires after every mutation
+/// so the owner can write the new state through.
 class ProfileUpdateFailureGate {
   final Map<
     String,
@@ -422,6 +429,46 @@ class ProfileUpdateFailureGate {
   static const firstRetryDelay = Duration(minutes: 30);
   static const maxRetryDelay = Duration(hours: 12);
   static const notifyCooldown = Duration(hours: 12);
+
+  /// Called with [encode] output after each mutation.
+  void Function(String encoded)? onChanged;
+
+  String encode() => jsonEncode({
+    for (final entry in _entries.entries)
+      entry.key: {
+        'f': entry.value.failures,
+        'next': entry.value.nextRetry.millisecondsSinceEpoch,
+        if (entry.value.lastNotified != null)
+          'notified': entry.value.lastNotified!.millisecondsSinceEpoch,
+      },
+  });
+
+  /// Restores persisted state; malformed input restores nothing
+  /// rather than throwing into the update path.
+  void restore(String? encoded) {
+    if (encoded == null || encoded.isEmpty) return;
+    try {
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map) return;
+      for (final entry in decoded.entries) {
+        final value = entry.value;
+        if (value is! Map) continue;
+        final failures = value['f'];
+        final next = value['next'];
+        if (failures is! int || next is! int) continue;
+        final notified = value['notified'];
+        _entries[entry.key.toString()] = (
+          failures: failures,
+          nextRetry: DateTime.fromMillisecondsSinceEpoch(next),
+          lastNotified: notified is int
+              ? DateTime.fromMillisecondsSinceEpoch(notified)
+              : null,
+        );
+      }
+    } catch (_) {
+      // Corrupt persisted gate: start clean, never block updates.
+    }
+  }
 
   bool shouldAttempt(String profileId, DateTime now) {
     final entry = _entries[profileId];
@@ -443,11 +490,14 @@ class ProfileUpdateFailureGate {
       nextRetry: now.add(delay),
       lastNotified: shouldNotify ? now : lastNotified,
     );
+    onChanged?.call(encode());
     return shouldNotify;
   }
 
   void recordSuccess(String profileId) {
-    _entries.remove(profileId);
+    if (_entries.remove(profileId) != null) {
+      onChanged?.call(encode());
+    }
   }
 }
 

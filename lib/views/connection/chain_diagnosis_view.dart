@@ -16,8 +16,11 @@ import 'package:material_ui/material_ui.dart';
 /// evidence. A failed stage is marked; a stage without
 /// evidence says so instead of guessing. Below it, adding a
 /// rule for this target goes through a preview the user
-/// confirms — DIRECT is only offered for private/local/
-/// tailnet targets, so the routing invariant holds.
+/// confirms — DIRECT and REJECT are always offered alongside
+/// every policy group (user 2026-12-21); DIRECT for a target
+/// not judged domestic warns and needs a second confirmation,
+/// so the routing invariant is never broken silently, and
+/// the default selection is never GLOBAL.
 class ChainDiagnosisCard extends ConsumerWidget {
   final TrackerInfo trackerInfo;
 
@@ -48,28 +51,76 @@ class ChainDiagnosisCard extends ConsumerWidget {
     };
   }
 
+  String _targetLabel(String option) => switch (option) {
+    'DIRECT' => appLocalizations.ruleTargetDirect,
+    'REJECT' => appLocalizations.ruleTargetReject,
+    _ => option,
+  };
+
+  String _consequenceOf(RuleProposal? proposal) {
+    final l10n = appLocalizations;
+    if (proposal == null) return '';
+    if (proposal.direct) {
+      return proposal.needsDirectWarning
+          ? l10n.ruleDirectForeignWarning
+          : l10n.ruleDirectConsequence;
+    }
+    if (proposal.reject) return l10n.ruleRejectConsequence;
+    return l10n.ruleGroupConsequence;
+  }
+
   Future<void> _addRule(BuildContext context, WidgetRef ref) async {
     final groups = ref.read(groupsProvider);
     final profile = ref.read(currentProfileProvider);
     if (profile == null) return;
-    final targets = <String>[
+    final groupNames = <String>[
       for (final group in groups)
         if (group.hidden != true) group.name,
-      if (directProposalAllowed(trackerInfo)) 'DIRECT',
     ];
-    if (targets.isEmpty) return;
-    var target = targets.first;
+    final targets = ruleTargetOptions(groupNames);
+    var target = defaultRuleTarget(trackerInfo, groupNames);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setState) {
           final proposal = proposeRule(trackerInfo, target);
           return AlertDialog(
-            title: Text(appLocalizations.rulePreviewTitle),
+            title: Row(
+              children: [
+                Expanded(child: Text(appLocalizations.rulePreviewTitle)),
+                IconButton(
+                  icon: const Icon(Icons.info_outline, size: 20),
+                  tooltip: appLocalizations.rulePreviewTitle,
+                  onPressed: () => showDialog<void>(
+                    context: dialogContext,
+                    builder: (infoContext) => AlertDialog(
+                      title: Text(appLocalizations.rulePreviewTitle),
+                      content: SingleChildScrollView(
+                        child: Text(
+                          appLocalizations.guideRuleTargetsBody,
+                          style: Theme.of(
+                            infoContext,
+                          ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                        ),
+                      ),
+                      actions: [
+                        FilledButton(
+                          onPressed: () => Navigator.pop(infoContext),
+                          child: Text(appLocalizations.confirm),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
             content: RulePreviewContent(
               targets: targets,
               target: target,
               onSelected: (option) => setState(() => target = option),
+              labelFor: _targetLabel,
+              consequenceText: _consequenceOf(proposal),
+              consequenceWarning: proposal?.needsDirectWarning ?? false,
               previewText: proposal == null
                   ? appLocalizations.stageUnknown
                   : appLocalizations.rulePreviewBody(proposal.ruleText),
@@ -82,7 +133,44 @@ class ChainDiagnosisCard extends ConsumerWidget {
               FilledButton(
                 onPressed: proposal == null
                     ? null
-                    : () => Navigator.pop(dialogContext, true),
+                    : () async {
+                        // Foreign DIRECT: plain-words warning +
+                        // second confirmation before any write.
+                        if (proposal.needsDirectWarning) {
+                          final again = await showDialog<bool>(
+                            context: dialogContext,
+                            builder: (warnContext) => AlertDialog(
+                              title: Text(
+                                appLocalizations.ruleDirectWarningTitle,
+                              ),
+                              content: Text(
+                                appLocalizations.ruleDirectForeignWarning,
+                                style: Theme.of(
+                                  warnContext,
+                                ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.pop(warnContext, false),
+                                  child: Text(appLocalizations.cancel),
+                                ),
+                                FilledButton(
+                                  onPressed: () =>
+                                      Navigator.pop(warnContext, true),
+                                  child: Text(
+                                    appLocalizations.ruleDirectConfirmAction,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (again != true) return;
+                        }
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, true);
+                        }
+                      },
                 child: Text(appLocalizations.confirm),
               ),
             ],
@@ -244,12 +332,26 @@ class RulePreviewContent extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final String previewText;
 
+  /// Display label per target (DIRECT/REJECT localised);
+  /// defaults to the raw target name.
+  final String Function(String option)? labelFor;
+
+  /// Plain-words consequence of the current selection,
+  /// pinned under the chip area so it is always visible.
+  final String consequenceText;
+
+  /// True when the consequence is the foreign-DIRECT warning.
+  final bool consequenceWarning;
+
   const RulePreviewContent({
     super.key,
     required this.targets,
     required this.target,
     required this.onSelected,
     required this.previewText,
+    this.labelFor,
+    this.consequenceText = '',
+    this.consequenceWarning = false,
   });
 
   @override
@@ -276,7 +378,7 @@ class RulePreviewContent extends StatelessWidget {
                       ChoiceChip(
                         label: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: width - 72),
-                          child: EmojiText(option),
+                          child: EmojiText(labelFor?.call(option) ?? option),
                         ),
                         selected: option == target,
                         onSelected: (_) => onSelected(option),
@@ -285,6 +387,35 @@ class RulePreviewContent extends StatelessWidget {
                 ),
               ),
             ),
+            if (consequenceText.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    consequenceWarning
+                        ? Icons.warning_amber_outlined
+                        : Icons.info_outline,
+                    size: 18,
+                    color: consequenceWarning
+                        ? Theme.of(context).colorScheme.error
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      consequenceText,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        height: 1.45,
+                        color: consequenceWarning
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             MaskedText(
               previewText,

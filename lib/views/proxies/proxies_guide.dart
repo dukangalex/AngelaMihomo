@@ -140,7 +140,8 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
       ),
       ProxiesGuideSection.chainDiagnosis => (
         l10n.chainDiagnosis,
-        '${l10n.diagnosisAdviceFailed}\n\n${l10n.diagnosisAdviceUnknown}',
+        '${l10n.diagnosisAdviceFailed}\n\n${l10n.diagnosisAdviceUnknown}'
+            '\n\n${l10n.guideRuleTargetsBody}',
       ),
     };
   }

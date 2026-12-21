@@ -1570,10 +1570,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When QUIC is disabled, let direct traffic such as LAN pass; only block foreign QUIC via proxy`
+  /// `Allow direct QUIC, block proxied QUIC`
   String get allowDirectQuicDesc {
     return Intl.message(
-      'When QUIC is disabled, let direct traffic such as LAN pass; only block foreign QUIC via proxy',
+      'Allow direct QUIC, block proxied QUIC',
       name: 'allowDirectQuicDesc',
       desc: '',
       args: [],
@@ -1915,10 +1915,10 @@ class AppLocalizations {
     return Intl.message('VPN', name: 'vpn', desc: '', args: []);
   }
 
-  /// `On together with system proxy by default; catches proxy-ignoring traffic, alone it loses direct domains`
+  /// `On with system proxy by default`
   String get tunDesc {
     return Intl.message(
-      'On together with system proxy by default; catches proxy-ignoring traffic, alone it loses direct domains',
+      'On with system proxy by default',
       name: 'tunDesc',
       desc: '',
       args: [],
@@ -2390,10 +2390,10 @@ class AppLocalizations {
     return Intl.message('Auto Update', name: 'autoUpdate', desc: '', args: []);
   }
 
-  /// `Update this subscription automatically at the set interval`
+  /// `Auto-update at the set interval`
   String get autoUpdateDesc {
     return Intl.message(
-      'Update this subscription automatically at the set interval',
+      'Auto-update at the set interval',
       name: 'autoUpdateDesc',
       desc: '',
       args: [],
@@ -3220,6 +3220,56 @@ class AppLocalizations {
     );
   }
 
+  /// `Fetching the backup list from the server…`
+  String get restoreStageListing {
+    return Intl.message(
+      'Fetching the backup list from the server…',
+      name: 'restoreStageListing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloading the backup ({size})…`
+  String restoreStageDownloading(Object size) {
+    return Intl.message(
+      'Downloading the backup ($size)…',
+      name: 'restoreStageDownloading',
+      desc: '',
+      args: [size],
+    );
+  }
+
+  /// `Decrypting and reading the backup…`
+  String get restoreStageDecrypting {
+    return Intl.message(
+      'Decrypting and reading the backup…',
+      name: 'restoreStageDecrypting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applying the backup, please keep the app open…`
+  String get restoreStageApplying {
+    return Intl.message(
+      'Applying the backup, please keep the app open…',
+      name: 'restoreStageApplying',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A restore is already in progress. Please wait for it to finish.`
+  String get restoreInProgress {
+    return Intl.message(
+      'A restore is already in progress. Please wait for it to finish.',
+      name: 'restoreInProgress',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Backup Successful`
   String get backupSuccess {
     return Intl.message(
@@ -3240,10 +3290,10 @@ class AppLocalizations {
     );
   }
 
-  /// `AES-256 encrypted, leave blank for none`
+  /// `AES-256 encrypted; blank for none`
   String get backupPasswordDesc {
     return Intl.message(
-      'AES-256 encrypted, leave blank for none',
+      'AES-256 encrypted; blank for none',
       name: 'backupPasswordDesc',
       desc: '',
       args: [],
@@ -3860,10 +3910,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Allow DNS answers with IPv6 addresses; turn off if your network has no IPv6`
+  /// `Allow IPv6 addresses in DNS answers`
   String get dnsIpv6Desc {
     return Intl.message(
-      'Allow DNS answers with IPv6 addresses; turn off if your network has no IPv6',
+      'Allow IPv6 addresses in DNS answers',
       name: 'dnsIpv6Desc',
       desc: '',
       args: [],
@@ -3880,10 +3930,10 @@ class AppLocalizations {
     return Intl.message('General', name: 'general', desc: '', args: []);
   }
 
-  /// `On together with VPN by default; only takes effect while VPN runs`
+  /// `On with VPN by default`
   String get vpnSystemProxyDesc {
     return Intl.message(
-      'On together with VPN by default; only takes effect while VPN runs',
+      'On with VPN by default',
       name: 'vpnSystemProxyDesc',
       desc: '',
       args: [],
@@ -3910,10 +3960,10 @@ class AppLocalizations {
     );
   }
 
-  /// `On together with TUN by default; alone, proxy-ignoring apps leak direct`
+  /// `On with TUN by default`
   String get systemProxyDesc {
     return Intl.message(
-      'On together with TUN by default; alone, proxy-ignoring apps leak direct',
+      'On with TUN by default',
       name: 'systemProxyDesc',
       desc: '',
       args: [],
@@ -5639,10 +5689,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Maps sniffed domains back to connections using DNS results for more accurate routing`
+  /// `Map domains back to connections via DNS`
   String get forceDnsMappingDesc {
     return Intl.message(
-      'Maps sniffed domains back to connections using DNS results for more accurate routing',
+      'Map domains back to connections via DNS',
       name: 'forceDnsMappingDesc',
       desc: '',
       args: [],
@@ -5659,10 +5709,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When a connection has only an IP and no domain, still try to identify its target`
+  /// `Identify targets even with IP only`
   String get parsePureIpDesc {
     return Intl.message(
-      'When a connection has only an IP and no domain, still try to identify its target',
+      'Identify targets even with IP only',
       name: 'parsePureIpDesc',
       desc: '',
       args: [],
@@ -5679,10 +5729,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Route by the sniffed real domain instead of only the destination IP`
+  /// `Route by the sniffed real domain`
   String get overrideDestinationDesc {
     return Intl.message(
-      'Route by the sniffed real domain instead of only the destination IP',
+      'Route by the sniffed real domain',
       name: 'overrideDestinationDesc',
       desc: '',
       args: [],
@@ -5729,10 +5779,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Always inspect traffic for these domains to see where it really goes`
+  /// `Always inspect listed domains`
   String get forceDomainDesc {
     return Intl.message(
-      'Always inspect traffic for these domains to see where it really goes',
+      'Always inspect listed domains',
       name: 'forceDomainDesc',
       desc: '',
       args: [],
@@ -6029,10 +6079,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Stops QUIC from using segmentation offload; helps on network cards with compatibility issues`
+  /// `QUIC without segmentation offload`
   String get quicGoDisableGsoDesc {
     return Intl.message(
-      'Stops QUIC from using segmentation offload; helps on network cards with compatibility issues',
+      'QUIC without segmentation offload',
       name: 'quicGoDisableGsoDesc',
       desc: '',
       args: [],
@@ -6049,10 +6099,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Stops QUIC from using congestion-notification marks; can steady connections on some networks`
+  /// `QUIC without congestion marks`
   String get quicGoDisableEcnDesc {
     return Intl.message(
-      'Stops QUIC from using congestion-notification marks; can steady connections on some networks',
+      'QUIC without congestion marks',
       name: 'quicGoDisableEcnDesc',
       desc: '',
       args: [],
@@ -6069,10 +6119,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Converts IP4P-format addresses to plain IPv6 before dialing; rarely needs changing`
+  /// `Convert IP4P addresses to plain IPv6`
   String get dialerIp4pConvertDesc {
     return Intl.message(
-      'Converts IP4P-format addresses to plain IPv6 before dialing; rarely needs changing',
+      'Convert IP4P addresses to plain IPv6',
       name: 'dialerIp4pConvertDesc',
       desc: '',
       args: [],
@@ -6099,10 +6149,10 @@ class AppLocalizations {
     return Intl.message('IP/CIDR', name: 'ipcidr', desc: '', args: []);
   }
 
-  /// `Answers in these ranges from the default DNS count as polluted; the fallback DNS is used instead`
+  /// `These ranges count as polluted; use fallback DNS`
   String get fallbackIpcidrDesc {
     return Intl.message(
-      'Answers in these ranges from the default DNS count as polluted; the fallback DNS is used instead',
+      'These ranges count as polluted; use fallback DNS',
       name: 'fallbackIpcidrDesc',
       desc: '',
       args: [],
@@ -6909,10 +6959,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Apply the override below to this profile before the core runs it`
+  /// `Apply overrides before the core runs`
   String get enableOverrideDesc {
     return Intl.message(
-      'Apply the override below to this profile before the core runs it',
+      'Apply overrides before the core runs',
       name: 'enableOverrideDesc',
       desc: '',
       args: [],
@@ -13053,10 +13103,10 @@ class AppLocalizations {
     );
   }
 
-  /// `DNS resolution also picks its server by the routing rules, same as traffic`
+  /// `DNS follows the routing rules too`
   String get respectRulesDesc {
     return Intl.message(
-      'DNS resolution also picks its server by the routing rules, same as traffic',
+      'DNS follows the routing rules too',
       name: 'respectRulesDesc',
       desc: '',
       args: [],
@@ -13103,10 +13153,10 @@ class AppLocalizations {
     );
   }
 
-  /// `In FakeIP mode, stop recording which domain each fake IP belongs to`
+  /// `Stop recording FakeIP domain mapping`
   String get fakeIpDisableMappingDesc {
     return Intl.message(
-      'In FakeIP mode, stop recording which domain each fake IP belongs to',
+      'Stop recording FakeIP domain mapping',
       name: 'fakeIpDisableMappingDesc',
       desc: '',
       args: [],
@@ -13133,10 +13183,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Domains on this list skip FakeIP and connect with their real addresses (needed for LAN devices and some games)`
+  /// `Listed domains skip FakeIP`
   String get fakeipFilterDesc {
     return Intl.message(
-      'Domains on this list skip FakeIP and connect with their real addresses (needed for LAN devices and some games)',
+      'Listed domains skip FakeIP',
       name: 'fakeipFilterDesc',
       desc: '',
       args: [],
@@ -13188,10 +13238,10 @@ class AppLocalizations {
     return Intl.message('Use Hosts', name: 'useHosts', desc: '', args: []);
   }
 
-  /// `When resolving, first check the fixed mappings in the hosts file`
+  /// `Check the hosts file first`
   String get useHostsDesc {
     return Intl.message(
-      'When resolving, first check the fixed mappings in the hosts file',
+      'Check the hosts file first',
       name: 'useHostsDesc',
       desc: '',
       args: [],
@@ -13288,10 +13338,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When on, DNS for direct traffic also picks its server by the routing rules`
+  /// `Direct DNS follows routing rules too`
   String get directNameserverFollowPolicyDesc {
     return Intl.message(
-      'When on, DNS for direct traffic also picks its server by the routing rules',
+      'Direct DNS follows routing rules too',
       name: 'directNameserverFollowPolicyDesc',
       desc: '',
       args: [],
@@ -13348,10 +13398,10 @@ class AppLocalizations {
     return Intl.message('GeoIP Code', name: 'geoipCode', desc: '', args: []);
   }
 
-  /// `Judge fallback DNS answers by IP location to guard against polluted results`
+  /// `Check fallback DNS by IP location`
   String get geoipFilterDesc {
     return Intl.message(
-      'Judge fallback DNS answers by IP location to guard against polluted results',
+      'Check fallback DNS by IP location',
       name: 'geoipFilterDesc',
       desc: '',
       args: [],
@@ -13468,10 +13518,10 @@ class AppLocalizations {
     return Intl.message('Enable', name: 'chainEnable', desc: '', args: []);
   }
 
-  /// `Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.`
+  /// `True chained proxy, entry to exit`
   String get chainEnableDesc {
     return Intl.message(
-      'Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.',
+      'True chained proxy, entry to exit',
       name: 'chainEnableDesc',
       desc: '',
       args: [],
@@ -13623,10 +13673,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The exit must come from another profile. Add one to configure it.`
+  /// `Exit must come from another profile`
   String get chainNoOtherProfilesDesc {
     return Intl.message(
-      'The exit must come from another profile. Add one to configure it.',
+      'Exit must come from another profile',
       name: 'chainNoOtherProfilesDesc',
       desc: '',
       args: [],
@@ -14733,10 +14783,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Add from the clipboard, a QR code, a file or manual input, or register WARP`
+  /// `Clipboard, QR code, file or manual`
   String get addNodeDesc {
     return Intl.message(
-      'Add from the clipboard, a QR code, a file or manual input, or register WARP',
+      'Clipboard, QR code, file or manual',
       name: 'addNodeDesc',
       desc: '',
       args: [],
@@ -16353,10 +16403,10 @@ class AppLocalizations {
     return Intl.message('Tailscale', name: 'tailscale', desc: '', args: []);
   }
 
-  /// `Join your tailnet from inside the app: turn it on and sign in in the browser`
+  /// `Join your tailnet`
   String get tailscaleDesc {
     return Intl.message(
-      'Join your tailnet from inside the app: turn it on and sign in in the browser',
+      'Join your tailnet',
       name: 'tailscaleDesc',
       desc: '',
       args: [],
@@ -17933,10 +17983,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When recent health data shows a weak network, auto groups get more room so jitter does not kill good nodes`
+  /// `Adjusts automatically on weak networks to keep you connected`
   String get weakNetworkDesc {
     return Intl.message(
-      'When recent health data shows a weak network, auto groups get more room so jitter does not kill good nodes',
+      'Adjusts automatically on weak networks to keep you connected',
       name: 'weakNetworkDesc',
       desc: '',
       args: [],
@@ -17953,10 +18003,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Current: weak network — health-check timeout and tolerance widened, keep-alive shortened`
+  /// `Now: weak network — adjusted to keep traffic flowing`
   String get weakNetworkTierWeak {
     return Intl.message(
-      'Current: weak network — health-check timeout and tolerance widened, keep-alive shortened',
+      'Now: weak network — adjusted to keep traffic flowing',
       name: 'weakNetworkTierWeak',
       desc: '',
       args: [],
@@ -17983,10 +18033,10 @@ class AppLocalizations {
     );
   }
 
-  /// `What: the app judges network quality from the same recent delay-test results behind the health page. On a weak network (many failures, high delay, or wide jitter across nodes) auto groups automatically widen their health-check timeout to 5 s and tolerance to 300 ms, shorten keep-alive to 15 s, and give DNS a shorter fail-fast timeout, so jitter does not misjudge nodes or flap switches. Default: on. Your manual choices are never overridden: a tolerance or timeout you set yourself stays, and manual node selection is untouched. If UDP nodes all fail while TCP nodes work, the network is treated as UDP-restricted and auto groups deprioritise UDP nodes. Turn it off if you want fixed parameters.`
+  /// `Purpose: when the network turns weak, adjust automatically to keep traffic flowing — stay connected, switch away from a dead node quickly, never wedge. On by default; on a good network nothing changes.\n\nHow it judges: from recent delay-test health data. Only many nodes failing, high delay or wide jitter counts as weak; one dead node never triggers it.\n\nWhile weak: auto groups check nodes more often and move on after two failures (fast recovery); at the same time judgement widens so jitter does not kill good nodes; keep-alive runs more often so idle connections are not reaped; DNS gives up on silent servers sooner. If every UDP node fails while TCP nodes work, the network is judged UDP-restricted and auto groups prefer TCP-carried nodes.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment.`
   String get guideWeakNetworkBody {
     return Intl.message(
-      'What: the app judges network quality from the same recent delay-test results behind the health page. On a weak network (many failures, high delay, or wide jitter across nodes) auto groups automatically widen their health-check timeout to 5 s and tolerance to 300 ms, shorten keep-alive to 15 s, and give DNS a shorter fail-fast timeout, so jitter does not misjudge nodes or flap switches. Default: on. Your manual choices are never overridden: a tolerance or timeout you set yourself stays, and manual node selection is untouched. If UDP nodes all fail while TCP nodes work, the network is treated as UDP-restricted and auto groups deprioritise UDP nodes. Turn it off if you want fixed parameters.',
+      'Purpose: when the network turns weak, adjust automatically to keep traffic flowing — stay connected, switch away from a dead node quickly, never wedge. On by default; on a good network nothing changes.\n\nHow it judges: from recent delay-test health data. Only many nodes failing, high delay or wide jitter counts as weak; one dead node never triggers it.\n\nWhile weak: auto groups check nodes more often and move on after two failures (fast recovery); at the same time judgement widens so jitter does not kill good nodes; keep-alive runs more often so idle connections are not reaped; DNS gives up on silent servers sooner. If every UDP node fails while TCP nodes work, the network is judged UDP-restricted and auto groups prefer TCP-carried nodes.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment.',
       name: 'guideWeakNetworkBody',
       desc: '',
       args: [],
@@ -18363,10 +18413,10 @@ class AppLocalizations {
     );
   }
 
-  /// `On by default: Rust decides rule matching (only after the probe check passes; otherwise it falls back automatically). Off returns everything to pure Go. The core reloads automatically after switching.`
+  /// `Rust engine decides rule matching`
   String get rustEngineSwitchDesc {
     return Intl.message(
-      'On by default: Rust decides rule matching (only after the probe check passes; otherwise it falls back automatically). Off returns everything to pure Go. The core reloads automatically after switching.',
+      'Rust engine decides rule matching',
       name: 'rustEngineSwitchDesc',
       desc: '',
       args: [],
@@ -18583,10 +18633,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Mask subscription, node and group names, domains, IPs and account identifiers for screenshots. Connection is unaffected.`
+  /// `Mask sensitive info for screenshots`
   String get privacyModeDesc {
     return Intl.message(
-      'Mask subscription, node and group names, domains, IPs and account identifiers for screenshots. Connection is unaffected.',
+      'Mask sensitive info for screenshots',
       name: 'privacyModeDesc',
       desc: '',
       args: [],
@@ -18846,6 +18896,86 @@ class AppLocalizations {
   /// `Send to`
   String get ruleSendTo {
     return Intl.message('Send to', name: 'ruleSendTo', desc: '', args: []);
+  }
+
+  /// `Direct`
+  String get ruleTargetDirect {
+    return Intl.message('Direct', name: 'ruleTargetDirect', desc: '', args: []);
+  }
+
+  /// `Reject`
+  String get ruleTargetReject {
+    return Intl.message('Reject', name: 'ruleTargetReject', desc: '', args: []);
+  }
+
+  /// `Direct: connects without the proxy. This target is judged domestic, private or tailnet, so direct fits the routing rules.`
+  String get ruleDirectConsequence {
+    return Intl.message(
+      'Direct: connects without the proxy. This target is judged domestic, private or tailnet, so direct fits the routing rules.',
+      name: 'ruleDirectConsequence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warning: this target is not judged domestic. Going direct bypasses the proxy — your real network address is exposed to the target, and this rule overrides the rule that non-China traffic must use the proxy. Go direct anyway?`
+  String get ruleDirectForeignWarning {
+    return Intl.message(
+      'Warning: this target is not judged domestic. Going direct bypasses the proxy — your real network address is exposed to the target, and this rule overrides the rule that non-China traffic must use the proxy. Go direct anyway?',
+      name: 'ruleDirectForeignWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bypass the proxy?`
+  String get ruleDirectWarningTitle {
+    return Intl.message(
+      'Bypass the proxy?',
+      name: 'ruleDirectWarningTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Go direct anyway`
+  String get ruleDirectConfirmAction {
+    return Intl.message(
+      'Go direct anyway',
+      name: 'ruleDirectConfirmAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reject: blocks this target. Connections to it are cut immediately and apps cannot reach it.`
+  String get ruleRejectConsequence {
+    return Intl.message(
+      'Reject: blocks this target. Connections to it are cut immediately and apps cannot reach it.',
+      name: 'ruleRejectConsequence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy group: traffic for this target goes to the selected group and follows its current choice.`
+  String get ruleGroupConsequence {
+    return Intl.message(
+      'Policy group: traffic for this target goes to the selected group and follows its current choice.',
+      name: 'ruleGroupConsequence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adding a rule from a connection: Direct connects without the proxy (domestic, private and tailnet targets default to it; for a target not judged domestic you must confirm a warning first, because direct exposes your real network address). Reject blocks the target outright. A policy group hands the traffic to that group. The default is never GLOBAL: domestic targets default to Direct, others to the group the connection currently hits, or the default proxy group.`
+  String get guideRuleTargetsBody {
+    return Intl.message(
+      'Adding a rule from a connection: Direct connects without the proxy (domestic, private and tailnet targets default to it; for a target not judged domestic you must confirm a warning first, because direct exposes your real network address). Reject blocks the target outright. A policy group hands the traffic to that group. The default is never GLOBAL: domestic targets default to Direct, others to the group the connection currently hits, or the default proxy group.',
+      name: 'guideRuleTargetsBody',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Rule added and applied`

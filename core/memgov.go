@@ -22,14 +22,33 @@ import (
 // (stop, suspend, shadow probe, manual GC); nothing returns
 // idle pages that accumulate during steady running.
 //
-// The governor ticks every 5 minutes while the listener is
+// The governor ticks every 2 minutes while the listener is
 // running, logs the full split to the black-box log (the
 // evidence base for the ≤65MB A/B), and forces a reclaim
-// only when the retained idle share is large enough that
-// returning it is worth one GC pause. When the live set
-// itself is the problem the governor stays out of the way:
-// FreeOSMemory cannot shrink reachable heap, and forcing GC
-// against a large live set would only burn CPU/battery.
+// when the reading is over target and enough of it is
+// returnable — retained idle pages, or uncollected garbage
+// sitting in in-use spans — that returning it is worth one
+// GC pause. When the live set itself is the problem the
+// governor stays out of the way: FreeOSMemory cannot shrink
+// reachable heap, and forcing GC against a large live set
+// would only burn CPU/battery.
+//
+// Combined12 tail (2026-12-21, kernel map §13): desktop
+// long-run reading sat at 81–83MB (62–82 connections) and
+// never reclaimed — the old thresholds (retained ≥24MiB,
+// or reading ≥96MiB with retained ≥12MiB) priced the
+// reclaim above the very band the target cares about, and
+// the [MEM] tick rode Info, which the desktop runtime log
+// does not forward, so no composition evidence existed.
+// A synthetic live-set probe (45MiB live + connection-style
+// churn) read 88.0MiB at the shipped GC parameters
+// (alloc 61.1 incl. uncollected garbage, retained 26.2)
+// and 45.9MiB after one FreeOSMemory, while lowering
+// GOGC/limit only reached ~70–74MiB at higher GC CPU —
+// periodic reclaim is the cheaper lever, so the GC
+// parameters stay and the governor's thresholds move to
+// the target line. Over-target ticks log at Warn so the
+// composition reaches the desktop black-box log.
 
 type memSplit struct {
 	alloc         uint64 // HeapAlloc: reachable bytes
@@ -74,25 +93,47 @@ func readMemSplit() memSplit {
 }
 
 const (
+	// The home-figure target (2026-12-21 ruling).
+	memReadingTarget = 65 << 20
 	// Reclaim when at least this much freed heap is sitting
 	// unreturned, regardless of the total reading.
-	memReclaimRetainedFloor = 24 << 20
-	// Above this reading (well over the 65MB target), a
-	// smaller retained share is already worth returning.
-	memReclaimReadingHigh   = 96 << 20
-	memReclaimRetainedHigh  = 12 << 20
-	memGovernorTickInterval = 5 * time.Minute
+	memReclaimRetainedFloor = 16 << 20
+	// Over target, a smaller retained share is already
+	// worth returning: it is the difference between the
+	// reading and the target in the desktop 81–83MB band.
+	memReclaimRetainedOverTarget = 4 << 20
+	// Over target with little retained idle, uncollected
+	// garbage inside in-use spans (inuse − alloc) is the
+	// other returnable share; a forced GC collects it and
+	// the scavenger return rides the same pass.
+	memReclaimGarbageOverTarget = 8 << 20
+	memGovernorTickInterval     = 2 * time.Minute
 )
 
 func shouldReclaimMemory(s memSplit) bool {
 	if s.retainedIdle >= memReclaimRetainedFloor {
 		return true
 	}
-	return s.reading >= memReclaimReadingHigh && s.retainedIdle >= memReclaimRetainedHigh
+	if s.reading <= memReadingTarget {
+		return false
+	}
+	if s.retainedIdle >= memReclaimRetainedOverTarget {
+		return true
+	}
+	return s.inuse > s.alloc &&
+		s.inuse-s.alloc >= memReclaimGarbageOverTarget
 }
 
 func logMemSplit(tag string, s memSplit) {
-	log.Infoln("[MEM] %s reading=%.1fMiB alloc=%.1fMiB inuse=%.1fMiB retained=%.1fMiB stack=%.1fMiB nextGC=%.1fMiB goroutines=%d numGC=%d gcCPU=%d‰",
+	// Over-target splits log at Warn: the desktop runtime
+	// log forwards Warning+ only, and the composition of
+	// an over-target reading is exactly the evidence the
+	// ≤65MB work needs there. Under target stays Info.
+	logFn := log.Infoln
+	if s.reading > memReadingTarget {
+		logFn = log.Warnln
+	}
+	logFn("[MEM] %s reading=%.1fMiB alloc=%.1fMiB inuse=%.1fMiB retained=%.1fMiB stack=%.1fMiB nextGC=%.1fMiB goroutines=%d numGC=%d gcCPU=%d‰",
 		tag,
 		float64(s.reading)/1048576, float64(s.alloc)/1048576,
 		float64(s.inuse)/1048576, float64(s.retainedIdle)/1048576,

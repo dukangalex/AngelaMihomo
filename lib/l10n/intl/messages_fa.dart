@@ -242,103 +242,105 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(terms) =>
       "یک دستگاه WARP جدید در Cloudflare ثبت می‌شود. با ادامه، ${terms} را می‌پذیرید.";
 
-  static String m96(count) => "افزودن ${count}";
+  static String m96(size) => "در حال دانلود نسخه پشتیبان (${size})…";
 
-  static String m97(count) => "حذف ${count}";
+  static String m97(count) => "افزودن ${count}";
 
-  static String m98(index, time) => "تفکیک با قانون #${index} · ${time} ms";
+  static String m98(count) => "حذف ${count}";
 
-  static String m99(ips) => "تطبیق Hosts: ${ips}";
+  static String m99(index, time) => "تفکیک با قانون #${index} · ${time} ms";
 
-  static String m100(total, index) => "${total} قانون، تطبیق با #${index}";
+  static String m100(ips) => "تطبیق Hosts: ${ips}";
 
-  static String m101(total) => "${total} قانون";
+  static String m101(total, index) => "${total} قانون، تطبیق با #${index}";
 
-  static String m102(count) => "${count} قانون";
+  static String m102(total) => "${total} قانون";
 
-  static String m103(count, group) =>
+  static String m103(count) => "${count} قانون";
+
+  static String m104(count, group) =>
       "${count} قانون، در گروه ${group} گنجانده شده";
 
-  static String m104(rule) =>
+  static String m105(rule) =>
       "${rule}\n\nدر بالای قواعد افزودهٔ این پروفایل قرار می‌گیرد (بازنویسی روشن) و فوراً اعمال می‌شود. چیز دیگری تغییر نمی‌کند.";
 
-  static String m105(name) =>
+  static String m106(name) =>
       "بارگذاری انجام نشد: نمایه به مجموعه‌قواعد «${name}» ارجاع می‌دهد، اما پیکربندی نهایی این مجموعه‌قواعد را ندارد و هسته نمی‌تواند آن را بارگذاری کند. راه‌حل: ① اگر این ارجاع در خود اشتراک است، از ارائه‌دهنده پیکربندی کاملی بخواهید که بخش rule-providers را کامل داشته باشد، یا نمایهٔ کامل دیگری وارد کنید؛ ② ممکن است ارجاعی باقی‌مانده در تنظیمات DNS باشد — به «بیشتر → تنظیمات هسته → DNS» بروید، fake-ip-filter و nameserver-policy را بررسی کنید، 항목‌های دارای «${name}» را حذف کنید و دوباره تلاش کنید.";
 
-  static String m106(count) => "قوانین بررسی‌شده: ${count}";
+  static String m107(count) => "قوانین بررسی‌شده: ${count}";
 
-  static String m107(count) => "${count} مورد حذف شد";
+  static String m108(count) => "${count} مورد حذف شد";
 
-  static String m108(count) => "${count} مورد انتخاب شده";
+  static String m109(count) => "${count} مورد انتخاب شده";
 
-  static String m109(reason) =>
+  static String m110(reason) =>
       "شروع یا توقف سرویس انجام نشد. دلیل: ${reason}. راه‌حل: اگر در دلیل آمده دریچه (پورت) در حال استفاده است، برنامهٔ پروکسی دیگری را که از آن دریچه استفاده می‌کند ببندید یا در «بیشتر → تنظیمات هسته → عمومی» دریچهٔ دیگری انتخاب کنید؛ اگر دلیل مربوط به نمایه است، به نمایه‌ای بروید که بدون خطا وارد می‌شود؛ اگر باز هم نشد، برنامه را کاملاً ببندید و دوباره باز کنید.";
 
-  static String m110(count) =>
+  static String m111(count) =>
       "حالت چندرشته از ${count} اتصال موازی برای اشباع پهنای باند استفاده می‌کند";
 
-  static String m111(provider) =>
+  static String m112(provider) =>
       "ممکن است خروجی تست سرعت ${provider} را مسدود کند. منبع تست یا خروجی را تغییر دهید.";
 
-  static String m112(protocol, fallback) =>
+  static String m113(protocol, fallback) =>
       "${protocol} در دسترس نیست، به ${fallback} بازگشت";
 
-  static String m113(count) => "${count} اتصال";
+  static String m114(count) => "${count} اتصال";
 
-  static String m114(provider) => "تغییر به ${provider}";
-
-  static String m115(error) =>
-      "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
+  static String m115(provider) => "تغییر به ${provider}";
 
   static String m116(error) =>
+      "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
+
+  static String m117(error) =>
       "Could not apply the Tailscale settings: ${error}";
 
-  static String m117(name) =>
+  static String m118(name) =>
       "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m118(name) =>
+  static String m119(name) =>
       "خروجی ${name} انتخاب شده و هنوز تأیید نشده است: هر صفحه وب را باز کنید؛ وقتی عبور ترافیک از خروجی تأیید شود، اینجا «خروجی فعال است» نمایش داده می‌شود.";
 
-  static String m119(name) => "Empty = automatic (${name}). Leave it.";
+  static String m120(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m120(detail) => "آخرین تلاش برای اتصال ناموفق بود: ${detail}";
+  static String m121(detail) => "آخرین تلاش برای اتصال ناموفق بود: ${detail}";
 
-  static String m121(front) =>
+  static String m122(front) =>
       "اتصال خود Tailscale در حال حاضر از این مسیر می‌رود: ${front}";
 
-  static String m122(error) => "Could not log out: ${error}";
+  static String m123(error) => "Could not log out: ${error}";
 
-  static String m123(suffix) => "MagicDNS names end with .${suffix}";
+  static String m124(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m124(count) => "Offline ${count}";
+  static String m125(count) => "Offline ${count}";
 
-  static String m125(count) => "Online ${count}";
+  static String m126(count) => "Online ${count}";
 
-  static String m126(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m127(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m127(ms) => "Direct - ${ms} ms";
+  static String m128(ms) => "Direct - ${ms} ms";
 
-  static String m128(ms) => "Via peer relay - ${ms} ms";
+  static String m129(ms) => "Via peer relay - ${ms} ms";
 
-  static String m129(ip) => "This device: ${ip}";
+  static String m130(ip) => "This device: ${ip}";
 
-  static String m130(count) => "${count} subnet routes";
-
-  static String m131(reason) =>
-      "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
+  static String m131(count) => "${count} subnet routes";
 
   static String m132(reason) =>
+      "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
+
+  static String m133(reason) =>
       "نصب‌کننده اجرا نشد. دلیل: ${reason}. چه باید کرد: فایل دانلودشده را خودتان از پوشه حافظه پنهان برنامه باز کنید، یا بسته را از صفحه انتشار GitHub دانلود و دستی نصب کنید.";
 
-  static String m133(success, failed) =>
+  static String m134(success, failed) =>
       "به‌روزرسانی تمام شد: ${success} موفق، ${failed} ناموفق";
 
-  static String m134(changed, verified, failed) =>
+  static String m135(changed, verified, failed) =>
       "به‌روزرسانی تمام شد: ${changed} به‌روز، ${verified} بررسی‌شده به‌روز، ${failed} ناموفق";
 
-  static String m135(label) => "${label} باید یک URL معتبر باشد";
+  static String m136(label) => "${label} باید یک URL معتبر باشد";
 
-  static String m136(count) => "${Intl.plural(count, other: 'سال')}";
+  static String m137(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -386,7 +388,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "addBundleMember": MessageLookupByLibrary.simpleMessage("افزودن اعضا"),
     "addNode": MessageLookupByLibrary.simpleMessage("افزودن گره"),
     "addNodeDesc": MessageLookupByLibrary.simpleMessage(
-      "از کلیپ‌بورد، کد QR، فایل یا ورود دستی بیفزایید، یا WARP را ثبت کنید",
+      "کلیپ‌بورد، QR، فایل یا دستی",
     ),
     "addProfile": MessageLookupByLibrary.simpleMessage("افزودن پروفایل"),
     "addRegion": MessageLookupByLibrary.simpleMessage("افزودن منطقه"),
@@ -497,7 +499,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "اجازه QUIC مستقیم",
     ),
     "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
-      "هنگام غیرفعال بودن QUIC، ترافیک مستقیم مانند شبکه محلی عبور کند و فقط QUIC خارجی از طریق پروکسی مسدود شود",
+      "QUIC مستقیم آزاد، QUIC پروکسی مسدود",
     ),
     "allowLan": MessageLookupByLibrary.simpleMessage("دسترسی شبکه محلی"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage(
@@ -578,7 +580,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoStickyHeader": MessageLookupByLibrary.simpleMessage("سنجاق بازشده"),
     "autoUpdate": MessageLookupByLibrary.simpleMessage("بروزرسانی خودکار"),
     "autoUpdateDesc": MessageLookupByLibrary.simpleMessage(
-      "این اشتراک را با فاصلهٔ تنظیم‌شده به‌طور خودکار به‌روز می‌کند",
+      "به‌روزرسانی خودکار با فاصلهٔ تنظیم‌شده",
     ),
     "autoUpdateInterval": MessageLookupByLibrary.simpleMessage(
       "فاصله بروزرسانی خودکار (دقیقه)",
@@ -608,7 +610,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupPassword": MessageLookupByLibrary.simpleMessage("رمز عبور پشتیبان"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
-      "رمزنگاری AES-256 (خالی برای بدون رمز)",
+      "رمزنگاری AES-256؛ خالی یعنی بدون رمز",
     ),
     "backupPasswordRequired": MessageLookupByLibrary.simpleMessage(
       "این پشتیبان رمزگذاری شده است، لطفاً رمز عبور را وارد کنید",
@@ -766,7 +768,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainDiagnosis": MessageLookupByLibrary.simpleMessage("تشخیص زنجیره"),
     "chainEnable": MessageLookupByLibrary.simpleMessage("فعال‌کردن"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "از این پروفایل یک ورودی و از پروفایل دیگر یک پروکسی یا گروه خروجی انتخاب کنید. پس از فعال‌کردن، زنجیره ساخته‌شده را در یک گروه دستی انتخاب کنید؛ فقط ترافیکی که از آن استفاده کند از زنجیره می‌گذرد. پیکربندی‌های مبدأ دست‌نخورده می‌مانند.",
+      "پروکسی زنجیره‌ای واقعی، ورودی تا خروجی",
     ),
     "chainEntry": MessageLookupByLibrary.simpleMessage("ورودی"),
     "chainExit": MessageLookupByLibrary.simpleMessage("خروجی"),
@@ -808,7 +810,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "پروفایل دیگری نیست",
     ),
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
-      "خروجی باید از پروفایل دیگری بیاید. برای پیکربندی آن، یک پروفایل اضافه کنید.",
+      "خروجی باید از پروفایل دیگر باشد",
     ),
     "chainNoRecent": MessageLookupByLibrary.simpleMessage("هنوز سابقه‌ای نیست"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
@@ -1394,7 +1396,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "فعالسازی تبدیل IP4P",
     ),
     "dialerIp4pConvertDesc": MessageLookupByLibrary.simpleMessage(
-      "نشانی‌های قالب IP4P را پیش از اتصال به IPv6 معمولی تبدیل می‌کند؛ معمولاً نیازی به تغییر نیست",
+      "تبدیل نشانی IP4P به IPv6 معمولی",
     ),
     "direct": MessageLookupByLibrary.simpleMessage("مستقیم"),
     "directNameserver": MessageLookupByLibrary.simpleMessage("DNS مستقیم"),
@@ -1405,7 +1407,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "DNS مستقیم از سیاست پیروی کند",
     ),
     "directNameserverFollowPolicyDesc": MessageLookupByLibrary.simpleMessage(
-      "وقتی روشن است، DNS ترافیک مستقیم هم سرور را طبق قوانین مسیریابی انتخاب می‌کند",
+      "DNS مستقیم هم تابع قواعد مسیریابی",
     ),
     "directRulesRetargeted": m17,
     "disableQuic": MessageLookupByLibrary.simpleMessage("غیرفعال‌سازی QUIC"),
@@ -1437,7 +1439,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "در دست گرفتن DNS سیستم و ارسال آن به هسته",
     ),
     "dnsIpv6Desc": MessageLookupByLibrary.simpleMessage(
-      "اجازه می‌دهد DNS نشانی IPv6 برگرداند؛ اگر شبکه IPv6 ندارد خاموش کنید",
+      "اجازهٔ نشانی IPv6 در پاسخ DNS",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("حالت DNS"),
     "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
@@ -1543,7 +1545,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "emptyTip": m23,
     "enableOverride": MessageLookupByLibrary.simpleMessage("فعالسازی اورراید"),
     "enableOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "وقتی روشن است، بازنویسی زیر روی این پیکربندی اعمال می‌شود و بعد هسته آن را اجرا می‌کند",
+      "اعمال بازنویسی پیش از اجرا",
     ),
     "enableRecording": MessageLookupByLibrary.simpleMessage("روشن کردن ثبت"),
     "enableTraySpeed": MessageLookupByLibrary.simpleMessage("نمایش سرعت شبکه"),
@@ -1601,7 +1603,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "غیرفعال‌کردن نگاشت FakeIP",
     ),
     "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
-      "در حالت FakeIP دیگر ثبت نمی‌شود هر IP جعلی متعلق به کدام دامنه است",
+      "ثبت نگاشت FakeIP و دامنه متوقف شود",
     ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "دامنه‌های فهرست‌شده IP واقعی می‌گیرند؛ همه بقیه IP جعلی می‌گیرند.",
@@ -1620,7 +1622,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("لیست فیلتر FakeIP"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
-      "دامنه‌های این فهرست بدون IP مجازی و با نشانی واقعی وصل می‌شوند (برای دستگاه‌های شبکه محلی و بعضی بازی‌ها)",
+      "دامنه‌های فهرست بدون FakeIP",
     ),
     "fakeipRange": MessageLookupByLibrary.simpleMessage("محدوده FakeIP"),
     "fakeipRangeV6": MessageLookupByLibrary.simpleMessage("محدوده FakeIPv6"),
@@ -1640,7 +1642,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "fallbackFilter": MessageLookupByLibrary.simpleMessage("فیلتر فالبک"),
     "fallbackIpcidrDesc": MessageLookupByLibrary.simpleMessage(
-      "اگر DNS پیش‌فرض نشانی از این بازه‌ها برگرداند آلوده حساب می‌شود و DNS پشتیبان به کار می‌رود",
+      "این بازه‌ها آلوده‌اند؛ DNS پشتیبان",
     ),
     "fast": MessageLookupByLibrary.simpleMessage("سریع"),
     "fcmAndroidTip": MessageLookupByLibrary.simpleMessage(
@@ -1688,11 +1690,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "fontFamily": MessageLookupByLibrary.simpleMessage("فونت"),
     "forceDnsMapping": MessageLookupByLibrary.simpleMessage("نگاشت اجباری DNS"),
     "forceDnsMappingDesc": MessageLookupByLibrary.simpleMessage(
-      "دامنه‌های شناسایی‌شده را با نتایج DNS به اتصال‌ها وصل می‌کند تا مسیریابی دقیق‌تر شود",
+      "نگاشت دامنه به اتصال با نتیجهٔ DNS",
     ),
     "forceDomain": MessageLookupByLibrary.simpleMessage("دامنه‌های اجباری"),
     "forceDomainDesc": MessageLookupByLibrary.simpleMessage(
-      "برای دامنه‌های این فهرست، ترافیک همیشه شناسایی می‌شود تا مقصد واقعی دیده شود",
+      "بازرسی همیشگی دامنه‌های فهرست",
     ),
     "forceGCDesc": MessageLookupByLibrary.simpleMessage(
       "آیا آزادسازی اجباری حافظه هسته انجام شود؟ (ازمایشی)",
@@ -1769,7 +1771,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "geodataUse": MessageLookupByLibrary.simpleMessage("بارگذاری GEO"),
     "geoipCode": MessageLookupByLibrary.simpleMessage("کد GeoIP"),
     "geoipFilterDesc": MessageLookupByLibrary.simpleMessage(
-      "پاسخ‌های DNS پشتیبان را بر اساس موقعیت IP می‌سنجد تا از نتایج آلوده جلوگیری شود",
+      "بررسی DNS پشتیبان با موقعیت IP",
     ),
     "getOriginRules": MessageLookupByLibrary.simpleMessage(
       "دریافت قوانین اصلی",
@@ -1854,6 +1856,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "guideRecordHealthTitle": MessageLookupByLibrary.simpleMessage(
       "ثبت تاریخچهٔ تأخیر",
     ),
+    "guideRuleTargetsBody": MessageLookupByLibrary.simpleMessage(
+      "نتیجهٔ هر گزینه هنگام افزودن قاعده از یک اتصال: اتصال مستقیم بدون پروکسی است (مقصدهای داخلی، خصوصی و تیل‌نت به‌طور پیش‌فرض مستقیم‌اند؛ برای مقصدی که داخلی تشخیص داده نشده باید هشدار را تأیید کنید، چون نشانی واقعی شما آشکار می‌شود). رد کردن مقصد را کاملاً مسدود می‌کند. گروه سیاست ترافیک را به آن گروه می‌سپارد. انتخاب پیش‌فرض هرگز GLOBAL نیست: مقصد داخلی مستقیم، بقیه گروهی که اتصال اکنون به آن خورده، و در نبود آن گروه پروکسی پیش‌فرض.",
+    ),
     "guideTimeoutBody": MessageLookupByLibrary.simpleMessage(
       "چیست: گره‌ای که در این مدت پاسخ ندهد ناموفق حساب می‌شود. پیش‌فرض: ۵ ثانیه. برای تست سریع‌تر کوتاه‌تر و اگر گره‌های کند ولی قابل‌استفاده مدام تایم‌اوت می‌شوند بلندترش کنید.",
     ),
@@ -1863,7 +1868,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideToleranceTitle": MessageLookupByLibrary.simpleMessage("تحمل تأخیر"),
     "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
-      "چیست: کیفیت شبکه از همان نتایج اخیر تست تأخیر صفحه سلامت سنجیده می‌شود. در شبکه ضعیف (خرابی زیاد، تأخیر بالا یا جیتر زیاد در چند گره) گروه‌های خودکار مهلت بررسی سلامت را تا ۵ ثانیه و تحمل را تا ۳۰۰ میلی‌ثانیه بیشتر، keep-alive را تا ۱۵ ثانیه کوتاه و DNS را سریع‌تر عوض می‌کنند تا جیتر باعث جابه‌جایی اشتباه نشود. پیش‌فرض: روشن. تنظیمات دستی تحمل/مهلت و انتخاب دستی شما بازنویسی نمی‌شود. اگر همه گره‌های UDP خراب و TCP سالم باشند، شبکه محدود از نظر UDP دانسته می‌شود و اولویت UDP در گروه‌های خودکار کم می‌شود. برای پارامتر ثابت خاموش کنید.",
+      "هدف: وقتی شبکه ضعیف می‌شود، خودکار تنظیم شود تا ارتباط برقرار بماند — متصل بمانید، از گرهٔ مرده سریع جابه‌جا شوید و گیر نکنید. به‌طور پیش‌فرض روشن است و در شبکهٔ خوب چیزی را تغییر نمی‌دهد.\n\nچطور تشخیص می‌دهد: از دادهٔ سلامت تست تأخیر اخیر. فقط وقتی گره‌های زیادی خطا بدهند، تأخیر بالا یا نوسان زیاد باشد شبکه ضعیف شمرده می‌شود؛ یک گرهٔ خراب به‌تنهایی فعالش نمی‌کند.\n\nدر شبکهٔ ضعیف: گروه‌های خودکار گره‌ها را بیشتر بررسی می‌کنند و پس از دو خطا جابه‌جا می‌شوند (بازیابی سریع)؛ هم‌زمان قضاوت ملایم‌تر می‌شود تا نوسان گرهٔ خوب را نکشد؛ نگه‌داری اتصال بیشتر می‌شود تا اتصال بی‌کار قطع نشود؛ DNS زودتر از سرور بی‌پاسخ دست می‌کشد. اگر همهٔ گره‌های UDP خطا بدهند و TCP سالم باشد، شبکه محدودکنندهٔ UDP دانسته می‌شود و گروه‌ها گره‌های TCP را ترجیح می‌دهند.\n\nفاصله، تلرانس، مهلت و انتخاب دستی شما هرگز بازنویسی نمی‌شود. اگر تنظیم خودکار نمی‌خواهید خاموشش کنید.",
     ),
     "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage(
       "سازگاری با شبکه ضعیف",
@@ -2921,7 +2926,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "جایگزینی آدرس مقصد",
     ),
     "overrideDestinationDesc": MessageLookupByLibrary.simpleMessage(
-      "مسیریابی بر اساس دامنهٔ واقعی شناسایی‌شده انجام می‌شود، نه فقط IP مقصد",
+      "مسیریابی با دامنهٔ واقعی شناسایی‌شده",
     ),
     "overrideDns": MessageLookupByLibrary.simpleMessage("اورراید DNS"),
     "overrideDnsDesc": MessageLookupByLibrary.simpleMessage(
@@ -2962,7 +2967,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تحلیل اتصالات IP خالص",
     ),
     "parsePureIpDesc": MessageLookupByLibrary.simpleMessage(
-      "وقتی اتصال فقط IP دارد و دامنه ندارد، باز هم مقصدش شناسایی می‌شود",
+      "شناسایی مقصد حتی فقط با IP",
     ),
     "password": MessageLookupByLibrary.simpleMessage("رمز عبور"),
     "paste": MessageLookupByLibrary.simpleMessage("جایگذاری"),
@@ -3008,7 +3013,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "preview": MessageLookupByLibrary.simpleMessage("پیش‌نمایش"),
     "privacyMode": MessageLookupByLibrary.simpleMessage("حالت حریم خصوصی"),
     "privacyModeDesc": MessageLookupByLibrary.simpleMessage(
-      "نام اشتراک، گره و گروه، دامنه، IP و شناسهٔ حساب را برای تصویر صفحه پنهان می‌کند. روی اتصال اثری ندارد.",
+      "پنهان‌کردن اطلاعات حساس برای اسکرین‌شات",
     ),
     "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
       "حالت حریم خصوصی روشن است — نام‌ها و نشانی‌ها پنهان‌اند. برای خاموش‌کردن بزنید.",
@@ -3143,13 +3148,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "غیرفعال‌سازی QUIC ECN",
     ),
     "quicGoDisableEcnDesc": MessageLookupByLibrary.simpleMessage(
-      "نشانه‌های ازدحام QUIC را خاموش می‌کند؛ در بعضی شبکه‌ها اتصال پایدارتر می‌شود",
+      "QUIC بدون نشانهٔ ازدحام",
     ),
     "quicGoDisableGso": MessageLookupByLibrary.simpleMessage(
       "غیرفعال‌سازی QUIC GSO",
     ),
     "quicGoDisableGsoDesc": MessageLookupByLibrary.simpleMessage(
-      "باربرداری بخش‌بندی QUIC را متوقف می‌کند؛ با بعضی کارت‌های شبکه سازگارتر است",
+      "QUIC بدون تخلیهٔ قطعه‌بندی",
     ),
     "quicPortSniffer": MessageLookupByLibrary.simpleMessage("اسنیف پورت QUIC"),
     "quickResponse": MessageLookupByLibrary.simpleMessage("پاسخ سریع"),
@@ -3264,7 +3269,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "respectRules": MessageLookupByLibrary.simpleMessage("پیروی از قوانین"),
     "respectRulesDesc": MessageLookupByLibrary.simpleMessage(
-      "تبدیل DNS هم مثل ترافیک، سرور را طبق قوانین مسیریابی انتخاب می‌کند",
+      "DNS هم از قواعد مسیریابی پیروی می‌کند",
     ),
     "restart": MessageLookupByLibrary.simpleMessage("راه‌اندازی مجدد"),
     "restartApp": MessageLookupByLibrary.simpleMessage(
@@ -3285,6 +3290,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "restore": MessageLookupByLibrary.simpleMessage("بازیابی"),
     "restoreBundled": MessageLookupByLibrary.simpleMessage(
       "بازگردانی نسخه داخلی",
+    ),
+    "restoreInProgress": MessageLookupByLibrary.simpleMessage(
+      "بازیابی دیگری در حال انجام است. لطفاً تا پایان آن صبر کنید.",
+    ),
+    "restoreStageApplying": MessageLookupByLibrary.simpleMessage(
+      "در حال اعمال نسخه پشتیبان، برنامه را باز نگه دارید…",
+    ),
+    "restoreStageDecrypting": MessageLookupByLibrary.simpleMessage(
+      "در حال رمزگشایی و خواندن نسخه پشتیبان…",
+    ),
+    "restoreStageDownloading": m96,
+    "restoreStageListing": MessageLookupByLibrary.simpleMessage(
+      "در حال دریافت فهرست نسخه‌های پشتیبان از سرور…",
     ),
     "retry": MessageLookupByLibrary.simpleMessage("تلاش مجدد"),
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("کلیک راست"),
@@ -3322,7 +3340,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("چرخش تک‌دایره"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("صفحه چرخان"),
-    "routeAddCount": m96,
+    "routeAddCount": m97,
     "routeCategoryAi": MessageLookupByLibrary.simpleMessage("هوش مصنوعی"),
     "routeCategoryDeveloper": MessageLookupByLibrary.simpleMessage(
       "ابزار توسعه",
@@ -3339,7 +3357,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeNameInvalid": MessageLookupByLibrary.simpleMessage(
       "نام نمی‌تواند شامل ویرگول یا شکست خط باشد",
     ),
-    "routeRemoveCount": m97,
+    "routeRemoveCount": m98,
     "routeTarget": MessageLookupByLibrary.simpleMessage("خروجی پیش‌فرض"),
     "routeTrace": MessageLookupByLibrary.simpleMessage("ردیابی مسیر"),
     "routeTraceChain": MessageLookupByLibrary.simpleMessage("زنجیره پروکسی"),
@@ -3353,7 +3371,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ردیابی روند解析 و مسیریابی دامنه",
     ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("تفکیک DNS"),
-    "routeTraceDnsBy": m98,
+    "routeTraceDnsBy": m99,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
       "هدف IP است و نیازی به تفکیک نیست",
     ),
@@ -3362,7 +3380,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceFinal": MessageLookupByLibrary.simpleMessage("خروجی نهایی"),
     "routeTraceHint": MessageLookupByLibrary.simpleMessage("دامنه، IP یا آدرس"),
-    "routeTraceHostsHit": m99,
+    "routeTraceHostsHit": m100,
     "routeTraceInput": MessageLookupByLibrary.simpleMessage("هدف"),
     "routeTraceModeDirect": MessageLookupByLibrary.simpleMessage(
       "حالت مستقیم: همه ترافیک مستقیم",
@@ -3374,8 +3392,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "هیچ قانونی تطبیق نیافت؛ DIRECT استفاده می‌شود",
     ),
     "routeTraceRules": MessageLookupByLibrary.simpleMessage("تطبیق قوانین"),
-    "routeTraceRulesSummary": m100,
-    "routeTraceRulesTotal": m101,
+    "routeTraceRulesSummary": m101,
+    "routeTraceRulesTotal": m102,
     "routeTraceSkipMissing": MessageLookupByLibrary.simpleMessage(
       "رد شد؛ مقصد پیدا نشد",
     ),
@@ -3405,27 +3423,47 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleAlreadyExists": MessageLookupByLibrary.simpleMessage(
       "این قاعده از پیش هست",
     ),
-    "ruleCount": m102,
-    "ruleCountIncluded": m103,
+    "ruleCount": m103,
+    "ruleCountIncluded": m104,
+    "ruleDirectConfirmAction": MessageLookupByLibrary.simpleMessage(
+      "باز هم مستقیم",
+    ),
+    "ruleDirectConsequence": MessageLookupByLibrary.simpleMessage(
+      "اتصال مستقیم: بدون پروکسی وصل می‌شود. این مقصد داخلی، خصوصی یا تیل‌نت تشخیص داده شده، پس اتصال مستقیم با قواعد مسیریابی سازگار است.",
+    ),
+    "ruleDirectForeignWarning": MessageLookupByLibrary.simpleMessage(
+      "هشدار: این مقصد داخلی تشخیص داده نشده است. اتصال مستقیم پروکسی را دور می‌زند؛ نشانی واقعی شبکهٔ شما مستقیم در اختیار مقصد قرار می‌گیرد و این قاعده، الزام عبور ترافیک خارج از چین از پروکسی را هم کنار می‌زند. باز هم مستقیم وصل شود؟",
+    ),
+    "ruleDirectWarningTitle": MessageLookupByLibrary.simpleMessage(
+      "پروکسی دور زده شود؟",
+    ),
+    "ruleGroupConsequence": MessageLookupByLibrary.simpleMessage(
+      "گروه سیاست: ترافیک این مقصد به گروه انتخاب‌شده سپرده می‌شود و از انتخاب فعلی آن گروه پیروی می‌کند.",
+    ),
     "ruleHits": MessageLookupByLibrary.simpleMessage("تطابق قوانین"),
     "ruleName": MessageLookupByLibrary.simpleMessage("نام قانون"),
-    "rulePreviewBody": m104,
+    "rulePreviewBody": m105,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("پیش‌نمایش قاعده"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage(
       "ارائه‌دهندگان قوانین",
     ),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("مجموعه قوانین"),
+    "ruleRejectConsequence": MessageLookupByLibrary.simpleMessage(
+      "رد کردن: این مقصد مسدود می‌شود. اتصال‌ها فوراً قطع می‌شوند و برنامه‌ها نمی‌توانند به آن برسند.",
+    ),
     "ruleSendTo": MessageLookupByLibrary.simpleMessage("ارسال به"),
     "ruleSetFileMismatch": MessageLookupByLibrary.simpleMessage(
       "فایل دریافت‌شده برای این مجموعه‌قوانین با نوع اعلام‌شده در پروفایل مطابقت ندارد. معمولاً فایل ساخته‌شده توسط اشتراک یا سرویس مبدل مشکل دارد. راه‌حل: به منبع اطلاع دهید یا منبع را عوض کرده و دوباره همگام‌سازی کنید.",
     ),
-    "ruleSetMissing": m105,
+    "ruleSetMissing": m106,
     "ruleSets": MessageLookupByLibrary.simpleMessage("مجموعه‌های قوانین"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب قوانین"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
-    "rulesCheckedCount": m106,
+    "ruleTargetDirect": MessageLookupByLibrary.simpleMessage("اتصال مستقیم"),
+    "ruleTargetReject": MessageLookupByLibrary.simpleMessage("رد کردن"),
+    "rulesCheckedCount": m107,
     "rulesCount": MessageLookupByLibrary.simpleMessage("قوانین مسیریابی"),
-    "rulesRemovedCount": m107,
+    "rulesRemovedCount": m108,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "بررسی مجموعه‌قوانین ناموفق بود",
     ),
@@ -3470,7 +3508,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "موتور قوانین Rust",
     ),
     "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
-      "به‌طور پیش‌فرض روشن: تطبیق قوانین را موتور Rust انجام می‌دهد (فقط پس از قبولی بررسی آزمایشی؛ در غیر این صورت خودکار برمی‌گردد). خاموش کردن همه‌چیز را به Go خالص برمی‌گرداند. پس از تغییر، هسته خودکار دوباره بارگذاری می‌شود.",
+      "تطبیق قواعد با موتور Rust",
     ),
     "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
       "کلید موتور Rust ذخیره نشد؛ وضعیت تغییر نکرد.",
@@ -3512,12 +3550,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("انتخاب نماد"),
     "selected": MessageLookupByLibrary.simpleMessage("انتخاب شده"),
-    "selectedCountTitle": m108,
+    "selectedCountTitle": m109,
     "serviceReady": MessageLookupByLibrary.simpleMessage("سرویس آماده است"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage(
       "سرویس در حال اجرا است",
     ),
-    "serviceStartStopFailed": m109,
+    "serviceStartStopFailed": m110,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "اعطای قابلیت‌های فایل ممکن نشد؛ به setuid بازگشت داده شد",
     ),
@@ -3619,7 +3657,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("در حال اتصال"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("اتصالات"),
-    "speedTestConnectionsDesc": m110,
+    "speedTestConnectionsDesc": m111,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "فعال نیست · تست مستقیم",
     ),
@@ -3631,7 +3669,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "تست سرعت در دسترس نیست",
     ),
-    "speedTestErrorBlockedDesc": m111,
+    "speedTestErrorBlockedDesc": m112,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "در دسترس بودن خروجی را بررسی و دوباره تلاش کنید.",
     ),
@@ -3674,7 +3712,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 روی QUIC (UDP) اجرا می‌شود؛ اگر در دسترس نباشد به HTTP/2 و اگر HTTP/2 هم نباشد به HTTP/1.1 بازمی‌گردد",
     ),
-    "speedTestProtocolFallback": m112,
+    "speedTestProtocolFallback": m113,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("کیفیت شبکه"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("آماده"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("سرعت لحظه‌ای"),
@@ -3687,8 +3725,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("تنظیمات تست"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("تک‌رشته"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("شروع تست"),
-    "speedTestStreams": m113,
-    "speedTestSwitchProvider": m114,
+    "speedTestStreams": m114,
+    "speedTestSwitchProvider": m115,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "تفکیک با DNS سیستم",
     ),
@@ -3767,7 +3805,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "اعمال تنظیمات تأیید نشد",
     ),
-    "systemExplicitApplyUnconfirmed": m115,
+    "systemExplicitApplyUnconfirmed": m116,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage(
       "مسدودکردن تبلیغات",
     ),
@@ -3873,7 +3911,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemFont": MessageLookupByLibrary.simpleMessage("فونت سیستم"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("پروکسی سیستم"),
     "systemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "همراه TUN به‌طور پیش‌فرض روشن است؛ به‌تنهایی برنامه‌های نادیده‌گیرنده پروکسی مستقیم می‌روند",
+      "به‌طور پیش‌فرض همراه TUN",
     ),
     "systemProxyRecovered": MessageLookupByLibrary.simpleMessage(
       "پروکسی سیستمِ باقی‌مانده از خروج غیرعادی پاک شد",
@@ -3890,7 +3928,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Reach networks behind devices. Off by default.",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
-    "tailscaleApplyFailed": m116,
+    "tailscaleApplyFailed": m117,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
       "Alternative sign-in, rarely needed.",
@@ -3944,7 +3982,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Current exit node",
     ),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
-      "Join your tailnet from inside the app: turn it on and sign in in the browser",
+      "پیوستن به تیل‌نت شما",
     ),
     "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.",
@@ -3964,7 +4002,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default, device kept. Leave it.",
     ),
-    "tailscaleExitActiveDesc": m117,
+    "tailscaleExitActiveDesc": m118,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "خروجی فعال نشده است: اتصال‌ها از طریق خروجی پی‌درپی ناموفق‌اند. پروکسی جلویی و شبکه را بررسی کنید یا «هیچ‌کدام» را برای بازگشت به مسیریابی پروکسی انتخاب کنید.",
     ),
@@ -4017,7 +4055,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "رله در دسترس نیست و خروجی فعال نشده است: پروکسی جلویی و شبکه را بررسی کنید (گره یا شبکه دیگری را امتحان کنید)؛ پس از بازیابی رله، ترافیک به‌طور خودکار از خروجی عبور می‌کند.",
     ),
-    "tailscaleExitUnverifiedDesc": m118,
+    "tailscaleExitUnverifiedDesc": m119,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "خودکار (گروه پروکسی پیش‌فرض)",
@@ -4138,7 +4176,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
     "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
-    "tailscaleHostnameDesc": m119,
+    "tailscaleHostnameDesc": m120,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
     ),
@@ -4148,12 +4186,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m120,
+    "tailscaleLastDialFailure": m121,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m121,
+    "tailscaleLoginFrontPath": m122,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -4194,16 +4232,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m122,
+    "tailscaleLogoutFailed": m123,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m123,
+    "tailscaleMagicDnsSuffix": m124,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m124,
-    "tailscaleOnlineCount": m125,
+    "tailscaleOfflineCount": m125,
+    "tailscaleOnlineCount": m126,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -4229,17 +4267,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m126,
-    "tailscalePingDirect": m127,
+    "tailscalePingDerp": m127,
+    "tailscalePingDirect": m128,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m128,
+    "tailscalePingPeerRelay": m129,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("ورود دوباره"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "این دستگاه را خارج می‌کند و ورود تازه‌ای با مرورگر آغاز می‌کند. وقتی ورود ذخیره‌شده دیگر کار نمی‌کند (مثلاً کلید لغو شده) از آن استفاده کنید.",
     ),
-    "tailscaleSelfIp": m129,
+    "tailscaleSelfIp": m130,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -4262,7 +4300,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m130,
+    "tailscaleSubnetRoutesCount": m131,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4427,7 +4465,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "یاور هنگام شروع خارج می‌شود: در گزارش برنامه پیام hev-socks5-tunnel را ببینید؛ معمولاً یک دستگاه TUN کهنه از اجرایی خراب‌شده است — نگهبان آن را برمی‌دارد، سپس دوباره شروع کنید.\nبرنامه‌های پُر از UDP (بازی‌ها، تماس‌ها) کُند حس می‌شوند: این مسیر یک پرش اضافه دارد؛ TUN (Root) یا TPROXY سبک‌ترند.\nشروع با خطای روت شکست می‌خورد: حقوق سوپریوزر را دوباره بدهید.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
-      "همراه پروکسی سیستم به‌طور پیش‌فرض روشن است؛ ترافیک نادیده‌گیرنده پروکسی را می‌گیرد، به‌تنهایی دامنه مستقیم نمی‌رسد",
+      "به‌طور پیش‌فرض همراه پروکسی سیستم",
     ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "استفاده از حالت TUN نیازمند دسترسی Admin یا ROOT است",
@@ -4527,13 +4565,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("بدون نام"),
     "unpin": MessageLookupByLibrary.simpleMessage("برداشتن پین"),
     "update": MessageLookupByLibrary.simpleMessage("بروزرسانی"),
-    "updateDownloadFailedReason": m131,
+    "updateDownloadFailedReason": m132,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "در حال دانلود به‌روزرسانی",
     ),
-    "updateInstallLaunchFailed": m132,
-    "updatePartialSummary": m133,
-    "updatePartialSummaryDetailed": m134,
+    "updateInstallLaunchFailed": m133,
+    "updatePartialSummary": m134,
+    "updatePartialSummaryDetailed": m135,
     "updatePaused": MessageLookupByLibrary.simpleMessage("متوقف شد"),
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4560,7 +4598,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m135,
+    "urlTip": m136,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("انقضا"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("باقی‌مانده"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
@@ -4585,7 +4623,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "useHosts": MessageLookupByLibrary.simpleMessage("استفاده از Hosts"),
     "useHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "هنگام تبدیل نام، ابتدا تطابق‌های ثابت فایل hosts بررسی می‌شود",
+      "نخست بررسی فایل hosts",
     ),
     "useSystemHosts": MessageLookupByLibrary.simpleMessage(
       "استفاده از Hosts سیستم",
@@ -4616,7 +4654,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "راه‌اندازی VPN ناموفق بود. کمی بعد دوباره تلاش کنید؛ اگر تکرار شد برنامه را دوباره راه‌اندازی کنید.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "همراه VPN به‌طور پیش‌فرض روشن است؛ فقط هنگام اجرای VPN اثر دارد",
+      "به‌طور پیش‌فرض همراه VPN",
     ),
     "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
       "در تلفن، روشن بودن هم‌زمان VPN و پروکسی سیستم حالت عادی و پیش‌فرض است و انتخاب یکی از دو نیست.\n\nVPN ترافیک برنامه‌ها را به هسته هدایت می‌کند. پروکسی سیستم همچنین یک پروکسی HTTP (پورت ترکیبی همین دستگاه) به VPN می‌افزاید تا برنامه‌هایی که پروکسی HTTP سیستم را می‌خوانند درخواست‌ها را از آن راه به هسته بدهند؛ برنامه‌ها می‌توانند آن را نادیده بگیرند و همچنان از VPN بروند. خاموش کردنش VPN را خاموش نمی‌کند و ترافیک همچنان تابع VPN و قواعد است.\n\nفقط هنگام اجرای VPN اثر دارد (اندروید ۱۰ به بالا). اگر VPN خاموش باشد، این کلید فقط به خاطر سپرده می‌شود و به‌تنهایی کاری نمی‌کند، برخلاف پروکسی سیستم دسکتاپ که بدون TUN کار می‌کند. تغییر هنگام اجرا با راه‌اندازی مجدد VPN اعمال می‌شود.",
@@ -4639,13 +4677,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "waveSpinner": MessageLookupByLibrary.simpleMessage("چرخنده موجی"),
     "weakNetwork": MessageLookupByLibrary.simpleMessage("سازگاری با شبکه ضعیف"),
     "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
-      "وقتی داده‌های سلامت اخیر شبکه ضعیف را نشان می‌دهند، گروه‌های خودکار فضای بیشتری می‌گیرند تا جیتر گره‌های خوب را اشتباه حذف نکند",
+      "در شبکهٔ ضعیف خودکار تنظیم می‌شود تا اتصال برقرار بماند",
     ),
     "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage(
       "اکنون: شبکه عادی",
     ),
     "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
-      "اکنون: شبکه ضعیف — مهلت بررسی سلامت و تحمل بیشتر و keep-alive کوتاه‌تر شده است",
+      "اکنون: شبکهٔ ضعیف — برای برقراری اتصال تنظیم شده",
     ),
     "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
       "به نظر می‌رسد UDP در این شبکه محدود است: اولویت گره‌های UDP در گروه‌های خودکار کمتر شده؛ گره‌های TCP پایدارترند",
@@ -4662,7 +4700,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
-    "years": m136,
+    "years": m137,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("تقویت DNS زیگیسک"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",

@@ -50,6 +50,55 @@ bool davAddressNeedsInsecureHttpWarning(String uri) {
   return true;
 }
 
+/// How long listing remote backups may take before it is reported
+/// as a visible failure. The request used to inherit the 120 s
+/// receive timeout with no on-screen feedback, so a hung list read
+/// as "the restore button does nothing" for minutes.
+const backupListTimeout = Duration(seconds: 20);
+
+/// Keep only restorable backups from a directory listing: matching
+/// name, not a directory, and not empty. A failed upload can leave
+/// a 0-byte file behind; offering it in the version picker only
+/// leads to a corrupt-restore error. A missing size (some servers
+/// omit it) is kept — unknown is not the same as empty. Newest
+/// first, by the date/sequence in the name when present.
+List<File> filterUsableBackupFiles(List<File> rawFiles, String baseName) {
+  final reg = RegExp(
+    '^${RegExp.escape(baseName)}(?:_(\\d{8})_(\\d{2}))?\\.zip\$',
+    caseSensitive: false,
+  );
+  final validFiles = rawFiles.where((f) {
+    if (f.isDir == true) return false;
+    final name = f.name;
+    if (name == null || name.isEmpty) return false;
+    if (f.size != null && f.size! <= 0) return false;
+    return reg.hasMatch(name);
+  }).toList();
+
+  validFiles.sort((a, b) {
+    final nameA = a.name ?? '';
+    final nameB = b.name ?? '';
+    final matchA = reg.firstMatch(nameA);
+    final matchB = reg.firstMatch(nameB);
+    final dateA = matchA?.group(1);
+    final seqA = matchA?.group(2);
+    final dateB = matchB?.group(1);
+    final seqB = matchB?.group(2);
+    if (dateA != null && seqA != null && dateB != null && seqB != null) {
+      final cmpDate = dateB.compareTo(dateA);
+      if (cmpDate != 0) return cmpDate;
+      return seqB.compareTo(seqA);
+    }
+    if (dateA != null && dateB == null) return -1;
+    if (dateA == null && dateB != null) return 1;
+    final timeA = a.mTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final timeB = b.mTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+    return timeB.compareTo(timeA);
+  });
+
+  return validFiles;
+}
+
 class DAVClient {
   late Client client;
   Completer<bool> pingCompleter = Completer();
@@ -105,44 +154,47 @@ class DAVClient {
 
   String get backupFile => '$root/$fileName';
 
-  Future<List<File>> getBackupFiles() async {
+  Future<List<File>> getBackupFiles({
+    Duration timeout = backupListTimeout,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    commonPrint.log('WebDAV backup list: start');
+    try {
+      final files = await _listBackupFiles().timeout(
+        timeout,
+        onTimeout: () => throw TimeoutException(
+          'WebDAV backup list timed out after ${timeout.inSeconds}s',
+        ),
+      );
+      commonPrint.log(
+        'WebDAV backup list: ${files.length} usable backup(s) '
+        'in ${stopwatch.elapsedMilliseconds}ms',
+      );
+      return files;
+    } catch (e) {
+      commonPrint.warn(
+        'WebDAV backup list failed after '
+        '${stopwatch.elapsedMilliseconds}ms: $e',
+      );
+      rethrow;
+    }
+  }
+
+  Future<List<File>> _listBackupFiles() async {
     try {
       await client.mkdir(root);
-    } catch (_) {}
+      commonPrint.log('WebDAV backup list: mkdir ok');
+    } catch (e) {
+      // The directory usually already exists; readDir below is the
+      // step that decides success. Log instead of swallowing so a
+      // hang can be told apart from a mkdir failure afterwards.
+      commonPrint.warn('WebDAV backup list: mkdir warning: $e');
+    }
     final rawFiles = await client.readDir(root);
-    final reg = RegExp(
-      '^${RegExp.escape(baseName)}(?:_(\\d{8})_(\\d{2}))?\\.zip\$',
-      caseSensitive: false,
+    commonPrint.log(
+      'WebDAV backup list: readDir returned ${rawFiles.length} entries',
     );
-    final validFiles = rawFiles.where((f) {
-      if (f.isDir == true) return false;
-      final name = f.name;
-      if (name == null || name.isEmpty) return false;
-      return reg.hasMatch(name);
-    }).toList();
-
-    validFiles.sort((a, b) {
-      final nameA = a.name ?? '';
-      final nameB = b.name ?? '';
-      final matchA = reg.firstMatch(nameA);
-      final matchB = reg.firstMatch(nameB);
-      final dateA = matchA?.group(1);
-      final seqA = matchA?.group(2);
-      final dateB = matchB?.group(1);
-      final seqB = matchB?.group(2);
-      if (dateA != null && seqA != null && dateB != null && seqB != null) {
-        final cmpDate = dateB.compareTo(dateA);
-        if (cmpDate != 0) return cmpDate;
-        return seqB.compareTo(seqA);
-      }
-      if (dateA != null && dateB == null) return -1;
-      if (dateA == null && dateB != null) return 1;
-      final timeA = a.mTime ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final timeB = b.mTime ?? DateTime.fromMillisecondsSinceEpoch(0);
-      return timeB.compareTo(timeA);
-    });
-
-    return validFiles;
+    return filterUsableBackupFiles(rawFiles, baseName);
   }
 
   Future<String> getNextBackupFileName() async {

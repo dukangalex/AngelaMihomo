@@ -48,6 +48,17 @@ List<int> readBackupFile(ArchiveFile file) {
 // Serialize restores so two attempts cannot swap the same directory concurrently.
 final _restoreLock = Lock();
 
+/// Yield to the event loop every few files while applying a large
+/// archive. Each entry inflates synchronously in [readBackupFile];
+/// without yields a multi-thousand-file restore starves frame
+/// rendering for its whole duration — the progress dialog never
+/// paints and the success dialog's button stops responding.
+Future<void> _yieldEvery(int count) async {
+  if (count % 16 == 0) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
 /// Windows refuses to rename (or delete) a directory while any handle
 /// inside it is open — the running core, a file watcher, or Explorer
 /// holding `profiles` is enough (errno 5, access denied). Restore
@@ -90,7 +101,9 @@ Future<void> _copyTreeInto(
 }) async {
   await target.create(recursive: true);
   final sourceFiles = await _relativeFiles(source);
+  var copied = 0;
   await for (final entity in source.list(recursive: true, followLinks: false)) {
+    await _yieldEvery(++copied);
     final destination = join(
       target.path,
       relative(entity.path, from: source.path),
@@ -212,10 +225,12 @@ Future<void> restoreBackupFiles(
         }
       }
     }
+    var stagedCount = 0;
     for (final (name, profile) in entries) {
       final file = File(join(staged.path, name));
       await file.parent.create(recursive: true);
       await file.writeAsBytes(readBackupFile(profile), flush: true);
+      await _yieldEvery(++stagedCount);
     }
 
     // Snapshot the live tree by copying (never renaming it: Windows

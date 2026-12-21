@@ -369,6 +369,43 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       ? math.max(16 + bottomReserve, watermarkClearance + 16)
                       : 16 + bottomReserve;
 
+                  // Combined12 tail (2026-12-21): in the
+                  // desktop dock shell this page's viewport
+                  // already ends above the dock (reserve in
+                  // the shell's layout flow), so price the
+                  // hero panel from the REAL bounded height
+                  // here — viewport minus scroll top
+                  // padding, the spacer, the grid below and
+                  // a 16dp bottom breathing room. The hero's
+                  // old media-size reconstruction missed the
+                  // 40dp desktop window header and this top
+                  // padding, pricing the panel taller than
+                  // the viewport on a maximised wide window
+                  // (trend/theme row clipped, scroll to see
+                  // it). The watermark tail in bottomPadding
+                  // is scroll clearance only — the figure
+                  // may pass behind the panel (T624) — so it
+                  // is not charged against the panel. The
+                  // phone capsule shell (scope present) keeps
+                  // the hero's legacy account untouched.
+                  final heroHeightBudget =
+                      !FloatingBottomBarScope.has(context) &&
+                          constraints.hasBoundedHeight
+                      ? math.max(
+                          0.0,
+                          constraints.maxHeight -
+                              (16 + rise) -
+                              spacing -
+                              dashboardGridHeight(
+                                children,
+                                columns: columns,
+                                unitHeight: unitHeight,
+                                spacing: spacing,
+                              ) -
+                              16,
+                        )
+                      : null;
+
                   final dashboardContent = ConstrainedBox(
                     constraints: const BoxConstraints(
                       maxWidth: dashboardMaxGridWidth,
@@ -402,7 +439,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           // header is now the block panel — the
                           // figure-8 retired for the interlocking
                           // blocks, entries/taps/data unchanged.
-                          const BlockHomeHero(),
+                          BlockHomeHero(heightBudget: heroHeightBudget),
                           SizedBox(height: spacing),
                           // T521: the grid is permanently
                           // non-editing (edit mode retired).
@@ -462,6 +499,41 @@ List<DashboardWidget> addableDashboardWidgets(List<DashboardWidget> current) {
           item.platforms.contains(SupportPlatform.currentPlatform))
         item,
   ];
+}
+
+/// The height the tile grid below the hero panel will
+/// occupy, priced into the hero's one-screen budget
+/// (combined12 tail): first-fit row packing over the
+/// tiles' cross counts, each row as tall as its
+/// tallest tile (rows × unit height, spacing folded
+/// the way DashboardWidgetMetrics.heightOf folds it).
+/// Empty grid (the default home) prices zero.
+double dashboardGridHeight(
+  List<DashboardTile> tiles, {
+  required int columns,
+  required double unitHeight,
+  required double spacing,
+}) {
+  if (tiles.isEmpty || columns <= 0) return 0;
+  var total = 0.0;
+  var rowUsed = 0;
+  var rowRows = 0;
+  void closeRow() {
+    if (rowRows == 0) return;
+    if (total > 0) total += spacing;
+    total += rowRows * (unitHeight + spacing) - spacing;
+    rowUsed = 0;
+    rowRows = 0;
+  }
+
+  for (final tile in tiles) {
+    final cross = math.min(tile.size.cross * 4, columns);
+    if (rowUsed + cross > columns) closeRow();
+    rowUsed += cross;
+    rowRows = math.max(rowRows, tile.size.rows);
+  }
+  closeRow();
+  return total;
 }
 
 List<GridItem> packGridItems(List<GridItem> items, int totalColumns) {

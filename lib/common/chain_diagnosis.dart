@@ -170,32 +170,99 @@ ChainDiagnosis diagnoseChain(TrackerInfo info, {required bool isLive}) {
   return ChainDiagnosis(stages);
 }
 
+/// Whether the record itself proves this target domestic,
+/// private, local or tailnet — the only evidence accepted:
+/// a private/local/tailnet host or destination, or the rule
+/// that actually matched being GeoIP/GeoSite CN. A `.cn`
+/// suffix alone proves nothing (the host may resolve abroad),
+/// so it is not counted. Everything else is treated as
+/// foreign-or-unknown, where DIRECT must warn first (the
+/// routing invariant: non-China traffic must go via proxy).
+bool targetIsDomesticOrLocal(TrackerInfo info) {
+  final host = info.metadata.host.trim();
+  final destIp = info.metadata.destinationIP.trim();
+  if (host.isNotEmpty && _isPrivateOrLocalHost(host)) return true;
+  if (destIp.isNotEmpty && _isPrivateOrLocalHost(destIp)) return true;
+  final rule = info.rule.trim().toLowerCase();
+  final payload = info.rulePayload.trim().toLowerCase();
+  if ((rule.contains('geoip') || rule.contains('geosite')) &&
+      (payload == 'cn' ||
+          payload.endsWith('-cn') ||
+          payload.contains(',cn') ||
+          payload.contains('(cn)'))) {
+    return true;
+  }
+  return false;
+}
+
+/// The full target list for the preview dialog: DIRECT and
+/// REJECT always offered (user 2026-12-21), then every policy
+/// group, GLOBAL last — present and selectable, never the
+/// default and never first.
+List<String> ruleTargetOptions(List<String> groupNames) => [
+  'DIRECT',
+  'REJECT',
+  for (final name in groupNames)
+    if (name != 'GLOBAL') name,
+  if (groupNames.contains('GLOBAL')) 'GLOBAL',
+];
+
+/// Default selection, never GLOBAL: a domestic/private/local/
+/// tailnet target defaults to DIRECT; otherwise the policy
+/// group this connection currently hits (outermost chain
+/// entry); otherwise 默认代理； otherwise the first non-GLOBAL
+/// group. With no usable group at all it falls back to
+/// DIRECT, whose foreign warning still gates the write.
+String defaultRuleTarget(TrackerInfo info, List<String> groupNames) {
+  if (targetIsDomesticOrLocal(info)) return 'DIRECT';
+  final chains = info.chains.where((c) => c.trim().isNotEmpty).toList();
+  if (chains.isNotEmpty) {
+    final hit = chains.last.trim();
+    if (hit != 'GLOBAL' && groupNames.contains(hit)) return hit;
+  }
+  if (groupNames.contains('默认代理')) return '默认代理';
+  for (final name in groupNames) {
+    if (name != 'GLOBAL') return name;
+  }
+  return 'DIRECT';
+}
+
 /// A rule the user may add from a failed/odd connection. The
 /// preview shows [ruleText] verbatim and where it lands;
 /// nothing is written until the user confirms.
 class RuleProposal {
   final String ruleText;
 
-  /// True when the target is DIRECT — only ever offered for
-  /// private/local/tailnet hosts, so a proposal can never
-  /// quietly route public traffic around the proxy (the
-  /// routing invariant).
+  /// True when the target is DIRECT.
   final bool direct;
 
-  const RuleProposal(this.ruleText, {required this.direct});
+  /// True when the target is REJECT (block this target).
+  final bool reject;
+
+  /// DIRECT for a target the record does not prove domestic:
+  /// writing it would bypass the proxy, so the UI must warn
+  /// in plain words and get a second confirmation first —
+  /// never a silent break of the routing invariant.
+  final bool needsDirectWarning;
+
+  const RuleProposal(
+    this.ruleText, {
+    required this.direct,
+    required this.reject,
+    required this.needsDirectWarning,
+  });
 }
 
 /// Builds a proposal for [info] pointing at [target] (a policy
-/// group name, or 'DIRECT'). Returns null when there is no
-/// host/IP to match, or when DIRECT is asked for a public
-/// target.
+/// group name, 'DIRECT' or 'REJECT'). Returns null only when
+/// there is no host/IP to match.
 RuleProposal? proposeRule(TrackerInfo info, String target) {
   final host = info.metadata.host.trim();
   final destIp = info.metadata.destinationIP.trim();
   final matchHost = host.isNotEmpty ? host : destIp;
   if (matchHost.isEmpty || target.trim().isEmpty) return null;
   final direct = target.trim().toUpperCase() == 'DIRECT';
-  if (direct && !_isPrivateOrLocalHost(matchHost)) return null;
+  final reject = target.trim().toUpperCase() == 'REJECT';
   final isIp = InternetAddress.tryParse(matchHost) != null;
   final String ruleText;
   if (isIp) {
@@ -214,12 +281,10 @@ RuleProposal? proposeRule(TrackerInfo info, String target) {
         : matchHost;
     ruleText = 'DOMAIN-SUFFIX,$suffix,${target.trim()}';
   }
-  return RuleProposal(ruleText, direct: direct);
-}
-
-/// Whether DIRECT may be offered for this connection at all.
-bool directProposalAllowed(TrackerInfo info) {
-  final host = info.metadata.host.trim();
-  final matchHost = host.isNotEmpty ? host : info.metadata.destinationIP.trim();
-  return matchHost.isNotEmpty && _isPrivateOrLocalHost(matchHost);
+  return RuleProposal(
+    ruleText,
+    direct: direct,
+    reject: reject,
+    needsDirectWarning: direct && !targetIsDomesticOrLocal(info),
+  );
 }

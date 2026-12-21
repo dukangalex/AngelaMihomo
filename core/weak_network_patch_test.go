@@ -45,6 +45,12 @@ rules:
 	if auto["timeout"] != 3000 || auto["tolerance"] != 200 {
 		t.Errorf("normal auto = timeout %v tolerance %v, want 3000/200", auto["timeout"], auto["tolerance"])
 	}
+	if auto["interval"] != 600 {
+		t.Errorf("normal auto interval = %v, want 600 untouched", auto["interval"])
+	}
+	if _, ok := auto["max-failed-times"]; ok {
+		t.Errorf("normal auto gained max-failed-times %v", auto["max-failed-times"])
+	}
 	if resolver.DefaultDNSTimeout != 5*time.Second {
 		t.Errorf("normal DNS timeout = %v, want 5s", resolver.DefaultDNSTimeout)
 	}
@@ -64,6 +70,15 @@ rules:
 	}
 	if got := find(raw.ProxyGroup, "Fall")["timeout"]; got != 5000 {
 		t.Errorf("weak fallback timeout = %v, want 5000", got)
+	}
+	// Fast recovery: probe sooner, give up on a dead node
+	// sooner (intent: keep traffic flowing on a weak network).
+	if auto["interval"] != 120 || auto["max-failed-times"] != 2 {
+		t.Errorf("weak auto interval/max-failed = %v/%v, want 120/2",
+			auto["interval"], auto["max-failed-times"])
+	}
+	if got := find(raw.ProxyGroup, "Fall")["interval"]; got != 120 {
+		t.Errorf("weak fallback interval = %v, want 120", got)
 	}
 	udpOnly := find(raw.ProxyGroup, "UdpOnly")
 	if _, ok := udpOnly["exclude-type"]; ok {
@@ -88,5 +103,14 @@ rules:
 	}
 	if auto["timeout"] != 3000 {
 		t.Errorf("manual timeout = %v, want 3000 untouched by weak floor", auto["timeout"])
+	}
+
+	// Manual test interval stands even on a weak network.
+	raw = parsePatchProfile(t, profile)
+	if _, err := applyPatch(raw, patchParams(t, `{"health-check-timeout":5000,"test-interval":900,"weak-network":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := find(raw.ProxyGroup, "Auto")["interval"]; got != 900 {
+		t.Errorf("manual interval = %v, want 900 untouched by weak cap", got)
 	}
 }
