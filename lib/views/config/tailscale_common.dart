@@ -249,6 +249,7 @@ class _TailscaleEntrySubtitleState
   void initState() {
     super.initState();
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (globalState.backgroundMode.value) return;
       if (!mounted || _checking) return;
       if (!tailscaleCurrentProps(ref).enabled) return;
       if (_status?.kind == TailscaleStatusKind.connected) return;
@@ -331,6 +332,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
   void initState() {
     super.initState();
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (globalState.backgroundMode.value) return;
       if (!mounted || _checking) return;
       if (!tailscaleCurrentProps(ref).enabled) return;
       unawaited(_check());
@@ -457,8 +459,9 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                               color: dotColor,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Theme.of(context)
-                                    .scaffoldBackgroundColor,
+                                color: Theme.of(
+                                  context,
+                                ).scaffoldBackgroundColor,
                                 width: 1.5,
                               ),
                             ),

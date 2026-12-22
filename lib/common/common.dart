@@ -25,6 +25,7 @@ export 'provider_cache_sweep.dart';
 export 'log_file_codec.dart';
 export 'event_log.dart';
 export 'runtime_log_store.dart';
+export 'storage_audit.dart';
 export 'failure_notice.dart';
 export 'fixed.dart';
 export 'reorder.dart';

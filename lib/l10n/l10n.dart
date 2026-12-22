@@ -1205,6 +1205,28 @@ class AppLocalizations {
     );
   }
 
+  String get storageUsage {
+    return Intl.message(
+      'Storage usage',
+      name: 'storageUsage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get storageUsageDesc {
+    return Intl.message(
+      'Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable',
+      name: 'storageUsageDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get clearCache {
+    return Intl.message('Clear cache', name: 'clearCache', desc: '', args: []);
+  }
+
   /// `Configure JavaScript override scripts`
   String get scriptDesc {
     return Intl.message(

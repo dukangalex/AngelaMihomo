@@ -2236,5 +2236,8 @@
   "chainMediatorForm": "ترجمه {form}",
   "chainMediatorNativeUdp": "UDP بومی",
   "systemProxyRecovered": "پروکسی سیستمِ باقی‌مانده از خروج غیرعادی پاک شد",
-  "configRollbackNotice": "پیکربندی تازه اعمال نشد، پس پیکربندی کاری پیشین نگه داشته شد"
+  "configRollbackNotice": "پیکربندی تازه اعمال نشد، پس پیکربندی کاری پیشین نگه داشته شد",
+  "storageUsage": "ترکیب ذخیره‌سازی",
+  "storageUsageDesc": "حجم لاگ‌ها، داده geo، کش نمادها، پروفایل‌ها و فایل‌های موقت؛ کش سقف دارد و قابل پاک‌سازی است",
+  "clearCache": "پاک‌سازی کش"
 }

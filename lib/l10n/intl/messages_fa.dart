@@ -3282,6 +3282,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("همراه برنامه"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("کانال"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("ترکیب ذخیره‌سازی"),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("حجم لاگ‌ها، داده geo، کش نمادها، پروفایل‌ها و فایل‌های موقت؛ کش سقف دارد و قابل پاک‌سازی است"),
+    "clearCache": MessageLookupByLibrary.simpleMessage("پاک‌سازی کش"),
     "resources": MessageLookupByLibrary.simpleMessage("منابع خارجی"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "مشاهده منابع خارجی یا مجموعه قوانین",

@@ -3261,6 +3261,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("Bundled"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("Channel"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("Storage usage"),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable"),
+    "clearCache": MessageLookupByLibrary.simpleMessage("Clear cache"),
     "resources": MessageLookupByLibrary.simpleMessage("External Resources"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "View external resources and rule sets",

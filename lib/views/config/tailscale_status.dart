@@ -48,6 +48,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     // peer state move while connected: re-read every 3s so
     // the page flips and stays current by itself.
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (globalState.backgroundMode.value) return;
       if (!mounted || _checking || _loginBusy) return;
       if (!_props.enabled) return;
       unawaited(_check());
@@ -1216,8 +1217,10 @@ class TailscaleExitNodeRow extends StatelessWidget {
                 Flexible(
                   child: Text(
                     l10n.tailscaleExitNode,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
                 GuideInfoButton(

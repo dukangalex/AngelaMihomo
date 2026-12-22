@@ -2236,5 +2236,8 @@
   "chainMediatorForm": "流量翻譯 {form}",
   "chainMediatorNativeUdp": "原生 UDP",
   "systemProxyRecovered": "已清除異常退出殘留的系統代理",
-  "configRollbackNotice": "新設定未能生效，已保留上一份可用設定"
+  "configRollbackNotice": "新設定未能生效，已保留上一份可用設定",
+  "storageUsage": "儲存構成",
+  "storageUsageDesc": "日誌、geo 資料、圖示快取、訂閱檔案與暫存檔逐項體積；快取封頂可清",
+  "clearCache": "清理快取"
 }

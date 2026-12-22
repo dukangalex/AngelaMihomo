@@ -326,6 +326,9 @@ class ApplicationState extends ConsumerState<Application>
       }
     }
     globalState.appController.initLink();
+    // Storage caps (2026-12-22): icon cache LRU cap + stale
+    // temp sweep, background best-effort.
+    unawaited(pruneStorageCaches());
     if (system.isAndroid) {
       app.initShortcuts();
     }

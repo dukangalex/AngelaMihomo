@@ -939,6 +939,7 @@ class _OtherSettingViewState extends State<OtherSettingView>
       const DisableQuicSection(),
       const AllowDirectQuicSection(),
       const RustEngineSection(),
+      const StorageUsageItem(),
       if (system.isAndroid) const HighPriorityNotificationItem(),
       if (system.isAndroid) const NetworkSpeedNotificationItem(),
       if (!system.isAndroid) const TraySection(),
@@ -957,5 +958,65 @@ class _OtherSettingViewState extends State<OtherSettingView>
       ...generateSection(items: items),
       const SystemExplicitSection(),
     ]);
+  }
+}
+
+/// Storage composition (2026-12-22): per-category sizes with
+/// capped, clearable caches — visible in settings, not buried.
+class StorageUsageItem extends StatelessWidget {
+  const StorageUsageItem({super.key});
+
+  String _fmt(int bytes) {
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+    }
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '$bytes B';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem(
+      title: Text(appLocalizations.storageUsage),
+      subtitle: Text(appLocalizations.storageUsageDesc),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final categories = await storageAudit();
+        if (!context.mounted) return;
+        await globalState.showCommonDialog<void>(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                appLocalizations.storageUsage,
+                style: context.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              for (final c in categories)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [Text(c.key), Text(_fmt(c.bytes))],
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () async {
+                    await clearIconCaches();
+                    await pruneStorageCaches();
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  child: Text(appLocalizations.clearCache),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

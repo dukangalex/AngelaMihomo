@@ -3427,6 +3427,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage("Сбросить настройки?"),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("Встроено"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("Канал"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("Состав хранилища"),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("Размер журналов, geo-данных, кэша значков, профилей и временных файлов; кэш ограничен и очищаем"),
+    "clearCache": MessageLookupByLibrary.simpleMessage("Очистить кэш"),
     "resources": MessageLookupByLibrary.simpleMessage("Внешние ресурсы"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "Просмотр внешних ресурсов и наборов правил",

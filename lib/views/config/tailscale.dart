@@ -54,6 +54,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     // and not connected, keep re-reading status so the phase
     // (and the log-out row) flips by itself after login.
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (globalState.backgroundMode.value) return;
       if (!mounted || !_props.enabled || _checking) return;
       if (_status?.kind == TailscaleStatusKind.connected) return;
       unawaited(_checkStatus());
@@ -97,8 +98,9 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
             child: Icon(
               Icons.info_outline_rounded,
               size: 17,
-              color: Theme.of(context).colorScheme.primary
-                  .withValues(alpha: 0.75),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.75),
             ),
           ),
         ),
