@@ -44,6 +44,14 @@ final proxyIconProvider = Provider.autoDispose.family<String, String>((
     return routeIconUrl('Chain.svg') ?? '';
   }
 
+  // The Tailscale group always renders the official nine-dot
+  // mark (same as the home entry), never the generic target
+  // placeholder a subscription skeleton may declare
+  // (user ruling 2026-12-22).
+  if (proxyName.trim() == tailscaleProxyName) {
+    return routeIconUrl('Tailscale.svg') ?? '';
+  }
+
   for (final (pattern, icon) in ref.watch(_proxyIconMatchersProvider)) {
     if (pattern.hasMatch(proxyName)) {
       return icon;
