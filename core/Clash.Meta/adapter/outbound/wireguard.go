@@ -1387,6 +1387,9 @@ func (w *WireGuard) lookupHost(ctx context.Context, host string) ([]netip.Addr, 
 	if w.resolver != nil {
 		r = w.resolver
 	}
+	if r == nil {
+		return nil, E.New("no resolver available for wireguard target planning")
+	}
 	lookupCtx, cancel := context.WithTimeout(ctx, wgClassifyTimeout)
 	defer cancel()
 	return r.LookupIP(lookupCtx, host)
