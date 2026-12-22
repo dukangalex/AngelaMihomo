@@ -64,4 +64,33 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('switch pins to right edge under loose-width parent', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListItem.switchItem(
+                  title: const Text('开机启动'),
+                  subtitle: const Text('跟随系统自启动'),
+                  delegate: SwitchDelegate(value: true, onChanged: (_) {}),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final itemRect = tester.getRect(find.byType(ListItem));
+    final switchRect = tester.getRect(find.byType(Switch));
+    expect(itemRect.width, 360);
+    expect(itemRect.right - switchRect.right, lessThan(24));
+  });
 }

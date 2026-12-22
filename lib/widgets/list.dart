@@ -430,8 +430,19 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
           ),
           SizedBox(width: horizontalTitleGap ?? 14),
         ],
-        Flexible(child: oneLine(title, effectiveTitleStyle)),
-        ?infoButton,
+        // Expanded (tight) so the trailing switch/chevron
+        // pins to the right edge; the inner row keeps the
+        // title and its ⓘ hugging each other on the left.
+        // A loose Flexible here shrink-wraps to the title
+        // and drags the trailing control in beside it.
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(child: oneLine(title, effectiveTitleStyle)),
+              ?infoButton,
+            ],
+          ),
+        ),
         if (effectiveTrailing != null) ...[
           const SizedBox(width: 8),
           effectiveTrailing,
@@ -465,6 +476,13 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         child: Opacity(
           opacity: enabled ? 1 : 0.55,
           child: Container(
+            // A list row owns the full available width even
+            // under a loose-width parent (SectionContainer's
+            // start-aligned column): without this the row
+            // shrink-wraps to its widest text and the switch
+            // hugs the title instead of the right edge
+            // (spare-phone screenshot, 2026-12-22).
+            width: double.infinity,
             constraints: const BoxConstraints(minHeight: 52),
             padding: padding.copyWith(
               top: dense == true ? 6 : 10,
