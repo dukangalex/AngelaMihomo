@@ -2231,6 +2231,10 @@
   "coexistOff": "Off / not applicable",
   "guideCoexistenceTitle": "Coexistence Check",
   "guideCoexistenceBody": "What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it, resolves device names through it, and adds the tailnet name and ranges to the system-proxy bypass so browsers never hand them to the proxy port first; your own bypass list is kept untouched and restored exactly when the entry is off. If a row needs attention, its line says what to change; nothing here switches anything by itself.",
+  "guideChainMediatorTitle": "Chain Traffic Translation",
+  "guideChainMediatorBody": "What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly.",
+  "chainMediatorForm": "Translation {form}",
+  "chainMediatorNativeUdp": "Native UDP",
   "systemProxyRecovered": "A leftover system proxy from an abnormal exit was cleared",
   "configRollbackNotice": "The new configuration could not take effect, so the previous working configuration was kept"
 }

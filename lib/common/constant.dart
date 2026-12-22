@@ -99,6 +99,27 @@ bool isDesktopDockShell(BuildContext context) {
       MediaQuery.sizeOf(context).width > maxMobileWidth;
 }
 
+/// Whether [context] sits in the mobile-width shell,
+/// judged by the REAL window width in this frame.
+///
+/// Combined16 (2026-12-21 user screenshot): a
+/// maximised desktop window rendered the narrow
+/// form — content squeezed to one side, navigation
+/// stacked — because the shell read its form from
+/// viewSizeProvider, which is fed post-frame from
+/// ThemeManager and starts at Size.zero. Whenever
+/// that feed lags or holds the previous window
+/// size (restore/maximise before the post-frame
+/// lands, a dropped frame while hidden), the shell
+/// must still follow the window it is actually in.
+/// MediaQuery size is that truth in the same frame;
+/// the provider remains for non-widget consumers.
+/// The TV shell is mobile-form at any width.
+bool isMobileWidthShell(BuildContext context) {
+  return globalState.isAndroidTV ||
+      MediaQuery.sizeOf(context).width <= maxMobileWidth;
+}
+
 /// The height content must keep clear at the bottom
 /// for the floating bar: bar height + its bottom gap
 /// (or the safe-area inset when larger) + clearance.

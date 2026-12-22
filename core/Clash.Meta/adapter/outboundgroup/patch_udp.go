@@ -2,6 +2,7 @@ package outboundgroup
 
 import (
 	"net"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -10,79 +11,456 @@ import (
 	"github.com/metacubex/mihomo/log"
 )
 
-// UDP entry learning (WG landing over ws/xhttp entries).
+// Unified carrier layer: protocol adapter registry + automatic
+// negotiation (native mediator conversion, combined16).
 //
-// A url-test/fallback group picks its member by TCP delay only.
-// That is fine for TCP traffic, but a chained WireGuard exit
-// needs the entry to relay UDP, and plenty of ws/xhttp entry
+// The middle of a chain is a traffic translator: whatever
+// protocol the exit speaks, the entry must carry it in a form
+// the entry server can read, and replies must come back the
+// same way. That translation is not one hard-coded path; it is
+// a registry of carrier adapters, each describing how one
+// family of entry protocols carries traffic:
+//
+//	entry adapters (how an entry relays):
+//	  native-udp    true datagrams (hy2/tuic/WG/MASQUE/
+//	                ShadowQuic, direct, ss/ssr without
+//	                udp-over-tcp, socks5 UDP associate)
+//	  xudp          vless/vmess XUDP encapsulation over any
+//	                transport (ws/xhttp/grpc/tcp) — the
+//	                transport does not decide, the
+//	                encapsulation does
+//	  packet-stream vless/vmess packet-addr / plain packet
+//	                stream (XUDP off at construction)
+//	  uot           UDP-over-TCP encapsulation (trojan,
+//	                anytls, mieru, ss udp-over-tcp, and
+//	                anything else reporting SupportUOT:
+//	                snell, sudoku, trusttunnel, singmux)
+//	  tcp-stream    stream only, cannot carry packets
+//	  udp-claim     merely claims udp:true, carrier unknown
+//	exit adapters (what an exit needs carried):
+//	  packet-exit   WG/MASQUE/hy2/tuic/ShadowQuic handshakes
+//	                need a packet carrier
+//	  stream-exit   everything else needs a stream carrier
+//
+// Capability probing (probeCarrier) asks the registry which
+// adapter serves a member and what it can carry, in both
+// directions; negotiation (pickUDPProxy) then grades entry
+// picks by adapter carrier tier — native UDP first, then
+// XUDP/UoT encapsulation, then the rest — instead of by TCP
+// delay alone or by transport shape. A new protocol joins by
+// registering one adapter (registerCarrierAdapter); no
+// selection code changes.
+//
+// Grading ranks members proven alive for the test URL
+// (measured delay); unproven members (never measured, or last
+// check failed) rotate least-recently-picked within the best
+// carrier tier present among them, so a silently-dropping
+// entry cannot pin every WG retry. A proven lower-tier entry
+// still outranks an unproven higher-tier one: reachability
+// evidence beats carrier theory, and the unproven pool gets
+// its turn as soon as no proven member remains.
+//
+// Learning / downgrade memory, per adapter: plenty of entry
 // nodes claim udp:true while their server (or the CDN in front
-// of it) refuses UDP streams: the stream opens, the first WG
+// of it) refuses UDP streams — the stream opens, the first WG
 // handshake packet goes out, and the server closes the
 // transport ("read packet: ws closed: 1005", xhttp packet-up
-// 400). ListenPacketContext itself succeeds, so the existing
-// dial-failure retest never fires and every WG retry lands on
-// the same UDP-dead entry until the tunnel times out.
+// 400, mux refused). ListenPacketContext itself succeeds, so
+// the dial-failure retest never fires. A transport-closed
+// error on the first read/write marks that entry unreachable
+// *through that adapter* and negotiation moves to the next
+// entry. The mark is keyed by (entry, adapter): an
+// encapsulation refusal is a server configuration fact (mux
+// disabled), remembered longer (udpEncapsulationCooldown) than
+// a native/other close (udpDeadCooldown), and if the node is
+// rebuilt under a different adapter (e.g. packet-encoding
+// changed from xudp to packetaddr) the old adapter's mark does
+// not block the new one. A successful first read clears the
+// entry's marks. TCP picks are untouched, a manually fixed
+// selection is never overridden, and when every UDP-claiming
+// member is marked, picks rotate through all of them (best
+// carrier first) so the failure stays honest — never a direct
+// bypass — while each entry periodically gets another chance.
+// The pool having no carrier at all is signalled once per
+// exhaustion episode (notePoolExhausted), not once per retry.
 //
-// The group now learns from the first packet: a transport-
-// closed error on the first read (or any first write error of
-// that class) marks the member UDP-dead for a cooldown, and
-// UDP picks skip dead members and members that do not claim
-// UDP at all. A successful first read clears the mark. TCP
-// picks are untouched, a manually fixed selection is never
-// overridden, and when every member is UDP-dead the group
-// falls back to its normal pick so the failure stays honest
-// (never a direct bypass).
-const udpDeadCooldown = 5 * time.Minute
+// Boundary, stated plainly: there is no in-place XUDP ->
+// packet-addr downgrade for the same entry instance. The
+// packet encoding is fixed when the outbound is constructed
+// (vless/vmess option.XUDP / option.PacketAddr, chosen from
+// the node's packet-encoding at config parse); the group holds
+// only the C.Proxy interface and has no path to rebuild that
+// outbound under another adapter. Downgrading therefore means:
+// remember this entry's adapter as unreachable, negotiate the
+// next entry, and let the converter/config layer own which
+// adapter a node is built with. Nothing here pretends to flip
+// an encoding it cannot reach.
+const (
+	udpDeadCooldown          = 5 * time.Minute
+	udpEncapsulationCooldown = 30 * time.Minute
+)
+
+// udpCarrier is an adapter's carrier tier (lower carries UDP
+// more inherently) and the dimension downgrade memory uses for
+// its cooldown.
+type udpCarrier int
+
+const (
+	carrierNative udpCarrier = iota
+	carrierEncapsulation
+	carrierOther
+)
+
+func (c udpCarrier) String() string {
+	switch c {
+	case carrierNative:
+		return "native-udp"
+	case carrierEncapsulation:
+		return "xudp/uot encapsulation"
+	default:
+		return "udp"
+	}
+}
+
+func (c udpCarrier) cooldown() time.Duration {
+	if c == carrierEncapsulation {
+		return udpEncapsulationCooldown
+	}
+	return udpDeadCooldown
+}
+
+// carrierRequirement is what the exit side needs carried.
+type carrierRequirement int
+
+const (
+	requirePacket carrierRequirement = iota
+	requireStream
+)
+
+// carrierAdapter is one registered entry-side translation: how
+// a family of entry protocols carries traffic, and whether the
+// translation is bidirectional (packets in, packets back).
+type carrierAdapter struct {
+	name          string
+	carrier       udpCarrier
+	bidirectional bool
+	carriesPacket bool
+	carriesStream bool
+	match         func(C.Proxy) bool
+}
+
+func (a carrierAdapter) canCarry(req carrierRequirement) bool {
+	if req == requirePacket {
+		return a.carriesPacket
+	}
+	return a.carriesStream
+}
+
+// carrierCapability is the probe result for one member.
+type carrierCapability struct {
+	Adapter       string
+	Carrier       udpCarrier
+	Bidirectional bool
+	CanCarry      func(carrierRequirement) bool
+}
+
+var (
+	carrierRegistryMu sync.RWMutex
+	carrierRegistry   []carrierAdapter
+	exitRegistry      []exitAdapter
+)
+
+// registerCarrierAdapter adds an entry adapter to the registry
+// and returns an unregister function. First match wins;
+// adapters registered after init are inserted before the
+// udp-claim fallback, so a new protocol's adapter takes
+// effect without touching selection code. This is the whole
+// integration surface for a new protocol.
+func registerCarrierAdapter(adapter carrierAdapter) func() {
+	carrierRegistryMu.Lock()
+	defer carrierRegistryMu.Unlock()
+	if n := len(carrierRegistry); n > 0 && carrierRegistry[n-1].name == "udp-claim" {
+		carrierRegistry = append(carrierRegistry[:n-1], adapter, carrierRegistry[n-1])
+	} else {
+		carrierRegistry = append(carrierRegistry, adapter)
+	}
+	return func() {
+		carrierRegistryMu.Lock()
+		defer carrierRegistryMu.Unlock()
+		for i, registered := range carrierRegistry {
+			if registered.name == adapter.name {
+				carrierRegistry = append(carrierRegistry[:i], carrierRegistry[i+1:]...)
+				return
+			}
+		}
+	}
+}
+
+type exitAdapter struct {
+	name        string
+	requirement carrierRequirement
+	match       func(C.Proxy) bool
+}
+
+func registerExitAdapter(adapter exitAdapter) {
+	carrierRegistryMu.Lock()
+	defer carrierRegistryMu.Unlock()
+	exitRegistry = append(exitRegistry, adapter)
+}
+
+func init() {
+	// Entry adapters, most specific first. Protocol type,
+	// SupportUOT and the constructed XUDP flag decide — never
+	// the transport, which the group cannot even see.
+	registerCarrierAdapter(carrierAdapter{
+		name: "xudp", carrier: carrierEncapsulation,
+		bidirectional: true, carriesPacket: true, carriesStream: true,
+		match: func(p C.Proxy) bool {
+			return p.SupportUDP() && (p.Type() == C.Vless || p.Type() == C.Vmess) && p.ProxyInfo().XUDP
+		},
+	})
+	registerCarrierAdapter(carrierAdapter{
+		name: "packet-stream", carrier: carrierEncapsulation,
+		bidirectional: true, carriesPacket: true, carriesStream: true,
+		match: func(p C.Proxy) bool {
+			return p.SupportUDP() && (p.Type() == C.Vless || p.Type() == C.Vmess)
+		},
+	})
+	registerCarrierAdapter(carrierAdapter{
+		name: "uot", carrier: carrierEncapsulation,
+		bidirectional: true, carriesPacket: true, carriesStream: true,
+		match: func(p C.Proxy) bool {
+			if !p.SupportUDP() {
+				return false
+			}
+			switch p.Type() {
+			case C.Trojan, C.AnyTLS, C.Mieru:
+				return true
+			}
+			return p.SupportUOT()
+		},
+	})
+	registerCarrierAdapter(carrierAdapter{
+		name: "native-udp", carrier: carrierNative,
+		bidirectional: true, carriesPacket: true, carriesStream: true,
+		match: func(p C.Proxy) bool {
+			if !p.SupportUDP() {
+				return false
+			}
+			switch p.Type() {
+			case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard, C.Masque,
+				C.ShadowQuic, C.Direct, C.Shadowsocks, C.ShadowsocksR, C.Socks5:
+				return true
+			}
+			return false
+		},
+	})
+	registerCarrierAdapter(carrierAdapter{
+		name: "tcp-stream", carrier: carrierOther,
+		bidirectional: true, carriesPacket: false, carriesStream: true,
+		match: func(p C.Proxy) bool { return !p.SupportUDP() },
+	})
+	// Fallback: claims UDP, carrier unknown. Registered last;
+	// probeCarrier also falls back to it if nothing matches.
+	registerCarrierAdapter(carrierAdapter{
+		name: "udp-claim", carrier: carrierOther,
+		bidirectional: false, carriesPacket: true, carriesStream: true,
+		match: func(p C.Proxy) bool { return true },
+	})
+
+	// Exit adapters: packet-handshake exits need a packet
+	// carrier from the entry; the rest need a stream.
+	registerExitAdapter(exitAdapter{
+		name: "packet-exit", requirement: requirePacket,
+		match: func(p C.Proxy) bool {
+			switch p.Type() {
+			case C.WireGuard, C.Masque, C.Hysteria, C.Hysteria2, C.Tuic, C.ShadowQuic:
+				return true
+			}
+			return false
+		},
+	})
+	registerExitAdapter(exitAdapter{
+		name: "stream-exit", requirement: requireStream,
+		match: func(p C.Proxy) bool { return true },
+	})
+}
+
+// carrierAdapterFor queries the registry for the adapter that
+// serves a member.
+func carrierAdapterFor(proxy C.Proxy) carrierAdapter {
+	carrierRegistryMu.RLock()
+	defer carrierRegistryMu.RUnlock()
+	for _, adapter := range carrierRegistry {
+		if adapter.match(proxy) {
+			return adapter
+		}
+	}
+	return carrierAdapter{name: "udp-claim", carrier: carrierOther, carriesPacket: true, carriesStream: true}
+}
+
+// probeCarrier is capability probing: which adapter serves
+// this member, its carrier tier, and what it can carry.
+func probeCarrier(proxy C.Proxy) carrierCapability {
+	adapter := carrierAdapterFor(proxy)
+	return carrierCapability{
+		Adapter:       adapter.name,
+		Carrier:       adapter.carrier,
+		Bidirectional: adapter.bidirectional,
+		CanCarry:      adapter.canCarry,
+	}
+}
+
+// exitRequirementFor queries the exit registry: what carrier
+// this exit's handshake needs from the entry.
+func exitRequirementFor(proxy C.Proxy) carrierRequirement {
+	carrierRegistryMu.RLock()
+	defer carrierRegistryMu.RUnlock()
+	for _, adapter := range exitRegistry {
+		if adapter.match(proxy) {
+			return adapter.requirement
+		}
+	}
+	return requireStream
+}
+
+func udpCarrierOf(proxy C.Proxy) udpCarrier {
+	return carrierAdapterFor(proxy).carrier
+}
+
+type udpDeadMark struct {
+	at      time.Time
+	adapter string
+	carrier udpCarrier
+}
 
 type udpDeadTracker struct {
 	mu     sync.Mutex
-	dead   map[string]time.Time
-	cursor int
+	dead   map[string]udpDeadMark // key: entry + "\x00" + adapter
+	picked map[string]uint64
+	seq    uint64
+	// poolSignalled latches the once-per-episode "no UDP
+	// carrier in pool" signal; cleared when an eligible member
+	// exists again or a first read succeeds.
+	poolSignalled bool
 }
 
-// rotate returns the next candidate in round-robin order. It is
-// used when no member is proven UDP-capable (all unmeasured, or
-// every member learned UDP-dead): retries must cycle through
-// the entries instead of hammering the single fastest-TCP one,
-// which is exactly the entry that just refused UDP.
+func deadKey(entry, adapter string) string { return entry + "\x00" + adapter }
+
+// rotate returns the least-recently-picked candidate (list
+// order breaks ties). It is used when no member is proven
+// capable (all unproven, or every member learned unreachable):
+// retries must cycle through the entries instead of hammering
+// the single fastest-TCP one, which is exactly the entry that
+// just refused UDP.
 func (t *udpDeadTracker) rotate(candidates []C.Proxy) C.Proxy {
 	if len(candidates) == 0 {
 		return nil
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	pick := candidates[t.cursor%len(candidates)]
-	t.cursor++
+	if t.picked == nil {
+		t.picked = make(map[string]uint64)
+	}
+	pick := candidates[0]
+	for _, candidate := range candidates[1:] {
+		if t.picked[candidate.Name()] < t.picked[pick.Name()] {
+			pick = candidate
+		}
+	}
+	t.seq++
+	t.picked[pick.Name()] = t.seq
 	return pick
 }
 
-func (t *udpDeadTracker) mark(name string) {
+// markProxy remembers proxy as unreachable through its current
+// adapter: an encapsulation entry whose first packet was
+// closed is not retried through that adapter until the
+// encapsulation cooldown expires.
+func (t *udpDeadTracker) markProxy(proxy C.Proxy) carrierAdapter {
+	adapter := carrierAdapterFor(proxy)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.dead == nil {
-		t.dead = make(map[string]time.Time)
+		t.dead = make(map[string]udpDeadMark)
 	}
-	t.dead[name] = time.Now()
+	t.dead[deadKey(proxy.Name(), adapter.name)] = udpDeadMark{
+		at: time.Now(), adapter: adapter.name, carrier: adapter.carrier,
+	}
+	return adapter
 }
 
+// clear forgets every adapter mark for an entry (a successful
+// first read proves the entry carries UDP).
 func (t *udpDeadTracker) clear(name string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	delete(t.dead, name)
+	prefix := name + "\x00"
+	for key := range t.dead {
+		if strings.HasPrefix(key, prefix) {
+			delete(t.dead, key)
+		}
+	}
+	t.poolSignalled = false
 }
 
-func (t *udpDeadTracker) isDead(name string) bool {
+// isDead reports whether proxy is marked unreachable through
+// the adapter it would currently use. A mark recorded under a
+// different adapter (node rebuilt with another packet
+// encoding) does not block this one.
+func (t *udpDeadTracker) isDead(proxy C.Proxy) bool {
+	adapter := carrierAdapterFor(proxy)
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	at, ok := t.dead[name]
+	mark, ok := t.dead[deadKey(proxy.Name(), adapter.name)]
 	if !ok {
 		return false
 	}
-	if time.Since(at) > udpDeadCooldown {
-		delete(t.dead, name)
+	if time.Since(mark.at) > mark.carrier.cooldown() {
+		delete(t.dead, deadKey(proxy.Name(), adapter.name))
 		return false
 	}
 	return true
+}
+
+// deadMarkFor reports the mark recorded for proxy's current
+// adapter, for logs and tests.
+func (t *udpDeadTracker) deadMarkFor(proxy C.Proxy) (udpDeadMark, bool) {
+	adapter := carrierAdapterFor(proxy)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	mark, ok := t.dead[deadKey(proxy.Name(), adapter.name)]
+	return mark, ok
+}
+
+// notePoolExhausted emits the kernel-side "entry pool has no
+// UDP carrier" signal once per exhaustion episode. Per-entry
+// refusals already log in wrapUDPFirstPacket and the app side
+// dedupes its toast; what was missing is one explicit line
+// when the whole pool is out, instead of a stream of per-retry
+// refusals the user has to infer the conclusion from. Returns
+// whether the signal fired (tests).
+func (t *udpDeadTracker) notePoolExhausted(claiming int) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.poolSignalled {
+		return false
+	}
+	t.poolSignalled = true
+	if claiming == 0 {
+		log.Warnln("[UDP] entry pool has no UDP carrier: no member claims UDP; " +
+			"UDP traffic keeps the normal pick and fails honestly, never direct")
+	} else {
+		log.Warnln("[UDP] entry pool has no UDP carrier: all %d UDP-claiming entries "+
+			"learned unreachable (native/encapsulation); rotating through them, never direct", claiming)
+	}
+	return true
+}
+
+func (t *udpDeadTracker) notePoolAvailable() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.poolSignalled = false
 }
 
 // isUDPTransportClosed reports whether err is the entry
@@ -112,6 +490,10 @@ func isUDPTransportClosed(err error) bool {
 		// contain the "packet-up bad status" substring, and a
 		// stream endpoint may answer 403/404/405, not only 400.
 		"bad status",
+		// XUDP mux refused/closed by the server (mux disabled).
+		"mux closed",
+		"mux: closed",
+		"closed mux",
 		"connection reset",
 		"broken pipe",
 		"stream reset",
@@ -175,6 +557,8 @@ func (c *udpFirstPacketConn) Upstream() any {
 // wrapUDPFirstPacket attaches the learning callback for one
 // member pick. groupName/memberName only feed the log line;
 // node names stay on-device, as with every other group log.
+// The "[UDP](group) entry NAME cannot relay UDP" segment is
+// load-bearing: the app-side log redactor keys on it.
 func wrapUDPFirstPacket(pc C.PacketConn, tracker *udpDeadTracker, groupName string, proxy C.Proxy, onDead func()) C.PacketConn {
 	return &udpFirstPacketConn{
 		PacketConn: pc,
@@ -183,9 +567,9 @@ func wrapUDPFirstPacket(pc C.PacketConn, tracker *udpDeadTracker, groupName stri
 				tracker.clear(proxy.Name())
 				return
 			}
-			tracker.mark(proxy.Name())
-			log.Warnln("[UDP](%s) entry %s cannot relay UDP (%v); UDP picks skip it for %s",
-				groupName, proxy.Name(), err, udpDeadCooldown)
+			adapter := tracker.markProxy(proxy)
+			log.Warnln("[UDP](%s) entry %s cannot relay UDP (%s adapter unreachable: %v); UDP picks skip it for %s",
+				groupName, proxy.Name(), adapter.name, err, adapter.carrier.cooldown())
 			if onDead != nil {
 				onDead()
 			}
@@ -193,84 +577,99 @@ func wrapUDPFirstPacket(pc C.PacketConn, tracker *udpDeadTracker, groupName stri
 	}
 }
 
-// pickUDPProxy returns the fastest alive member that claims
-// UDP and is not learned UDP-dead, honouring tolerance against
-// the current fast node.
-//
-// Real subscriptions differ from synthetic ones: most entry
-// members have never been health-checked for the group's test
-// URL (lazy check), so requiring AliveForTestUrl left no
-// eligible member and the caller fell back to the fastest-TCP
-// pick — the same UDP-refusing ws entry on every WG retry.
-// Unmeasured members are therefore eligible too, ranked below
-// measured-alive ones, and successive picks rotate through
-// them so a silently-dropping entry (no transport close to
-// learn from) cannot pin every retry. When every UDP-claiming
-// member is learned dead, picks rotate through all of them:
-// a mark can be a transient close, and cycling gives each
-// entry a chance instead of re-hammering the fastest. It
-// returns nil only when no member claims UDP at all; the
-// caller then uses its normal pick (honest failure, never a
-// direct bypass).
-func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, current C.Proxy, tolerance uint16) C.Proxy {
+// bestCarrierOnly restricts candidates to the best carrier
+// tier present (registry query per member), preserving list
+// order within the tier.
+func bestCarrierOnly(candidates []C.Proxy) []C.Proxy {
+	best := carrierOther
+	for _, proxy := range candidates {
+		if carrier := udpCarrierOf(proxy); carrier < best {
+			best = carrier
+		}
+	}
+	kept := make([]C.Proxy, 0, len(candidates))
+	for _, proxy := range candidates {
+		if udpCarrierOf(proxy) == best {
+			kept = append(kept, proxy)
+		}
+	}
+	return kept
+}
+
+// byCarrier returns candidates ordered best-carrier-first,
+// stable within a tier. Used for the all-marked rotation:
+// every member still gets its turn, native/encapsulation
+// first.
+func byCarrier(candidates []C.Proxy) []C.Proxy {
+	ordered := make([]C.Proxy, len(candidates))
+	copy(ordered, candidates)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return udpCarrierOf(ordered[i]) < udpCarrierOf(ordered[j])
+	})
+	return ordered
+}
+
+// pickUDPProxy is automatic negotiation for a packet-carrier
+// requirement: it probes each member's adapter through the
+// registry and grades picks by carrier tier (see the file
+// header). Among proven-alive members (alive for the test URL
+// with a measured delay) the best carrier tier wins; inside
+// the tier, url-test semantics pick by delay (honouring
+// tolerance against current) and fallback semantics (ordered)
+// keep list order. With no proven member, unproven members
+// rotate within their best carrier tier. With every
+// UDP-claiming member learned unreachable, picks rotate
+// through all of them. It returns nil only when no member
+// claims UDP at all; the caller then uses its normal pick
+// (honest failure, never a direct bypass), and the
+// pool-exhausted signal has fired once.
+func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, current C.Proxy, tolerance uint16, ordered bool) C.Proxy {
 	var best C.Proxy
 	var bestDelay uint16
-	bestTier := 99
-	var unmeasured []C.Proxy
+	bestCarrier := carrierOther + 1
+	var unproven []C.Proxy
 	var udpClaiming []C.Proxy
 	for _, proxy := range proxies {
-		if !proxy.SupportUDP() {
+		if !proxy.SupportUDP() || !probeCarrier(proxy).CanCarry(requirePacket) {
 			continue
 		}
 		udpClaiming = append(udpClaiming, proxy)
-		if tracker.isDead(proxy.Name()) {
+		if tracker.isDead(proxy) {
 			continue
 		}
-		if !proxy.AliveForTestUrl(testUrl) {
-			unmeasured = append(unmeasured, proxy)
-			continue
-		}
-		// TCP delay alone picks the fastest ws entry, which is
-		// usually the one whose CDN refuses UDP. Rank by how
-		// inherently the protocol carries UDP first, delay
-		// second: QUIC-family entries relay UDP by construction,
-		// ss/socks/snell natively, while vless/vmess/trojan
-		// depend on transport (ws/xhttp behind a CDN often
-		// cannot). Learned-dead marks still override the tier.
-		tier := udpNativeTier(proxy.Type())
 		delay := proxy.LastDelayForTestUrl(testUrl)
-		if best == nil || tier < bestTier || (tier == bestTier && delay < bestDelay) {
-			best, bestDelay, bestTier = proxy, delay, tier
+		if !proxy.AliveForTestUrl(testUrl) || delay == 0xffff {
+			// Never measured (fresh members report alive with
+			// max delay) or last check failed: unproven, but
+			// still eligible to rotate.
+			unproven = append(unproven, proxy)
+			continue
+		}
+		carrier := udpCarrierOf(proxy)
+		if best == nil || carrier < bestCarrier ||
+			(carrier == bestCarrier && !ordered && delay < bestDelay) {
+			best, bestDelay, bestCarrier = proxy, delay, carrier
 		}
 	}
 	if best != nil {
+		tracker.notePoolAvailable()
 		if current != nil && current.Name() != best.Name() &&
-			udpNativeTier(current.Type()) <= bestTier &&
-			current.SupportUDP() && !tracker.isDead(current.Name()) &&
+			udpCarrierOf(current) <= bestCarrier &&
+			current.SupportUDP() && !tracker.isDead(current) &&
 			current.AliveForTestUrl(testUrl) &&
+			current.LastDelayForTestUrl(testUrl) != 0xffff &&
 			current.LastDelayForTestUrl(testUrl) <= bestDelay+tolerance {
 			return current
 		}
 		return best
 	}
-	if len(unmeasured) > 0 {
-		return tracker.rotate(unmeasured)
+	if len(unproven) > 0 {
+		tracker.notePoolAvailable()
+		return tracker.rotate(bestCarrierOnly(unproven))
 	}
+	tracker.notePoolExhausted(len(udpClaiming))
 	if len(udpClaiming) > 0 {
-		return tracker.rotate(udpClaiming)
+		return tracker.rotate(byCarrier(udpClaiming))
 	}
 	return nil
-}
-
-// udpNativeTier ranks adapter types by how inherently they
-// relay UDP (lower is more inherent). See pickUDPProxy.
-func udpNativeTier(t C.AdapterType) int {
-	switch t {
-	case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard, C.Masque, C.ShadowQuic:
-		return 0
-	case C.Shadowsocks, C.ShadowsocksR, C.Socks5, C.Snell, C.Mieru:
-		return 1
-	default:
-		return 2
-	}
 }

@@ -283,6 +283,7 @@ tun:
 proxies:
   - name: 🇰🇷 韩国 首尔 01
     type: vless
+    packet-encoding: xudp
     server: kr1.example.com
     port: 443
     tls: true
@@ -303,6 +304,7 @@ proxies:
     password: depw
   - name: 🇫🇷 法国 巴黎 01
     type: vmess
+    packet-encoding: xudp
     server: fr1.example.com
     port: 443
     uuid: 22222222-3333-4444-5555-666666666666

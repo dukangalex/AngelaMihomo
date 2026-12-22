@@ -6,6 +6,7 @@ import 'package:angelamihomo/common/profile_chain.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -321,6 +322,9 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                   ListItem.switchItem(
                     title: Text(appLocalizations.chainEnable),
                     subtitle: Text(appLocalizations.chainEnableDesc),
+                    trailing: const ProxiesGuideInfoButton(
+                      ProxiesGuideSection.chainMediator,
+                    ),
                     delegate: SwitchDelegate(
                       value: chain.enabled,
                       onChanged: _saving

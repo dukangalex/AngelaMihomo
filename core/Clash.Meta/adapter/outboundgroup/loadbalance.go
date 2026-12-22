@@ -147,22 +147,38 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 
 // ListenPacketContext implements C.ProxyAdapter
 func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (pc C.PacketConn, err error) {
-	// AngelaMihomo patch: same UDP entry learning as
-	// url-test/fallback (patch_udp.go) — the strategy runs
-	// over members that claim UDP and are not learned
-	// UDP-dead; TCP picks (Unwrap) are untouched, and when
-	// no member is eligible the normal pick stands.
+	// AngelaMihomo patch: same UDP carrier grading and entry
+	// learning as url-test/fallback (patch_udp.go) — the
+	// strategy runs over members that claim UDP, are not
+	// learned unreachable for their carrier, and sit in the
+	// best carrier tier present (native UDP, then XUDP/UoT
+	// encapsulation, then the rest); TCP picks (Unwrap) are
+	// untouched. When every UDP-claiming member is marked,
+	// picks rotate through them instead of pinning the
+	// strategy's favourite; the normal pick stands only when
+	// no member claims UDP at all.
 	proxies := lb.GetProxies(true)
 	eligible := make([]C.Proxy, 0, len(proxies))
+	claiming := make([]C.Proxy, 0, len(proxies))
 	for _, proxy := range proxies {
-		if proxy.SupportUDP() && !lb.udpDead.isDead(proxy.Name()) {
+		if !proxy.SupportUDP() {
+			continue
+		}
+		claiming = append(claiming, proxy)
+		if !lb.udpDead.isDead(proxy) {
 			eligible = append(eligible, proxy)
 		}
 	}
 	var proxy C.Proxy
-	if len(eligible) > 0 {
-		proxy = lb.strategyFn(eligible, metadata, true)
-	} else {
+	switch {
+	case len(eligible) > 0:
+		lb.udpDead.notePoolAvailable()
+		proxy = lb.strategyFn(bestCarrierOnly(eligible), metadata, true)
+	case len(claiming) > 0:
+		lb.udpDead.notePoolExhausted(len(claiming))
+		proxy = lb.udpDead.rotate(byCarrier(claiming))
+	default:
+		lb.udpDead.notePoolExhausted(0)
 		proxy = lb.Unwrap(metadata, true)
 	}
 	pc, err = proxy.ListenPacketContext(ctx, metadata)
@@ -170,7 +186,7 @@ func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Meta
 		pc.AppendToChains(lb)
 		pc = wrapUDPFirstPacket(pc, &lb.udpDead, lb.Name(), proxy, nil)
 	} else if isUDPTransportClosed(err) {
-		lb.udpDead.mark(proxy.Name())
+		lb.udpDead.markProxy(proxy)
 	}
 	return pc, err
 }

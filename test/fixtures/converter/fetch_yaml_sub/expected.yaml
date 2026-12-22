@@ -295,6 +295,7 @@ proxies:
     sni: a.example.com
   - name: 🇬🇧 英国 伦敦 0.5x
     type: vless
+    packet-encoding: xudp
     server: uk1.example.com
     port: 443
     uuid: 22222222-3333-4444-5555-666666666666

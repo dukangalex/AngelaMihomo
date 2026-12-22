@@ -283,6 +283,7 @@ tun:
 proxies:
   - name: 🇩🇪 德国 01
     type: vless
+    packet-encoding: xudp
     server: de2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
@@ -293,6 +294,7 @@ proxies:
       grpc-service-name: guns
   - name: 🇫🇷 法国 01
     type: vless
+    packet-encoding: xudp
     server: fr2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
@@ -303,6 +305,7 @@ proxies:
         Host: xh.example.com
   - name: 🇬🇧 英国 01
     type: vless
+    packet-encoding: xudp
     server: uk2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
@@ -319,6 +322,7 @@ proxies:
         Host: v.example.com
   - name: 🇳🇱 荷兰 01
     type: vmess
+    packet-encoding: xudp
     server: nl1.example.com
     port: 8443
     uuid: 77777777-8888-9999-aaaa-bbbbbbbbbbbb

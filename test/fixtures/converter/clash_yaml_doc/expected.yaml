@@ -331,6 +331,7 @@ proxies:
     password: pw
   - name: 🇹🇷 土耳其 01
     type: vless
+    packet-encoding: xudp
     server: tr1.example.com
     port: 443
     uuid: 99999999-aaaa-bbbb-cccc-dddddddddddd

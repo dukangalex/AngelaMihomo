@@ -37,7 +37,10 @@ const kLocalConverterVersion = '1.1.16';
 /// xhttp mode/extra fix landed while imported profiles kept
 /// the old forced packet-up output). Revision 1 is the
 /// implicit stamp of profiles converted before stamping.
-const kLocalConverterRevision = 2;
+/// Revision 3: VMess/VLESS nodes carry packet-encoding:
+/// xudp by default (combined16), so profiles converted
+/// earlier must re-convert to gain UDP encapsulation.
+const kLocalConverterRevision = 3;
 
 /// Whether a converter-produced profile must be re-converted
 /// because its stored YAML predates the current converter.
@@ -860,6 +863,14 @@ class LocalConverter {
           continue;
         }
         n = wsHostNormalize(normalized);
+        // UDP encapsulation defaults (combined16): VMess /
+        // VLESS get packet-encoding: xudp unless the source
+        // declared its own encapsulation; SS udp-over-tcp
+        // is preserved when declared, never blind-enabled.
+        // Every entrance (share link, Clash YAML, sing-box
+        // JSON) passes this funnel, so the skeleton product
+        // carries the field regardless of source format.
+        n = packetEncodingNormalize(n);
         // Batch B: structured-doc snell nodes (YAML/sing-box)
         // meet the same kernel-validity guard as URI nodes.
         if (jsStr(n['type']).toLowerCase() == 'snell' &&

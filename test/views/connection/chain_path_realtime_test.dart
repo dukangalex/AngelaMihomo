@@ -93,4 +93,104 @@ void main() {
     expect(aggregateChainPaths(const []), isEmpty);
     expect(chainPathOf(_info(id: 'x', chains: const [])), isEmpty);
   });
+
+  group('chain mediator form', () {
+    const types = {
+      'WsEntry': 'Vless',
+      'VmEntry': 'Vmess',
+      'HyEntry': 'Hysteria2',
+      'TrojanEntry': 'Trojan',
+      'SsEntry': 'Shadowsocks',
+    };
+    List<String> path(String entry) => [
+      '默认代理',
+      '链式落地',
+      'WgExit',
+      '链式入口',
+      entry,
+    ];
+
+    test('derives form from entry protocol', () {
+      expect(
+        chainMediatorFormOf(
+          path('WsEntry'),
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        ChainMediatorForm.xudp,
+      );
+      expect(
+        chainMediatorFormOf(
+          path('VmEntry'),
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        ChainMediatorForm.xudp,
+      );
+      expect(
+        chainMediatorFormOf(
+          path('HyEntry'),
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        ChainMediatorForm.nativeUdp,
+      );
+      expect(
+        chainMediatorFormOf(
+          path('TrojanEntry'),
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        ChainMediatorForm.uot,
+      );
+    });
+
+    test('follows subgroup selection to the carrying node', () {
+      expect(
+        chainMediatorFormOf(
+          path('链式入口-自动选择'),
+          typeByName: types,
+          nowByGroup: const {'链式入口-自动选择': 'WsEntry'},
+        ),
+        ChainMediatorForm.xudp,
+      );
+    });
+
+    test('unknown or ambiguous forms stay unshown', () {
+      // Shadowsocks may be native UDP or UoT by option;
+      // type alone cannot say, so nothing is claimed.
+      expect(
+        chainMediatorFormOf(
+          path('SsEntry'),
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        isNull,
+      );
+      expect(
+        chainMediatorFormOf(
+          path('Ghost'),
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        isNull,
+      );
+      expect(
+        chainMediatorFormOf(
+          const ['默认代理', 'WsEntry'],
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        isNull,
+      );
+      expect(
+        chainMediatorFormOf(
+          const ['链式入口'],
+          typeByName: types,
+          nowByGroup: const {},
+        ),
+        isNull,
+      );
+    });
+  });
 }

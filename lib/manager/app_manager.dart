@@ -777,17 +777,19 @@ class AppSidebarContainer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(appSettingProvider.select((s) => s.locale));
-    final (navigationItems, isMobileView, currentIndex) = ref.watch(
+    final (navigationItems, currentIndex) = ref.watch(
       navigationStateProvider.select(
-        (state) => (
-          state.navigationItems,
-          state.viewMode == ViewMode.mobile,
-          state.currentIndex,
-        ),
+        (state) => (state.navigationItems, state.currentIndex),
       ),
     );
-    if (isMobileView) {
-      return child;
+    // Combined16: judge the shell by the real
+    // window width, not the post-frame-fed
+    // viewSize provider (see isMobileWidthShell).
+    // SizedBox.expand pins the content to the
+    // full window even under loose ancestors, so
+    // no blank column can open beside it.
+    if (isMobileWidthShell(context)) {
+      return SizedBox.expand(child: child);
     }
     // Desktop dock (2026-12-19, user: 把桌面版的导航
     // 部分做成手机那种 / 很好，有 Mac 的感觉）: the
@@ -798,7 +800,7 @@ class AppSidebarContainer extends ConsumerWidget {
     // wide-tablet shell (non-desktop, above the
     // mobile width), where it still earns its keep.
     if (system.isDesktop) {
-      return child;
+      return SizedBox.expand(child: child);
     }
     final expandedWidth = _calculateExpandedWidth(context, navigationItems);
     final needSafeArea = !system.isDesktop;

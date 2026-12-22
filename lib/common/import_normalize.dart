@@ -167,7 +167,14 @@ class ImportNormalize {
       }
       used.add(unique);
       node['name'] = unique;
-      out.add(node);
+      // Same UDP encapsulation rule as the local converter
+      // (combined16): VMess/VLESS default packet-encoding:
+      // xudp, explicit source fields respected, SS
+      // udp-over-tcp never blind-enabled. Every collected
+      // entrance (share link, sing-box/Xray JSON, JSON node
+      // list) passes here; a whole Mihomo document is the
+      // user's own config and stays byte-identical above.
+      out.add(packetEncodingNormalize(node));
     }
     return out;
   }
@@ -217,6 +224,8 @@ class ImportNormalize {
     if (outbound['cipher'] != null) node['cipher'] = outbound['cipher'];
     _copyIf(node, 'alterId', outbound['alter_id'] ?? outbound['alterId']);
     _copyIf(node, 'flow', outbound['flow']);
+    final sbKey = udpAdapterFor(type)?.singBoxKey;
+    if (sbKey != null) _copyIf(node, sbKey, outbound[sbKey]);
     _copyIf(node, 'udp', outbound['udp']);
     _copyIf(node, 'up', outbound['up_mbps'] ?? outbound['up']);
     _copyIf(node, 'down', outbound['down_mbps'] ?? outbound['down']);
@@ -459,6 +468,9 @@ class ImportNormalize {
       } else if (net == 'grpc') {
         node['grpc-opts'] = {'grpc-service-name': map['path'] ?? ''};
       }
+      for (final k in udpAdapterFor('vmess')!.declarationKeys) {
+        _copyIf(node, k, map[k]);
+      }
       return node;
     } catch (_) {
       return null;
@@ -479,6 +491,9 @@ class ImportNormalize {
     _querySecurity(node, uri);
     _copyIf(node, 'flow', uri.queryParameters['flow']);
     _queryTransport(node, uri);
+    for (final k in udpAdapterFor('vless')!.declarationKeys) {
+      _copyIf(node, k, uri.queryParameters[k]);
+    }
     return node;
   }
 
@@ -523,7 +538,7 @@ class ImportNormalize {
     if (colon <= 0 || hostColon <= 0) return null;
     final port = _asInt(hostport.substring(hostColon + 1));
     if (port == null) return null;
-    return {
+    final node = <String, dynamic>{
       'name': name.isEmpty ? hostport : name,
       'type': 'ss',
       'server': hostport.substring(0, hostColon),
@@ -532,6 +547,15 @@ class ImportNormalize {
       'password': user.substring(colon + 1),
       'udp': true,
     };
+    // Explicit UoT declaration only; never defaulted.
+    final qAt = decoded.indexOf('?');
+    if (qAt >= 0) {
+      final params = Uri.splitQueryString(decoded.substring(qAt + 1));
+      for (final k in udpAdapterFor('ss')!.declarationKeys) {
+        _copyIf(node, k, params[k]);
+      }
+    }
+    return node;
   }
 
   static Map<String, dynamic>? _fromHysteria2(String link) {

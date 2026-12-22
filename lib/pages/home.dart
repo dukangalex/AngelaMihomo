@@ -173,15 +173,18 @@ class _HomePageState extends State<HomePage>
       },
       child: Consumer(
         builder: (context, ref, child) {
-          final (isMobile, navigationItems, currentIndex) = ref.watch(
+          final (navigationItems, currentIndex) = ref.watch(
             navigationStateProvider.select(
-              (state) => (
-                state.viewMode == ViewMode.mobile,
-                state.navigationItems,
-                state.currentIndex,
-              ),
+              (state) => (state.navigationItems, state.currentIndex),
             ),
           );
+          // Combined16: the shell form follows the
+          // real window width in this frame, never
+          // the post-frame-fed viewSize provider —
+          // a stale feed rendered a maximised window
+          // in the narrow form (content squeezed to
+          // one side, navigation stacked).
+          final isMobile = isMobileWidthShell(context);
           // Desktop dock (2026-12-19, user: 把桌面版的
           // 导航部分做成手机那种 / 有 Mac 的感觉）: a
           // desktop window above the mobile width seats
@@ -373,6 +376,11 @@ class _HomePageState extends State<HomePage>
               child: bottomNavigationBar,
             );
             bodyWidget = Column(
+              // Full-width by construction: the content
+              // and the dock band stretch to the window
+              // width instead of hugging whichever
+              // child happens to be widest.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: RepaintBoundary(child: pageContent)),
                 SizedBox(
@@ -483,14 +491,17 @@ class _HomePageState extends State<HomePage>
           // The zodiac backdrop is painted once at the app root (see
           // the MaterialApp builder in application.dart) so that pages
           // pushed over the shell share it; the shell stays transparent.
-          return Material(color: Colors.transparent, child: bodyWidget);
+          return Material(
+            color: Colors.transparent,
+            child: SizedBox.expand(child: bodyWidget),
+          );
         },
         child: Consumer(
-          builder: (_, ref, _) {
+          builder: (context, ref, _) {
             final navigationItems = ref
                 .watch(currentNavigationItemsStateProvider)
                 .value;
-            final isMobile = ref.watch(isMobileViewProvider);
+            final isMobile = isMobileWidthShell(context);
             final keepAll =
                 isMobile &&
                 ref.watch(
@@ -880,7 +891,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
       FocusManager.instance.primaryFocus?.unfocus();
     }
 
-    final isMobile = ref.read(isMobileViewProvider);
+    final isMobile = isMobileWidthShell(context);
     final animate =
         isMobile &&
         !ignoreAnimateTo &&
@@ -1446,8 +1457,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
     // and a desktop drag would fight the faces' own drag
     // targets). Sub-pages are routes above this shell, so a
     // swipe can never fire inside one.
-    final swipeable =
-        ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
+    final swipeable = isMobileWidthShell(context) && !globalState.isAndroidTV;
     _chainSwipeActive = swipeable;
     final pageView = PageView.builder(
       controller: _pageController,

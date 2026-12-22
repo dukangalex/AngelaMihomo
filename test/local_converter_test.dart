@@ -21,6 +21,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// (https://golden.test/rules/`dst`); the local port
 /// points them at the project's own geo-data channel
 /// (T656), which the test maps back to the mirror form.
+///
+/// A second deliberate difference is baked into the
+/// fixtures themselves (combined16): VMess/VLESS proxies
+/// carry packet-encoding: xudp by default in the local
+/// converter (UDP encapsulation adapter registry), ahead
+/// of the dual-warehouse reference; the expected YAML was
+/// updated with that one field per such node. When the
+/// dual warehouse syncs the same rule, regenerated
+/// fixtures should match without the hand edit.
 
 Object? _normalize(Object? v) {
   if (v is String) {

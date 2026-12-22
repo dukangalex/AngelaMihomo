@@ -19168,6 +19168,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Chain Traffic Translation`
+  String get guideChainMediatorTitle {
+    return Intl.message(
+      'Chain Traffic Translation',
+      name: 'guideChainMediatorTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly.`
+  String get guideChainMediatorBody {
+    return Intl.message(
+      'What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly.',
+      name: 'guideChainMediatorBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Translation {form}`
+  String chainMediatorForm(Object form) {
+    return Intl.message(
+      'Translation $form',
+      name: 'chainMediatorForm',
+      desc: '',
+      args: [form],
+    );
+  }
+
+  /// `Native UDP`
+  String get chainMediatorNativeUdp {
+    return Intl.message(
+      'Native UDP',
+      name: 'chainMediatorNativeUdp',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `A leftover system proxy from an abnormal exit was cleared`
   String get systemProxyRecovered {
     return Intl.message(

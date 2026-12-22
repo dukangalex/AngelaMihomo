@@ -94,7 +94,7 @@ func (u *URLTest) ListenPacketContext(ctx context.Context, metadata *C.Metadata)
 		}
 	} else if ctx.Err() == nil {
 		if u.selected == "" && isUDPTransportClosed(err) {
-			u.udpDead.mark(proxy.Name())
+			u.udpDead.markProxy(proxy)
 		}
 		u.onDialFailed(proxy.Type(), err, u.healthCheck)
 		u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
@@ -112,7 +112,7 @@ func (u *URLTest) fastUDP(touch bool) C.Proxy {
 		return u.fast(touch)
 	}
 	proxies := u.GetProxies(touch)
-	if pick := pickUDPProxy(proxies, u.testUrl, &u.udpDead, u.fastNode, u.tolerance); pick != nil {
+	if pick := pickUDPProxy(proxies, u.testUrl, &u.udpDead, u.fastNode, u.tolerance, false); pick != nil {
 		return pick
 	}
 	return u.fast(touch)

@@ -681,11 +681,33 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
     ),
   );
 
+  String? _mediatorText(
+    ChainPathGroup group,
+    Map<String, String> typeByName,
+    Map<String, String> nowByGroup,
+  ) {
+    final form = chainMediatorFormOf(
+      group.path,
+      typeByName: typeByName,
+      nowByGroup: nowByGroup,
+    );
+    if (form == null) return null;
+    final label = switch (form) {
+      ChainMediatorForm.nativeUdp => appLocalizations.chainMediatorNativeUdp,
+      ChainMediatorForm.xudp => 'XUDP',
+      ChainMediatorForm.uot => 'UoT',
+    };
+    return appLocalizations.chainMediatorForm(label);
+  }
+
   Widget _groupCard(
     BuildContext context,
     ChainPathGroup group,
-    TextStyle? secondaryStyle,
-  ) {
+    TextStyle? secondaryStyle, {
+    Map<String, String> typeByName = const {},
+    Map<String, String> nowByGroup = const {},
+  }) {
+    final mediatorText = _mediatorText(group, typeByName, nowByGroup);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: CommonCard(
@@ -715,6 +737,8 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
                 '  \u00b7  ${_clockText(group.latestStart)}',
                 style: secondaryStyle,
               ),
+              if (mediatorText != null)
+                Text(mediatorText, style: secondaryStyle),
               if (group.targets.isNotEmpty)
                 MaskedText(
                   group.targets.join('  \u00b7  '),
@@ -741,6 +765,19 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
   @override
   Widget build(BuildContext context) {
     final active = ref.watch(connectionsProvider);
+    // Entry-node protocol types for the translation-form
+    // line: group members carry types, groups carry their
+    // current selection. Connection records alone (hop
+    // names) cannot say how UDP is being carried.
+    final groups = ref.watch(groupsProvider);
+    final typeByName = <String, String>{
+      for (final group in groups)
+        for (final proxy in group.all) proxy.name: proxy.type,
+    };
+    final nowByGroup = <String, String>{
+      for (final group in groups)
+        if (group.now != null) group.name: group.now!,
+    };
     final recent = ref.watch(requestsProvider.select((s) => s.list));
     final closedIds = {for (final item in recent) item.id};
     final live = [
@@ -790,12 +827,24 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
           _emptyCard(context, appLocalizations.chainNoActive)
         else
           for (final group in userPaths)
-            _groupCard(context, group, secondaryStyle),
+            _groupCard(
+              context,
+              group,
+              secondaryStyle,
+              typeByName: typeByName,
+              nowByGroup: nowByGroup,
+            ),
         if (internalPaths.isNotEmpty) ...[
           const SizedBox(height: 14),
           _sectionTitle(context, appLocalizations.internalTraffic),
           for (final group in internalPaths)
-            _groupCard(context, group, secondaryStyle),
+            _groupCard(
+              context,
+              group,
+              secondaryStyle,
+              typeByName: typeByName,
+              nowByGroup: nowByGroup,
+            ),
         ],
         const SizedBox(height: 14),
         _sectionTitle(

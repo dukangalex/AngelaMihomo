@@ -714,6 +714,228 @@ ConvNode? obfsNormalize(ConvNode node) {
   return node;
 }
 
+/// UDP encapsulation adapter registry (combined16 native
+/// mediator conversion; user定版 2026-12-21: the middle
+/// layer is a traffic translator — whatever the entrance
+/// protocol, the landing's UDP must be carried in a form
+/// the entrance server can read both ways).
+///
+/// This registry is the configuration surface of that
+/// translator for the converter: one entry per node type
+/// declares how its UDP encapsulation is spelled, what an
+/// explicit source declaration looks like, and what default
+/// (if any) the converter may invent. The engine
+/// ([packetEncodingNormalize]) is generic; a new protocol
+/// joins by adding an entry here, never by adding a new
+/// hard-coded path. Entrance selection / degradation lanes
+/// read the same capability facts (which types can carry
+/// encapsulated UDP, and how) instead of re-deriving them.
+///
+/// Kernel facts behind the current entries
+/// (core/Clash.Meta adapter/outbound):
+/// - VMess: XUDP is OFF unless packet-encoding is exactly
+///   "xudp" (vmess.go switch); without it UDP rides a bare
+///   packet conn the server may not carry — the pure-IPv6
+///   WG chain landing died exactly there. Default it on.
+/// - VLESS: XUDP is already the kernel default (any
+///   packet-encoding other than packetaddr/packet); writing
+///   "xudp" explicitly pins the behaviour against upstream
+///   default drift and makes the encapsulation visible.
+/// - An explicit declaration from the subscription or share
+///   link (any registered spelling) is the provider's
+///   contract and is respected verbatim — only the key
+///   spelling and value case are canonicalized, because the
+///   kernel switch is case-sensitive and an alias key would
+///   be silently ignored. An explicit xudp: false /
+///   packet-addr: false likewise blocks the default (note
+///   the kernel still forces XUDP on for VLESS unless
+///   packet-encoding: packetaddr; that is kernel semantics,
+///   not ours to rewrite).
+/// - Shadowsocks: udp-over-tcp is deliberately NOT
+///   defaulted on (defaultEncoding null + uotPreserveOnly).
+///   Enabling it replaces the native UDP packet conn (which
+///   classic SS servers carry) with a TCP stream to the
+///   sing UoT magic destination (shadowsocks.go
+///   ListenPacketContext); a server without UoT support
+///   then loses UDP entirely where it worked before.
+///   Unlike VMess XUDP — where the Xray-family server is
+///   the mainstream contract — blind-enabling SS UoT is a
+///   regression risk for direct UDP use, not just chains.
+///   Probe slot: an explicit udp-over-tcp (any spelling,
+///   incl. the sing-box udp_over_tcp object) is preserved
+///   and canonicalized, so a node known to support UoT can
+///   declare it; runtime probing/toggling when a native-UDP
+///   entrance fails belongs to the entry selection lane,
+///   not the converter.
+class UdpEncapsulationAdapter {
+  /// packet-encoding value the converter writes when the
+  /// source declared nothing; null = never invent one.
+  final String? defaultEncoding;
+
+  /// Canonical packet-encoding key spellings, canonical
+  /// first. Any present non-empty value is explicit.
+  final List<String> encodingKeys;
+
+  /// Boolean encapsulation keys, canonical spelling ->
+  /// accepted alias spellings. Any present key (even false)
+  /// is an explicit declaration blocking the default.
+  final Map<String, List<String>> boolKeys;
+
+  /// sing-box outbound field carrying the declaration
+  /// (packet_encoding / udp_over_tcp), if the protocol has
+  /// one; captured verbatim, canonicalized by the engine.
+  final String? singBoxKey;
+
+  /// True when encapsulation is the sing UoT form
+  /// (udp-over-tcp / udp-over-tcp-version): preserve-only,
+  /// never defaulted on. See the SS evidence above.
+  final bool uotPreserveOnly;
+
+  const UdpEncapsulationAdapter({
+    this.defaultEncoding,
+    this.encodingKeys = const [],
+    this.boolKeys = const {},
+    this.singBoxKey,
+    this.uotPreserveOnly = false,
+  });
+
+  /// Every source-side key that may carry an explicit
+  /// declaration (share-link query, VMess JSON doc, YAML
+  /// node): capture loops iterate this instead of spelling
+  /// keys per protocol.
+  List<String> get declarationKeys => [
+    ...encodingKeys,
+    for (final e in boolKeys.entries) ...[e.key, ...e.value],
+    if (uotPreserveOnly) ...[
+      'udp-over-tcp',
+      'udp_over_tcp',
+      'udpOverTcp',
+      'udp-over-tcp-version',
+      'udp_over_tcp_version',
+      'udpOverTcpVersion',
+    ],
+  ];
+}
+
+const _xrayUdpAdapter = UdpEncapsulationAdapter(
+  defaultEncoding: 'xudp',
+  encodingKeys: ['packet-encoding', 'packet_encoding', 'packetEncoding'],
+  boolKeys: {
+    'xudp': [],
+    'packet-addr': ['packetAddr'],
+  },
+  singBoxKey: 'packet_encoding',
+);
+
+const _ssUdpAdapter = UdpEncapsulationAdapter(
+  singBoxKey: 'udp_over_tcp',
+  uotPreserveOnly: true,
+);
+
+/// Node type (lowercase) -> UDP encapsulation adapter.
+/// A type with no entry either carries UDP natively
+/// (hy2/tuic/wireguard/masque) or has no converter-level
+/// encapsulation knob (trojan/anytls/mieru are UoT-native
+/// in the kernel); the engine leaves it untouched.
+const udpEncapsulationAdapters = <String, UdpEncapsulationAdapter>{
+  'vmess': _xrayUdpAdapter,
+  'vless': _xrayUdpAdapter,
+  'ss': _ssUdpAdapter,
+  'shadowsocks': _ssUdpAdapter,
+};
+
+/// The adapter registered for [type], or null.
+UdpEncapsulationAdapter? udpAdapterFor(String type) =>
+    udpEncapsulationAdapters[type.toLowerCase()];
+
+/// Generic engine over [udpEncapsulationAdapters], applied
+/// in the gather funnel so the share-link, Clash YAML and
+/// sing-box JSON entrances share one rule.
+ConvNode packetEncodingNormalize(ConvNode node) {
+  final adapter = udpAdapterFor(jsStr(node['type'] ?? ''));
+  if (adapter == null) return node;
+  bool? asBool(Object? v) {
+    if (v is bool) return v;
+    if (v is num) return v != 0;
+    if (v is String) {
+      final s = v.trim().toLowerCase();
+      if (s == '1' || s == 'true' || s == 'yes') return true;
+      if (s == '0' || s == 'false' || s == 'no') return false;
+    }
+    return null;
+  }
+
+  if (adapter.uotPreserveOnly) {
+    // Alias folding only — never invent udp-over-tcp.
+    for (final alias in ['udp_over_tcp', 'udpOverTcp']) {
+      final v = node.remove(alias);
+      if (v == null) continue;
+      if (v is Map) {
+        // sing-box object form {enabled, version}.
+        final enabled = asBool(v['enabled']);
+        if (enabled != null) node['udp-over-tcp'] ??= enabled;
+        final version = intOr(v['version'], 0);
+        if (version == 1 || version == 2) {
+          node['udp-over-tcp-version'] ??= version;
+        } else if (enabled == true) {
+          // sing-box defaults UoT to version 2; the kernel
+          // defaults an absent version to legacy 1, so the
+          // source intent must be spelled out.
+          node['udp-over-tcp-version'] ??= 2;
+        }
+      } else {
+        final enabled = asBool(v);
+        if (enabled != null) node['udp-over-tcp'] ??= enabled;
+      }
+    }
+    for (final alias in ['udp_over_tcp_version', 'udpOverTcpVersion']) {
+      final v = node.remove(alias);
+      if (v != null) node['udp-over-tcp-version'] ??= intOr(v, 0);
+    }
+    final uot = asBool(node['udp-over-tcp']);
+    if (uot != null) node['udp-over-tcp'] = uot;
+    // Version arrives as a string from share links; the
+    // kernel rejects any version outside 1/2 (0 = legacy
+    // default), so coerce and drop anything else instead
+    // of poisoning the whole config.
+    if (node.containsKey('udp-over-tcp-version')) {
+      final version = intOr(node['udp-over-tcp-version'], 0);
+      if (version == 1 || version == 2) {
+        node['udp-over-tcp-version'] = version;
+      } else {
+        node.remove('udp-over-tcp-version');
+      }
+    }
+    return node;
+  }
+  String? encoding;
+  for (final key in adapter.encodingKeys) {
+    final v = node.remove(key);
+    if (encoding == null && v != null && jsStr(v).trim().isNotEmpty) {
+      encoding = jsStr(v).trim().toLowerCase();
+    }
+  }
+  if (encoding != null) {
+    node[adapter.encodingKeys.first] = encoding;
+    return node;
+  }
+  var explicitBool = false;
+  for (final e in adapter.boolKeys.entries) {
+    for (final alias in e.value) {
+      final v = node.remove(alias);
+      if (v != null) node[e.key] ??= v;
+    }
+    if (!node.containsKey(e.key)) continue;
+    explicitBool = true;
+    final b = asBool(node[e.key]);
+    if (b != null) node[e.key] = b;
+  }
+  if (explicitBool) return node;
+  final dflt = adapter.defaultEncoding;
+  if (dflt != null) node[adapter.encodingKeys.first] = dflt;
+  return node;
+}
+
 /// parseUri(): one share-link line -> node, or null.
 /// Mirrors the reference, including its try/catch -> null
 /// behaviour for malformed input.
@@ -751,6 +973,12 @@ ConvNode? parseUri(String line) {
       } else if (node['network'] == 'grpc' && jsTruthy(doc['path'])) {
         node['grpc-opts'] = {'grpc-service-name': doc['path']};
       }
+      // Explicit UDP encapsulation fields ride along under
+      // their original spelling; packetEncodingNormalize in
+      // the gather funnel canonicalizes and respects them.
+      for (final k in udpAdapterFor('vmess')!.declarationKeys) {
+        if (doc[k] != null) node[k] = doc[k];
+      }
       return node;
     }
     final u = ConvUrl.parse(line);
@@ -774,6 +1002,10 @@ ConvNode? parseUri(String line) {
       };
       applyTlsUri(node, q);
       applyTransport(node, q);
+      for (final k in udpAdapterFor('vless')!.declarationKeys) {
+        final v = q1(q, k);
+        if (v != null) node[k] = v;
+      }
       return node;
     }
     if (scheme == 'trojan') {
@@ -813,7 +1045,7 @@ ConvNode? parseUri(String line) {
           }
           [method, pwd] = partition(dec, ':');
         }
-        return {
+        final node = <String, dynamic>{
           'name': name,
           'type': 'ss',
           'server': host,
@@ -821,6 +1053,13 @@ ConvNode? parseUri(String line) {
           'cipher': method,
           'password': pwd,
         };
+        // Explicit UoT declaration only; never defaulted
+        // (see packetEncodingNormalize for the evidence).
+        for (final k in udpAdapterFor('ss')!.declarationKeys) {
+          final v = q1(q, k);
+          if (v != null) node[k] = v;
+        }
+        return node;
       }
       final doc = b64ToText(rest.split('#')[0]);
       final [cred, addr] = rpartition(doc, '@');
@@ -1183,6 +1422,12 @@ ConvNode sbToNode(Map<String, dynamic> o) {
     }
   }
   if (t == 'vless' || t == 'vmess' || t == 'tuic') node['uuid'] = o['uuid'];
+  // sing-box packet_encoding / udp_over_tcp: explicit UDP
+  // encapsulation, canonicalized by packetEncodingNormalize
+  // in the gather funnel (absence gets the xudp default
+  // for vmess/vless there, never a UoT default for ss).
+  final sbKey = udpAdapterFor(jsStr(t))?.singBoxKey;
+  if (sbKey != null && o[sbKey] != null) node[sbKey] = o[sbKey];
   if (t == 'vless' && o['flow'] != null) node['flow'] = o['flow'];
   if (t == 'vmess') {
     node['alterId'] = jsTruthy(o['alter_id']) ? o['alter_id'] : 0;

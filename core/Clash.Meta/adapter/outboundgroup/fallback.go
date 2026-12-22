@@ -64,7 +64,7 @@ func (f *Fallback) ListenPacketContext(ctx context.Context, metadata *C.Metadata
 			pc = wrapUDPFirstPacket(pc, &f.udpDead, f.Name(), proxy, nil)
 		}
 	} else if f.selected == "" && isUDPTransportClosed(err) {
-		f.udpDead.mark(proxy.Name())
+		f.udpDead.markProxy(proxy)
 	}
 
 	return pc, err
@@ -77,7 +77,7 @@ func (f *Fallback) findAliveUDPProxy(touch bool) C.Proxy {
 	if f.selected != "" {
 		return f.findAliveProxy(touch)
 	}
-	if pick := pickUDPProxy(f.GetProxies(touch), f.testUrl, &f.udpDead, nil, 0); pick != nil {
+	if pick := pickUDPProxy(f.GetProxies(touch), f.testUrl, &f.udpDead, nil, 0, true); pick != nil {
 		return pick
 	}
 	return f.findAliveProxy(touch)

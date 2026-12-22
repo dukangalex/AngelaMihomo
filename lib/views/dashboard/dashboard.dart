@@ -225,7 +225,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final dashboardWidgets = ref.watch(
       dashboardStateProvider.select((state) => state.dashboardWidgets),
     );
-    final isMobileView = ref.watch(isMobileViewProvider);
+    // Combined16: real window width, not the
+    // post-frame-fed viewSize provider (see
+    // isMobileWidthShell) — a stale feed must not
+    // squeeze a maximised window into the narrow
+    // column account.
+    final isMobileView = isMobileWidthShell(context);
     final customTitle = ref.watch(
       appSettingProvider.select((state) => state.dashboardTitle),
     );
@@ -411,10 +416,17 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                         )
                       : null;
 
-                  final dashboardContent = ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: dashboardMaxGridWidth,
-                    ),
+                  // Pin the content to the full priced
+                  // width (capped at dashboardMaxGridWidth
+                  // and centred by the Align above): a
+                  // max-width-only box under loose
+                  // constraints can hug a narrower
+                  // intrinsic width and leave a blank
+                  // column beside the modules.
+                  final dashboardContent = SizedBox(
+                    width: constraints.hasBoundedWidth
+                        ? contentWidth
+                        : dashboardMaxGridWidth,
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
                         16,
