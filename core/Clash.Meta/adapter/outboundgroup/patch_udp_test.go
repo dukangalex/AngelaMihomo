@@ -544,7 +544,8 @@ func TestUDPFirstPacketSilenceMarksFamilyDead(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return tracker.isDeadFamily(hy2, 6)
 	}, 2*time.Second, 10*time.Millisecond, "silence marks the entry")
-	require.True(t, fake.closed, "conn closed so the WG bind redials")
+	require.Eventually(t, func() bool { return fake.closed },
+		2*time.Second, 10*time.Millisecond, "conn closed so the WG bind redials")
 	require.False(t, tracker.isDeadFamily(hy2, 4),
 		"silent mark is family-scoped: v4 relay may be fine")
 	require.Equal(t, "vless",

@@ -13,6 +13,10 @@ func TestEnsureChainDnsTransportPureV6Landing(t *testing.T) {
 dns:
   enable: true
   nameserver: ['https://doh.example.com/dns-query']
+  fallback: ['https://fallback.example.com/dns-query']
+  nameserver-policy:
+    'rule-set:cn': ['https://223.5.5.5/dns-query#DIRECT']
+    '+.example.org': ['https://doh.example.com/dns-query']
 proxies:
   - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
   - {name: Landing, type: wireguard, server: wg.example.com, port: 51820, private-key: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=, public-key: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb=, ipv6: '2001:db8::2', allowed-ips: ['::/0']}
@@ -25,9 +29,34 @@ rules: ['MATCH,默认代理']
 		t.Fatal(err)
 	}
 	joined := strings.Join(raw.DNS.NameServer, " ")
-	for _, want := range []string{"[2606:4700:4700::1111]", "[2001:4860:4860::8888]"} {
+	for _, want := range []string{"tls://[2606:4700:4700::1111]", "tls://[2001:4860:4860::8888]", "[2606:4700:4700::1111]", "[2001:4860:4860::8888]"} {
 		if !strings.Contains(joined, want) {
-			t.Fatalf("nameserver = %v, want IPv6 DoH %s appended", raw.DNS.NameServer, want)
+			t.Fatalf("nameserver = %v, want IPv6 transport %s appended", raw.DNS.NameServer, want)
+		}
+	}
+	if fb := strings.Join(raw.DNS.Fallback, " "); !strings.Contains(fb, "tls://[2606:4700:4700::1111]") {
+		t.Fatalf("fallback = %v, want IPv6 DoT appended", raw.DNS.Fallback)
+	}
+	if raw.DNS.NameServerPolicy != nil {
+		for pair := raw.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			servers, _ := pair.Value.([]string)
+			joinedPolicy := strings.Join(servers, " ")
+			switch pair.Key {
+			case "rule-set:cn":
+				if strings.Contains(joinedPolicy, "2606:4700") {
+					t.Fatalf("china policy must stay domestic: %v", servers)
+				}
+			case "+.example.org":
+				if !strings.Contains(joinedPolicy, "tls://[2606:4700:4700::1111]") {
+					t.Fatalf("non-china policy = %v, want IPv6 DoT appended", servers)
+				}
+			}
+		}
+	}
+	for host, want := range map[string]string{"cloudflare-dns.com": "2606:4700:4700::1111", "dns.google": "2001:4860:4860::8888"} {
+		pinned, _ := raw.Hosts[host].([]string)
+		if len(pinned) == 0 || pinned[0] != want {
+			t.Fatalf("hosts[%s] = %v, want IPv6 pin %s", host, raw.Hosts[host], want)
 		}
 	}
 	// Idempotent: a second assembly must not duplicate entries.

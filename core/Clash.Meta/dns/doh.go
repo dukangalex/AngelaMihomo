@@ -147,7 +147,16 @@ func (doh *dnsOverHTTPS) ExchangeContext(ctx context.Context, m *D.Msg) (msg *D.
 		msg, err = doh.exchangeHTTPS(ctx, client, m)
 	}
 
-	if err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+	// A timeout must not destroy the client: on a slow chain
+	// (UDP entry + WireGuard tunnel) the cold TCP/TLS/HTTP2
+	// setup can exceed one query budget, and resetting here
+	// kept every following query cold forever (combined17
+	// evidence 2026-12-22). The warmed connection serves the
+	// next query; network changes already reset clients via
+	// ResetConnection.
+	var netErr net.Error
+	isTimeout := errors.As(err, &netErr) && netErr.Timeout()
+	if err != nil && !isTimeout && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 		// If the request failed anyway, make sure we don't use this client.
 		_, resErr := doh.resetClient(ctx, err)
 

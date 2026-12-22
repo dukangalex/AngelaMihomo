@@ -4753,7 +4753,16 @@ func (r parsedRule) String() string {
 // tagged the same way gives the resolver a transport the tunnel
 // can carry natively; queries still leave through the exit, and
 // the profile's own nameservers stay in place alongside.
+// DoT entries lead the race: a cold DoH exchange (TCP + TLS +
+// HTTP/2) through a UDP entry plus the WireGuard tunnel
+// routinely exceeded the 5s DNS / 4s classification budgets on
+// the real chain (2026-12-22 spare-phone evidence: DoH literal
+// 3.4-8.3s, every domain probe dead at exactly the timeout
+// stack), while DoT to the same literals answered in ~1.2s
+// cold. DoH stays as the parallel fallback.
 var chainDnsV6Servers = []string{
+	"tls://[2606:4700:4700::1111]",
+	"tls://[2001:4860:4860::8888]",
 	"https://[2606:4700:4700::1111]/dns-query",
 	"https://[2001:4860:4860::8888]/dns-query",
 }
@@ -4794,19 +4803,63 @@ func ensureChainDnsTransport(raw *config.RawConfig, policy *PatchChainPolicy) {
 	if tag == "" {
 		return
 	}
+	entries := make([]string, 0, len(chainDnsV6Servers))
 	for _, server := range chainDnsV6Servers {
-		entry := server + "#" + tag
-		found := false
-		for _, existing := range raw.DNS.NameServer {
-			if strings.TrimSpace(existing) == entry {
-				found = true
-				break
+		entries = append(entries, server+"#"+tag)
+	}
+	addMissing := func(list []string) []string {
+		for _, entry := range entries {
+			found := false
+			for _, existing := range list {
+				if strings.TrimSpace(existing) == entry {
+					found = true
+					break
+				}
+			}
+			if !found {
+				list = append(list, entry)
 			}
 		}
-		if !found {
-			raw.DNS.NameServer = append(raw.DNS.NameServer, entry)
+		return list
+	}
+	raw.DNS.NameServer = addMissing(raw.DNS.NameServer)
+	if len(raw.DNS.Fallback) > 0 {
+		raw.DNS.Fallback = addMissing(raw.DNS.Fallback)
+	}
+	// A non-China nameserver-policy value replaces the main list
+	// for its domains, so it needs the same tunnel-carryable
+	// transport; China-facing values keep their domestic form.
+	if raw.DNS.NameServerPolicy != nil {
+		for pair := raw.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			if dnsPolicyKeyChinaFacing(pair.Key, raw) {
+				continue
+			}
+			switch value := pair.Value.(type) {
+			case []string:
+				pair.Value = addMissing(value)
+			case string:
+				pair.Value = addMissing([]string{value})
+			case []any:
+				servers := make([]string, 0, len(value))
+				for _, item := range value {
+					if server, ok := item.(string); ok {
+						servers = append(servers, server)
+					}
+				}
+				pair.Value = addMissing(servers)
+			}
 		}
 	}
+	// Pin the well-known DoH hostnames to IPv6 only: with A
+	// records in hosts (converter skeleton) or a recursive
+	// classification lookup, the hostname DoH dial was
+	// NAT64-wrapped / recursion-starved inside the pure-IPv6
+	// tunnel and died with EOF, wasting the race.
+	if raw.Hosts == nil {
+		raw.Hosts = map[string]any{}
+	}
+	raw.Hosts["cloudflare-dns.com"] = []string{"2606:4700:4700::1111", "2606:4700:4700::1001"}
+	raw.Hosts["dns.google"] = []string{"2001:4860:4860::8888", "2001:4860:4860::8844"}
 }
 
 // stripPublicNat64 removes any subscription-stamped nat64-public:
