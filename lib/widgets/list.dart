@@ -344,57 +344,137 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
   }) {
     final effectiveLeading = leading ?? this.leading;
     final styleScope = ListItemStyleScope.of(context);
-    return ListTile(
-      key: key,
-      dense: dense,
-      enabled: enabled,
-      focusColor: context.colorScheme.primary.withValues(alpha: 0.18),
-      shape: shape,
-      titleTextStyle:
-          titleTextStyle ??
-          styleScope?.titleStyle ??
-          context.textTheme.bodyLarge?.copyWith(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
+    final effectiveTitleStyle =
+        titleTextStyle ??
+        styleScope?.titleStyle ??
+        context.textTheme.bodyLarge?.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        );
+    // T218 (the user's call, as corrected): the small print is
+    // always lit — the theme's lit color halved toward onSurface,
+    // bright enough to read over the backdrop, softer than a lit
+    // switch. Explicit styles and page scopes keep their own tone.
+    final effectiveSubtitleStyle =
+        subtitleTextStyle ??
+        styleScope?.subtitleStyle ??
+        context.textTheme.bodyMedium?.copyWith(
+          fontSize: 13,
+          color: zodiacSubtitleColor(
+            context.colorScheme,
+            context.zodiac?.variant,
           ),
-      // T218 (the user's call, as corrected): the small print is
-      // always lit — the theme's lit color halved toward onSurface,
-      // bright enough to read over the backdrop, softer than a lit
-      // switch. Explicit styles and page scopes keep their own tone.
-      subtitleTextStyle:
-          subtitleTextStyle ??
-          styleScope?.subtitleStyle ??
-          context.textTheme.bodyMedium?.copyWith(
-            fontSize: 13,
-            color: zodiacSubtitleColor(
-              context.colorScheme,
-              context.zodiac?.variant,
+          height: 1.35,
+        );
+    // Layout ruling 2026-12-22: the ⓘ guide prompt sits on the
+    // title row, hugging the item name — never in the trailing
+    // column — and the subtitle spans the full row width on one
+    // line, shrinking to fit instead of wrapping, so long
+    // seven-language copy cannot overflow or squeeze the title.
+    var effectiveTrailing = trailing ?? this.trailing;
+    Widget? infoButton;
+    bool isInfoButton(Widget w) {
+      if (w.runtimeType.toString().contains('GuideInfoButton')) {
+        return true;
+      }
+      // Plain IconButton form (network settings ⓘ).
+      if (w is IconButton && w.icon is Icon) {
+        final data = (w.icon as Icon).icon;
+        return data == Icons.info_outline ||
+            data == Icons.info_outline_rounded;
+      }
+      return false;
+    }
+    if (effectiveTrailing != null && isInfoButton(effectiveTrailing)) {
+      infoButton = effectiveTrailing;
+      effectiveTrailing = null;
+    } else if (effectiveTrailing is Row) {
+      final rest = <Widget>[];
+      for (final child in effectiveTrailing.children) {
+        if (infoButton == null && isInfoButton(child)) {
+          infoButton = child;
+        } else {
+          rest.add(child);
+        }
+      }
+      if (infoButton != null) {
+        effectiveTrailing = rest.isEmpty
+            ? null
+            : Row(mainAxisSize: MainAxisSize.min, children: rest);
+      }
+    }
+    Widget oneLine(Widget child, TextStyle? style) {
+      final masked = privacyMaskedWidget(child);
+      final styled = style == null
+          ? masked
+          : DefaultTextStyle.merge(style: style, child: masked);
+      // FittedBox hands the child unbounded width, so Text
+      // lays out on one line at natural size, then scales
+      // down to the row width instead of wrapping.
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: styled,
+      );
+    }
+
+    final titleRow = Row(
+      children: [
+        if (effectiveLeading != null) ...[
+          IconTheme(
+            data: IconThemeData(
+              size: 22,
+              color: context.colorScheme.onSurfaceVariant,
             ),
-            height: 1.35,
+            child: effectiveLeading,
           ),
-      leading: effectiveLeading != null
-          ? IconTheme(
-              data: IconThemeData(
-                size: 22,
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-              child: effectiveLeading,
-            )
-          : null,
-      horizontalTitleGap: horizontalTitleGap ?? 14,
-      title: privacyMaskedWidget(title),
-      minVerticalPadding: 10,
-      minTileHeight: 52,
-      subtitle: subtitle == null ? null : privacyMaskedWidget(subtitle!),
-      titleAlignment: tileTitleAlignment,
-      onTap: onTap == null
-          ? null
-          : () {
-              AppHaptics.press();
-              onTap();
-            },
-      trailing: trailing ?? this.trailing,
-      contentPadding: padding,
+          SizedBox(width: horizontalTitleGap ?? 14),
+        ],
+        Flexible(child: oneLine(title, effectiveTitleStyle)),
+        ?infoButton,
+        if (effectiveTrailing != null) ...[
+          const SizedBox(width: 8),
+          effectiveTrailing,
+        ],
+      ],
+    );
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        titleRow,
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          oneLine(subtitle!, effectiveSubtitleStyle),
+        ],
+      ],
+    );
+    return Material(
+      key: key,
+      color: Colors.transparent,
+      shape: shape,
+      child: InkWell(
+        customBorder: shape,
+        focusColor: context.colorScheme.primary.withValues(alpha: 0.18),
+        onTap: onTap == null || !enabled
+            ? null
+            : () {
+                AppHaptics.press();
+                onTap();
+              },
+        child: Opacity(
+          opacity: enabled ? 1 : 0.55,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: padding.copyWith(
+              top: dense == true ? 6 : 10,
+              bottom: dense == true ? 6 : 10,
+            ),
+            alignment: Alignment.centerLeft,
+            child: content,
+          ),
+        ),
+      ),
     );
   }
 
