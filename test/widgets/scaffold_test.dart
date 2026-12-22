@@ -35,14 +35,18 @@ Widget _buildApp({
 }
 
 Finder _overlay() {
+  // The scroll-edge fade gradient carries nine stops; the
+  // integrated top bar's ground gradient carries three.
+  // Only the fade is the overlay under test.
   return find.descendant(
     of: find.byType(CommonScaffold),
-    matching: find.byWidgetPredicate(
-      (widget) =>
-          widget is DecoratedBox &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).gradient is LinearGradient,
-    ),
+    matching: find.byWidgetPredicate((widget) {
+      if (widget is! DecoratedBox) return false;
+      final decoration = widget.decoration;
+      if (decoration is! BoxDecoration) return false;
+      final gradient = decoration.gradient;
+      return gradient is LinearGradient && (gradient.stops?.length ?? 0) > 3;
+    }),
   );
 }
 
@@ -85,6 +89,15 @@ void main() {
     // behind it, content scrolls underneath.
     expect(tester.getTopLeft(find.byType(ListView)).dy, 0);
     expect(find.byType(BackdropFilter), findsWidgets);
+    // The top bar's backdrop blur must stay clipped to the
+    // bar's rect; unclipped it blurs the whole screen.
+    expect(
+      find.ancestor(
+        of: find.byType(BackdropFilter),
+        matching: find.byType(ClipRect),
+      ),
+      findsWidgets,
+    );
     expect(_overlay(), findsNothing);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));
@@ -165,10 +178,7 @@ void main() {
     await tester.pumpWidget(_buildApp(body: risen()));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('item 0')).dy, plainTop);
-    expect(
-      tester.getTopLeft(find.byType(ListView)).dy,
-      -ScrollEdgeRise.extent,
-    );
+    expect(tester.getTopLeft(find.byType(ListView)).dy, -ScrollEdgeRise.extent);
     expect(tester.getBottomLeft(find.byType(ListView)).dy, 600);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));

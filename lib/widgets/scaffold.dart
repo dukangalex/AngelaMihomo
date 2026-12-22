@@ -322,19 +322,25 @@ class CommonScaffoldState extends State<CommonScaffold> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final navColor =
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
-    return BackdropFilter(
-      filter: glassFilter(sigma: 20),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              navColor.withValues(alpha: dark ? 0.52 : 0.60),
-              navColor.withValues(alpha: dark ? 0.34 : 0.42),
-              navColor.withValues(alpha: 0.0),
-            ],
-            stops: const [0.0, 0.78, 1.0],
+    // ClipRect is load-bearing: an unclipped BackdropFilter
+    // blurs everything painted beneath it on the whole
+    // screen, not just the bar's own rect (the pill form's
+    // ClipRRect used to provide this clip).
+    return ClipRect(
+      child: BackdropFilter(
+        filter: glassFilter(sigma: 20),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                navColor.withValues(alpha: dark ? 0.52 : 0.60),
+                navColor.withValues(alpha: dark ? 0.34 : 0.42),
+                navColor.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 0.78, 1.0],
+            ),
           ),
         ),
       ),
