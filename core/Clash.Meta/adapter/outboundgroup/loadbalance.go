@@ -166,7 +166,7 @@ func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Meta
 			continue
 		}
 		claiming = append(claiming, proxy)
-		if !lb.udpDead.isDead(proxy) {
+		if !lb.udpDead.isDeadFamily(proxy, dstFamilyOf(metadata)) {
 			eligible = append(eligible, proxy)
 		}
 	}
@@ -185,7 +185,7 @@ func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Meta
 	pc, err = proxy.ListenPacketContext(ctx, metadata)
 	if err == nil {
 		pc.AppendToChains(lb)
-		pc = wrapUDPFirstPacket(pc, &lb.udpDead, lb.Name(), proxy, nil)
+		pc = wrapUDPFirstPacket(pc, &lb.udpDead, lb.Name(), proxy, nil, dstFamilyOf(metadata))
 	} else if isUDPTransportClosed(err) {
 		lb.udpDead.markProxy(proxy)
 	}

@@ -118,7 +118,10 @@ type fakePacketConn struct {
 	C.PacketConn
 	readErr  error
 	writeErr error
+	closed   bool
 }
+
+func (c *fakePacketConn) Close() error { c.closed = true; return nil }
 
 func (c *fakePacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
 	if c.readErr != nil {
@@ -142,7 +145,7 @@ func TestUDPFirstPacketLearning(t *testing.T) {
 
 	dead := wrapUDPFirstPacket(
 		&fakePacketConn{readErr: errors.New("read packet: ws closed: 1005")},
-		tracker, "链式入口-自动选择", proxy, nil)
+		tracker, "链式入口-自动选择", proxy, nil, 0)
 	_, err := dead.WriteTo([]byte{1}, &net.UDPAddr{})
 	require.NoError(t, err)
 	require.False(t, tracker.isDead(proxy), "write success must not teach or clear")
@@ -150,7 +153,7 @@ func TestUDPFirstPacketLearning(t *testing.T) {
 	require.Error(t, err)
 	require.True(t, tracker.isDead(proxy))
 
-	alive := wrapUDPFirstPacket(&fakePacketConn{}, tracker, "g", proxy, nil)
+	alive := wrapUDPFirstPacket(&fakePacketConn{}, tracker, "g", proxy, nil, 0)
 	_, _, err = alive.ReadFrom(make([]byte, 8))
 	require.NoError(t, err)
 	require.False(t, tracker.isDead(proxy), "read success clears the mark")
@@ -168,9 +171,9 @@ func TestURLTestFastUDPMovesOffDeadEntry(t *testing.T) {
 		[]P.ProxyProvider{&urlTestFakeProvider{proxies: []C.Proxy{first, second}}},
 	)
 	require.NoError(t, err)
-	require.Equal(t, "first", group.fastUDP(false).Name())
+	require.Equal(t, "first", group.fastUDP(false, 0).Name())
 	group.udpDead.markProxy(first)
-	require.Equal(t, "second", group.fastUDP(false).Name())
+	require.Equal(t, "second", group.fastUDP(false, 0).Name())
 }
 
 // A packet-up 400 on the first write (the upload POST itself
@@ -182,7 +185,7 @@ func TestUDPFirstPacketWriteRejectionMarksDead(t *testing.T) {
 	conn := wrapUDPFirstPacket(
 		&fakePacketConn{writeErr: errors.New(
 			"xhttp packet-up bad status: 400 Bad Request")},
-		tracker, "g", proxy, nil)
+		tracker, "g", proxy, nil, 0)
 	_, err := conn.WriteTo([]byte{1}, &net.UDPAddr{})
 	require.Error(t, err)
 	require.True(t, tracker.isDead(proxy))
@@ -319,7 +322,7 @@ func TestEncapsulationRefusalRememberedLonger(t *testing.T) {
 
 	conn := wrapUDPFirstPacket(
 		&fakePacketConn{readErr: errors.New("read packet: ws closed: 1005")},
-		tracker, "链式入口-自动选择", vless, nil)
+		tracker, "链式入口-自动选择", vless, nil, 0)
 	_, _, err := conn.ReadFrom(make([]byte, 8))
 	require.Error(t, err)
 	mark, marked := tracker.deadMarkFor(vless)
@@ -512,4 +515,59 @@ func TestPickUDPProxyNoUDPClaimPoolStillNegotiates(t *testing.T) {
 		seen[pickUDPProxy(pool, "", tracker, nil, 0, false).Name()] = true
 	}
 	require.Len(t, seen, 2)
+}
+
+// Silent blackhole (combined17): the entry accepts the first
+// packet and never replies — no transport-closed error ever
+// fires. After udpFirstPacketTimeout the entry is marked
+// silent-dead for that destination family only, the conn is
+// closed so the WG bind redials, and the next family-scoped
+// pick moves to the next entry; the other family still picks
+// it, and a caller Close before the deadline teaches nothing.
+func TestUDPFirstPacketSilenceMarksFamilyDead(t *testing.T) {
+	old := udpFirstPacketTimeout
+	udpFirstPacketTimeout = 50 * time.Millisecond
+	defer func() { udpFirstPacketTimeout = old }()
+
+	hy2 := provenCarrier("hy2", C.Hysteria2, false, 70)
+	vless := provenCarrier("vless", C.Vless, true, 71)
+	tracker := &udpDeadTracker{}
+	pool := []C.Proxy{hy2, vless}
+	require.Equal(t, "hy2",
+		pickUDPProxyFamily(pool, "", tracker, nil, 0, false, 6).Name(),
+		"native tier wins before any learning")
+
+	fake := &fakePacketConn{}
+	conn := wrapUDPFirstPacket(fake, tracker, "链式入口-自动选择", hy2, nil, 6)
+	_, err := conn.WriteTo([]byte{1}, &net.UDPAddr{})
+	require.NoError(t, err)
+	require.Eventually(t, func() bool {
+		return tracker.isDeadFamily(hy2, 6)
+	}, 2*time.Second, 10*time.Millisecond, "silence marks the entry")
+	require.True(t, fake.closed, "conn closed so the WG bind redials")
+	require.False(t, tracker.isDeadFamily(hy2, 4),
+		"silent mark is family-scoped: v4 relay may be fine")
+	require.Equal(t, "vless",
+		pickUDPProxyFamily(pool, "", tracker, nil, 0, false, 6).Name(),
+		"next v6 pick moves to the next entry")
+	require.Equal(t, "hy2",
+		pickUDPProxyFamily(pool, "", tracker, nil, 0, false, 4).Name(),
+		"v4 pick still uses the native entry")
+
+	// A reply inside the deadline clears instead of marking.
+	alive := wrapUDPFirstPacket(&fakePacketConn{}, tracker, "g", hy2, nil, 6)
+	_, err = alive.WriteTo([]byte{1}, &net.UDPAddr{})
+	require.NoError(t, err)
+	_, _, err = alive.ReadFrom(make([]byte, 8))
+	require.NoError(t, err)
+	require.False(t, tracker.isDeadFamily(hy2, 6), "first reply clears the silent mark")
+
+	// Caller Close before the deadline (entry-DNS race loser)
+	// teaches nothing.
+	loser := wrapUDPFirstPacket(&fakePacketConn{}, tracker, "g", hy2, nil, 6)
+	_, err = loser.WriteTo([]byte{1}, &net.UDPAddr{})
+	require.NoError(t, err)
+	require.NoError(t, loser.Close())
+	time.Sleep(120 * time.Millisecond)
+	require.False(t, tracker.isDeadFamily(hy2, 6), "caller-closed flow must not mark")
 }

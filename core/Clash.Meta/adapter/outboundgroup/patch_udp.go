@@ -101,6 +101,22 @@ import (
 // The pool having no carrier at all is signalled once per
 // exhaustion episode (notePoolExhausted), not once per retry.
 //
+// Silent blackholes teach too (combined17, 2026-12-22): an
+// entry can accept the UDP stream and simply never relay a
+// reply — the common case is a native-UDP entry whose server
+// has no IPv6 egress, chosen fastest for a pure-IPv6 WG
+// landing. No transport-closed error ever fires, so the mark
+// above never lands and every WG handshake retry pins the
+// same blackhole for the whole session (cold start on device:
+// chain selected, traffic dead; it only recovered when delay
+// drift moved the pick). A first packet with no reply inside
+// udpFirstPacketTimeout therefore marks the entry silent-dead
+// for that destination family only (its other-family relay
+// may be fine), closes the packet conn so the WG bind
+// redials, and negotiation moves to the next entry. The
+// silent cooldown is short: silence can also be a dead far
+// endpoint, not the entry.
+//
 // Boundary, stated plainly: there is no in-place XUDP ->
 // packet-addr downgrade for the same entry instance. The
 // packet encoding is fixed when the outbound is constructed
@@ -115,7 +131,27 @@ import (
 const (
 	udpDeadCooldown          = 5 * time.Minute
 	udpEncapsulationCooldown = 30 * time.Minute
+	udpSilentCooldown        = 2 * time.Minute
 )
+
+// udpFirstPacketTimeout bounds the wait for the first reply
+// packet after the first write. WG retransmits its handshake
+// every ~5s, so 10s covers two handshakes; DNS/QUIC first
+// replies land far sooner. A var so tests can shrink it.
+var udpFirstPacketTimeout = 10 * time.Second
+
+// dstFamilyOf reports the destination IP family (4, 6, or 0
+// when the destination is a hostname / unknown) for
+// family-scoped silent marks.
+func dstFamilyOf(metadata *C.Metadata) int {
+	if metadata == nil || !metadata.DstIP.IsValid() {
+		return 0
+	}
+	if metadata.DstIP.Unmap().Is4() {
+		return 4
+	}
+	return 6
+}
 
 // udpCarrier is an adapter's carrier tier (lower carries UDP
 // more inherently) and the dimension downgrade memory uses for
@@ -358,11 +394,19 @@ type udpDeadMark struct {
 	at      time.Time
 	adapter string
 	carrier udpCarrier
+	silent  bool
+}
+
+func (m udpDeadMark) cooldown() time.Duration {
+	if m.silent {
+		return udpSilentCooldown
+	}
+	return m.carrier.cooldown()
 }
 
 type udpDeadTracker struct {
 	mu     sync.Mutex
-	dead   map[string]udpDeadMark // key: entry + "\x00" + adapter
+	dead   map[string]udpDeadMark // key: entry + "\x00" + adapter + "\x00" + family
 	picked map[string]uint64
 	seq    uint64
 	// poolSignalled latches the once-per-episode "no UDP
@@ -371,7 +415,11 @@ type udpDeadTracker struct {
 	poolSignalled bool
 }
 
-func deadKey(entry, adapter string) string { return entry + "\x00" + adapter }
+func deadKey(entry, adapter string) string { return deadKeyFamily(entry, adapter, 0) }
+
+func deadKeyFamily(entry, adapter string, family int) string {
+	return entry + "\x00" + adapter + "\x00" + string(rune('0'+family))
+}
 
 // rotate returns the least-recently-picked candidate (list
 // order breaks ties). It is used when no member is proven
@@ -404,26 +452,44 @@ func (t *udpDeadTracker) rotate(candidates []C.Proxy) C.Proxy {
 // closed is not retried through that adapter until the
 // encapsulation cooldown expires.
 func (t *udpDeadTracker) markProxy(proxy C.Proxy) carrierAdapter {
+	return t.markProxyFamily(proxy, 0, false)
+}
+
+// markProxyFamily records a mark scoped to one destination
+// family (0 = every family, used for transport-closed
+// refusals, which are family-independent). Silent marks are
+// always family-scoped when the family is known.
+func (t *udpDeadTracker) markProxyFamily(proxy C.Proxy, family int, silent bool) carrierAdapter {
 	adapter := carrierAdapterFor(proxy)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.dead == nil {
 		t.dead = make(map[string]udpDeadMark)
 	}
-	t.dead[deadKey(proxy.Name(), adapter.name)] = udpDeadMark{
-		at: time.Now(), adapter: adapter.name, carrier: adapter.carrier,
+	t.dead[deadKeyFamily(proxy.Name(), adapter.name, family)] = udpDeadMark{
+		at: time.Now(), adapter: adapter.name, carrier: adapter.carrier, silent: silent,
 	}
 	return adapter
 }
 
 // clear forgets every adapter mark for an entry (a successful
 // first read proves the entry carries UDP).
-func (t *udpDeadTracker) clear(name string) {
+func (t *udpDeadTracker) clear(name string) { t.clearFamily(name, 0) }
+
+// clearFamily forgets the unscoped marks and the marks for
+// one family: a v4 first-reply success proves nothing about
+// the entry's v6 relay, so the other family's silent mark
+// survives.
+func (t *udpDeadTracker) clearFamily(name string, family int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	prefix := name + "\x00"
 	for key := range t.dead {
-		if strings.HasPrefix(key, prefix) {
+		if !strings.HasPrefix(key, prefix) {
+			continue
+		}
+		if family == 0 || strings.HasSuffix(key, "\x00"+string(rune('0'+family))) ||
+			strings.HasSuffix(key, "\x000") {
 			delete(t.dead, key)
 		}
 	}
@@ -435,18 +501,34 @@ func (t *udpDeadTracker) clear(name string) {
 // different adapter (node rebuilt with another packet
 // encoding) does not block this one.
 func (t *udpDeadTracker) isDead(proxy C.Proxy) bool {
+	return t.isDeadFamily(proxy, 0)
+}
+
+// isDeadFamily reports whether proxy is marked for the given
+// destination family: an unscoped (family 0) mark blocks
+// every family; a silent mark blocks only its own. Asking
+// with family 0 (unknown destination) honours every mark.
+func (t *udpDeadTracker) isDeadFamily(proxy C.Proxy, family int) bool {
 	adapter := carrierAdapterFor(proxy)
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	mark, ok := t.dead[deadKey(proxy.Name(), adapter.name)]
-	if !ok {
-		return false
+	dead := false
+	for _, fam := range []int{0, 4, 6} {
+		if family != 0 && fam != 0 && fam != family {
+			continue
+		}
+		key := deadKeyFamily(proxy.Name(), adapter.name, fam)
+		mark, ok := t.dead[key]
+		if !ok {
+			continue
+		}
+		if time.Since(mark.at) > mark.cooldown() {
+			delete(t.dead, key)
+			continue
+		}
+		dead = true
 	}
-	if time.Since(mark.at) > mark.carrier.cooldown() {
-		delete(t.dead, deadKey(proxy.Name(), adapter.name))
-		return false
-	}
-	return true
+	return dead
 }
 
 // deadMarkFor reports the mark recorded for proxy's current
@@ -537,23 +619,70 @@ func isUDPTransportClosed(err error) bool {
 // a group UDP connection. A write success proves nothing (ws
 // accepts the packet, then the server closes), so only a
 // read success clears the member; a transport-closed error
-// on either side marks it.
+// on either side marks it. A first write followed by silence
+// for udpFirstPacketTimeout marks it silent-dead for this
+// destination family and closes the conn, so a chained WG
+// bind redials onto the next entry instead of retransmitting
+// its handshake into a blackhole for the whole session.
 type udpFirstPacketConn struct {
 	C.PacketConn
-	once    sync.Once
-	onFirst func(err error)
+	family  int
+	onFirst func(err error, silent bool)
+
+	mu       sync.Mutex
+	reported bool
+	closed   bool
+	timer    *time.Timer
 }
 
-func (c *udpFirstPacketConn) report(err error) {
-	c.once.Do(func() { c.onFirst(err) })
+func (c *udpFirstPacketConn) report(err error, silent bool) {
+	c.mu.Lock()
+	if c.reported || c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.reported = true
+	if c.timer != nil {
+		c.timer.Stop()
+	}
+	c.mu.Unlock()
+	c.onFirst(err, silent)
+}
+
+// armSilentWatchdog starts the first-reply deadline on the
+// first successful write. Caller-side Close (entry-DNS race
+// losers, short-lived flows) disarms it: a flow the caller
+// ended says nothing about the entry.
+func (c *udpFirstPacketConn) armSilentWatchdog() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.reported || c.closed || c.timer != nil {
+		return
+	}
+	c.timer = time.AfterFunc(udpFirstPacketTimeout, func() {
+		c.report(nil, true)
+		// Close so the WG bind's receive loop errors and
+		// redials; negotiation then picks the next entry.
+		_ = c.PacketConn.Close()
+	})
+}
+
+func (c *udpFirstPacketConn) Close() error {
+	c.mu.Lock()
+	c.closed = true
+	if c.timer != nil {
+		c.timer.Stop()
+	}
+	c.mu.Unlock()
+	return c.PacketConn.Close()
 }
 
 func (c *udpFirstPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
 	n, addr, err := c.PacketConn.ReadFrom(p)
 	if err == nil {
-		c.report(nil)
+		c.report(nil, false)
 	} else if isUDPTransportClosed(err) {
-		c.report(err)
+		c.report(err, false)
 	}
 	return n, addr, err
 }
@@ -561,9 +690,9 @@ func (c *udpFirstPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
 func (c *udpFirstPacketConn) WaitReadFrom() (data []byte, put func(), addr net.Addr, err error) {
 	data, put, addr, err = c.PacketConn.WaitReadFrom()
 	if err == nil {
-		c.report(nil)
+		c.report(nil, false)
 	} else if isUDPTransportClosed(err) {
-		c.report(err)
+		c.report(err, false)
 	}
 	return data, put, addr, err
 }
@@ -571,7 +700,9 @@ func (c *udpFirstPacketConn) WaitReadFrom() (data []byte, put func(), addr net.A
 func (c *udpFirstPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	n, err := c.PacketConn.WriteTo(p, addr)
 	if err != nil && isUDPTransportClosed(err) {
-		c.report(err)
+		c.report(err, false)
+	} else if err == nil {
+		c.armSilentWatchdog()
 	}
 	return n, err
 }
@@ -581,21 +712,30 @@ func (c *udpFirstPacketConn) Upstream() any {
 }
 
 // wrapUDPFirstPacket attaches the learning callback for one
-// member pick. groupName/memberName only feed the log line;
-// node names stay on-device, as with every other group log.
-// The "[UDP](group) entry NAME cannot relay UDP" segment is
-// load-bearing: the app-side log redactor keys on it.
-func wrapUDPFirstPacket(pc C.PacketConn, tracker *udpDeadTracker, groupName string, proxy C.Proxy, onDead func()) C.PacketConn {
+// member pick. family is the destination IP family (0 =
+// unknown) scoping silent marks. groupName/memberName only
+// feed the log line; node names stay on-device, as with
+// every other group log. The "[UDP](group) entry NAME cannot
+// relay UDP" segment is load-bearing: the app-side log
+// redactor keys on it.
+func wrapUDPFirstPacket(pc C.PacketConn, tracker *udpDeadTracker, groupName string, proxy C.Proxy, onDead func(), family int) C.PacketConn {
 	return &udpFirstPacketConn{
 		PacketConn: pc,
-		onFirst: func(err error) {
-			if err == nil {
-				tracker.clear(proxy.Name())
+		family:     family,
+		onFirst: func(err error, silent bool) {
+			if err == nil && !silent {
+				tracker.clearFamily(proxy.Name(), family)
 				return
 			}
-			adapter := tracker.markProxy(proxy)
-			log.Warnln("[UDP](%s) entry %s cannot relay UDP (%s adapter unreachable: %v); UDP picks skip it for %s",
-				groupName, proxy.Name(), adapter.name, err, adapter.carrier.cooldown())
+			if silent {
+				adapter := tracker.markProxyFamily(proxy, family, true)
+				log.Warnln("[UDP](%s) entry %s cannot relay UDP (%s adapter silent: no reply to first packet within %s, ipv%d destination); UDP picks skip it for %s",
+					groupName, proxy.Name(), adapter.name, udpFirstPacketTimeout, family, udpSilentCooldown)
+			} else {
+				adapter := tracker.markProxy(proxy)
+				log.Warnln("[UDP](%s) entry %s cannot relay UDP (%s adapter unreachable: %v); UDP picks skip it for %s",
+					groupName, proxy.Name(), adapter.name, err, adapter.carrier.cooldown())
+			}
 			if onDead != nil {
 				onDead()
 			}
@@ -650,6 +790,10 @@ func byCarrier(candidates []C.Proxy) []C.Proxy {
 // (honest failure, never a direct bypass), and the
 // pool-exhausted signal has fired once.
 func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, current C.Proxy, tolerance uint16, ordered bool) C.Proxy {
+	return pickUDPProxyFamily(proxies, testUrl, tracker, current, tolerance, ordered, 0)
+}
+
+func pickUDPProxyFamily(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, current C.Proxy, tolerance uint16, ordered bool, family int) C.Proxy {
 	var best C.Proxy
 	var bestDelay uint16
 	bestCarrier := carrierOther + 1
@@ -660,7 +804,7 @@ func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, cu
 			continue
 		}
 		udpClaiming = append(udpClaiming, proxy)
-		if tracker.isDead(proxy) {
+		if tracker.isDeadFamily(proxy, family) {
 			continue
 		}
 		delay := proxy.LastDelayForTestUrl(testUrl)
@@ -681,7 +825,7 @@ func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, cu
 		tracker.notePoolAvailable()
 		if current != nil && current.Name() != best.Name() &&
 			udpCarrierOf(current) <= bestCarrier &&
-			probeCarrier(current).CanCarry(requirePacket) && !tracker.isDead(current) &&
+			probeCarrier(current).CanCarry(requirePacket) && !tracker.isDeadFamily(current, family) &&
 			current.AliveForTestUrl(testUrl) &&
 			current.LastDelayForTestUrl(testUrl) != 0xffff &&
 			current.LastDelayForTestUrl(testUrl) <= bestDelay+tolerance {
