@@ -2239,5 +2239,11 @@
   "configRollbackNotice": "پیکربندی تازه اعمال نشد، پس پیکربندی کاری پیشین نگه داشته شد",
   "storageUsage": "ترکیب ذخیره‌سازی",
   "storageUsageDesc": "حجم لاگ‌ها، داده geo، کش نمادها، پروفایل‌ها و فایل‌های موقت؛ کش سقف دارد و قابل پاک‌سازی است",
+  "storageCatLogs": "لاگ‌ها",
+  "storageCatProfiles": "پروفایل‌ها",
+  "storageCatScripts": "اسکریپت‌ها",
+  "storageCatIconCache": "کش نمادها",
+  "storageCatTemp": "فایل‌های موقت",
+  "storageCatGeo": "داده geo",
   "clearCache": "پاک‌سازی کش"
 }

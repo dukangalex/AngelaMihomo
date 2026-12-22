@@ -891,6 +891,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chooseFront": MessageLookupByLibrary.simpleMessage("انتخاب گره یا گروه"),
     "circle": MessageLookupByLibrary.simpleMessage("حلقه"),
     "clear": MessageLookupByLibrary.simpleMessage("پاک کردن"),
+    "clearCache": MessageLookupByLibrary.simpleMessage("پاک‌سازی کش"),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "آیا حافظه پنهان FakeIP و DNS پاکسازی شود؟",
     ),
@@ -3282,9 +3283,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("همراه برنامه"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("کانال"),
-    "storageUsage": MessageLookupByLibrary.simpleMessage("ترکیب ذخیره‌سازی"),
-    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("حجم لاگ‌ها، داده geo، کش نمادها، پروفایل‌ها و فایل‌های موقت؛ کش سقف دارد و قابل پاک‌سازی است"),
-    "clearCache": MessageLookupByLibrary.simpleMessage("پاک‌سازی کش"),
     "resources": MessageLookupByLibrary.simpleMessage("منابع خارجی"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "مشاهده منابع خارجی یا مجموعه قوانین",
@@ -3789,6 +3787,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "stop": MessageLookupByLibrary.simpleMessage("توقف"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("در حال توقف..."),
+    "storageCatGeo": MessageLookupByLibrary.simpleMessage("داده geo"),
+    "storageCatIconCache": MessageLookupByLibrary.simpleMessage("کش نمادها"),
+    "storageCatLogs": MessageLookupByLibrary.simpleMessage("لاگ‌ها"),
+    "storageCatProfiles": MessageLookupByLibrary.simpleMessage("پروفایل‌ها"),
+    "storageCatScripts": MessageLookupByLibrary.simpleMessage("اسکریپت‌ها"),
+    "storageCatTemp": MessageLookupByLibrary.simpleMessage("فایل‌های موقت"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("ترکیب ذخیره‌سازی"),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
+      "حجم لاگ‌ها، داده geo، کش نمادها، پروفایل‌ها و فایل‌های موقت؛ کش سقف دارد و قابل پاک‌سازی است",
+    ),
     "storeFix": MessageLookupByLibrary.simpleMessage("ترمیم استور"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
       "رفع مشکلات دانلود Google Play Store",

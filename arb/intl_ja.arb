@@ -2239,5 +2239,11 @@
   "configRollbackNotice": "新しい設定を適用できなかったため、前の動作する設定を保持しました",
   "storageUsage": "ストレージ内訳",
   "storageUsageDesc": "ログ、geo データ、アイコンキャッシュ、プロファイル、一時ファイルの容量。キャッシュは上限付きで削除可能",
+  "storageCatLogs": "ログ",
+  "storageCatProfiles": "プロファイル",
+  "storageCatScripts": "スクリプト",
+  "storageCatIconCache": "アイコンキャッシュ",
+  "storageCatTemp": "一時ファイル",
+  "storageCatGeo": "Geo データ",
   "clearCache": "キャッシュを消去"
 }

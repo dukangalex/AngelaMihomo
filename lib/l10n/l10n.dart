@@ -1205,28 +1205,6 @@ class AppLocalizations {
     );
   }
 
-  String get storageUsage {
-    return Intl.message(
-      'Storage usage',
-      name: 'storageUsage',
-      desc: '',
-      args: [],
-    );
-  }
-
-  String get storageUsageDesc {
-    return Intl.message(
-      'Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable',
-      name: 'storageUsageDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  String get clearCache {
-    return Intl.message('Clear cache', name: 'clearCache', desc: '', args: []);
-  }
-
   /// `Configure JavaScript override scripts`
   String get scriptDesc {
     return Intl.message(
@@ -19248,6 +19226,81 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Storage usage`
+  String get storageUsage {
+    return Intl.message(
+      'Storage usage',
+      name: 'storageUsage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable`
+  String get storageUsageDesc {
+    return Intl.message(
+      'Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable',
+      name: 'storageUsageDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logs`
+  String get storageCatLogs {
+    return Intl.message('Logs', name: 'storageCatLogs', desc: '', args: []);
+  }
+
+  /// `Profiles`
+  String get storageCatProfiles {
+    return Intl.message(
+      'Profiles',
+      name: 'storageCatProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scripts`
+  String get storageCatScripts {
+    return Intl.message(
+      'Scripts',
+      name: 'storageCatScripts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Icon cache`
+  String get storageCatIconCache {
+    return Intl.message(
+      'Icon cache',
+      name: 'storageCatIconCache',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Temp files`
+  String get storageCatTemp {
+    return Intl.message(
+      'Temp files',
+      name: 'storageCatTemp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Geo data`
+  String get storageCatGeo {
+    return Intl.message('Geo data', name: 'storageCatGeo', desc: '', args: []);
+  }
+
+  /// `Clear cache`
+  String get clearCache {
+    return Intl.message('Clear cache', name: 'clearCache', desc: '', args: []);
   }
 }
 

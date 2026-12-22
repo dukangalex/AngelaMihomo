@@ -974,6 +974,16 @@ class StorageUsageItem extends StatelessWidget {
     return '$bytes B';
   }
 
+  String _label(String key) => switch (key) {
+    'logs' => appLocalizations.storageCatLogs,
+    'profiles' => appLocalizations.storageCatProfiles,
+    'scripts' => appLocalizations.storageCatScripts,
+    'iconCache' => appLocalizations.storageCatIconCache,
+    'temp' => appLocalizations.storageCatTemp,
+    'geo' => appLocalizations.storageCatGeo,
+    _ => key,
+  };
+
   @override
   Widget build(BuildContext context) {
     return ListItem(
@@ -983,37 +993,41 @@ class StorageUsageItem extends StatelessWidget {
       onTap: () async {
         final categories = await storageAudit();
         if (!context.mounted) return;
+        // CommonDialog supplies the surface, title bar and
+        // body text style; a bare Column handed to
+        // showCommonDialog renders full-screen with the
+        // fallback giant red text style (spare-phone
+        // screenshot, 2026-12-22).
         await globalState.showCommonDialog<void>(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                appLocalizations.storageUsage,
-                style: context.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              for (final c in categories)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [Text(c.key), Text(_fmt(c.bytes))],
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
+          child: Builder(
+            builder: (dialogContext) => CommonDialog(
+              title: appLocalizations.storageUsage,
+              actions: [
+                TextButton(
                   onPressed: () async {
                     await clearIconCaches();
                     await pruneStorageCaches();
-                    if (context.mounted) Navigator.of(context).pop();
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop();
+                    }
                   },
                   child: Text(appLocalizations.clearCache),
                 ),
+              ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final c in categories)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [Text(_label(c.key)), Text(_fmt(c.bytes))],
+                      ),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },

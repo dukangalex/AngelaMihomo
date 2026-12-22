@@ -890,6 +890,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "circle": MessageLookupByLibrary.simpleMessage("Circle"),
     "clear": MessageLookupByLibrary.simpleMessage("Clear"),
+    "clearCache": MessageLookupByLibrary.simpleMessage("Clear cache"),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "Clear FakeIP and DNS cache?",
     ),
@@ -3261,9 +3262,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("Bundled"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("Channel"),
-    "storageUsage": MessageLookupByLibrary.simpleMessage("Storage usage"),
-    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable"),
-    "clearCache": MessageLookupByLibrary.simpleMessage("Clear cache"),
     "resources": MessageLookupByLibrary.simpleMessage("External Resources"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "View external resources and rule sets",
@@ -3762,6 +3760,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping..."),
+    "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo data"),
+    "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Icon cache"),
+    "storageCatLogs": MessageLookupByLibrary.simpleMessage("Logs"),
+    "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Profiles"),
+    "storageCatScripts": MessageLookupByLibrary.simpleMessage("Scripts"),
+    "storageCatTemp": MessageLookupByLibrary.simpleMessage("Temp files"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("Storage usage"),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
+      "Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable",
+    ),
     "storeFix": MessageLookupByLibrary.simpleMessage("Store Fix"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
       "Fix Play Store download issues",

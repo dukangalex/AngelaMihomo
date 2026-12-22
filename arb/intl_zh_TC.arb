@@ -2239,5 +2239,11 @@
   "configRollbackNotice": "新設定未能生效，已保留上一份可用設定",
   "storageUsage": "儲存構成",
   "storageUsageDesc": "日誌、geo 資料、圖示快取、訂閱檔案與暫存檔逐項體積；快取封頂可清",
+  "storageCatLogs": "日誌",
+  "storageCatProfiles": "訂閱檔案",
+  "storageCatScripts": "腳本",
+  "storageCatIconCache": "圖示快取",
+  "storageCatTemp": "暫存檔案",
+  "storageCatGeo": "Geo 資料",
   "clearCache": "清理快取"
 }

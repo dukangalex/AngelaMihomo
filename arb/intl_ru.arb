@@ -2239,5 +2239,11 @@
   "configRollbackNotice": "Новую конфигурацию применить не удалось, сохранена предыдущая рабочая",
   "storageUsage": "Состав хранилища",
   "storageUsageDesc": "Размер журналов, geo-данных, кэша значков, профилей и временных файлов; кэш ограничен и очищаем",
+  "storageCatLogs": "Журналы",
+  "storageCatProfiles": "Профили",
+  "storageCatScripts": "Скрипты",
+  "storageCatIconCache": "Кэш значков",
+  "storageCatTemp": "Временные файлы",
+  "storageCatGeo": "Geo-данные",
   "clearCache": "Очистить кэш"
 }

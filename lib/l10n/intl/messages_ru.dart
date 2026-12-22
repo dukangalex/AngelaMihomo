@@ -938,6 +938,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "circle": MessageLookupByLibrary.simpleMessage("Круг"),
     "clear": MessageLookupByLibrary.simpleMessage("Очистить"),
+    "clearCache": MessageLookupByLibrary.simpleMessage("Очистить кэш"),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "Очистить кэш FakeIP и DNS?",
     ),
@@ -3427,9 +3428,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage("Сбросить настройки?"),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("Встроено"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("Канал"),
-    "storageUsage": MessageLookupByLibrary.simpleMessage("Состав хранилища"),
-    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("Размер журналов, geo-данных, кэша значков, профилей и временных файлов; кэш ограничен и очищаем"),
-    "clearCache": MessageLookupByLibrary.simpleMessage("Очистить кэш"),
     "resources": MessageLookupByLibrary.simpleMessage("Внешние ресурсы"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "Просмотр внешних ресурсов и наборов правил",
@@ -3958,6 +3956,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "stop": MessageLookupByLibrary.simpleMessage("Остановка"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN"),
+    "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo-данные"),
+    "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Кэш значков"),
+    "storageCatLogs": MessageLookupByLibrary.simpleMessage("Журналы"),
+    "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Профили"),
+    "storageCatScripts": MessageLookupByLibrary.simpleMessage("Скрипты"),
+    "storageCatTemp": MessageLookupByLibrary.simpleMessage("Временные файлы"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("Состав хранилища"),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
+      "Размер журналов, geo-данных, кэша значков, профилей и временных файлов; кэш ограничен и очищаем",
+    ),
     "storeFix": MessageLookupByLibrary.simpleMessage("Исправление Google Play"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
       "Исправляет проблемы загрузки Google Play",
