@@ -22,6 +22,10 @@ bool isSelfRecoveringTransitionError(String payload) {
 /// different class always shows immediately. It is a flood guard, not a
 /// silencer: the log page still receives every line via addLog.
 ///
+/// The window is 30s, not 5s: a chained-WG entry failure retries
+/// on a ~5s backoff, so a 5s window let every retry re-toast
+/// (combined14 real-device report). One incident, one toast.
+///
 /// The key is the classified notice (FailureNoticeParts.noticeKey), not
 /// the raw payload: one failure often logs two different raw lines that
 /// classify to the same sentence (xhttp packet-up 400, then read packet
@@ -30,7 +34,7 @@ bool isSelfRecoveringTransitionError(String payload) {
 /// A/B/A lines cannot re-show A inside its window either.
 class ErrorToastDeduper {
   ErrorToastDeduper({
-    this.window = const Duration(seconds: 5),
+    this.window = const Duration(seconds: 30),
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 

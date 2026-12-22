@@ -77,11 +77,8 @@ func (f *Fallback) findAliveUDPProxy(touch bool) C.Proxy {
 	if f.selected != "" {
 		return f.findAliveProxy(touch)
 	}
-	for _, proxy := range f.GetProxies(touch) {
-		if proxy.SupportUDP() && !f.udpDead.isDead(proxy.Name()) &&
-			proxy.AliveForTestUrl(f.testUrl) {
-			return proxy
-		}
+	if pick := pickUDPProxy(f.GetProxies(touch), f.testUrl, &f.udpDead, nil, 0); pick != nil {
+		return pick
 	}
 	return f.findAliveProxy(touch)
 }

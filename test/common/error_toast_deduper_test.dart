@@ -11,8 +11,8 @@ void main() {
       deduper = ErrorToastDeduper(clock: () => now);
     });
 
-    test('window is 5 seconds', () {
-      expect(deduper.window, const Duration(seconds: 5));
+    test('window is 30 seconds', () {
+      expect(deduper.window, const Duration(seconds: 30));
     });
 
     test('first occurrence shows', () {
@@ -32,7 +32,7 @@ void main() {
 
     test('same payload shows again after the window elapses', () {
       expect(deduper.shouldShow('boom'), isTrue);
-      now = now.add(const Duration(seconds: 4));
+      now = now.add(const Duration(seconds: 29));
       expect(deduper.shouldShow('boom'), isFalse);
       now = now.add(const Duration(seconds: 1));
       expect(deduper.shouldShow('boom'), isTrue);
@@ -47,7 +47,7 @@ void main() {
       now = now.add(const Duration(milliseconds: 100));
       expect(deduper.shouldShow('a'), isFalse);
       expect(deduper.shouldShow('b'), isFalse);
-      now = now.add(const Duration(seconds: 5));
+      now = now.add(const Duration(seconds: 30));
       expect(deduper.shouldShow('a'), isTrue);
     });
 

@@ -35,8 +35,25 @@ import (
 const udpDeadCooldown = 5 * time.Minute
 
 type udpDeadTracker struct {
-	mu   sync.Mutex
-	dead map[string]time.Time
+	mu     sync.Mutex
+	dead   map[string]time.Time
+	cursor int
+}
+
+// rotate returns the next candidate in round-robin order. It is
+// used when no member is proven UDP-capable (all unmeasured, or
+// every member learned UDP-dead): retries must cycle through
+// the entries instead of hammering the single fastest-TCP one,
+// which is exactly the entry that just refused UDP.
+func (t *udpDeadTracker) rotate(candidates []C.Proxy) C.Proxy {
+	if len(candidates) == 0 {
+		return nil
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	pick := candidates[t.cursor%len(candidates)]
+	t.cursor++
+	return pick
 }
 
 func (t *udpDeadTracker) mark(name string) {
@@ -178,31 +195,82 @@ func wrapUDPFirstPacket(pc C.PacketConn, tracker *udpDeadTracker, groupName stri
 
 // pickUDPProxy returns the fastest alive member that claims
 // UDP and is not learned UDP-dead, honouring tolerance against
-// the current fast node. It returns nil when no member is
-// eligible; the caller then uses its normal pick.
+// the current fast node.
+//
+// Real subscriptions differ from synthetic ones: most entry
+// members have never been health-checked for the group's test
+// URL (lazy check), so requiring AliveForTestUrl left no
+// eligible member and the caller fell back to the fastest-TCP
+// pick — the same UDP-refusing ws entry on every WG retry.
+// Unmeasured members are therefore eligible too, ranked below
+// measured-alive ones, and successive picks rotate through
+// them so a silently-dropping entry (no transport close to
+// learn from) cannot pin every retry. When every UDP-claiming
+// member is learned dead, picks rotate through all of them:
+// a mark can be a transient close, and cycling gives each
+// entry a chance instead of re-hammering the fastest. It
+// returns nil only when no member claims UDP at all; the
+// caller then uses its normal pick (honest failure, never a
+// direct bypass).
 func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, current C.Proxy, tolerance uint16) C.Proxy {
 	var best C.Proxy
 	var bestDelay uint16
+	bestTier := 99
+	var unmeasured []C.Proxy
+	var udpClaiming []C.Proxy
 	for _, proxy := range proxies {
-		if !proxy.SupportUDP() || tracker.isDead(proxy.Name()) {
+		if !proxy.SupportUDP() {
+			continue
+		}
+		udpClaiming = append(udpClaiming, proxy)
+		if tracker.isDead(proxy.Name()) {
 			continue
 		}
 		if !proxy.AliveForTestUrl(testUrl) {
+			unmeasured = append(unmeasured, proxy)
 			continue
 		}
+		// TCP delay alone picks the fastest ws entry, which is
+		// usually the one whose CDN refuses UDP. Rank by how
+		// inherently the protocol carries UDP first, delay
+		// second: QUIC-family entries relay UDP by construction,
+		// ss/socks/snell natively, while vless/vmess/trojan
+		// depend on transport (ws/xhttp behind a CDN often
+		// cannot). Learned-dead marks still override the tier.
+		tier := udpNativeTier(proxy.Type())
 		delay := proxy.LastDelayForTestUrl(testUrl)
-		if best == nil || delay < bestDelay {
-			best, bestDelay = proxy, delay
+		if best == nil || tier < bestTier || (tier == bestTier && delay < bestDelay) {
+			best, bestDelay, bestTier = proxy, delay, tier
 		}
 	}
-	if best == nil {
-		return nil
+	if best != nil {
+		if current != nil && current.Name() != best.Name() &&
+			udpNativeTier(current.Type()) <= bestTier &&
+			current.SupportUDP() && !tracker.isDead(current.Name()) &&
+			current.AliveForTestUrl(testUrl) &&
+			current.LastDelayForTestUrl(testUrl) <= bestDelay+tolerance {
+			return current
+		}
+		return best
 	}
-	if current != nil && current.Name() != best.Name() &&
-		current.SupportUDP() && !tracker.isDead(current.Name()) &&
-		current.AliveForTestUrl(testUrl) &&
-		current.LastDelayForTestUrl(testUrl) <= bestDelay+tolerance {
-		return current
+	if len(unmeasured) > 0 {
+		return tracker.rotate(unmeasured)
 	}
-	return best
+	if len(udpClaiming) > 0 {
+		return tracker.rotate(udpClaiming)
+	}
+	return nil
+}
+
+// udpNativeTier ranks adapter types by how inherently they
+// relay UDP (lower is more inherent). See pickUDPProxy.
+func udpNativeTier(t C.AdapterType) int {
+	switch t {
+	case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard, C.Masque, C.ShadowQuic:
+		return 0
+	case C.Shadowsocks, C.ShadowsocksR, C.Socks5, C.Snell, C.Mieru:
+		return 1
+	default:
+		return 2
+	}
 }

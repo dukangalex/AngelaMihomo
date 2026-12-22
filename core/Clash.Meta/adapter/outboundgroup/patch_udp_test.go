@@ -47,14 +47,41 @@ func TestPickUDPProxySkipsLearnedDead(t *testing.T) {
 	require.False(t, tracker.isDead("first"))
 }
 
-// When every member is UDP-dead there is no UDP pick; the
-// caller falls back to its normal pick (honest failure, never
-// a direct bypass).
-func TestPickUDPProxyAllDead(t *testing.T) {
-	first := urlTestProxy("first")
+// When every member is learned UDP-dead, picks rotate through
+// all UDP-claiming members instead of re-hammering the fastest
+// (the entry that just refused); nil only when none claims UDP.
+func TestPickUDPProxyAllDeadRotates(t *testing.T) {
+	first, second := urlTestProxy("first"), urlTestProxy("second")
 	tracker := &udpDeadTracker{}
 	tracker.mark("first")
-	require.Nil(t, pickUDPProxy([]C.Proxy{first}, "", tracker, nil, 0))
+	tracker.mark("second")
+	require.Equal(t, "first", pickUDPProxy([]C.Proxy{first, second}, "", tracker, nil, 0).Name())
+	require.Equal(t, "second", pickUDPProxy([]C.Proxy{first, second}, "", tracker, nil, 0).Name())
+	require.Equal(t, "first", pickUDPProxy([]C.Proxy{first, second}, "", tracker, nil, 0).Name())
+
+	noUDP := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
+		Name: "ws-entry", Type: C.Vless, UDP: false,
+	}))
+	require.Nil(t, pickUDPProxy([]C.Proxy{noUDP}, "", tracker, nil, 0))
+}
+
+// UDP-native protocols outrank transport-dependent ones for UDP
+// picks regardless of TCP delay order: the fastest ws entry is
+// usually the one whose CDN refuses UDP.
+func TestPickUDPProxyPrefersUDPNative(t *testing.T) {
+	ws := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
+		Name: "ws-fast", Type: C.Vless, UDP: true,
+	}))
+	hy2 := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
+		Name: "hy2-slow", Type: C.Hysteria2, UDP: true,
+	}))
+	tracker := &udpDeadTracker{}
+	pick := pickUDPProxy([]C.Proxy{ws, hy2}, "", tracker, nil, 0)
+	require.Equal(t, "hy2-slow", pick.Name())
+	// Learned-dead overrides the tier.
+	tracker.mark("hy2-slow")
+	pick = pickUDPProxy([]C.Proxy{ws, hy2}, "", tracker, nil, 0)
+	require.Equal(t, "ws-fast", pick.Name())
 }
 
 func TestIsUDPTransportClosed(t *testing.T) {
