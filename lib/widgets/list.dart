@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import 'card.dart';
-import 'scroll.dart' show FloatingBottomBarScope;
+import 'scroll.dart' show FloatingBottomBarScope, floatingTopBarReserve;
 import 'input.dart';
 import 'scaffold.dart';
 import 'sheet.dart';
@@ -380,11 +380,11 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
       // Plain IconButton form (network settings ⓘ).
       if (w is IconButton && w.icon is Icon) {
         final data = (w.icon as Icon).icon;
-        return data == Icons.info_outline ||
-            data == Icons.info_outline_rounded;
+        return data == Icons.info_outline || data == Icons.info_outline_rounded;
       }
       return false;
     }
+
     if (effectiveTrailing != null && isInfoButton(effectiveTrailing)) {
       infoButton = effectiveTrailing;
       effectiveTrailing = null;
@@ -1152,7 +1152,10 @@ Widget generateListView(List<Widget> items, {bool shrinkWrap = false}) {
 
       return ListView.builder(
         shrinkWrap: shrinkWrap,
-        padding: EdgeInsets.only(bottom: 24 + bottomPadding, top: 8 + rise),
+        padding: EdgeInsets.only(
+          bottom: 24 + bottomPadding,
+          top: 8 + rise + floatingTopBarReserve(context),
+        ),
         itemCount: cleanItems.length,
         itemBuilder: (context, index) {
           final item = cleanItems[index];

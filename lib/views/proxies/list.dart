@@ -333,7 +333,10 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     return Padding(
       key: ValueKey('row_${group.name}_$rowIndex'),
       padding: const EdgeInsets.only(bottom: 8),
-      child: SizedBox(height: itemHeight, child: ClipRect(child: RepaintBoundary(child: content))),
+      child: SizedBox(
+        height: itemHeight,
+        child: ClipRect(child: RepaintBoundary(child: content)),
+      ),
     );
   }
 
@@ -428,7 +431,11 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
             controller: _scrollController,
             clipBehavior: Clip.hardEdge,
             slivers: [
-              SliverToBoxAdapter(child: SizedBox(height: 16 + rise)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 16 + rise + floatingTopBarReserve(context),
+                ),
+              ),
               for (final group in widget.groups)
                 _buildGroupSliver(
                   group,
@@ -436,9 +443,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
                   itemHeight,
                   autoStickyHeader,
                 ),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: _bottomPadding()),
-              ),
+              SliverPadding(padding: EdgeInsets.only(bottom: _bottomPadding())),
             ],
           ),
         );
@@ -563,7 +568,7 @@ class _GroupHeader extends ConsumerWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-group.type.name,
+                      group.type.name,
                       style: labelLightStyle,
                       maxLines: 1,
                       softWrap: false,
@@ -592,20 +597,20 @@ group.type.name,
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Tooltip(
-                            message: selectedProxyName,
-                            child: EmojiText(
-                              // T362: beside the header's own flag
-                              // icon the name's leading flag segment
-                              // is a repeat — strip it (rule: the
-                              // rendered flag stays). Without an
-                              // icon the name keeps its flag.
-                              selectedProxyIcon.isNotEmpty
-                                  ? stripLeadingFlagSegment(selectedProxyName)
-                                  : selectedProxyName,
-                              style: labelLightStyle,
-                              maxLines: 1,
-                              overflow: TextOverflow.visible,
-                            ),
+                              message: selectedProxyName,
+                              child: EmojiText(
+                                // T362: beside the header's own flag
+                                // icon the name's leading flag segment
+                                // is a repeat — strip it (rule: the
+                                // rendered flag stays). Without an
+                                // icon the name keeps its flag.
+                                selectedProxyIcon.isNotEmpty
+                                    ? stripLeadingFlagSegment(selectedProxyName)
+                                    : selectedProxyName,
+                                style: labelLightStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.visible,
+                              ),
                             ),
                           ),
                         ),

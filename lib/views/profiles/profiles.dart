@@ -521,7 +521,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                   final padding = EdgeInsets.only(
                     left: 16,
                     right: 16,
-                    top: 16 + rise,
+                    top: 16 + rise + floatingTopBarReserve(context),
                     bottom:
                         (topLevel % columns == 0 ? 88 : 16) +
                         (FloatingBottomBarScope.has(context)

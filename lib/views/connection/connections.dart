@@ -667,7 +667,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         scrollCacheExtent: cacheExtent,
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.only(top: 8, bottom: 16 + _bottomReserve),
+            padding: EdgeInsets.only(
+              top: 8 + floatingTopBarReserve(context),
+              bottom: 16 + _bottomReserve,
+            ),
             sliver: SliverFixedExtentList(
               itemExtent: TrackerInfoItem.height + 1,
               delegate: SliverChildBuilderDelegate(
@@ -907,7 +910,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         scrollCacheExtent: cacheExtent,
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.only(top: 8, bottom: 16 + _bottomReserve),
+            padding: EdgeInsets.only(
+              top: 8 + floatingTopBarReserve(context),
+              bottom: 16 + _bottomReserve,
+            ),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {

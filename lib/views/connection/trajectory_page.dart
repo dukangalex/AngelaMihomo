@@ -809,7 +809,12 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomReserve),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16 + floatingTopBarReserve(context),
+        16,
+        16 + bottomReserve,
+      ),
       children: [
         // Reconciliation with the band and the connections
         // tab: one total, split the same way the sections

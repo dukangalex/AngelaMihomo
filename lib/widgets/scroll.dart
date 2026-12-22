@@ -24,6 +24,28 @@ class FloatingBottomBarScope extends InheritedWidget {
   bool updateShouldNotify(FloatingBottomBarScope oldWidget) => false;
 }
 
+/// Marks content that runs underneath the floating frosted
+/// top bar (layout ruling 2026-12-22, same recipe as the
+/// bottom capsule), so lists reserve the bar's height at
+/// their top and scroll underneath it consistently.
+class FloatingTopBarScope extends InheritedWidget {
+  const FloatingTopBarScope({super.key, required super.child});
+
+  static bool has(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<FloatingTopBarScope>() != null;
+  }
+
+  @override
+  bool updateShouldNotify(FloatingTopBarScope oldWidget) => false;
+}
+
+/// Top inset a scrolling surface must add so its first item
+/// starts below the floating frosted top bar yet scrolls
+/// underneath it. Zero outside a CommonScaffold body (sheets,
+/// dialogs), where no floating bar overlays the content.
+double floatingTopBarReserve(BuildContext context) =>
+    FloatingTopBarScope.has(context) ? MediaQuery.paddingOf(context).top : 0.0;
+
 class CommonScrollBar extends StatelessWidget {
   final ScrollController? controller;
   final Widget child;

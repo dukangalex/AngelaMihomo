@@ -81,14 +81,16 @@ void main() {
   testWidgets('纯色背景下只在内容滚离顶部时叠加渐隐，且不改变布局', (tester) async {
     await tester.pumpWidget(_buildApp(body: _list()));
     await tester.pumpAndSettle();
-    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
-    expect(tester.getTopLeft(find.byType(ListView)).dy, appBarBottom);
+    // Floating frosted top bar (2026-12-22): body extends
+    // behind it, content scrolls underneath.
+    expect(tester.getTopLeft(find.byType(ListView)).dy, 0);
+    expect(find.byType(BackdropFilter), findsWidgets);
     expect(_overlay(), findsNothing);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(_overlay(), findsOneWidget);
-    expect(tester.getTopLeft(_overlay()).dy, appBarBottom);
+    expect(tester.getTopLeft(_overlay()).dy, 0);
     expect(tester.getSize(_overlay()).height, 24);
     expect(_hasMaskLayer(tester), isFalse);
 
@@ -158,7 +160,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
     final plainTop = tester.getTopLeft(find.text('item 0')).dy;
 
     await tester.pumpWidget(_buildApp(body: risen()));
@@ -166,16 +167,13 @@ void main() {
     expect(tester.getTopLeft(find.text('item 0')).dy, plainTop);
     expect(
       tester.getTopLeft(find.byType(ListView)).dy,
-      appBarBottom - ScrollEdgeRise.extent,
+      -ScrollEdgeRise.extent,
     );
     expect(tester.getBottomLeft(find.byType(ListView)).dy, 600);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(_overlay()).dy,
-      appBarBottom - ScrollEdgeRise.extent,
-    );
+    expect(tester.getTopLeft(_overlay()).dy, -ScrollEdgeRise.extent);
     expect(tester.getSize(_overlay()).height, 24);
   });
 
@@ -198,10 +196,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(find.byType(ListView)).dy,
-      tester.getBottomLeft(find.byType(AppBar)).dy + 40,
-    );
+    expect(tester.getTopLeft(find.byType(ListView)).dy, 40);
     expect(
       tester.getTopLeft(find.text('item')).dy,
       tester.getTopLeft(find.byType(ListView)).dy,

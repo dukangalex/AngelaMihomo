@@ -353,7 +353,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   final bottomReserve = FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0.0;
-                  final verticalPadding = 32.0 + bottomReserve;
+                  // Floating frosted top bar overlays this page
+                  // (2026-12-22 ruling): budget its reserve so the
+                  // first tile starts below it and can scroll
+                  // underneath, one-screen fit included.
+                  final topReserve = floatingTopBarReserve(context);
+                  final verticalPadding = 32.0 + bottomReserve + topReserve;
                   final unitHeight = dashboardUnitHeight(
                     contentWidth,
                     availableHeight: constraints.hasBoundedHeight
@@ -404,7 +409,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       ? math.max(
                           0.0,
                           constraints.maxHeight -
-                              (16 + rise) -
+                              (16 + rise + topReserve) -
                               spacing -
                               dashboardGridHeight(
                                 children,
@@ -430,7 +435,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
                         16,
-                        16 + rise,
+                        16 + rise + topReserve,
                         16,
                         bottomPadding,
                       ),
