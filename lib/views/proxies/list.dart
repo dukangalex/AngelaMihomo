@@ -355,9 +355,11 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       autoStickyHeader,
     );
     final cached = _sliverCache[group.name];
-    if (cached != null &&
-        identical(cached.$1, group) &&
-        cached.$2 == cacheKey) {
+    // Equality, not identity: sortedGroupsState copyWiths
+    // every unfolded group on any unfold change (auto-select
+    // pin), so identity would rebuild every already-open
+    // group's header and cards when a neighbour toggles.
+    if (cached != null && cached.$1 == group && cached.$2 == cacheKey) {
       return cached.$3;
     }
     final sortedProxies = isExpand ? group.all : const <Proxy>[];

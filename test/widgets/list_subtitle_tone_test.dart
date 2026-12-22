@@ -8,10 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 // clearly over the backdrop without wearing a switch's full
 // highlight. The tone does not depend on any switch state.
 void main() {
-  Future<Color?> pumpAndRead(
-    WidgetTester tester, {
-    required bool on,
-  }) async {
+  Future<Color?> pumpAndRead(WidgetTester tester, {required bool on}) async {
     final selection = resolveAppTheme('sagittarius');
     final colorScheme = ColorScheme.fromSeed(
       seedColor: selection.darkVariant.primary,
@@ -33,8 +30,21 @@ void main() {
         ),
       ),
     );
-    final tile = tester.widget<ListTile>(find.byType(ListTile));
-    return tile.subtitleTextStyle?.color;
+    // ListItem renders its own row now (layout ruling
+    // 2026-12-22): the subtitle tone rides the row's
+    // DefaultTextStyle around the small print.
+    Color? color;
+    tester.element(find.text('row small print')).visitAncestorElements((
+      element,
+    ) {
+      final widget = element.widget;
+      if (widget is DefaultTextStyle && widget.style.color != null) {
+        color = widget.style.color;
+        return false;
+      }
+      return true;
+    });
+    return color;
   }
 
   testWidgets('subtitle tone is the halved lit color, on or off', (
@@ -48,10 +58,7 @@ void main() {
       seedColor: selection.darkVariant.primary,
       brightness: Brightness.dark,
     );
-    expect(
-      onColor,
-      zodiacSubtitleColor(scheme, selection.darkVariant),
-    );
+    expect(onColor, zodiacSubtitleColor(scheme, selection.darkVariant));
     // Softer than the switch's full lit color, brighter than the
     // old muted variant tone.
     final lit = zodiacSwitchLitColor(scheme, selection.darkVariant);

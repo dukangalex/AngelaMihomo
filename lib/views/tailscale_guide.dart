@@ -112,7 +112,11 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
           ? context.motionDuration(const Duration(milliseconds: 320))
           : Duration.zero,
       curve: AppCurves.standard,
-      alignment: 0.02,
+      // Land below the floating frosted top bar, not
+      // under its pill (alignment is a viewport fraction).
+      alignment:
+          (floatingTopBarReserve(context) + 8) /
+          MediaQuery.sizeOf(context).height,
     );
   }
 
@@ -652,7 +656,16 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
           // context and the jump silently lands on top.
           child: SingleChildScrollView(
             controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            // Floating frosted top bar overlays the body:
+            // reserve its height so the first card (and a
+            // jump/ensureVisible landing) starts below it
+            // instead of under the pill, where taps die.
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16 + floatingTopBarReserve(context),
+              16,
+              32,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

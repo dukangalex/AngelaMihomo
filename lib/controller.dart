@@ -1592,7 +1592,12 @@ class AppController {
     if (_pendingLogs.isEmpty) return;
     final logs = List.of(_pendingLogs);
     _pendingLogs.clear();
-    _ref.read(logsProvider.notifier).addLogs(logs);
+    // The throttler can fire after the owning widget unmounted
+    // (page teardown / app exit): ref is unsafe then, but the
+    // black-box persist below must still run.
+    if (context.mounted) {
+      _ref.read(logsProvider.notifier).addLogs(logs);
+    }
     // T263 black box: persist the same (already redacted) batch, so
     // the run-up to a failure survives profile switches, core
     // restarts and the process being killed. Fire-and-forget: disk

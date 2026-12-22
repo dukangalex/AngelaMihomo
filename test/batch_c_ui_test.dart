@@ -239,13 +239,20 @@ void main() {
         ),
       );
       await tester.pump();
-      final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-      expect(tiles[0].enabled, isFalse);
-      expect(tiles[0].onTap, isNull);
-      expect(tiles[1].enabled, isFalse);
-      expect(tiles[1].onTap, isNull);
-      expect(tiles[2].enabled, isTrue);
-      expect(tiles[2].onTap, isNotNull);
+      // ListItem renders its own InkWell row now (layout
+      // ruling 2026-12-22): a disabled row carries no tap
+      // handler at all, so it cannot ripple, and dims to
+      // the disabled opacity.
+      final rows = tester.widgetList<InkWell>(find.byType(InkWell)).toList();
+      expect(rows, hasLength(3));
+      expect(rows[0].onTap, isNull);
+      expect(rows[1].onTap, isNull);
+      expect(rows[2].onTap, isNotNull);
+      final opacities = tester
+          .widgetList<Opacity>(find.byType(Opacity))
+          .map((o) => o.opacity)
+          .toList();
+      expect(opacities, containsAll(<double>[0.55, 1.0]));
       await tester.tap(find.text('enabled checkbox'));
       await tester.pump();
       expect(changes, 1);

@@ -477,7 +477,10 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
         final columns = width >= 1150 ? 4 : (width >= 720 ? 3 : 2);
         final rows = (entries.length / columns).ceil();
         const hPad = 12.0;
-        const topPad = 12.0;
+        // Floating frosted top bar overlays the body:
+        // the grid's first row must start below it,
+        // not under the pill where taps die.
+        final topPad = 12.0 + floatingTopBarReserve(context);
         const bottomPad = 16.0;
         const gap = 10.0;
         final tileHeight =
@@ -485,7 +488,7 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
             rows;
         return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(hPad, topPad, hPad, bottomPad),
+          padding: EdgeInsets.fromLTRB(hPad, topPad, hPad, bottomPad),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: gap,
@@ -562,7 +565,12 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    12 + floatingTopBarReserve(context),
+                    16,
+                    4,
+                  ),
                   child: ToolNote(
                     icon: Icons.touch_app_outlined,
                     text: globalState.isAndroidTV

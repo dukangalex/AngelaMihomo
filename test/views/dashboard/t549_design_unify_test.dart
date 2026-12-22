@@ -223,7 +223,7 @@ class _Surface {
   final double width;
   final double height;
   final double topPad;
-  final double reserve;
+  final double viewBottom;
   final double availWidth;
   final double textScaler;
 
@@ -233,10 +233,23 @@ class _Surface {
     required this.width,
     required this.height,
     required this.topPad,
-    required this.reserve,
+    required this.viewBottom,
     required this.availWidth,
     required this.textScaler,
   });
+
+  /// Bottom reserve exactly as production prices it
+  /// (getFloatingBottomBarReserveHeight): dock/capsule
+  /// height + max(viewBottom, gap 10) + clearance 12.
+  /// The bench seats the real overlay, which anchors on
+  /// that reserve line, so the model must use the same
+  /// number or the clearance assertion measures a
+  /// phantom (desktop bench carried a phone-style 24dp
+  /// bottom padding while modelling a 90dp reserve;
+  /// production charged 104dp and the panel "overflowed"
+  /// by the difference).
+  double get reserve =>
+      (desktop ? 68.0 : 62.0) + (viewBottom > 10 ? viewBottom : 10.0) + 12.0;
 
   double get strip => watermarkStripHeightFor(
     width,
@@ -255,7 +268,10 @@ class _Surface {
   /// see the hero's bandReserve comment.)
   double get band => strip - figure;
 
-  double get budget => height - topPad - 56 - reserve - 16 - band;
+  // Floating frosted top bar (2026-12-22): content
+  // starts below its reserve (8 gap + 52 bar + 8),
+  // replacing the old 56dp toolbar in the budget.
+  double get budget => height - topPad - 68 - reserve - 16 - band;
 }
 
 const _surfaces = <_Surface>[
@@ -266,7 +282,7 @@ const _surfaces = <_Surface>[
     width: 411,
     height: 915,
     topPad: 24,
-    reserve: 96,
+    viewBottom: 24,
     availWidth: 411 - 32,
     textScaler: 1.4,
   ),
@@ -277,7 +293,7 @@ const _surfaces = <_Surface>[
     width: 360,
     height: 640,
     topPad: 24,
-    reserve: 84,
+    viewBottom: 0,
     availWidth: 360 - 32,
     textScaler: 1.4,
   ),
@@ -287,7 +303,7 @@ const _surfaces = <_Surface>[
     width: 1280,
     height: 720,
     topPad: 0,
-    reserve: 90,
+    viewBottom: 0,
     availWidth: 1000,
     textScaler: 1.0,
   ),
@@ -297,7 +313,7 @@ const _surfaces = <_Surface>[
     width: 1366,
     height: 640,
     topPad: 0,
-    reserve: 90,
+    viewBottom: 0,
     availWidth: 1086,
     textScaler: 1.0,
   ),
@@ -307,7 +323,7 @@ const _surfaces = <_Surface>[
     width: 1920,
     height: 1080,
     topPad: 0,
-    reserve: 84,
+    viewBottom: 0,
     availWidth: 1120,
     textScaler: 1.0,
   ),
@@ -489,11 +505,11 @@ void main() {
                   textScaler: TextScaler.linear(surface.textScaler),
                   padding: EdgeInsets.only(
                     top: surface.topPad,
-                    bottom: surface.reserve > 84 ? 24 : 0,
+                    bottom: surface.viewBottom,
                   ),
                   viewPadding: EdgeInsets.only(
                     top: surface.topPad,
-                    bottom: surface.reserve > 84 ? 24 : 0,
+                    bottom: surface.viewBottom,
                   ),
                 ),
                 child: Stack(
@@ -504,7 +520,7 @@ void main() {
                     // starting where the page's content
                     // starts (app bar + top padding).
                     Positioned(
-                      top: surface.topPad + 56 + 16,
+                      top: surface.topPad + 68 + 16,
                       left: 0,
                       right: 0,
                       child: Center(
@@ -603,9 +619,7 @@ void main() {
     );
   });
 
-  testWidgets('bench desktop 1280x720, gap 0.5 (dark, T551)', (
-    tester,
-  ) async {
+  testWidgets('bench desktop 1280x720, gap 0.5 (dark, T551)', (tester) async {
     await benchSurface(
       tester,
       surface: _surfaces[2],
@@ -615,9 +629,7 @@ void main() {
     );
   });
 
-  testWidgets('bench desktop 1280x720, gap 1.75 (dark, T551)', (
-    tester,
-  ) async {
+  testWidgets('bench desktop 1280x720, gap 1.75 (dark, T551)', (tester) async {
     await benchSurface(
       tester,
       surface: _surfaces[2],

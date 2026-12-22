@@ -87,8 +87,12 @@ void main() {
     expect(row, findsOneWidget);
     expect(find.textContaining('start Ollama'), findsNothing);
 
-    await tester.ensureVisible(row);
+    // Scroll the row clear of the floating top bar the
+    // way a user would before tapping it (ensureVisible's
+    // default top alignment parks it under the pill).
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.2);
     await tester.pump();
+    expect(tester.getRect(row).top, greaterThan(68));
     await tester.tap(row);
     await tester.pump(const Duration(milliseconds: 300));
 

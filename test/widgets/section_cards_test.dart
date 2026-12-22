@@ -67,8 +67,19 @@ void main() {
         ),
       ),
     );
-    final tile = tester.widget<ListTile>(find.byType(ListTile));
-    expect(tile.titleTextStyle?.fontSize, 33);
+    // ListItem renders its own row now (layout ruling
+    // 2026-12-22): the scope's title style reaches the
+    // title through the row's DefaultTextStyle.
+    final titleStyle = tester
+        .widgetList<DefaultTextStyle>(
+          find.ancestor(
+            of: find.text('Theme'),
+            matching: find.byType(DefaultTextStyle),
+          ),
+        )
+        .map((s) => s.style.fontSize)
+        .toList();
+    expect(titleStyle, contains(33.0));
     final circle = find.byWidgetPredicate(
       (widget) =>
           widget is Container &&
@@ -94,8 +105,13 @@ void main() {
         ),
       ),
     );
-    final tile = tester.widget<ListTile>(find.byType(ListTile));
-    expect(tile.trailing, isA<Icon>());
-    expect((tile.trailing as Icon).icon, Icons.chevron_right_rounded);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    final circle = find.byWidgetPredicate(
+      (widget) =>
+          widget is Container &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+    );
+    expect(circle, findsNothing);
   });
 }
