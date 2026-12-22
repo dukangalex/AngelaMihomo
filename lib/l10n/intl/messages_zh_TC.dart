@@ -758,7 +758,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coexistOk": MessageLookupByLibrary.simpleMessage("已生效"),
     "coexistPacBypass": MessageLookupByLibrary.simpleMessage("系統代理繞過"),
     "coexistPacBypassDesc": MessageLookupByLibrary.simpleMessage(
-      "系統繞過名單須覆蓋組網網域與網段，否則瀏覽器會先把它們交給代理埠。",
+      "組網開啟時，組網網域（*.ts.net）與網段（100.64.0.0/10、fd7a:115c:a1e0::/48）會自動補進系統代理繞過名單；你自己的名單保留，關閉後原樣恢復。",
     ),
     "coexistTailnetRoute": MessageLookupByLibrary.simpleMessage("組網路由"),
     "coexistTailnetRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -1425,7 +1425,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideClearHealthTitle": MessageLookupByLibrary.simpleMessage("清除歷史"),
     "guideCoexistenceBody": MessageLookupByLibrary.simpleMessage(
-      "是什麼：內建組網與代理共用一個 TUN、一條 DNS 路徑和一份系統代理設定。這份清單逐面顯示目前誰說了算：組網路由、MagicDNS 裝置名、系統代理繞過、TUN 接管、出口 DNS。預設：組網每次啟動都是關的；關時組網流量直連、不受影響。打開組網後，組網地址走組網入口、裝置名經它解析。哪一行需留意，行內就寫了改什麼；這裡不會自動改任何設定。",
+      "是什麼：內建組網與代理共用一個 TUN、一條 DNS 路徑和一份系統代理設定。這份清單逐面顯示目前誰說了算：組網路由、MagicDNS 裝置名、系統代理繞過、TUN 接管、出口 DNS。預設：組網每次啟動都是關的；關時組網流量直連、不受影響。打開組網後，組網地址走組網入口、裝置名經它解析，組網網域與網段自動補進系統代理繞過名單，瀏覽器不會先把它們交給代理埠；你自己的繞過名單不被改動，關閉組網後原樣恢復。哪一行需留意，行內就寫了改什麼；這裡不會自動改任何設定。",
     ),
     "guideCoexistenceTitle": MessageLookupByLibrary.simpleMessage("共存仲裁"),
     "guideConcurrencyBody": MessageLookupByLibrary.simpleMessage(
@@ -1453,7 +1453,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideNodeExclusionTitle": MessageLookupByLibrary.simpleMessage("節點排除"),
     "guidePrivacyModeBody": MessageLookupByLibrary.simpleMessage(
-      "是什麼：一鍵遮罩介面裡出現的訂閱、節點與組名、網域、IP、出口城市與帳號標識，截圖或投屏不洩漏。預設關。只遮顯示：連線、已存設定與本機診斷仍是真實值，關掉即原樣恢復。開啟期間頂部有橫幅提醒，不會誤以為資料丟了。重啟應用自動關閉。",
+      "是什麼：一鍵遮罩介面裡出現的訂閱、節點與組名、網域、IP、出口城市與帳號標識，截圖或投屏不洩漏。預設關。只遮顯示：連線、已存設定與本機診斷仍是真實值，關掉即原樣恢復。開啟期間頂部有橫幅提醒，不會誤以為資料丟了。重啟應用自動關閉。快捷入口：長按首頁標題進入隱私模式（桌面端右鍵標題）；退出點頂部橫幅。已開啟時再長按不會關閉。",
     ),
     "guidePrivacyModeTitle": MessageLookupByLibrary.simpleMessage("隱私模式"),
     "guideRecordHealthBody": MessageLookupByLibrary.simpleMessage(
@@ -1472,7 +1472,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideToleranceTitle": MessageLookupByLibrary.simpleMessage("延遲容差"),
     "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
-      "本意：網路變弱時自動調整，盡量保證暢通——連得上、節點斷了盡快換到能通的、不卡死。預設開，好網時不做任何調整。\n\n它怎麼判斷：看最近測速的健康資料，多個節點失敗多、延遲高或抖動大才算弱網，單個節點壞不觸發。\n\n弱網時會做：自動組更勤地檢查節點、失敗兩次就換走（斷了快恢復）；同時判定放寬，抖動不誤殺好節點；保活更勤，防連接被中間設備掐掉；DNS 更快放棄無回應的伺服器。若 UDP 節點全失敗而 TCP 節點正常，判定網路限制 UDP，自動組優先用 TCP 類節點。\n\n你手動設的檢查間隔、容差、逾時和手動選的節點都不動。不想自動調整可以關。",
+      "本意：在物理弱網裡保持流暢——地鐵、隧道、地下室、高鐵上訊號衰減，WiFi 與蜂窩之間切換、基地台之間切換、5G/4G 降級回升、IP 變化、間歇斷續、高延遲抖動丟包時，盡量不斷流、卡頓短、出隧道或切換後秒恢復，不用手動重連。預設開，好網時不做任何調整。\n\n訊號切換時怎麼做：短時間斷續又回到同一網路（進出隧道、訊號短暫消失）不殺連線、不清 DNS 快取，連線靠重傳自己接上，只提前預熱目前節點；真切換（WiFi 切蜂窩、斷得太久）立即關掉舊連線、清 DNS、預熱新路，幾秒內恢復；切換太頻繁（訊號邊緣來回跳）不再反覆斷開，穩住等它安定。\n\n弱網期間還會：保活更勤，防電信業者把閒置連線掐掉；測速判定放寬，抖動不誤殺好節點、不來回換節點；DNS 給足時間，丟包時也能解析成功，快取保留抗斷續；若 UDP 節點全失敗而 TCP 節點正常，判定網路限制 UDP，自動組優先 TCP 類節點。判斷來自訊號切換/斷續事件和多節點同時變差的跡象，單個節點壞不觸發。\n\n你手動設的檢查間隔、容差、逾時和手動選的節點都不動。不想自動調整可以關，關後恢復原來的切換處理。",
     ),
     "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage("弱網自適應"),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("字體修復"),
@@ -2313,11 +2313,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("優先使用 DoH 的 HTTP/3"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("請按下按鍵"),
     "preview": MessageLookupByLibrary.simpleMessage("預覽"),
+    "privacyCopyMasked": MessageLookupByLibrary.simpleMessage(
+      "隱私模式已開——已複製遮罩值，不是原文。",
+    ),
     "privacyMode": MessageLookupByLibrary.simpleMessage("隱私模式"),
+    "privacyModeAlreadyOn": MessageLookupByLibrary.simpleMessage(
+      "隱私模式已開啟——點頂部橫幅關閉。",
+    ),
     "privacyModeDesc": MessageLookupByLibrary.simpleMessage("遮罩敏感資訊，方便截圖分享"),
     "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
       "隱私模式已開——名稱與地址已遮罩，點此關閉。",
     ),
+    "privacyModeTitleHint": MessageLookupByLibrary.simpleMessage("長按或右鍵進入隱私模式"),
     "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
       "本應用程式宣告 Android 的 REQUEST_INSTALL_PACKAGES 權限，只為在你選擇應用程式內更新時，把已下載並驗證通過的更新包交給系統安裝程式。它絕不靜默安裝任何東西：Android 會跳出自己的確認，你可以拒絕。此權限不會用來安裝其他任何套件。",
     ),
@@ -3614,10 +3621,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "wave": MessageLookupByLibrary.simpleMessage("波浪起伏"),
     "waveSpinner": MessageLookupByLibrary.simpleMessage("波瀾疊轉"),
     "weakNetwork": MessageLookupByLibrary.simpleMessage("弱網自適應"),
-    "weakNetworkDesc": MessageLookupByLibrary.simpleMessage("弱網時自動調整，盡量保證網路暢通"),
+    "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "地鐵隧道、訊號切換時自動調整，盡量不斷流、秒恢復",
+    ),
     "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage("目前：網路正常"),
     "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
-      "當前：弱網——已自動調整，優先保證暢通",
+      "目前：訊號弱/切換中——已自動調整，優先不斷流",
     ),
     "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
       "目前網路疑似限制 UDP：自動組已降低 UDP 節點優先級，TCP 類節點更穩",

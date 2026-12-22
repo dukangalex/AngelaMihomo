@@ -162,6 +162,145 @@ void main() {
         ]);
       });
     });
+
+    group('自动优选固定第一（combined14 批A）', () {
+      Proxy auto(String name) => Proxy(name: name, type: 'URLTest');
+      final withAuto = [_proxy('c'), _proxy('a'), auto('自动选择'), _proxy('b')];
+
+      List<String> names(List<Proxy> list) => [
+        for (final proxy in list) proxy.name,
+      ];
+
+      test('延迟排序：自动优选延迟最高/未测速也第一，其余按延迟升序', () {
+        for (final autoDelay in <int?>[999, -1, null]) {
+          final delays = {'自动选择': autoDelay, 'c': 300, 'a': 50, 'b': 100};
+          final sorted = sortProxies(
+            withAuto,
+            ProxiesSortType.delay,
+            delayOf: (name) => delays[name],
+          );
+          expect(names(sorted), ['自动选择', 'a', 'b', 'c']);
+        }
+      });
+
+      test('延迟排名变化：节点延迟互换后自动优选仍第一', () {
+        final first = sortProxies(
+          withAuto,
+          ProxiesSortType.delay,
+          delayOf: (name) => {'自动选择': 80, 'c': 300, 'a': 50, 'b': 100}[name],
+        );
+        final second = sortProxies(
+          withAuto,
+          ProxiesSortType.delay,
+          delayOf: (name) => {'自动选择': 400, 'c': 60, 'a': 500, 'b': 70}[name],
+        );
+        expect(names(first), ['自动选择', 'a', 'b', 'c']);
+        expect(names(second), ['自动选择', 'c', 'b', 'a']);
+      });
+
+      test('名称排序：自动优选第一，其余按名称排', () {
+        final sorted = sortProxies(withAuto, ProxiesSortType.name);
+        expect(names(sorted), ['自动选择', 'a', 'b', 'c']);
+      });
+
+      test('健康排序：自动优选无健康分也第一，其余按健康分排', () {
+        final health = {'自动选择': 0, 'c': 300, 'a': 900, 'b': 500};
+        final sorted = sortProxies(
+          withAuto,
+          ProxiesSortType.health,
+          healthOf: (name) => health[name],
+        );
+        expect(names(sorted), ['自动选择', 'a', 'b', 'c']);
+      });
+
+      test('默认顺序：自动优选移到第一，其余保持原序；已在第一原样返回', () {
+        expect(names(sortProxies(withAuto, ProxiesSortType.none)), [
+          '自动选择',
+          'c',
+          'a',
+          'b',
+        ]);
+        final alreadyFirst = [auto('自动选择'), _proxy('a')];
+        expect(
+          sortProxies(alreadyFirst, ProxiesSortType.none),
+          same(alreadyFirst),
+        );
+      });
+
+      test('地区自动与链式自动按类型识别，不靠名字', () {
+        final region = [_proxy('hk-2'), auto('香港-自动选择'), _proxy('hk-1')];
+        expect(
+          names(
+            sortProxies(
+              region,
+              ProxiesSortType.delay,
+              delayOf: (name) => {'香港-自动选择': 900, 'hk-2': 90, 'hk-1': 40}[name],
+            ),
+          ),
+          ['香港-自动选择', 'hk-1', 'hk-2'],
+        );
+        final renamed = [
+          _proxy('a'),
+          const Proxy(name: 'Fastest', type: 'URLTest'),
+        ];
+        expect(names(sortProxies(renamed, ProxiesSortType.name)), [
+          'Fastest',
+          'a',
+        ]);
+        // A leaf node merely named like an auto group is not pinned.
+        final leaf = [_proxy('b'), _proxy('自动选择'), _proxy('a')];
+        expect(names(sortProxies(leaf, ProxiesSortType.name)), [
+          'a',
+          'b',
+          '自动选择',
+        ]);
+      });
+
+      test('多个自动优选保持配置相对顺序，不随延迟互换', () {
+        final multi = [_proxy('a'), auto('自动选择'), _proxy('b'), auto('香港-自动选择')];
+        final sorted = sortProxies(
+          multi,
+          ProxiesSortType.delay,
+          delayOf: (name) =>
+              {'自动选择': 900, '香港-自动选择': 10, 'a': 50, 'b': 60}[name],
+        );
+        expect(names(sorted), ['自动选择', '香港-自动选择', 'a', 'b']);
+      });
+
+      test('与链式落地共存：自动优选第一，链式落地紧随，其余排序', () {
+        final both = [
+          _proxy('c'),
+          _proxy(explicitChainGroup),
+          auto('自动选择'),
+          _proxy('a'),
+        ];
+        for (final sortType in ProxiesSortType.values) {
+          final sorted = sortProxies(
+            both,
+            sortType,
+            delayOf: (name) =>
+                {'自动选择': 999, explicitChainGroup: 888, 'c': 300, 'a': 50}[name],
+            healthOf: (name) =>
+                {'自动选择': 0, explicitChainGroup: 0, 'c': 300, 'a': 900}[name],
+            pinChainLanding: true,
+          );
+          expect(names(sorted).take(2), ['自动选择', explicitChainGroup]);
+          expect(
+            names(sorted).last,
+            sortType == ProxiesSortType.none ? 'a' : 'c',
+          );
+        }
+        // Without the chain pin the landing entry ranks normally,
+        // the auto-select entry still leads.
+        final unpinned = sortProxies(
+          both,
+          ProxiesSortType.delay,
+          delayOf: (name) =>
+              {'自动选择': 999, explicitChainGroup: 888, 'c': 300, 'a': 50}[name],
+        );
+        expect(names(unpinned), ['自动选择', 'a', 'c', explicitChainGroup]);
+      });
+    });
   });
 
   test('sortByChar 逐字符比较，较短的前缀排在前面', () {
@@ -453,6 +592,88 @@ void main() {
       expect(names('B'), ['a', 'b', explicitChainGroup]);
     });
 
+    test('自动优选在每个组固定第一：默认顺序与名称排序、列表布局同口径', () {
+      for (final sortType in [ProxiesSortType.none, ProxiesSortType.name]) {
+        globalState.config = Config(
+          themeProps: defaultThemeProps,
+          currentProfileId: 'p',
+          profiles: [
+            Profile(
+              id: 'p',
+              autoUpdateDuration: Duration.zero,
+              unfoldSet: {'默认代理', '香港', '策略'},
+            ),
+          ],
+          proxiesStyle: ProxiesStyle(sortType: sortType),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            currentGroupsStateProvider.overrideWith(
+              (ref) => GroupsState(
+                value: [
+                  Group(
+                    type: GroupType.Selector,
+                    name: '默认代理',
+                    all: [
+                      _proxy('b'),
+                      _proxy(explicitChainGroup),
+                      const Proxy(name: '自动选择', type: 'URLTest'),
+                      _proxy('a'),
+                    ],
+                  ),
+                  Group(
+                    type: GroupType.Selector,
+                    name: '香港',
+                    all: [
+                      _proxy('hk-2'),
+                      const Proxy(name: '香港-自动选择', type: 'URLTest'),
+                      _proxy('hk-1'),
+                    ],
+                  ),
+                  Group(
+                    type: GroupType.Selector,
+                    name: '策略',
+                    all: [
+                      _proxy('香港'),
+                      const Proxy(name: '自动选择', type: 'URLTest'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.listen(sortedGroupsStateProvider(''), (_, _) {});
+
+        List<String> names(String group) => [
+          for (final proxy
+              in container
+                      .read(sortedGroupsStateProvider(''))
+                      .value
+                      .getGroup(group)
+                      ?.all ??
+                  const <Proxy>[])
+            proxy.name,
+        ];
+
+        // First selector: auto-select first, chain landing right
+        // behind it; other groups: their auto-select first.
+        expect(names('默认代理').take(2), ['自动选择', explicitChainGroup]);
+        expect(names('香港').first, '香港-自动选择');
+        expect(names('策略').first, '自动选择');
+        if (sortType == ProxiesSortType.name) {
+          expect(names('默认代理'), ['自动选择', explicitChainGroup, 'a', 'b']);
+          // Name keys are first-letter pinyin, so hk-1/hk-2 tie
+          // and keep their config order behind the pinned entry.
+          expect(names('香港'), ['香港-自动选择', 'hk-2', 'hk-1']);
+        } else {
+          expect(names('默认代理'), ['自动选择', explicitChainGroup, 'b', 'a']);
+          expect(names('香港'), ['香港-自动选择', 'hk-2', 'hk-1']);
+        }
+      }
+    });
+
     test('只排序展开的分组，展开其他分组不重排已排好的', () {
       globalState.config = Config(
         themeProps: defaultThemeProps,
@@ -565,6 +786,32 @@ void main() {
 
       expect(container.read(provider), isNull);
       final sorted = await settled(container, '', 'BG1');
+      expect(sorted, sortProxies(all, ProxiesSortType.name));
+    });
+
+    test('大分组后台排序后自动优选仍固定第一', () async {
+      final all = [
+        ...nodes(backgroundSortThreshold + 200),
+        const Proxy(name: '自动选择', type: 'URLTest'),
+      ];
+      final source = StateProvider<List<Group>>(
+        (_) => [Group(type: GroupType.Selector, name: 'BG-AUTO', all: all)],
+      );
+      final container = createContainer(source);
+      final provider = sortedGroupProxiesProvider('', 'BG-AUTO');
+      container.listen(provider, (_, _) {});
+
+      List<Proxy>? sorted;
+      for (var i = 0; i < 200; i++) {
+        final value = container.read(provider);
+        if (value != null && value.length == all.length) {
+          sorted = value;
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(sorted, isNotNull);
+      expect(sorted!.first.name, '自动选择');
       expect(sorted, sortProxies(all, ProxiesSortType.name));
     });
 

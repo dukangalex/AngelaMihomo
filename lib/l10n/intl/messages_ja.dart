@@ -821,7 +821,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coexistOk": MessageLookupByLibrary.simpleMessage("有効"),
     "coexistPacBypass": MessageLookupByLibrary.simpleMessage("システムプロキシ回避"),
     "coexistPacBypassDesc": MessageLookupByLibrary.simpleMessage(
-      "OS の回避リストが tailnet の名前と範囲をカバーしないと、ブラウザが先にプロキシポートへ渡してしまいます。",
+      "グループネットワークがオンの間、その名前（*.ts.net）と範囲（100.64.0.0/10、fd7a:115c:a1e0::/48）はシステムプロキシ回避リストへ自動で追加されます。自分のリストは保持され、オフで元に戻ります。",
     ),
     "coexistTailnetRoute": MessageLookupByLibrary.simpleMessage("Tailnet ルート"),
     "coexistTailnetRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -1562,7 +1562,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideClearHealthTitle": MessageLookupByLibrary.simpleMessage("履歴を消去"),
     "guideCoexistenceBody": MessageLookupByLibrary.simpleMessage(
-      "内容：内蔵グループネットワークとプロキシは TUN、DNS 経路、システムプロキシ設定を共有します。この一覧は面ごとにどちらが優先かを示します：tailnet ルート、MagicDNS 名、システムプロキシ回避、TUN キャプチャ、出口 DNS。既定ではエントリは起動ごとにオフで、オフの間 tailnet 通信は直接のままです。オンにすると tailnet アドレスはエントリへ、デバイス名はそのリゾルバで解決します。要確認の行には直し方が書かれています。ここで自動変更はしません。",
+      "内容：内蔵グループネットワークとプロキシは TUN、DNS 経路、システムプロキシ設定を共有します。この一覧は面ごとにどちらが優先かを示します：tailnet ルート、MagicDNS 名、システムプロキシ回避、TUN キャプチャ、出口 DNS。既定ではエントリは起動ごとにオフで、オフの間 tailnet 通信は直接のままです。オンにすると tailnet アドレスはエントリへ、デバイス名はそのリゾルバで解決し、tailnet の名前と範囲がシステムプロキシ回避へ自動追加されるため、ブラウザが先にプロキシポートへ渡すことはありません。自分の回避リストは変更されず、オフでそのまま戻ります。要確認の行には直し方が書かれています。ここで自動変更はしません。",
     ),
     "guideCoexistenceTitle": MessageLookupByLibrary.simpleMessage("共存チェック"),
     "guideConcurrencyBody": MessageLookupByLibrary.simpleMessage(
@@ -1592,7 +1592,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideNodeExclusionTitle": MessageLookupByLibrary.simpleMessage("ノード除外"),
     "guidePrivacyModeBody": MessageLookupByLibrary.simpleMessage(
-      "内容：画面に表示される購読・ノード・グループ名、ドメイン、IP、出口都市、アカウント識別子を一括で隠し、スクリーンショットや画面共有で漏れないようにします。既定はオフ。表示のみで、接続・保存設定・端末内診断は実値のまま、オフで元に戻ります。オンの間はバナーが表示されます。再起動で自動的にオフになります。",
+      "内容：画面に表示される購読・ノード・グループ名、ドメイン、IP、出口都市、アカウント識別子を一括で隠し、スクリーンショットや画面共有で漏れないようにします。既定はオフ。表示のみで、接続・保存設定・端末内診断は実値のまま、オフで元に戻ります。オンの間はバナーが表示されます。再起動で自動的にオフになります。ショートカット：ホームのタイトルを長押し（デスクトップでは右クリック）するとプライバシーモードに入ります。終了は上部のバナーをタップ。オンの間に再度長押ししてもオフにはなりません。",
     ),
     "guidePrivacyModeTitle": MessageLookupByLibrary.simpleMessage("プライバシーモード"),
     "guideRecordHealthBody": MessageLookupByLibrary.simpleMessage(
@@ -1611,7 +1611,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideToleranceTitle": MessageLookupByLibrary.simpleMessage("遅延許容差"),
     "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
-      "目的：ネットワークが弱くなったら自動で調整し、通信を保つこと——つながり続け、死んだノードからは素早く切り替え、固まらない。既定でオン、良いネットワークでは何も変えません。\n\n判定方法：最近の遅延テストの健康データから。多くのノードの失敗・高い遅延・大きなジッタでのみ弱いと判定し、単一ノードの故障では発動しません。\n\n弱い間：自動グループはより頻繁にノードを確認し、2回失敗したら切り替えます（速い復旧）。同時に判定を緩め、ジッタで良いノードを殺しません。キープアライブを頻繁にして接続が切られないようにし、DNS は無応答サーバーを早く諦めます。UDP ノードが全滅し TCP ノードが正常なら UDP 制限と判定し、TCP 系ノードを優先します。\n\n手動の間隔・許容差・タイムアウトと手動選択は上書きしません。自動調整が不要ならオフにできます。",
+      "目的：物理的に弱い回線でも滑らかに保つことです——地下鉄、トンネル、地下室、高速鉄道での電波減衰、Wi-Fiと携帯回線の切替、基地局間のハンドオーバー、5G/4Gの降格と復帰、IPの変化、断続的な途切れ、高遅延・ジッター・パケットロス。ストリームを途切れさせず、停止を短くし、トンネルや切替の後は手動再接続なしで数秒で回復します。デフォルトでオン、良好な回線では何も変えません。\n\n切替時の動作：短い途切れの後、同じネットワークに戻った場合（トンネルの出入り、電波が一瞬消えた場合）は接続とDNSキャッシュを保持し、再送で接続が自ら復旧します。現在のノードは事前に温めます。本当の切替（Wi-Fiから携帯回線、長すぎる途切れ）では古い接続を即座に閉じ、DNSを消去し、新しい経路を温めて数秒で回復します。電波の縁で切替が頻発する場合は、毎回切断せず、安定するまで耐えます。\n\n弱い間はさらに：キャリアが待機中の接続を切らないようキープアライブを頻繁に送り、ジッターで良いノードを誤判定したり行き来したりしないよう速度判定を緩め、パケットロスでも解決できるようDNSに十分な時間を与えてキャッシュを保持し、UDPノードが全て失敗してTCPノードが正常ならUDP制限と判断して自動グループでTCP系ノードを優先します。判定は切替/途切れイベントと、多数のノードが同時に悪化する兆候から行い、単一ノードの故障では発動しません。\n\n手動設定の間隔・許容差・タイムアウトと手動選択のノードは変更しません。自動調整が不要ならオフにできます。オフでは切替処理が従来の動作に戻ります。",
     ),
     "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage(
       "弱いネットワークへの適応",
@@ -2570,12 +2570,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("DoHでHTTP/3を優先使用"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("キーを入力してください"),
     "preview": MessageLookupByLibrary.simpleMessage("プレビュー"),
+    "privacyCopyMasked": MessageLookupByLibrary.simpleMessage(
+      "プライバシーモード中——元の値ではなくマスク済みの値をコピーしました。",
+    ),
     "privacyMode": MessageLookupByLibrary.simpleMessage("プライバシーモード"),
+    "privacyModeAlreadyOn": MessageLookupByLibrary.simpleMessage(
+      "プライバシーモードは既にオンです。オフにするには上部のバナーをタップしてください。",
+    ),
     "privacyModeDesc": MessageLookupByLibrary.simpleMessage(
       "機密情報を隠してスクリーンショット共有",
     ),
     "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
       "プライバシーモード中——名前とアドレスを非表示。タップで解除。",
+    ),
+    "privacyModeTitleHint": MessageLookupByLibrary.simpleMessage(
+      "長押しまたは右クリックでプライバシーモードに入る",
     ),
     "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
       "このアプリは Android の REQUEST_INSTALL_PACKAGES 権限を、アプリ内でアップデートを選んだときにダウンロード済みで検証済みの更新パッケージをシステムインストーラーに渡すためだけに宣言しています。何かを黙ってインストールすることは決してありません：Android 自身の確認が表示され、拒否できます。この権限で他のパッケージをインストールすることはありません。",
@@ -4041,13 +4050,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "waveSpinner": MessageLookupByLibrary.simpleMessage("ウェーブスピナー"),
     "weakNetwork": MessageLookupByLibrary.simpleMessage("弱いネットワークへの適応"),
     "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
-      "弱いネットワークでは自動調整し、接続を保ちます",
+      "弱い電波やハンドオーバー時に自動調整し、途切れを防いで数秒で回復",
     ),
     "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage(
       "現在：通常のネットワーク",
     ),
     "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
-      "現在：弱いネットワーク——接続維持を優先して調整済み",
+      "現在：電波が弱い/切替中——接続を途切れさせないよう調整済み",
     ),
     "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
       "このネットワークは UDP が制限されているようです：自動グループで UDP ノードの優先度を下げています。TCP 系ノードが安定します",

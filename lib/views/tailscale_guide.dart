@@ -186,7 +186,10 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
     final name = widget.deviceName.trim().isEmpty
         ? tailscaleAutoHostname()
         : widget.deviceName.trim();
-    return '{"src": ["$name"], "dst": ["autogroup:internet"], "ip": ["*"]}';
+    // Privacy mode: the displayed (and selectable) grant
+    // carries the mask glyph, not this device's name.
+    return '{"src": ["${PrivacyMask.maskWhole(name)}"], '
+        '"dst": ["autogroup:internet"], "ip": ["*"]}';
   }
 
   // ---- copy splitting (no wording changes) ----
@@ -369,36 +372,43 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
 
   Widget _grantBlock() {
     final scheme = context.colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: SelectableText(
-              _grant,
-              style: context.textTheme.bodyMedium?.copyWith(
-                fontFamily: 'monospace',
-                height: 1.55,
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (context, _, _) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: SelectableText(
+                _grant,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  fontFamily: 'monospace',
+                  height: 1.55,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          FilledButton.tonalIcon(
-            onPressed: () async {
-              AppHaptics.press();
-              await Clipboard.setData(ClipboardData(text: _grant));
-              globalState.showNotifier(appLocalizations.copiedToClipboard);
-            },
-            icon: const Icon(Icons.copy, size: 16),
-            label: Text(appLocalizations.copy),
-          ),
-        ],
+            const SizedBox(width: 10),
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                AppHaptics.press();
+                await Clipboard.setData(ClipboardData(text: _grant));
+                globalState.showNotifier(
+                  PrivacyMask.enabled.value
+                      ? appLocalizations.privacyCopyMasked
+                      : appLocalizations.copiedToClipboard,
+                );
+              },
+              icon: const Icon(Icons.copy, size: 16),
+              label: Text(appLocalizations.copy),
+            ),
+          ],
+        ),
       ),
     );
   }

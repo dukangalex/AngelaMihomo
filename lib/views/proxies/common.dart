@@ -93,8 +93,8 @@ class DelayTestRequestPool {
         if (globalState.config.delayHistoryEnabled) {
           DelayHistoryStore.instance.record(delay.name, value);
         }
-        // Weak-network tier (T672): same funnel, memory-only
-        // recent samples, same health maths. A tier transition
+        // Weak-link tier: same funnel, memory-only recent
+        // samples (link-quality evidence). A tier transition
         // re-applies the profile so the core patch parameters
         // follow the network; no transition, no re-apply.
         final monitor = WeakNetworkMonitor.instance;

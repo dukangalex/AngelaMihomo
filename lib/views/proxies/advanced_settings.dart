@@ -290,11 +290,11 @@ class _TestToleranceItem extends ConsumerWidget {
   }
 }
 
-/// Weak-network adaptation switch with the live tier shown
-/// under it (T672): normal / weak, plus the UDP-restricted
-/// hint when the health data says UDP nodes all fail while
-/// TCP nodes work. Toggling re-applies the profile so the
-/// core parameters follow at once.
+/// Weak-link adaptation switch with the live tier shown
+/// under it: normal / weak, plus the UDP-restricted hint
+/// when UDP nodes all fail while TCP nodes work. Toggling
+/// re-applies the profile so the core parameters follow at
+/// once; off also restores legacy switch handling.
 ///
 /// One shared row, two homes: the proxies advanced-settings
 /// sheet (beside timeout / interval / tolerance, where it

@@ -590,7 +590,29 @@ class ApplicationState extends ConsumerState<Application>
       child: ClashManager(
         child: ConnectivityManager(
           onConnectivityChanged: (results) async {
-            if (!results.contains(ConnectivityResult.vpn)) {
+            // Signal-switch handling (physical weak link:
+            // Wi-Fi <-> cellular, handover, tunnel outages).
+            // With weak-network adaptation on, the link
+            // machine decides: brief same-transport outage
+            // keeps connections and DNS cache so streams
+            // resume; a real switch closes stale sockets,
+            // flushes DNS and pre-warms. Off = the legacy
+            // peer behaviour (close on any change) exactly,
+            // no automatic adjustment.
+            if (globalState.isInit && globalState.config.weakNetworkEnabled) {
+              final action = WeakNetworkMonitor.instance.recordLinkEvent(
+                results.map((r) => r.name),
+              );
+              switch (action) {
+                case LinkAction.switched:
+                  globalState.appController.onLinkSwitched();
+                case LinkAction.blipRecovered:
+                  globalState.appController.onLinkBlipRecovered();
+                case LinkAction.outage:
+                case LinkAction.none:
+                  break;
+              }
+            } else if (!results.contains(ConnectivityResult.vpn)) {
               unawaited(
                 clashCore.closeConnections().then<void>(
                   (_) {},
@@ -608,11 +630,17 @@ class ApplicationState extends ConsumerState<Application>
             }
             globalState.appController.updateLocalNetwork();
             globalState.appController.addCheckIpNumDebounce();
-            if (results.any(
-              (r) =>
-                  r != ConnectivityResult.none && r != ConnectivityResult.vpn,
-            )) {
-              globalState.appController.onNetworkSwitched();
+            if (!(globalState.isInit &&
+                    globalState.config.weakNetworkEnabled) &&
+                results.any(
+                  (r) =>
+                      r != ConnectivityResult.none &&
+                      r != ConnectivityResult.vpn,
+                )) {
+              // Legacy path only: flush + pre-warm on any
+              // return of connectivity (adaptation on does
+              // this inside the switch handling above).
+              globalState.appController.onLinkSwitched(closeStale: false);
             }
           },
           child: child,

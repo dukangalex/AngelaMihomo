@@ -957,7 +957,15 @@ func ensureLogSubscriber() {
 	logSubscriber = log.Subscribe()
 	go func() {
 		for logData := range logSubscriber {
-			if logData.LogLevel < log.Level() {
+			// [MEM] governor splits are the black-box evidence
+			// for the ≤65MB core target: numbers only, one line
+			// per tick. They bypass both filters below — at the
+			// default error level (and at warning, for the
+			// under-target Info tick) the level filter dropped
+			// every split, so combined13 shipped with no
+			// composition evidence on desktop or spare at all.
+			isMem := isMemLogPayload(logData.Payload)
+			if !isMem && logData.LogLevel < log.Level() {
 				continue
 			}
 			entry := logEntry{Event: logData, Time: time.Now().UnixMilli()}
@@ -969,7 +977,7 @@ func ensureLogSubscriber() {
 				// Info logs within minutes, so a Warn emitted at
 				// setup time (e.g. Rust whole-set fallback) was
 				// lost before the logs page ever opened.
-				if logData.LogLevel < log.WARNING {
+				if !isMem && logData.LogLevel < log.WARNING {
 					continue
 				}
 			}

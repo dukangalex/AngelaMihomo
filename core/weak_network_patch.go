@@ -8,47 +8,72 @@ import (
 	"github.com/metacubex/mihomo/config"
 )
 
-// Weak-network adaptation (T672/T673). Intent (user
-// 2026-12-21): on a weak network keep traffic flowing —
-// connect, recover fast when a node drops, never wedge —
-// not merely avoid jitter misjudgement. The tier is judged
-// Dart-side from the same delay-test results behind the node
-// health page (lib/common/weak_network.dart); while weak:
+// Weak-network adaptation, physical-link first. Intent
+// (user 2026-12-21, superseding the node-health framing):
+// in physically weak environments — metro, tunnels,
+// basements, high-speed rail; signal fading, Wi-Fi <->
+// cellular and cell handovers, 5G/4G fallback, IP
+// changes, intermittent dropouts, high delay/jitter/loss
+// — keep traffic smooth: streams do not break, stalls
+// are short, recovery is seconds. The tier is judged
+// Dart-side (lib/common/weak_network.dart) from link
+// events first and many-nodes-at-once delay aggregates
+// second; signal-switch handling itself (keep vs close
+// connections, DNS-cache keeping, pre-warm) also lives
+// Dart-side. While weak, this patch only retunes core
+// parameters:
 //
-//   - fast recovery: auto-group health-check interval capped
-//     at 120 s (generated groups ship 600) and max-failed-times
-//     capped at 2 (converter ships 3, kernel default 5), so a
-//     dead node is detected and switched away from within
-//     minutes instead of up to half an hour — unless the user
-//     set their own test interval;
-//   - url-test / fallback / load-balance timeout floor 5000 ms
-//     (generated groups ship 3000; jitter on a weak network
-//     otherwise misjudges live nodes as dead), unless the user
-//     set their own health-check timeout;
-//   - url-test tolerance floor 300 ms (standing default 200),
-//     unless the user set their own tolerance;
-//   - DNS fail-fast: the resolver already races every server
-//     in a slot and takes the first answer; on a weak network
-//     the overall budget drops 5 s -> 3 s so a dead slot hands
-//     over to the fallback slot sooner. prefer-h3 is untouched
-//     (it stays off; HTTP/3 over restricted UDP is worse);
-//   - UDP-restricted networks (UDP nodes all failing while TCP
-//     nodes work, judged Dart-side): auto groups exclude
-//     UDP-carried types, but only when the group statically
-//     keeps at least one non-UDP member — an all-UDP group is
-//     left alone rather than emptied into REJECT.
+//   - fast recovery after a dead stretch: auto-group
+//     health-check interval capped at 120 s (generated
+//     groups ship 600) and max-failed-times capped at 2
+//     (converter ships 3, kernel default 5), so a landing
+//     node that died with the link is detected and
+//     switched away from within minutes instead of up to
+//     half an hour — unless the user set their own test
+//     interval;
+//   - url-test / fallback / load-balance timeout floor
+//     5000 ms (generated groups ship 3000): on a lossy,
+//     high-jitter link a live node answers slowly, and
+//     judging it dead only adds switching churn on top
+//     of the weak link — unless the user set their own
+//     health-check timeout;
+//   - url-test tolerance floor 300 ms (standing default
+//     200), unless the user set their own tolerance:
+//     jitter must not bounce the landing node back and
+//     forth;
+//   - DNS budget 5 s -> 8 s: servers in a slot already
+//     race in parallel and the cache serves stale answers
+//     through dropouts, so on a high-loss link the budget
+//     is what decides success vs failure — a DoH
+//     handshake over several 800 ms RTTs with
+//     retransmits needs the room. (An earlier 3 s
+//     fail-fast budget optimised for handing over to a
+//     fallback slot; with the default empty fallback it
+//     only failed sooner.) prefer-h3 is untouched (it
+//     stays off; HTTP/3 over restricted UDP is worse);
+//   - UDP-restricted networks (UDP nodes all failing
+//     while TCP nodes work, judged Dart-side): auto
+//     groups exclude UDP-carried types, but only when
+//     the group statically keeps at least one non-UDP
+//     member — an all-UDP group is left alone rather
+//     than emptied into REJECT. TCP-carried nodes are
+//     also the ones that survive NAT rebinding after a
+//     handover most predictably.
 //
-// Select groups are never touched: a manual choice stands.
-// Chain entry/exit groups are created after this runs and keep
-// their own protective floors. Nothing here changes routing:
-// China-direct / non-China-proxy / no-direct-after-select are
-// decided elsewhere and unaffected.
+// Keep-alive tightening (30 -> 15 s against carrier NAT
+// reaping idle connections during weak-signal stretches)
+// is applied Dart-side in the general config. Select
+// groups are never touched: a manual choice stands.
+// Chain entry/exit groups are created after this runs
+// and keep their own protective floors. Nothing here
+// changes routing: China-direct / non-China-proxy /
+// no-direct-after-select are decided elsewhere.
 const (
 	weakNetworkTimeoutFloor   = 5000
 	weakNetworkToleranceFloor = 300
 	weakNetworkIntervalCap    = 120
 	weakNetworkMaxFailedCap   = 2
-	weakNetworkDnsTimeout     = 3 * time.Second
+	weakNetworkDnsTimeout     = 8 * time.Second
 	defaultDnsTimeout         = 5 * time.Second
 )
 

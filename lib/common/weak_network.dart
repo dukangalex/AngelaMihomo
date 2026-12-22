@@ -1,16 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'delay_history.dart';
 
-/// Weak-network adaptation (T672/T673).
+/// Weak-network adaptation: physical-link first.
 ///
-/// The tier is judged from the same delay-test results that feed
-/// the node health history — no second statistics engine: recent
-/// results are aggregated with [delayHealthStatsOf], the exact
-/// median / p90 / availability maths the health page shows. The
-/// samples here are memory-only (never persisted, never uploaded)
-/// so the adaptation also works while historical recording is
-/// off; they expire after [WeakNetworkMonitor.window].
+/// Intent (user, 2026-12-21, superseding the earlier
+/// node-health framing): the target is a physically weak
+/// link — metro, tunnels, basements, high-speed rail —
+/// where signal fades, the phone hands over between Wi-Fi
+/// and cellular, between cells, or between 5G and 4G, the
+/// IP changes, and the link stutters with high delay,
+/// jitter and loss. The goal is smooth traffic there:
+/// streams do not break, stalls are short, recovery after
+/// a switch or a dead stretch is seconds, not a manual
+/// reconnect.
+///
+/// Two signal sources, physical first:
+///  1. Link events ([LinkSwitchMachine]): connectivity
+///     transitions are the direct evidence of handovers
+///     and outages, and they also drive the switch
+///     handling — a brief outage on the same transport
+///     keeps connections and the DNS cache (TCP retransmit
+///     / QUIC migration resume the stream), while a real
+///     transport change closes stale connections, flushes
+///     DNS and pre-warms the landing node at once.
+///  2. Delay-test aggregates ([assessWeakNetwork]): many
+///     nodes simultaneously slow or failing is link
+///     evidence, not node evidence — one dead node among
+///     healthy ones never flips the tier. This catches
+///     degradation with no connectivity event (cell
+///     handover or 5G/4G fallback often keeps the same
+///     "mobile" transport and may change the IP silently).
+///
+/// Samples and link events are memory-only (never
+/// persisted, never uploaded).
 enum WeakNetworkTier { normal, weak }
 
 class WeakNetworkAssessment {
@@ -21,6 +46,15 @@ class WeakNetworkAssessment {
   /// or throttles UDP. Inference from health data only — no
   /// extra probe traffic is sent anywhere.
   final bool udpRestricted;
+
+  /// The physical link itself showed weakness recently:
+  /// an outage, or repeated transport switches (handover
+  /// flapping). See [LinkSwitchMachine.physicalWeak].
+  final bool physicalWeak;
+
+  /// Delay aggregates across many nodes look like a weak
+  /// link (high failure share / delay / jitter tail).
+  final bool healthWeak;
   final int sampleCount;
   final int nodeCount;
   final double failureRate;
@@ -32,6 +66,8 @@ class WeakNetworkAssessment {
   const WeakNetworkAssessment({
     this.tier = WeakNetworkTier.normal,
     this.udpRestricted = false,
+    this.physicalWeak = false,
+    this.healthWeak = false,
     this.sampleCount = 0,
     this.nodeCount = 0,
     this.failureRate = 0,
@@ -87,6 +123,7 @@ WeakNetworkAssessment assessWeakNetwork(
       (stats.p90 >= 1200 && stats.swing >= 500);
   return WeakNetworkAssessment(
     tier: weak ? WeakNetworkTier.weak : WeakNetworkTier.normal,
+    healthWeak: weak,
     // Confident only: several UDP nodes, every one of them
     // failing repeatedly, while TCP nodes demonstrably work.
     udpRestricted: udpNodes >= 3 && udpAllFailed == udpNodes && tcpOkNodes >= 2,
@@ -98,12 +135,179 @@ WeakNetworkAssessment assessWeakNetwork(
   );
 }
 
-/// In-memory recent-results monitor. [record] is called from the
-/// single delay-test funnel; [onTierChanged] fires only on a real
-/// tier / UDP-restriction transition so the caller can re-apply
-/// the profile with the weak-network patch parameters. Exit from
-/// the weak tier needs two consecutive normal assessments
-/// (hysteresis), so a jittery network cannot flap the config.
+/// What the caller should do after a connectivity event.
+enum LinkAction {
+  /// Nothing: same link, duplicate event, or first sighting.
+  none,
+
+  /// The link just went away (tunnel, basement, dead zone).
+  /// Do nothing destructive: connections and the DNS cache
+  /// are exactly what carries streams through a brief
+  /// outage — killing them here guarantees the break the
+  /// user feels.
+  outage,
+
+  /// The link came back on the same transport after a brief
+  /// outage, or handovers are flapping too fast to chase.
+  /// Keep connections and DNS cache; only pre-warm the
+  /// landing node so the next packet does not pay a cold
+  /// dial. TCP retransmission / QUIC connection migration
+  /// resume existing streams on their own.
+  blipRecovered,
+
+  /// A real switch: Wi-Fi <-> cellular, a different
+  /// transport after an outage, or an outage long enough
+  /// that old sockets and DNS answers are stale. Close
+  /// stale connections (fast-fail beats hanging until
+  /// timeout), flush the DNS cache, pre-warm the landing
+  /// node — recovery in seconds.
+  switched,
+}
+
+/// Physical-link state machine over connectivity events.
+///
+/// Transports are connectivity result names ('wifi',
+/// 'mobile', 'ethernet', ...); 'vpn' and 'none' are not
+/// physical transports and are ignored. Pure and
+/// clock-injected so metro/tunnel sequences are unit
+/// testable without a device.
+///
+/// Boundaries, honestly: a cell handover or 5G/4G
+/// fallback often produces no connectivity event at all
+/// (same 'mobile' transport, possibly a silent IP
+/// change). No event means no switch handling here; that
+/// case is covered by the delay-aggregate signal, the
+/// weak-tier keep-alive, and kernel dial retry — not by
+/// pretending an event arrived.
+class LinkSwitchMachine {
+  /// Same transport back within this window = blip, keep
+  /// everything. Tunnel / dead-zone stretches on a metro
+  /// are typically well under this; beyond it, sockets
+  /// and NAT mappings are unlikely to still be alive.
+  static const blipGrace = Duration(seconds: 45);
+
+  /// This many transport switches inside [flapWindow]
+  /// means handover flapping (signal hunting at a cell /
+  /// Wi-Fi edge): stop closing connections on every flip
+  /// — each mass close is a guaranteed stream break —
+  /// and ride it out with pre-warm only.
+  static const flapSwitchCount = 3;
+  static const flapWindow = Duration(minutes: 2);
+
+  /// Physical weakness holds this long after the last
+  /// outage / repeated-switch evidence, so the weak-tier
+  /// parameters do not flap with every station stop.
+  static const physicalHold = Duration(minutes: 10);
+
+  Set<String>? _transports; // null = never seen; empty = outage
+  Set<String> _beforeOutage = const {};
+  DateTime? _outageSince;
+  final List<DateTime> _switchTimes = [];
+  final List<DateTime> _switchHistory = [];
+  DateTime? _lastOutageAt;
+  DateTime? _lastSwitchAt;
+
+  static Set<String> normalize(Iterable<String> results) => {
+    for (final r in results)
+      if (r != 'vpn' && r != 'none') r,
+  };
+
+  LinkAction onEvent(Iterable<String> results, DateTime now) {
+    final next = normalize(results);
+    final prev = _transports;
+    if (prev == null) {
+      _transports = next;
+      if (next.isEmpty) _outageSince = now;
+      return LinkAction.none;
+    }
+    if (next.isEmpty) {
+      if (prev.isEmpty) return LinkAction.none;
+      _beforeOutage = prev;
+      _transports = next;
+      _outageSince = now;
+      _lastOutageAt = now;
+      return LinkAction.outage;
+    }
+    if (prev.isEmpty) {
+      // Link returned after an outage.
+      _transports = next;
+      final since = _outageSince;
+      _outageSince = null;
+      final sameTransport =
+          next.length == _beforeOutage.length &&
+          next.containsAll(_beforeOutage);
+      if (sameTransport &&
+          since != null &&
+          now.difference(since) <= blipGrace) {
+        return LinkAction.blipRecovered;
+      }
+      return _registerSwitch(now);
+    }
+    if (next.length == prev.length && next.containsAll(prev)) {
+      return LinkAction.none;
+    }
+    _transports = next;
+    return _registerSwitch(now);
+  }
+
+  LinkAction _registerSwitch(DateTime now) {
+    _switchTimes
+      ..removeWhere((t) => now.difference(t) > flapWindow)
+      ..add(now);
+    _lastSwitchAt = now;
+    _switchHistory.add(now);
+    if (_switchTimes.length >= flapSwitchCount) {
+      // Flapping: suppress the destructive half of switch
+      // handling until handovers settle.
+      return LinkAction.blipRecovered;
+    }
+    return LinkAction.switched;
+  }
+
+  /// Physical weakness evidence: an outage inside the hold
+  /// window, or repeated switches (a single clean
+  /// Wi-Fi -> cellular switch when leaving home is normal
+  /// life and must not flip the weak tier).
+  bool physicalWeak(DateTime now) {
+    final outage = _lastOutageAt;
+    if (outage != null && now.difference(outage) < physicalHold) {
+      return true;
+    }
+    _switchHistory.removeWhere((t) => now.difference(t) >= physicalHold);
+    return _switchHistory.length >= 2;
+  }
+
+  /// When physical weakness will expire if nothing new
+  /// happens; null when not physically weak.
+  DateTime? physicalWeakUntil(DateTime now) {
+    if (!physicalWeak(now)) return null;
+    var until = _lastOutageAt?.add(physicalHold);
+    final switchUntil = _lastSwitchAt?.add(physicalHold);
+    if (switchUntil != null && (until == null || switchUntil.isAfter(until))) {
+      until = switchUntil;
+    }
+    return until;
+  }
+
+  void reset() {
+    _transports = null;
+    _beforeOutage = const {};
+    _outageSince = null;
+    _switchTimes.clear();
+    _switchHistory.clear();
+    _lastOutageAt = null;
+    _lastSwitchAt = null;
+  }
+}
+
+/// In-memory weak-link monitor. [record] is called from the
+/// single delay-test funnel; [recordLinkEvent] from the
+/// connectivity listener. [onTierChanged] fires only on a
+/// real tier / UDP-restriction transition so the caller can
+/// re-apply the profile with the weak-network patch
+/// parameters. Exit from a health-driven weak tier needs
+/// two consecutive normal assessments (hysteresis); a
+/// purely physical weak tier exits when its hold expires.
 class WeakNetworkMonitor {
   WeakNetworkMonitor._();
 
@@ -123,6 +327,8 @@ class WeakNetworkMonitor {
   void Function(WeakNetworkAssessment next)? onTierChanged;
 
   final Map<String, List<DelaySample>> _samples = {};
+  final LinkSwitchMachine _link = LinkSwitchMachine();
+  Timer? _physicalExpiry;
   int _normalStreak = 0;
 
   WeakNetworkAssessment get current => assessment.value;
@@ -134,6 +340,29 @@ class WeakNetworkMonitor {
     list.add(DelaySample(now.millisecondsSinceEpoch ~/ 1000, delay));
     _prune(now);
     _reassess(now);
+  }
+
+  /// Feed one connectivity event; returns the switch
+  /// handling the caller should perform. Also refreshes
+  /// the tier: outage / handover evidence is physical
+  /// weakness even before any delay test notices.
+  LinkAction recordLinkEvent(Iterable<String> results, {DateTime? at}) {
+    final now = at ?? DateTime.now();
+    final action = _link.onEvent(results, now);
+    _reassess(now);
+    _armPhysicalExpiry(now);
+    return action;
+  }
+
+  void _armPhysicalExpiry(DateTime now) {
+    _physicalExpiry?.cancel();
+    final until = _link.physicalWeakUntil(now);
+    if (until == null) return;
+    final wait = until.difference(now);
+    _physicalExpiry = Timer(
+      wait.isNegative ? Duration.zero : wait,
+      () => _reassess(DateTime.now()),
+    );
   }
 
   void _prune(DateTime now) {
@@ -148,20 +377,38 @@ class WeakNetworkMonitor {
   }
 
   void _reassess(DateTime now) {
-    final next = assessWeakNetwork(_samples, typeLookup?.call() ?? const {});
+    final health = assessWeakNetwork(_samples, typeLookup?.call() ?? const {});
+    final physical = _link.physicalWeak(now);
+    final next = WeakNetworkAssessment(
+      tier: health.isWeak || physical
+          ? WeakNetworkTier.weak
+          : WeakNetworkTier.normal,
+      udpRestricted: health.udpRestricted,
+      physicalWeak: physical,
+      healthWeak: health.healthWeak,
+      sampleCount: health.sampleCount,
+      nodeCount: health.nodeCount,
+      failureRate: health.failureRate,
+      median: health.median,
+      p90: health.p90,
+    );
     final prev = assessment.value;
     if (next.isWeak) {
       _normalStreak = 0;
-    } else if (prev.isWeak) {
-      // Hysteresis: one good batch on a jittery network must not
-      // drop the weak tier (and re-apply the profile) at once.
-      // Samples expiring below the evidence floor also count as
-      // normal, so the tier always recovers eventually.
+    } else if (prev.isWeak && prev.healthWeak) {
+      // Hysteresis: one good batch on a jittery link must
+      // not drop the weak tier (and re-apply the profile)
+      // at once. Samples expiring below the evidence floor
+      // also count as normal, so the tier always recovers
+      // eventually. A purely physical tier needs no streak:
+      // its hold already is the hysteresis.
       _normalStreak++;
       if (_normalStreak < 2) {
         assessment.value = WeakNetworkAssessment(
           tier: WeakNetworkTier.weak,
           udpRestricted: prev.udpRestricted,
+          physicalWeak: prev.physicalWeak,
+          healthWeak: prev.healthWeak,
           sampleCount: next.sampleCount,
           nodeCount: next.nodeCount,
           failureRate: next.failureRate,
@@ -181,6 +428,8 @@ class WeakNetworkMonitor {
   /// Test seam.
   void resetForTest() {
     _samples.clear();
+    _link.reset();
+    _physicalExpiry?.cancel();
     _normalStreak = 0;
     assessment.value = const WeakNetworkAssessment();
   }

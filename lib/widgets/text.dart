@@ -265,6 +265,7 @@ class MaskedText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
   final TextAlign? textAlign;
+  final bool? softWrap;
   final bool whole;
 
   const MaskedText(
@@ -274,6 +275,7 @@ class MaskedText extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.textAlign,
+    this.softWrap,
     this.whole = false,
   });
 
@@ -287,6 +289,7 @@ class MaskedText extends StatelessWidget {
         maxLines: maxLines,
         overflow: overflow,
         textAlign: textAlign,
+        softWrap: softWrap,
       ),
     );
   }

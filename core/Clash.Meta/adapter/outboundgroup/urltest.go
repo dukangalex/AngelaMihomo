@@ -60,7 +60,11 @@ func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Co
 	c, err = proxy.DialContext(ctx, metadata)
 	if err == nil {
 		c.AppendToChains(u)
-	} else {
+	} else if ctx.Err() == nil {
+		// A caller-cancelled dial (the chained-WG entry-DNS race
+		// cancels its losers, budgets expire) says nothing about
+		// the node's health; counting it churned retests and
+		// failure toasts against a healthy entry.
 		u.onDialFailed(proxy.Type(), err, u.healthCheck)
 		u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 	}
@@ -88,7 +92,7 @@ func (u *URLTest) ListenPacketContext(ctx context.Context, metadata *C.Metadata)
 		if u.selected == "" {
 			pc = wrapUDPFirstPacket(pc, &u.udpDead, u.Name(), proxy, u.fastSingle.Reset)
 		}
-	} else {
+	} else if ctx.Err() == nil {
 		if u.selected == "" && isUDPTransportClosed(err) {
 			u.udpDead.mark(proxy.Name())
 		}

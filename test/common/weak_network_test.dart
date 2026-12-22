@@ -159,4 +159,122 @@ void main() {
       expect(m.current.isWeak, isFalse);
     });
   });
+
+  group('LinkSwitchMachine (signal switching)', () {
+    final t0 = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+    DateTime at(int seconds) => t0.add(Duration(seconds: seconds));
+
+    test('tunnel blip: outage keeps everything, same transport back '
+        'within grace is blipRecovered, never switched', () {
+      final m = LinkSwitchMachine();
+      expect(m.onEvent(['mobile', 'vpn'], at(0)), LinkAction.none);
+      expect(m.onEvent(['none'], at(60)), LinkAction.outage);
+      expect(m.onEvent(['mobile', 'vpn'], at(85)), LinkAction.blipRecovered);
+      expect(m.physicalWeak(at(85)), isTrue);
+    });
+
+    test('wifi to cellular is a real switch', () {
+      final m = LinkSwitchMachine();
+      m.onEvent(['wifi'], at(0));
+      expect(m.onEvent(['mobile'], at(30)), LinkAction.switched);
+      // One clean switch leaving home is normal life: the
+      // weak tier must not flip.
+      expect(m.physicalWeak(at(30)), isFalse);
+    });
+
+    test('outage returning on a different transport is a switch', () {
+      final m = LinkSwitchMachine();
+      m.onEvent(['wifi'], at(0));
+      m.onEvent(['none'], at(10));
+      expect(m.onEvent(['mobile'], at(25)), LinkAction.switched);
+    });
+
+    test('long outage on same transport is a switch, not a blip', () {
+      final m = LinkSwitchMachine();
+      m.onEvent(['mobile'], at(0));
+      m.onEvent(['none'], at(10));
+      expect(m.onEvent(['mobile'], at(10 + 120)), LinkAction.switched);
+    });
+
+    test('handover flapping suppresses destructive handling', () {
+      final m = LinkSwitchMachine();
+      m.onEvent(['wifi'], at(0));
+      expect(m.onEvent(['mobile'], at(10)), LinkAction.switched);
+      expect(m.onEvent(['wifi'], at(20)), LinkAction.switched);
+      // Third flip inside two minutes: ride it out.
+      expect(m.onEvent(['mobile'], at(30)), LinkAction.blipRecovered);
+      expect(m.onEvent(['wifi'], at(40)), LinkAction.blipRecovered);
+      expect(m.physicalWeak(at(40)), isTrue);
+    });
+
+    test('duplicate and vpn-only noise produce no action', () {
+      final m = LinkSwitchMachine();
+      m.onEvent(['wifi', 'vpn'], at(0));
+      expect(m.onEvent(['wifi', 'vpn'], at(10)), LinkAction.none);
+      expect(m.onEvent(['wifi'], at(20)), LinkAction.none);
+    });
+
+    test('physical weakness expires after the hold', () {
+      final m = LinkSwitchMachine();
+      m.onEvent(['mobile'], at(0));
+      m.onEvent(['none'], at(10));
+      m.onEvent(['mobile'], at(30));
+      expect(m.physicalWeak(at(30)), isTrue);
+      expect(m.physicalWeak(at(30 + 11 * 60)), isFalse);
+    });
+
+    test('metro ride simulation: zero destructive actions across '
+        'station tunnels, weak tier held, then recovery', () {
+      final m = LinkSwitchMachine();
+      var destructive = 0;
+      var blips = 0;
+      // 20 minutes: signal dies 20 s in each tunnel between
+      // stations, returns on the same mobile transport.
+      m.onEvent(['mobile'], at(0));
+      for (var station = 1; station <= 8; station++) {
+        final base = station * 150;
+        final a1 = m.onEvent(['none'], at(base));
+        final a2 = m.onEvent(['mobile'], at(base + 20));
+        if (a1 == LinkAction.switched || a2 == LinkAction.switched) {
+          destructive++;
+        }
+        if (a2 == LinkAction.blipRecovered) blips++;
+        expect(m.physicalWeak(at(base + 20)), isTrue);
+      }
+      expect(destructive, 0);
+      expect(blips, 8);
+      // Eleven quiet minutes after the last tunnel: normal.
+      expect(m.physicalWeak(at(8 * 150 + 20 + 11 * 60)), isFalse);
+    });
+  });
+
+  group('WeakNetworkMonitor physical signal', () {
+    setUp(() => WeakNetworkMonitor.instance.resetForTest());
+    tearDown(() => WeakNetworkMonitor.instance.resetForTest());
+
+    test('outage flips weak tier without any delay samples; '
+        'expiry exits without hysteresis streak', () {
+      final m = WeakNetworkMonitor.instance;
+      final t0 = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+      var transitions = 0;
+      m.onTierChanged = (_) => transitions++;
+      m.recordLinkEvent(['mobile'], at: t0);
+      expect(m.current.isWeak, isFalse);
+      final action = m.recordLinkEvent([
+        'none',
+      ], at: t0.add(const Duration(seconds: 30)));
+      expect(action, LinkAction.outage);
+      expect(m.current.isWeak, isTrue);
+      expect(m.current.physicalWeak, isTrue);
+      expect(m.current.healthWeak, isFalse);
+      m.recordLinkEvent(['mobile'], at: t0.add(const Duration(seconds: 50)));
+      expect(m.current.isWeak, isTrue);
+      // After the hold, one reassessment exits (physical
+      // hold is its own hysteresis).
+      m.record('a', 100, at: t0.add(const Duration(minutes: 12)));
+      expect(m.current.isWeak, isFalse);
+      expect(transitions, 2);
+      m.onTierChanged = null;
+    });
+  });
 }

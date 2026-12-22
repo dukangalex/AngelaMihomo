@@ -831,7 +831,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coexistOk": MessageLookupByLibrary.simpleMessage("적용 중"),
     "coexistPacBypass": MessageLookupByLibrary.simpleMessage("시스템 프록시 우회"),
     "coexistPacBypassDesc": MessageLookupByLibrary.simpleMessage(
-      "OS 우회 목록이 테일넷 이름과 범위를 덮지 않으면 브라우저가 먼저 프록시 포트로 넘깁니다.",
+      "그룹 네트워크가 켜져 있는 동안 그 이름(*.ts.net)과 범위(100.64.0.0/10, fd7a:115c:a1e0::/48)가 시스템 프록시 우회 목록에 자동으로 추가됩니다. 내 목록은 유지되고 끄면 원래대로 돌아옵니다.",
     ),
     "coexistTailnetRoute": MessageLookupByLibrary.simpleMessage("테일넷 경로"),
     "coexistTailnetRouteDesc": MessageLookupByLibrary.simpleMessage(
@@ -1564,7 +1564,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideClearHealthTitle": MessageLookupByLibrary.simpleMessage("기록 지우기"),
     "guideCoexistenceBody": MessageLookupByLibrary.simpleMessage(
-      "내용: 내장 그룹 네트워크와 프록시는 TUN 하나, DNS 경로 하나, 시스템 프록시 설정 하나를 공유합니다. 이 목록은 면마다 어느 쪽이 우선인지 보여줍니다: 테일넷 경로, MagicDNS 이름, 시스템 프록시 우회, TUN 캡처, 출구 DNS. 기본값으로 항목은 시작할 때마다 꺼져 있고, 꺼진 동안 테일넷 트래픽은 직접 그대로입니다. 켜면 테일넷 주소는 항목으로 가고 기기 이름은 그 리졸버로 해석됩니다. 확인이 필요한 줄에는 고치는 법이 적혀 있습니다. 여기서 자동으로 바꾸는 것은 없습니다.",
+      "내용: 내장 그룹 네트워크와 프록시는 TUN 하나, DNS 경로 하나, 시스템 프록시 설정 하나를 공유합니다. 이 목록은 면마다 어느 쪽이 우선인지 보여줍니다: 테일넷 경로, MagicDNS 이름, 시스템 프록시 우회, TUN 캡처, 출구 DNS. 기본값으로 항목은 시작할 때마다 꺼져 있고, 꺼진 동안 테일넷 트래픽은 직접 그대로입니다. 켜면 테일넷 주소는 항목으로 가고 기기 이름은 그 리졸버로 해석되며, 테일넷 이름과 범위가 시스템 프록시 우회에 자동으로 추가되어 브라우저가 먼저 프록시 포트로 넘기지 않습니다. 내 우회 목록은 바뀌지 않고 끄면 그대로 돌아옵니다. 확인이 필요한 줄에는 고치는 법이 적혀 있습니다. 여기서 자동으로 바꾸는 것은 없습니다.",
     ),
     "guideCoexistenceTitle": MessageLookupByLibrary.simpleMessage("공존 점검"),
     "guideConcurrencyBody": MessageLookupByLibrary.simpleMessage(
@@ -1594,7 +1594,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideNodeExclusionTitle": MessageLookupByLibrary.simpleMessage("노드 제외"),
     "guidePrivacyModeBody": MessageLookupByLibrary.simpleMessage(
-      "내용: 화면에 표시되는 구독·노드·그룹 이름, 도메인, IP, 출구 도시, 계정 식별자를 한 번에 가려 스크린샷이나 화면 공유로 새지 않게 합니다. 기본값은 꺼짐입니다. 표시만 가리며 연결·저장된 설정·기기 내 진단은 실제 값 그대로이고, 끄면 원래대로 돌아옵니다. 켜진 동안 배너가 보입니다. 앱을 다시 시작하면 자동으로 꺼집니다.",
+      "내용: 화면에 표시되는 구독·노드·그룹 이름, 도메인, IP, 출구 도시, 계정 식별자를 한 번에 가려 스크린샷이나 화면 공유로 새지 않게 합니다. 기본값은 꺼짐입니다. 표시만 가리며 연결·저장된 설정·기기 내 진단은 실제 값 그대로이고, 끄면 원래대로 돌아옵니다. 켜진 동안 배너가 보입니다. 앱을 다시 시작하면 자동으로 꺼집니다.단축 진입: 홈 제목을 길게 누르면(데스크톱에서는 우클릭) 개인정보 모드에 들어갑니다. 종료는 상단 배너를 누르세요. 켜진 상태에서 다시 길게 눌러도 꺼지지 않습니다.",
     ),
     "guidePrivacyModeTitle": MessageLookupByLibrary.simpleMessage("개인정보 모드"),
     "guideRecordHealthBody": MessageLookupByLibrary.simpleMessage(
@@ -1613,7 +1613,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideToleranceTitle": MessageLookupByLibrary.simpleMessage("지연 허용치"),
     "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
-      "목적: 네트워크가 약해지면 자동 조정해 통신을 유지하는 것 — 연결을 지키고, 죽은 노드에서는 빨리 바꾸고, 멈추지 않습니다. 기본 켜짐이며 좋은 네트워크에서는 아무것도 바꾸지 않습니다.\n\n판단 방법: 최근 지연 테스트 건강 데이터로 봅니다. 여러 노드 실패·높은 지연·큰 지터일 때만 약한 네트워크로 보며, 노드 하나가 죽어서는 발동하지 않습니다.\n\n약할 때: 자동 그룹이 노드를 더 자주 확인하고 두 번 실패하면 바꿉니다(빠른 복구). 동시에 판정을 넓혀 지터로 좋은 노드를 죽이지 않고, 킵얼라이브를 자주 해 연결이 끊기지 않게 하며, DNS는 무응답 서버를 빨리 포기합니다. UDP 노드가 전부 실패하고 TCP 노드가 정상이면 UDP 제한으로 보고 TCP 계열 노드를 우선합니다.\n\n수동 간격·허용 오차·타임아웃과 수동 선택은 덮지 않습니다. 자동 조정을 원치 않으면 끌 수 있습니다.",
+      "목적: 물리적으로 약한 링크에서도 부드럽게 유지하는 것입니다 — 지하철, 터널, 지하실, 고속철도에서의 신호 감쇠, Wi-Fi와 셀룰러 간 전환, 기지국 간 핸드오버, 5G/4G 강등과 복귀, IP 변경, 간헐적 끊김, 높은 지연·지터·패킷 손실. 스트림이 끊기지 않고, 멈춤은 짧게, 터널이나 전환 후에는 수동 재연결 없이 수 초 내 복구됩니다. 기본 켜짐이며, 좋은 네트워크에서는 아무것도 바뀌지 않습니다.\n\n전환 시 동작: 짧은 끊김 후 같은 네트워크로 돌아오면(터널 진입/탈출, 신호가 잠시 사라진 경우) 연결과 DNS 캐시를 유지하고 재전송으로 연결이 스스로 이어집니다. 현재 노드는 미리 예열합니다. 진짜 전환(Wi-Fi에서 셀룰러로, 너무 긴 끊김)에서는 오래된 연결을 즉시 닫고 DNS를 비우며 새 경로를 예열해 수 초 내 복구합니다. 신호 경계에서 전환이 너무 잦으면 매번 끊지 않고 안정될 때까지 버팁니다.\n\n약한 동안에는 또한: 통신사가 유휴 연결을 끊지 않도록 킵얼라이브를 더 자주 보내고, 지터로 좋은 노드를 잘못 죽이거나 오가지 않도록 속도 판정을 넓히며, 패킷 손실 속에서도 성공할 수 있도록 DNS에 충분한 시간을 주고 캐시를 유지하고, UDP 노드가 모두 실패하고 TCP 노드가 정상이면 UDP 제한으로 판단해 자동 그룹에서 TCP 계열 노드를 우선합니다. 판단은 전환/끊김 이벤트와 여러 노드가 동시에 나빠지는 징후에서 오며, 노드 하나가 죽은 것으로는 발동하지 않습니다.\n\n수동으로 설정한 간격·허용 오차·타임아웃과 수동 선택 노드는 건드리지 않습니다. 자동 조정을 원하지 않으면 끌 수 있으며, 끄면 전환 처리가 기존 동작으로 돌아갑니다.",
     ),
     "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage("약한 네트워크 적응"),
     "harmonyFont": MessageLookupByLibrary.simpleMessage("글꼴 복구"),
@@ -2560,10 +2560,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("DoH에서 HTTP/3 우선 사용"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("키를 누르세요"),
     "preview": MessageLookupByLibrary.simpleMessage("미리보기"),
+    "privacyCopyMasked": MessageLookupByLibrary.simpleMessage(
+      "개인정보 모드 켜짐 — 원본이 아닌 가려진 값을 복사했습니다.",
+    ),
     "privacyMode": MessageLookupByLibrary.simpleMessage("개인정보 모드"),
+    "privacyModeAlreadyOn": MessageLookupByLibrary.simpleMessage(
+      "개인정보 모드가 이미 켜져 있습니다. 끄려면 상단 배너를 누르세요.",
+    ),
     "privacyModeDesc": MessageLookupByLibrary.simpleMessage("민감한 정보를 가려 캡처 공유"),
     "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
       "개인정보 모드 켜짐 — 이름과 주소가 가려졌습니다. 눌러서 끄기.",
+    ),
+    "privacyModeTitleHint": MessageLookupByLibrary.simpleMessage(
+      "길게 누르거나 우클릭해 개인정보 모드 진입",
     ),
     "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
       "이 앱은 Android의 REQUEST_INSTALL_PACKAGES 권한을, 앱 내 업데이트를 선택했을 때 다운로드하고 검증한 업데이트 패키지를 시스템 설치 프로그램에 넘기기 위해서만 선언합니다. 어떤 것도 몰래 설치하지 않습니다. Android 자체 확인 창이 표시되며 거부할 수 있습니다. 이 권한으로 다른 패키지를 설치하지 않습니다.",
@@ -4024,13 +4033,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "waveSpinner": MessageLookupByLibrary.simpleMessage("웨이브 스피너"),
     "weakNetwork": MessageLookupByLibrary.simpleMessage("약한 네트워크 적응"),
     "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
-      "약한 네트워크에서 자동 조정해 연결을 유지합니다",
+      "약한 신호와 핸드오버 시 자동 조정해 끊김을 막고 수 초 내 복구",
     ),
     "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage(
       "현재: 정상 네트워크",
     ),
     "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
-      "현재: 약한 네트워크 — 연결 유지 우선으로 조정됨",
+      "현재: 신호 약함/전환 중 — 스트림이 끊기지 않도록 조정됨",
     ),
     "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
       "이 네트워크는 UDP가 제한된 것으로 보입니다: 자동 그룹에서 UDP 노드 우선순위를 낮췄습니다. TCP 유형 노드가 더 안정적입니다",

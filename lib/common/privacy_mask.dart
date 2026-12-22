@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 /// Global privacy mode (T669): one switch masks sensitive
@@ -28,6 +30,35 @@ class PrivacyMask {
   static void _notifyRegistryChanged() => enabled.poke();
 
   static final Set<String> _literals = {};
+
+  /// Literals fed by surfaces whose sensitive names do not
+  /// live in provider state (the tailnet: device names,
+  /// MagicDNS suffix, account, peer addresses). Additive for
+  /// the session on purpose: a name learned while connected
+  /// must keep masking after the status read that carried it
+  /// is gone, and masking a departed peer's name elsewhere
+  /// is harmless next to leaking it.
+  static final Set<String> _extraLiterals = {};
+  static var _extraPokeScheduled = false;
+
+  static void registerExtra(Iterable<String> literals) {
+    var changed = false;
+    for (final raw in literals) {
+      final value = raw.trim();
+      if (value.length >= minLiteralLength && _extraLiterals.add(value)) {
+        changed = true;
+      }
+    }
+    if (!changed || !enabled.value || _extraPokeScheduled) return;
+    _extraPokeScheduled = true;
+    // Callers may register during build; poking listeners
+    // synchronously there can mark built widgets dirty
+    // mid-frame. A microtask lands after the build.
+    scheduleMicrotask(() {
+      _extraPokeScheduled = false;
+      if (enabled.value) _notifyRegistryChanged();
+    });
+  }
 
   /// Literals shorter than this are too generic to mask safely
   /// (a node named "US" would blank half the UI).
@@ -70,6 +101,16 @@ class PrivacyMask {
   // ('192.16…' / 'fe80:…') still identifies the LAN segment;
   // in privacy mode it collapses like a full address.
   static final _halfIp = RegExp(r'\b(?:\d{1,3}\.\d{1,3}|[0-9A-Fa-f]{2,4}:)…');
+  // Bypass-list forms (combined14 batch E): wildcard ranges
+  // (100.64.*) and CIDR ranges (100.64.0.0/10,
+  // fd7a:115c:a1e0::/48) identify the tailnet segment as
+  // surely as a full address, so they collapse whole,
+  // prefix length included.
+  static final _wildcardIp = RegExp(r'\b\d{1,3}(?:\.\d{1,3}){0,2}\.\*');
+  static final _cidr = RegExp(
+    r'\b(?:\d{1,3}\.){3}\d{1,3}/\d{1,2}\b'
+    r'|\b[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{0,4}){1,7}/\d{1,3}\b',
+  );
 
   /// Masks [text] when privacy mode is on; identity otherwise.
   static String mask(String text) {
@@ -77,7 +118,7 @@ class PrivacyMask {
     var out = text;
     // Longest first so a node name containing a group name
     // collapses to one glyph run, not nested fragments.
-    final sorted = _literals.toList()
+    final sorted = {..._literals, ..._extraLiterals}.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final literal in sorted) {
       if (out.contains(literal)) {
@@ -85,6 +126,8 @@ class PrivacyMask {
       }
     }
     out = out.replaceAll(_email, maskGlyph);
+    out = out.replaceAll(_cidr, maskGlyph);
+    out = out.replaceAll(_wildcardIp, maskGlyph);
     out = out.replaceAll(_ipv4, maskGlyph);
     out = out.replaceAllMapped(_ipv6, (m) {
       // Times (12:30:45) and ratios match the loose IPv6 shape;
@@ -112,9 +155,16 @@ class PrivacyMask {
     return maskGlyph;
   }
 
+  /// The value a copy action may put on the clipboard:
+  /// privacy mode copies the mask glyph, never the plain
+  /// sensitive value — the clipboard is a display surface
+  /// the moment it is pasted into a screenshot.
+  static String copyValue(String value) => enabled.value ? maskGlyph : value;
+
   /// Test seam.
   static void resetForTest() {
     _literals.clear();
+    _extraLiterals.clear();
     enabled.value = false;
   }
 }

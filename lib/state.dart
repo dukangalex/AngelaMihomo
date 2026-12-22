@@ -909,7 +909,12 @@ class GlobalState {
       vpnProps: config.vpnProps,
       onlyStatisticsProxy: config.appSetting.onlyStatisticsProxy,
       currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
-      bypassDomain: config.networkProps.bypassDomain,
+      bypassDomain: effectiveBypassDomains(
+        config.networkProps.bypassDomain,
+        tailscaleEnabled: tailscaleEntryActive(
+          tailscalePropsForProfile(config.appSetting, currentProfile?.id),
+        ),
+      ),
       trafficStats: TrafficStatsOptions.fromProps(config.trafficStatsProps),
     );
   }
@@ -1413,9 +1418,11 @@ class GlobalState {
       'unified-delay': patchConfig.unifiedDelay,
       'ipv6': patchConfig.ipv6,
       'log-level': patchConfig.logLevel.name,
-      // Weak-network keep-alive (T673): 30 -> 15 s against
-      // aggressive NAT/idle reaping, only while the user left
-      // the default; a value they set themselves stands.
+      // Weak-link keep-alive: 30 -> 15 s while the physical
+      // link is weak (metro/tunnel/handover stretches), so
+      // carrier NAT does not reap idle connections between
+      // signal gaps. Only while the user left the default;
+      // a value they set themselves stands.
       'keep-alive-interval':
           config.weakNetworkEnabled &&
               WeakNetworkMonitor.instance.current.isWeak &&
@@ -1527,10 +1534,11 @@ class GlobalState {
       'health-check-timeout': config.healthCheckTimeout,
       'test-interval': config.testInterval,
       'test-tolerance': config.testTolerance,
-      // Weak-network tier (T672/T673): judged Dart-side from
-      // the health data; the core patch widens auto-group
-      // health-check room and deprioritises UDP nodes only
-      // while this is on. Manual settings win core-side.
+      // Weak-link tier: judged Dart-side from link events
+      // first and delay aggregates second; the core patch
+      // retunes auto-group probing and DNS budget and
+      // deprioritises UDP nodes only while this is on.
+      // Manual settings win core-side.
       'weak-network':
           config.weakNetworkEnabled &&
           WeakNetworkMonitor.instance.current.isWeak,

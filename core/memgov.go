@@ -3,6 +3,7 @@ package main
 import (
 	"runtime"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,7 +23,7 @@ import (
 // (stop, suspend, shadow probe, manual GC); nothing returns
 // idle pages that accumulate during steady running.
 //
-// The governor ticks every 2 minutes while the listener is
+// The governor ticks every minute while the listener is
 // running, logs the full split to the black-box log (the
 // evidence base for the ≤65MB A/B), and forces a reclaim
 // when the reading is over target and enough of it is
@@ -49,6 +50,27 @@ import (
 // parameters stay and the governor's thresholds move to
 // the target line. Over-target ticks log at Warn so the
 // composition reaches the desktop black-box log.
+//
+// Combined14 (2026-12-21): that Warn never arrived — the
+// log subscriber drops everything below the configured
+// level first, and the default level is error (warning
+// still drops the under-target Info tick), so neither
+// desktop nor spare produced a single [MEM] line. The
+// subscriber now lets [MEM] splits through both filters
+// (see ensureLogSubscriber). Desktop long-run readings
+// the same day (3.5h uptime, ~30 connections) swung
+// 62.4–66.5MB within minutes: the live set sits just
+// under target and the returnable share that tips it
+// over is smaller than the old over-target floors
+// (retained 4MiB / garbage 8MiB), so an over-target
+// reading could ride a full tick — or several — before
+// natural GC pulled it back. The floors drop to
+// 2MiB/4MiB and the tick to one minute; a reclaim is
+// one FreeOSMemory against a ~60MiB heap, at most once
+// a minute and only while over target, which is noise
+// next to the GC work the heap already does. When the
+// live set itself exceeds target the governor still
+// stays out (alloc-bound case in the tests).
 
 type memSplit struct {
 	alloc         uint64 // HeapAlloc: reachable bytes
@@ -100,14 +122,16 @@ const (
 	memReclaimRetainedFloor = 16 << 20
 	// Over target, a smaller retained share is already
 	// worth returning: it is the difference between the
-	// reading and the target in the desktop 81–83MB band.
-	memReclaimRetainedOverTarget = 4 << 20
+	// reading and the target in the desktop 81–83MB band,
+	// and in the combined14 62–66MB swing band a 2MiB
+	// retained share is what tips the reading over.
+	memReclaimRetainedOverTarget = 2 << 20
 	// Over target with little retained idle, uncollected
 	// garbage inside in-use spans (inuse − alloc) is the
 	// other returnable share; a forced GC collects it and
 	// the scavenger return rides the same pass.
-	memReclaimGarbageOverTarget = 8 << 20
-	memGovernorTickInterval     = 2 * time.Minute
+	memReclaimGarbageOverTarget = 4 << 20
+	memGovernorTickInterval     = time.Minute
 )
 
 func shouldReclaimMemory(s memSplit) bool {
@@ -122,6 +146,14 @@ func shouldReclaimMemory(s memSplit) bool {
 	}
 	return s.inuse > s.alloc &&
 		s.inuse-s.alloc >= memReclaimGarbageOverTarget
+}
+
+// isMemLogPayload reports whether a core log line is a
+// governor split. The log subscriber uses it to let splits
+// reach the black-box log regardless of the configured log
+// level (see ensureLogSubscriber).
+func isMemLogPayload(payload string) bool {
+	return strings.HasPrefix(payload, "[MEM] ")
 }
 
 func logMemSplit(tag string, s memSplit) {

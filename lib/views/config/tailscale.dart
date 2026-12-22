@@ -97,9 +97,8 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
             child: Icon(
               Icons.info_outline_rounded,
               size: 17,
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.75),
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: 0.75),
             ),
           ),
         ),
@@ -346,6 +345,16 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
             proxy.name,
     }.toList();
     final l10n = appLocalizations;
+    // Saved identity values must mask in sentences too
+    // (hostname subtitle, hero exit line), not only as
+    // whole-value pills.
+    PrivacyMask.registerExtra([
+      props.hostname,
+      props.exitNode,
+      tailscaleAutoHostname(),
+      tailscaleEffectiveHostname(props),
+      frontValue,
+    ]);
     final phase = tailscalePhase(
       enabled: props.enabled,
       coreRunning: ref.watch(runTimeProvider) != null,
@@ -366,7 +375,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
 
     Widget footnote(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
-      child: Text(
+      child: MaskedText(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -384,6 +393,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           subtitle: l10n.tailscaleFrontProxyDesc,
           info: _infoButton(TailscaleGuideSection.frontProxy),
           value: frontPill,
+          valueSensitive: frontMode == TailscaleFrontMode.named,
           isDefault: frontMode == TailscaleFrontMode.directFirst,
           onTap: () =>
               unawaited(_pickFrontProxy(frontOptions, frontValue, frontText)),
@@ -401,6 +411,10 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           value: props.hostname.trim().isEmpty
               ? '${l10n.tailscaleHostnameAuto} · ${tailscaleAutoHostname()}'
               : props.hostname.trim(),
+          // Auto form keeps its label; the registered auto
+          // hostname masks inside it. A custom name is the
+          // whole value.
+          valueSensitive: props.hostname.trim().isNotEmpty,
           isDefault: props.hostname.trim().isEmpty,
           onTap: () => unawaited(_editHostname()),
         ),
@@ -755,7 +769,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                     for (final line in lines)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 2),
-                        child: Text(
+                        child: MaskedText(
                           line,
                           style: TextStyle(
                             fontSize: 13.5,
@@ -868,6 +882,10 @@ class _TsRow extends StatelessWidget {
   final String subtitle;
   final Widget info;
   final String? value;
+
+  /// The pill value is a device/group/node name: privacy
+  /// mode masks it whole instead of pattern-masking.
+  final bool valueSensitive;
   final bool isDefault;
   final String? defaultBadge;
   final bool? switchValue;
@@ -880,6 +898,7 @@ class _TsRow extends StatelessWidget {
     required this.subtitle,
     required this.info,
     this.value,
+    this.valueSensitive = false,
     this.isDefault = false,
     this.defaultBadge,
     this.switchValue,
@@ -943,7 +962,7 @@ class _TsRow extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  MaskedText(
                     subtitle,
                     style: TextStyle(
                       fontSize: 13,
@@ -1001,8 +1020,9 @@ class _TsRow extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
+              child: MaskedText(
                 value!,
+                whole: valueSensitive,
                 maxLines: 1,
                 softWrap: false,
                 style: const TextStyle(

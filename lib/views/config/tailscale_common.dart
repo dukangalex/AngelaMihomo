@@ -156,6 +156,7 @@ Future<TailscaleStatus> tailscaleFetchStatus({
         await clashCore.getTailscaleStatus(),
       );
     }
+    tailscaleRegisterPrivacyLiterals(status);
     return status;
   } on Object {
     return const TailscaleStatus(kind: TailscaleStatusKind.unreachable);
@@ -188,10 +189,42 @@ Future<bool> tailscaleConfirmChange({required bool identity}) async {
   return res == true;
 }
 
+/// Feed every tailnet identifier a status read carries into
+/// the privacy registry, so status copy that embeds a device
+/// name or MagicDNS domain in a sentence masks too — the
+/// whole-value rows mask on their own, but sentences cannot.
+/// Called on every status read, before the page rebuilds.
+void tailscaleRegisterPrivacyLiterals(TailscaleStatus status) {
+  PrivacyMask.registerExtra([
+    status.account,
+    status.selfName,
+    status.selfDnsName,
+    status.magicDnsSuffix,
+    status.currentExitNode,
+    status.frontProxy,
+    ...status.exitNodes,
+    ...status.selfIps,
+    for (final peer in status.peers) ...[
+      peer.name,
+      peer.dnsName,
+      peer.displayName,
+      ...peer.ips,
+      ...peer.primaryRoutes,
+    ],
+  ]);
+}
+
+/// Copy a tailnet value. Privacy mode copies the mask glyph
+/// and says so — never the plain device name, address or
+/// login link (combined14 batch H ruling).
 Future<void> tailscaleCopyValue(String value) async {
   if (value.isEmpty) return;
-  await Clipboard.setData(ClipboardData(text: value));
-  globalState.showNotifier(appLocalizations.copiedToClipboard);
+  await Clipboard.setData(ClipboardData(text: PrivacyMask.copyValue(value)));
+  globalState.showNotifier(
+    PrivacyMask.enabled.value
+        ? appLocalizations.privacyCopyMasked
+        : appLocalizations.copiedToClipboard,
+  );
 }
 
 /// Config-page entry subtitle: the current phase, so the
@@ -424,9 +457,8 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                               color: dotColor,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Theme.of(
-                                  context,
-                                ).scaffoldBackgroundColor,
+                                color: Theme.of(context)
+                                    .scaffoldBackgroundColor,
                                 width: 1.5,
                               ),
                             ),

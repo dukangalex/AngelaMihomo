@@ -7,7 +7,7 @@ import (
 	"github.com/metacubex/mihomo/component/resolver"
 )
 
-// Weak-network patch (T672/T673): weak tier widens auto-group
+// Weak-link patch: weak tier widens auto-group
 // timeout/tolerance floors and shortens the DNS budget;
 // manual settings and select groups stand; UDP-restricted
 // deprioritises UDP types only when a non-UDP member survives.
@@ -88,8 +88,8 @@ rules:
 	if _, ok := pick["timeout"]; ok {
 		t.Errorf("select group gained timeout %v", pick["timeout"])
 	}
-	if resolver.DefaultDNSTimeout != 3*time.Second {
-		t.Errorf("weak DNS timeout = %v, want 3s", resolver.DefaultDNSTimeout)
+	if resolver.DefaultDNSTimeout != 8*time.Second {
+		t.Errorf("weak DNS timeout = %v, want 8s", resolver.DefaultDNSTimeout)
 	}
 
 	// Manual tolerance / timeout stand even on a weak network.

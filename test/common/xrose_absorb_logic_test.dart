@@ -293,18 +293,23 @@ void main() {
 
     test('on and healthy: ok rows, bypass checked', () {
       final items = evaluateCoexistence(
-        const CoexistenceInputs(
+        CoexistenceInputs(
           tailscaleEnabled: true,
           tailscaleConnected: true,
           magicDnsSuffix: 'example.ts.net',
           tunEnabled: true,
           systemProxyEnabled: true,
-          bypassDomains: ['*.ts.net', '100.64.*'],
+          bypassDomains: effectiveBypassDomains(const [
+            'localhost',
+            '192.168.*',
+          ], tailscaleEnabled: true),
           exitNodeChosen: true,
           dnsMode: 'fake-ip',
         ),
       );
       expect(items.every((i) => i.status == CoexistenceStatus.ok), isTrue);
+      final pac = items.singleWhere((i) => i.kind == CoexistenceKind.pacBypass);
+      expect(pac.detail, tailnetBypassSummary);
     });
 
     test('missing bypass and TUN off raise attention', () {
@@ -321,6 +326,69 @@ void main() {
       expect(byKind[CoexistenceKind.pacBypass], CoexistenceStatus.attention);
       expect(byKind[CoexistenceKind.tunExclude], CoexistenceStatus.attention);
       expect(byKind[CoexistenceKind.magicDns], CoexistenceStatus.attention);
+    });
+
+    // combined14 batch E: enabling the entry completes the
+    // effective bypass list; disabling restores the user's
+    // list exactly; a manual list is never overwritten.
+    test('enable completes bypass: name, v4 range, v6 range', () {
+      const manual = ['*.example.com', 'localhost', '192.168.*'];
+      final effective = effectiveBypassDomains(manual, tailscaleEnabled: true);
+      expect(effective.sublist(0, manual.length), manual);
+      expect(effective, contains('*.ts.net'));
+      expect(effective, contains('100.64.0.0/10'));
+      expect(effective, contains('100.64.*'));
+      expect(effective, contains('100.127.*'));
+      expect(effective, isNot(contains('100.128.*')));
+      expect(effective, contains('fd7a:115c:a1e0::/48'));
+      expect(bypassCoversTailnet(effective), isTrue);
+      // The stored manual list itself is untouched.
+      expect(manual, ['*.example.com', 'localhost', '192.168.*']);
+    });
+
+    test('disable restores the manual list with no residue', () {
+      const manual = ['*.example.com', 'localhost'];
+      final effective = effectiveBypassDomains(manual, tailscaleEnabled: false);
+      expect(effective, manual);
+      expect(bypassCoversTailnet(effective), isFalse);
+    });
+
+    test('manual tailnet entries are kept, not duplicated', () {
+      const manual = ['*.TS.NET', '100.64.0.0/10', 'custom.local'];
+      final effective = effectiveBypassDomains(manual, tailscaleEnabled: true);
+      expect(effective.where((e) => e.toLowerCase() == '*.ts.net').length, 1);
+      expect(effective.where((e) => e == '100.64.0.0/10').length, 1);
+      expect(effective, contains('custom.local'));
+      expect(bypassCoversTailnet(effective), isTrue);
+    });
+
+    test('partial manual coverage still needs attention', () {
+      // Name only, or one /16 of the /10, is not coverage.
+      expect(bypassCoversTailnet(const ['*.ts.net']), isFalse);
+      expect(bypassCoversTailnet(const ['*.ts.net', '100.64.*']), isFalse);
+      final items = evaluateCoexistence(
+        const CoexistenceInputs(
+          tailscaleEnabled: true,
+          tailscaleConnected: true,
+          magicDnsSuffix: 'example.ts.net',
+          tunEnabled: true,
+          systemProxyEnabled: true,
+          bypassDomains: ['localhost', '192.168.*'],
+        ),
+      );
+      final pac = items.singleWhere((i) => i.kind == CoexistenceKind.pacBypass);
+      expect(pac.status, CoexistenceStatus.attention);
+    });
+
+    test('privacy mode masks the tailnet bypass display', () {
+      PrivacyMask.enabled.value = true;
+      final masked = PrivacyMask.mask(tailnetBypassSummary);
+      expect(masked, isNot(contains('ts.net')));
+      expect(masked, isNot(contains('100.64')));
+      expect(masked, isNot(contains('fd7a')));
+      expect(PrivacyMask.mask('100.64.*'), isNot(contains('100')));
+      PrivacyMask.enabled.value = false;
+      expect(PrivacyMask.mask(tailnetBypassSummary), tailnetBypassSummary);
     });
   });
 }

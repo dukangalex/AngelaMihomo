@@ -108,3 +108,55 @@ class PrivacyMaskScope extends ConsumerWidget {
     );
   }
 }
+
+/// Long-press (touch) / right-click (desktop) on the home
+/// title enters privacy mode — enter only, by user ruling
+/// 2026-12-21: leaving stays on the banner's tap-to-turn-off
+/// so a stray long press can never unmask a screenshot setup.
+/// Already on: a short hint, no state change. The settings
+/// switch in Tools remains as the other entry.
+class PrivacyTitleToggle extends StatelessWidget {
+  final Widget child;
+
+  /// Desktop only: hover tooltip makes the right-click
+  /// discoverable. On touch the tooltip would fight the
+  /// long press itself, so it stays off there.
+  final bool showHintTooltip;
+
+  const PrivacyTitleToggle({
+    super.key,
+    required this.child,
+    this.showHintTooltip = false,
+  });
+
+  void _enter(BuildContext context) {
+    AppHaptics.toggle();
+    if (PrivacyMask.enabled.value) {
+      context.showNotifier(appLocalizations.privacyModeAlreadyOn);
+      return;
+    }
+    // The banner appearing is the on-state prompt, same as
+    // entering from the Tools switch.
+    PrivacyMask.enabled.value = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget result = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPress: () => _enter(context),
+      onSecondaryTap: () => _enter(context),
+      child: Semantics(
+        hint: appLocalizations.privacyModeTitleHint,
+        child: child,
+      ),
+    );
+    if (showHintTooltip) {
+      result = Tooltip(
+        message: appLocalizations.privacyModeTitleHint,
+        child: result,
+      );
+    }
+    return result;
+  }
+}

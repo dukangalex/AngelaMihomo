@@ -935,7 +935,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "System-proxy bypass",
     ),
     "coexistPacBypassDesc": MessageLookupByLibrary.simpleMessage(
-      "The OS bypass list must cover the tailnet name and range, or browsers hand them to the proxy port first.",
+      "While the group network is on, its name (*.ts.net) and ranges (100.64.0.0/10, fd7a:115c:a1e0::/48) are added to the system-proxy bypass automatically; your own list is kept and restored when it is off.",
     ),
     "coexistTailnetRoute": MessageLookupByLibrary.simpleMessage(
       "Tailnet route",
@@ -1804,7 +1804,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Clear History",
     ),
     "guideCoexistenceBody": MessageLookupByLibrary.simpleMessage(
-      "What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it and resolves device names through it. If a row needs attention, its line says what to change; nothing here switches anything by itself.",
+      "What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it, resolves device names through it, and adds the tailnet name and ranges to the system-proxy bypass so browsers never hand them to the proxy port first; your own bypass list is kept untouched and restored exactly when the entry is off. If a row needs attention, its line says what to change; nothing here switches anything by itself.",
     ),
     "guideCoexistenceTitle": MessageLookupByLibrary.simpleMessage(
       "Coexistence Check",
@@ -1844,7 +1844,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Node Exclusion",
     ),
     "guidePrivacyModeBody": MessageLookupByLibrary.simpleMessage(
-      "What: one switch masks subscription, node and group names, domains, IP addresses, exit city and account identifiers everywhere they are shown, so screenshots and screen-shares do not leak them. Default: off. It is display-only: the connection, stored settings and local diagnostics keep the real values, and turning it off restores the exact text. A banner stays visible while it is on so masked text is never mistaken for lost data. It resets when the app restarts.",
+      "What: one switch masks subscription, node and group names, domains, IP addresses, exit city and account identifiers everywhere they are shown, so screenshots and screen-shares do not leak them. Default: off. It is display-only: the connection, stored settings and local diagnostics keep the real values, and turning it off restores the exact text. A banner stays visible while it is on so masked text is never mistaken for lost data. It resets when the app restarts. Shortcut: long-press the home title (right-click on desktop) to enter privacy mode; to leave, tap the banner at the top. Long-pressing again while it is on does not turn it off.",
     ),
     "guidePrivacyModeTitle": MessageLookupByLibrary.simpleMessage(
       "Privacy Mode",
@@ -1869,7 +1869,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Delay Tolerance",
     ),
     "guideWeakNetworkBody": MessageLookupByLibrary.simpleMessage(
-      "Purpose: when the network turns weak, adjust automatically to keep traffic flowing — stay connected, switch away from a dead node quickly, never wedge. On by default; on a good network nothing changes.\n\nHow it judges: from recent delay-test health data. Only many nodes failing, high delay or wide jitter counts as weak; one dead node never triggers it.\n\nWhile weak: auto groups check nodes more often and move on after two failures (fast recovery); at the same time judgement widens so jitter does not kill good nodes; keep-alive runs more often so idle connections are not reaped; DNS gives up on silent servers sooner. If every UDP node fails while TCP nodes work, the network is judged UDP-restricted and auto groups prefer TCP-carried nodes.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment.",
+      "Purpose: stay smooth on a physically weak link — signal fading in the metro, tunnels, basements and high-speed rail; handovers between Wi-Fi and cellular, between cells, 5G/4G fallback and recovery, IP changes, intermittent dropouts, high delay, jitter and loss. Streams should not break, stalls stay short, and recovery after a tunnel or a switch takes seconds, with no manual reconnect. On by default; on a good network nothing changes.\n\nHow handovers are handled: a brief dropout that returns on the same network (in and out of a tunnel, signal briefly gone) keeps connections and the DNS cache — connections resume by retransmission, and the current node is pre-warmed. A real switch (Wi-Fi to cellular, or an outage that lasted too long) closes stale connections at once, flushes DNS and pre-warms the new path, recovering within seconds. If handovers flap too often at a signal edge, connections are no longer torn down on every flip; it rides it out until the link settles.\n\nWhile the link is weak it also: sends keep-alives more often so the carrier does not reap idle connections; widens delay-test judgement so jitter does not kill good nodes or bounce between them; gives DNS enough time to succeed through packet loss and keeps its cache through dropouts; and if every UDP node fails while TCP nodes work, treats the network as UDP-restricted and prefers TCP-carried nodes in auto groups. Judgement comes from handover/dropout events and many nodes degrading at once; one dead node never triggers it.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment; switching handling then returns to the legacy behaviour.",
     ),
     "guideWeakNetworkTitle": MessageLookupByLibrary.simpleMessage(
       "Weak-Network Adaptation",
@@ -2992,12 +2992,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("Press a key"),
     "preview": MessageLookupByLibrary.simpleMessage("Preview"),
+    "privacyCopyMasked": MessageLookupByLibrary.simpleMessage(
+      "Privacy mode on — copied the masked value, not the original.",
+    ),
     "privacyMode": MessageLookupByLibrary.simpleMessage("Privacy Mode"),
+    "privacyModeAlreadyOn": MessageLookupByLibrary.simpleMessage(
+      "Privacy mode is already on — tap the banner at the top to turn it off.",
+    ),
     "privacyModeDesc": MessageLookupByLibrary.simpleMessage(
       "Mask sensitive info for screenshots",
     ),
     "privacyModeOnBanner": MessageLookupByLibrary.simpleMessage(
       "Privacy mode on — names and addresses are masked. Tap to turn off.",
+    ),
+    "privacyModeTitleHint": MessageLookupByLibrary.simpleMessage(
+      "Long-press or right-click to enter privacy mode",
     ),
     "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
       "This app declares Android\'s REQUEST_INSTALL_PACKAGES permission only so it can hand a downloaded, verified update package to the system installer when you choose to update in the app. It never installs anything silently: Android shows its own confirmation, and you can decline. No other package is installed by this permission.",
@@ -4642,13 +4651,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Weak-Network Adaptation",
     ),
     "weakNetworkDesc": MessageLookupByLibrary.simpleMessage(
-      "Adjusts automatically on weak networks to keep you connected",
+      "Adjusts on weak signal and handovers to avoid breaks and recover in seconds",
     ),
     "weakNetworkTierNormal": MessageLookupByLibrary.simpleMessage(
       "Current: normal network",
     ),
     "weakNetworkTierWeak": MessageLookupByLibrary.simpleMessage(
-      "Now: weak network — adjusted to keep traffic flowing",
+      "Now: weak signal / handing over — adjusted to keep streams alive",
     ),
     "weakNetworkUdpRestricted": MessageLookupByLibrary.simpleMessage(
       "UDP looks restricted on this network: UDP nodes are deprioritised in auto groups; TCP-type nodes work better",

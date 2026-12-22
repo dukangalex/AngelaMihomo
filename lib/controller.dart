@@ -342,24 +342,36 @@ class AppController {
     return fakeIp && dns;
   }
 
-  DateTime? _lastNetworkSwitchRecovery;
+  DateTime? _lastLinkPrewarm;
 
-  /// Network-switch recovery (T672): the connectivity layer
-  /// already closes stale connections; on top of that, flush
-  /// the DNS cache (answers from the old network may point at
-  /// unreachable addresses) and pre-warm the current landing
-  /// node with one delay test, so the first user packet does
-  /// not pay the cold dial. Debounced: connectivity flaps
-  /// during a handover must not storm the core. Fake-IP
-  /// mappings are deliberately kept — live app sockets hold
+  /// Signal-switch handling, physical-link first (user
+  /// intent 2026-12-21: Wi-Fi <-> cellular, cell handover,
+  /// 5G/4G fallback, IP change — streams must not break,
+  /// or must recover in seconds). The decision of which
+  /// case an event is lives in LinkSwitchMachine; these
+  /// two entry points only execute it.
+  ///
+  /// Real switch: old sockets are bound to a dead path and
+  /// DNS answers may point at addresses unreachable from
+  /// the new network, so close stale connections
+  /// (fast-fail beats hanging until timeout), flush the
+  /// DNS cache, and pre-warm the landing node so the
+  /// first user packet does not pay the cold dial.
+  /// Fake-IP mappings are kept — live app sockets hold
   /// them, and the DNS cache flush is the stale part.
-  void onNetworkSwitched() {
-    final now = DateTime.now();
-    final last = _lastNetworkSwitchRecovery;
-    if (last != null && now.difference(last) < const Duration(seconds: 10)) {
-      return;
+  /// [closeStale] is false only on the legacy
+  /// (adaptation-off) path, which already closed
+  /// connections under its own condition.
+  void onLinkSwitched({bool closeStale = true}) {
+    if (closeStale) {
+      unawaited(
+        clashCore.closeConnections().then<void>(
+          (_) {},
+          onError: (Object e) =>
+              commonPrint.debug('closeConnections on switch ignored: $e'),
+        ),
+      );
     }
-    _lastNetworkSwitchRecovery = now;
     unawaited(
       clashCore.flushDnsCache().then<void>(
         (_) {},
@@ -367,6 +379,26 @@ class AppController {
             commonPrint.debug('flushDnsCache on switch ignored: $e'),
       ),
     );
+    _prewarmLandingNode();
+  }
+
+  /// Brief outage on the same transport (tunnel, dead
+  /// zone) or handover flapping: connections and the DNS
+  /// cache stay untouched — they are what carries streams
+  /// through, via TCP retransmission / QUIC migration and
+  /// stale-cache answers. Only pre-warm, throttled so a
+  /// flapping link cannot storm the core with delay tests.
+  void onLinkBlipRecovered() {
+    final now = DateTime.now();
+    final last = _lastLinkPrewarm;
+    if (last != null && now.difference(last) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastLinkPrewarm = now;
+    _prewarmLandingNode();
+  }
+
+  void _prewarmLandingNode() {
     final groupName =
         getCurrentGroupName() ??
         (getCurrentGroups().isEmpty ? null : getCurrentGroups().first.name);

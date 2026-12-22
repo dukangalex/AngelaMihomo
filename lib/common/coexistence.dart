@@ -10,6 +10,12 @@
 /// with its current state and what to do about it. Pure
 /// evaluation over plain inputs so every row is unit-testable;
 /// no second group-network backend is added.
+///
+/// System-proxy bypass (combined14 batch E): while the entry
+/// is on, the *effective* OS bypass list is the user's stored
+/// list plus [tailnetBypassEntries]; the stored list itself is
+/// never rewritten, so turning the entry off restores exactly
+/// the user's own list and a manual list is never overwritten.
 enum CoexistenceStatus { ok, attention, off }
 
 enum CoexistenceKind { tailnetRoute, magicDns, pacBypass, tunExclude, exitDns }
@@ -62,25 +68,61 @@ class CoexistenceInputs {
   });
 }
 
+/// Tailnet entries added to the effective system-proxy
+/// bypass list while the entry is on: the MagicDNS name form,
+/// the 100.64.0.0/10 range in both CIDR form (macOS/Linux)
+/// and per-/16 wildcard form (Windows/Android host-pattern
+/// syntax, which has no CIDR), and the tailnet IPv6 range.
+/// Generic forms only — never a user's own tailnet name.
+final List<String> tailnetBypassEntries = [
+  '*.ts.net',
+  '100.64.0.0/10',
+  for (var i = 64; i < 128; i++) '100.$i.*',
+  'fd7a:115c:a1e0::/48',
+];
+
+/// Compact display form of [tailnetBypassEntries] for the
+/// arbitration row (the 64 wildcard entries collapse back to
+/// the CIDR they decompose).
+const tailnetBypassSummary = '*.ts.net, 100.64.0.0/10, fd7a:115c:a1e0::/48';
+
+/// The bypass list actually handed to the OS. Entry on: user
+/// entries first, missing tailnet entries appended (deduped
+/// case-insensitively). Entry off: the user's list unchanged,
+/// so no tailnet residue survives and manual entries are
+/// never overwritten either way.
+List<String> effectiveBypassDomains(
+  List<String> userBypassDomains, {
+  required bool tailscaleEnabled,
+}) {
+  if (!tailscaleEnabled) return List.of(userBypassDomains);
+  final seen = {for (final e in userBypassDomains) e.trim().toLowerCase()};
+  return [
+    ...userBypassDomains,
+    for (final entry in tailnetBypassEntries)
+      if (!seen.contains(entry)) entry,
+  ];
+}
+
 /// Bypass entries that keep tailnet traffic out of the system
 /// proxy. The core rules already direct ts.net / 100.64.0.0/10;
 /// the OS-level bypass must agree or browsers hand tailnet
-/// names to the proxy port first.
+/// names to the proxy port first. Coverage means all three:
+/// the name form, the full IPv4 range (CIDR, the complete
+/// wildcard decomposition, or a broader 100.*), and the
+/// IPv6 range.
 bool bypassCoversTailnet(List<String> bypassDomains) {
-  bool covers(String needle) => bypassDomains.any((entry) {
-    final value = entry.trim().toLowerCase();
-    return value == needle ||
-        value == '*.$needle' ||
-        value == '.$needle' ||
-        value.endsWith('.$needle');
-  });
-  final nameOk = covers('ts.net');
-  final rangeOk = bypassDomains.any((entry) {
-    final value = entry.trim();
-    return value.startsWith('100.64.') ||
-        value.startsWith('100.') && value.contains('*');
-  });
-  return nameOk && rangeOk;
+  final entries = {for (final e in bypassDomains) e.trim().toLowerCase()};
+  final nameOk = entries.any((e) => e == 'ts.net' || e.endsWith('.ts.net'));
+  final v4Ok =
+      entries.contains('100.64.0.0/10') ||
+      entries.contains('100.*') ||
+      [for (var i = 64; i < 128; i++) '100.$i.*'].every(entries.contains);
+  final v6Ok =
+      entries.contains('fd7a:115c:a1e0::/48') ||
+      entries.contains('fd7a::/48') ||
+      entries.contains('fd7a:*');
+  return nameOk && v4Ok && v6Ok;
 }
 
 List<CoexistenceItem> evaluateCoexistence(CoexistenceInputs inputs) {
@@ -117,7 +159,9 @@ List<CoexistenceItem> evaluateCoexistence(CoexistenceInputs inputs) {
           : bypassCoversTailnet(inputs.bypassDomains)
           ? CoexistenceStatus.ok
           : CoexistenceStatus.attention,
-      inputs.bypassDomains.join(', '),
+      bypassCoversTailnet(inputs.bypassDomains)
+          ? tailnetBypassSummary
+          : inputs.bypassDomains.join(', '),
     ),
     CoexistenceItem(
       CoexistenceKind.tunExclude,

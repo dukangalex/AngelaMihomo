@@ -868,9 +868,10 @@ abstract class Config with _$Config {
     // Historical node health recording, off by default; the
     // switch lives on the health page (delay_history.dart).
     @Default(false) bool delayHistoryEnabled,
-    // Weak-network adaptation (T672): on by default; when the
-    // recent health data says the network is weak, auto-group
-    // health checks get more room (see weak_network.dart).
+    // Weak-link adaptation: on by default; when the physical
+    // link is weak (metro/tunnel/handover stretches), switch
+    // handling and core probing adapt so traffic stays smooth
+    // (see weak_network.dart).
     @Default(true) bool weakNetworkEnabled,
   }) = _Config;
 

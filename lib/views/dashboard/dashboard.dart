@@ -286,25 +286,30 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       title: title,
       titleWidget: Padding(
         padding: EdgeInsets.only(left: inset),
-        child: globalState.isPre
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Flexible(
-                    // Full-display rule: shrink
-                    // elastically, never ellipsise.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: EmojiText(title, maxLines: 1),
+        // Long-press / right-click the title enters privacy
+        // mode (enter only; exit stays on the banner).
+        child: PrivacyTitleToggle(
+          showHintTooltip: system.isDesktop,
+          child: globalState.isPre
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      // Full-display rule: shrink
+                      // elastically, never ellipsise.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: EmojiText(title, maxLines: 1),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const _PreviewMark(),
-                ],
-              )
-            : EmojiText(title),
+                    const SizedBox(width: 8),
+                    const _PreviewMark(),
+                  ],
+                )
+              : EmojiText(title),
+        ),
       ),
       actions: [
         ..._buildActions(watermark),

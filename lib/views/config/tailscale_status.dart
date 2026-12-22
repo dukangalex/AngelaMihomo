@@ -295,8 +295,8 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               ),
               for (final peer in candidates)
                 ListItem(
-                  title: Text(peer.displayName),
-                  subtitle: Text(peer.firstIp),
+                  title: MaskedText(peer.displayName, whole: true),
+                  subtitle: MaskedText(peer.firstIp, whole: true),
                   trailing:
                       saved == peer.name ||
                           saved == peer.dnsName ||
@@ -310,7 +310,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 ),
               for (final name in fallbackNames)
                 ListItem(
-                  title: Text(name),
+                  title: MaskedText(name, whole: true),
                   trailing: saved == name
                       ? const Icon(Icons.check_rounded, size: 20)
                       : null,
@@ -329,7 +329,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 ),
               ListItem(
                 title: Text(l10n.tailscaleExitNodeManual),
-                subtitle: saved.isEmpty ? null : Text(saved),
+                subtitle: saved.isEmpty ? null : MaskedText(saved, whole: true),
                 trailing: const Icon(Icons.edit_outlined, size: 20),
                 onTap: () => Navigator.of(sheetContext).pop(('', true)),
               ),
@@ -361,7 +361,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       context,
       builder: (_, type) => AdaptiveSheetScaffold(
         type: type,
-        title: peer.displayName,
+        title: PrivacyMask.maskWhole(peer.displayName),
         body: _TailscalePeerDetail(peer: peer),
       ),
     );
@@ -488,7 +488,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               if (phase == TailscalePhase.needsLogin &&
                   (status?.frontProxy.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 8),
-                Text(
+                MaskedText(
                   l10n.tailscaleLoginFrontPath(frontPathLabel),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -496,7 +496,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               ],
               if (status != null && status.health.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
+                MaskedText(
                   '${l10n.tailscaleHealthWarning}: ${status.health.join('; ')}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -510,7 +510,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               if (controlOffline &&
                   (status?.lastDialFailClass.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 8),
-                Text(
+                MaskedText(
                   l10n.tailscaleLastDialFailure(
                     '${status!.lastDialFailClass}/${status.lastDialFailError}',
                   ),
@@ -521,7 +521,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               if (controlOffline &&
                   (status?.frontProxy.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 8),
-                Text(
+                MaskedText(
                   l10n.tailscaleLoginFrontPath(frontPathLabel),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -529,7 +529,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               ],
               if (_loginError.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
+                MaskedText(
                   _loginError,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -550,7 +550,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               ],
               if (_applyError.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
+                MaskedText(
                   _applyError,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -673,8 +673,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
         children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 220),
-            child: EmojiText(
+            child: MaskedText(
               value,
+              whole: true,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
@@ -723,8 +724,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 ),
                 if (status.account.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  EmojiText(
+                  MaskedText(
                     status.account,
+                    whole: true,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
@@ -755,6 +757,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
         items: [
           TailscaleExitNodeRow(
             exitValue: exitValue,
+            exitValueSensitive: savedExit.isNotEmpty && !_exitPending,
             description: exitDescription,
             alarming: exitAlarming,
             pending: _exitPending,
@@ -850,7 +853,12 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
         magicDnsSuffix: status?.magicDnsSuffix ?? '',
         tunEnabled: patch.tun.enable,
         systemProxyEnabled: network.systemProxy,
-        bypassDomains: network.bypassDomain,
+        // Arbitrate over the effective list actually handed
+        // to the OS, not the stored manual list.
+        bypassDomains: effectiveBypassDomains(
+          network.bypassDomain,
+          tailscaleEnabled: props.enabled,
+        ),
         exitNodeChosen: props.exitNode.trim().isNotEmpty,
         dnsMode: patch.dns.enhancedMode.name,
       ),
@@ -928,7 +936,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     return ListItem(
       title: Row(
         children: [
-          Flexible(child: Text(peer.displayName)),
+          Flexible(child: MaskedText(peer.displayName, whole: true)),
           if (peer.exitNode) badge(l10n.tailscaleCurrentExitNode, ok: true),
           if (!peer.exitNode && peer.exitNodeOption)
             badge(l10n.tailscaleCanExitNode),
@@ -936,7 +944,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
             badge(l10n.tailscaleSubnetRoutesCount(peer.primaryRoutes.length)),
         ],
       ),
-      subtitle: peer.firstIp.isEmpty ? null : Text(peer.firstIp),
+      subtitle: peer.firstIp.isEmpty
+          ? null
+          : MaskedText(peer.firstIp, whole: true),
       trailing: const Icon(Icons.chevron_right_rounded, size: 20),
       onTap: () => _showPeer(peer),
     );
@@ -1038,37 +1048,47 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
     final lastSeen = _stamp(peer.lastSeen);
     final keyExpiry = _stamp(peer.keyExpiry);
 
-    Widget valueRow(String title, String value, {bool copy = false}) =>
-        ListItem(
-          title: Text(title),
-          // Capped, not Flexible: a flex child in the
-          // trailing row claims half the tile and
-          // squeezes the title (see copyRow above).
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                ),
-              ),
-              if (copy) ...[
-                const SizedBox(width: 6),
-                const Icon(Icons.copy_outlined, size: 16),
-              ],
-            ],
+    Widget valueRow(
+      String title,
+      String value, {
+      bool copy = false,
+      bool whole = false,
+    }) => ListItem(
+      title: Text(title),
+      // Capped, not Flexible: a flex child in the
+      // trailing row claims half the tile and
+      // squeezes the title (see copyRow above).
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: MaskedText(
+              value,
+              whole: whole,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+            ),
           ),
-          onTap: copy ? () => unawaited(tailscaleCopyValue(value)) : null,
-        );
+          if (copy) ...[
+            const SizedBox(width: 6),
+            const Icon(Icons.copy_outlined, size: 16),
+          ],
+        ],
+      ),
+      onTap: copy ? () => unawaited(tailscaleCopyValue(value)) : null,
+    );
 
     return generateListView([
       ...generateSection(
         items: [
-          valueRow(l10n.tailscaleHostname, peer.displayName, copy: true),
+          valueRow(
+            l10n.tailscaleHostname,
+            peer.displayName,
+            copy: true,
+            whole: true,
+          ),
           valueRow(
             l10n.tailscaleStatus,
             peer.online ? l10n.tailscalePeerOnline : l10n.tailscalePeerOffline,
@@ -1082,7 +1102,12 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
                 : l10n.tailscalePeerNotExit,
           ),
           if (peer.dnsName.isNotEmpty)
-            valueRow(l10n.tailscalePeerDnsName, peer.dnsName, copy: true),
+            valueRow(
+              l10n.tailscalePeerDnsName,
+              peer.dnsName,
+              copy: true,
+              whole: true,
+            ),
           if (peer.os.isNotEmpty) valueRow(l10n.tailscalePeerOs, peer.os),
           if (lastSeen.isNotEmpty)
             valueRow(l10n.tailscalePeerLastSeen, lastSeen),
@@ -1096,7 +1121,7 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
           items: [
             for (final ip in peer.ips)
               ListItem(
-                title: Text(ip),
+                title: MaskedText(ip, whole: true),
                 trailing: const Icon(Icons.copy_outlined, size: 16),
                 onTap: () => unawaited(tailscaleCopyValue(ip)),
               ),
@@ -1108,7 +1133,7 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
           items: [
             for (final route in peer.primaryRoutes)
               ListItem(
-                title: Text(route),
+                title: MaskedText(route, whole: true),
                 trailing: const Icon(Icons.copy_outlined, size: 16),
                 onTap: () => unawaited(tailscaleCopyValue(route)),
               ),
@@ -1119,7 +1144,7 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
           items: [
             ListItem(
               title: const Text('Ping'),
-              subtitle: _pingText.isEmpty ? null : Text(_pingText),
+              subtitle: _pingText.isEmpty ? null : MaskedText(_pingText),
               trailing: _pinging
                   ? const SizedBox(
                       width: 18,
@@ -1146,6 +1171,12 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
 /// to the guide's grant-copy block.
 class TailscaleExitNodeRow extends StatelessWidget {
   final String exitValue;
+
+  /// True when [exitValue] is a device name / MagicDNS
+  /// domain rather than a generic label (none / no device /
+  /// switching): privacy mode then masks it whole. The
+  /// description sentence masks via the literal registry.
+  final bool exitValueSensitive;
   final String description;
   final bool alarming;
   final bool pending;
@@ -1157,6 +1188,7 @@ class TailscaleExitNodeRow extends StatelessWidget {
   const TailscaleExitNodeRow({
     super.key,
     required this.exitValue,
+    this.exitValueSensitive = false,
     required this.description,
     required this.alarming,
     required this.pending,
@@ -1184,10 +1216,8 @@ class TailscaleExitNodeRow extends StatelessWidget {
                 Flexible(
                   child: Text(
                     l10n.tailscaleExitNode,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
                   ),
                 ),
                 GuideInfoButton(
@@ -1205,8 +1235,9 @@ class TailscaleExitNodeRow extends StatelessWidget {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),
                         )
-                      : Text(
+                      : MaskedText(
                           exitValue,
+                          whole: exitValueSensitive,
                           // Full-display audit: device
                           // names wrap, never ellipsise.
                           maxLines: 2,
@@ -1223,7 +1254,7 @@ class TailscaleExitNodeRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
+            MaskedText(
               description,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: 13,

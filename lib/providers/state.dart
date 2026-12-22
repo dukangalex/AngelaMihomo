@@ -175,6 +175,20 @@ NavigationItemsState currentNavigationItemsState(Ref ref) {
   return NavigationItemsState(value: items);
 }
 
+/// Built-in Tailscale entry on/off for the current profile;
+/// drives TUN inclusion and the effective system-proxy
+/// bypass list (combined14 batch E).
+bool _tailscaleEnabled(Ref ref) {
+  final currentProfileId = ref.watch(currentProfileIdProvider);
+  return ref.watch(
+    appSettingProvider.select(
+      (state) => tailscaleEntryActive(
+        tailscalePropsForProfile(state, currentProfileId),
+      ),
+    ),
+  );
+}
+
 @riverpod
 CoreState coreState(Ref ref) {
   final vpnProps = ref.watch(vpnSettingProvider);
@@ -193,7 +207,12 @@ CoreState coreState(Ref ref) {
     vpnProps: vpnProps.copyWith(bypassPrivateRoute: bypassPrivateRoute),
     onlyStatisticsProxy: onlyStatisticsProxy,
     currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
-    bypassDomain: bypassDomain,
+    // Effective list: tailnet entries ride along only while
+    // the entry is on; the stored user list is untouched.
+    bypassDomain: effectiveBypassDomains(
+      bypassDomain,
+      tailscaleEnabled: _tailscaleEnabled(ref),
+    ),
     trafficStats: TrafficStatsOptions.fromProps(trafficStatsProps),
   );
 }
@@ -210,14 +229,7 @@ UpdateParams updateParams(Ref ref) {
   );
   // Built-in Tailscale entry: TUN inclusion follows the entry
   // switch, so toggling it rebuilds the VPN route set.
-  final currentProfileId = ref.watch(currentProfileIdProvider);
-  final tailscaleEnabled = ref.watch(
-    appSettingProvider.select(
-      (state) => tailscaleEntryActive(
-        tailscalePropsForProfile(state, currentProfileId),
-      ),
-    ),
-  );
+  final tailscaleEnabled = _tailscaleEnabled(ref);
   return ref.watch(
     patchClashConfigProvider.select(
       (state) => UpdateParams(
@@ -263,7 +275,13 @@ ProxyState proxyState(Ref ref) {
   return ProxyState(
     isStart: isStart,
     systemProxy: vm2.a,
-    bypassDomain: vm2.b,
+    // Effective list (see coreState): toggling the entry
+    // re-hands the OS bypass list with/without tailnet
+    // entries; the stored manual list never changes.
+    bypassDomain: effectiveBypassDomains(
+      vm2.b,
+      tailscaleEnabled: _tailscaleEnabled(ref),
+    ),
     port: mixedPort,
   );
 }
@@ -565,6 +583,57 @@ List<Proxy> pinChainLandingFirst(List<Proxy> proxies) {
   ];
 }
 
+/// Whether [proxy] is an auto-select (url-test) group entry — the
+/// 自动选择 / <地区>-自动选择 / 链式入口-自动选择 style members.
+/// Identified by member type, not name, so renamed or prefixed
+/// auto groups from any subscription count too.
+bool isAutoSelectProxy(Proxy proxy) =>
+    proxy.type.toLowerCase() == GroupType.URLTest.name.toLowerCase();
+
+/// Pins every auto-select entry to the front of a group's member
+/// list, in its existing relative order, ahead of all other
+/// entries (2026-12-21 ruling: 自动优选固定第一，不随延迟排名
+/// 变化). With [pinChainLanding], the chain landing entry sits
+/// immediately after the auto-select entries, still ahead of
+/// everything else. Returns the list unchanged when it is
+/// already in that shape.
+List<Proxy> pinAutoSelectFirst(
+  List<Proxy> proxies, {
+  bool pinChainLanding = false,
+}) {
+  final autos = [
+    for (final proxy in proxies)
+      if (isAutoSelectProxy(proxy)) proxy,
+  ];
+  if (autos.isEmpty && !pinChainLanding) return proxies;
+  final rest = [
+    for (final proxy in proxies)
+      if (!isAutoSelectProxy(proxy)) proxy,
+  ];
+  final pinned = pinChainLanding ? pinChainLandingFirst(rest) : rest;
+  var alreadyPinned = true;
+  for (var i = 0; i < autos.length; i++) {
+    if (!identical(proxies[i], autos[i])) {
+      alreadyPinned = false;
+      break;
+    }
+  }
+  if (alreadyPinned && identical(pinned, rest)) {
+    // Autos already lead and the chain landing (when pinned) is
+    // already right behind them: rest kept its order, so the
+    // input is already in pinned shape.
+    var restInPlace = true;
+    for (var i = 0; i < rest.length; i++) {
+      if (!identical(proxies[autos.length + i], rest[i])) {
+        restInPlace = false;
+        break;
+      }
+    }
+    if (restInPlace) return proxies;
+  }
+  return [...autos, ...pinned];
+}
+
 List<Proxy> sortProxies(
   List<Proxy> proxies,
   ProxiesSortType sortType, {
@@ -572,20 +641,40 @@ List<Proxy> sortProxies(
   int? Function(String proxyName)? healthOf,
   bool pinChainLanding = false,
 }) {
+  if (sortType == ProxiesSortType.none) {
+    return pinAutoSelectFirst(proxies, pinChainLanding: pinChainLanding);
+  }
+  // Auto-select entries never take part in the ranking: they stay
+  // pinned at the front in config order under every sort type,
+  // and only the remaining members are ordered.
+  final autos = [
+    for (final proxy in proxies)
+      if (isAutoSelectProxy(proxy)) proxy,
+  ];
+  final rest = autos.isEmpty
+      ? proxies
+      : [
+          for (final proxy in proxies)
+            if (!isAutoSelectProxy(proxy)) proxy,
+        ];
   final order = switch (sortType) {
     ProxiesSortType.none => null,
-    ProxiesSortType.name => sortOrderByName(_nameSortKeys(proxies)),
-    ProxiesSortType.delay => sortOrderByDelay(
-      _delaySortValues(proxies, delayOf),
-    ),
+    ProxiesSortType.name => sortOrderByName(_nameSortKeys(rest)),
+    ProxiesSortType.delay => sortOrderByDelay(_delaySortValues(rest, delayOf)),
     ProxiesSortType.health => sortOrderByHealth(
-      _healthSortValues(proxies, healthOf),
+      _healthSortValues(rest, healthOf),
     ),
   };
-  final sorted = order == null
-      ? proxies
-      : [for (final index in order) proxies[index]];
-  return pinChainLanding ? pinChainLandingFirst(sorted) : sorted;
+  final sortedRest = order == null
+      ? rest
+      : [for (final index in order) rest[index]];
+  if (autos.isEmpty) {
+    return pinChainLanding ? pinChainLandingFirst(sortedRest) : sortedRest;
+  }
+  return pinAutoSelectFirst([
+    ...autos,
+    ...sortedRest,
+  ], pinChainLanding: pinChainLanding);
 }
 
 int _delaySortValue(int? delay) =>
@@ -757,15 +846,15 @@ class SortedGroupProxies extends _$SortedGroupProxies {
   @override
   List<Proxy>? build(String query, String groupName) {
     final group = ref.watch(
-      filterGroupsStateProvider(
-        query,
-      ).select((state) => state.value.getGroup(groupName)),
+      filterGroupsStateProvider(query)
+          .select((state) => state.value.getGroup(groupName)),
     );
     if (group == null) return _lastSorted = const [];
     final proxies = group.all;
-    // The chain landing entry stays pinned to the top of the first
-    // selector group under every sort order (T34); other groups sort
-    // exactly as before.
+    // Auto-select entries stay pinned first in every group under
+    // every sort order (sortProxies / pinAutoSelectFirst). The
+    // chain landing entry additionally stays pinned right behind
+    // them in the first selector group (T34).
     final pinChainLanding =
         ref
             .watch(currentGroupsStateProvider)
@@ -778,9 +867,11 @@ class SortedGroupProxies extends _$SortedGroupProxies {
       proxiesStyleSettingProvider.select((state) => state.sortType),
     );
     if (sortType == ProxiesSortType.none) {
-      return _lastSorted = pinChainLanding
-          ? pinChainLandingFirst(proxies)
-          : proxies;
+      return _lastSorted = sortProxies(
+        proxies,
+        sortType,
+        pinChainLanding: pinChainLanding,
+      );
     }
 
     int? Function(String proxyName)? delayOf;
@@ -831,20 +922,33 @@ class SortedGroupProxies extends _$SortedGroupProxies {
 
     var active = true;
     ref.onDispose(() => active = false);
+    // Same partition as sortProxies: auto-select entries stay
+    // pinned first in config order, only the rest is ranked in
+    // the background.
+    final autos = [
+      for (final proxy in proxies)
+        if (isAutoSelectProxy(proxy)) proxy,
+    ];
+    final rest = autos.isEmpty
+        ? proxies
+        : [
+            for (final proxy in proxies)
+              if (!isAutoSelectProxy(proxy)) proxy,
+          ];
     final order = switch (sortType) {
-      ProxiesSortType.name => compute(sortOrderByName, _nameSortKeys(proxies)),
+      ProxiesSortType.name => compute(sortOrderByName, _nameSortKeys(rest)),
       ProxiesSortType.health => compute(
         sortOrderByHealth,
-        _healthSortValues(proxies, healthOf),
+        _healthSortValues(rest, healthOf),
       ),
-      _ => compute(sortOrderByDelay, _delaySortValues(proxies, delayOf)),
+      _ => compute(sortOrderByDelay, _delaySortValues(rest, delayOf)),
     };
     order.then(
       (order) {
         if (!active) return;
-        final sorted = [for (final index in order) proxies[index]];
+        final sorted = [...autos, for (final index in order) rest[index]];
         state = _remember(
-          pinChainLanding ? pinChainLandingFirst(sorted) : sorted,
+          pinAutoSelectFirst(sorted, pinChainLanding: pinChainLanding),
         );
       },
       onError: (Object _) {
@@ -860,19 +964,22 @@ class SortedGroupProxies extends _$SortedGroupProxies {
         );
       },
     );
-    return _lastSorted = pending;
+    // The interim reused order is pinned too, so the auto-select
+    // entry never flashes away from the front while the
+    // background sort runs.
+    return _lastSorted = pending == null
+        ? null
+        : pinAutoSelectFirst(pending, pinChainLanding: pinChainLanding);
   }
 }
 
 @riverpod
 GroupsState sortedGroupsState(Ref ref, String query) {
   final groupsState = ref.watch(filterGroupsStateProvider(query));
-  final sortType = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.sortType),
-  );
-  if (sortType == ProxiesSortType.none) {
-    return groupsState;
-  }
+  // No sort-type shortcut: even under the default order the
+  // unfolded groups go through sortedGroupProxies so the
+  // auto-select entry stays pinned first in the list layout
+  // exactly as in the tab layout.
   final unfoldSet = ref.watch(unfoldSetProvider);
   return GroupsState(
     value: [

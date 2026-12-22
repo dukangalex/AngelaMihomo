@@ -367,7 +367,7 @@ func NewWireGuard(option WireGuardOption) (*WireGuard, error) {
 		}),
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
-	singDialer := proxydialer.NewSingDialer(proxydialer.NewSlowDownDialer(outbound.dialer, slowdown.New()))
+	singDialer := proxydialer.NewSingDialer(proxydialer.NewSlowDownDialer(&wgEntryBackoffDialer{Dialer: outbound.dialer}, slowdown.New()))
 
 	var reserved [3]uint8
 	if len(option.Reserved) > 0 {
@@ -766,6 +766,143 @@ func wgEntryTransportClosed(err error) bool {
 		}
 	}
 	return strings.HasSuffix(text, " eof")
+}
+
+// wgEntryBackoffDialer caps the WG bind's redial rate when the
+// entry transport keeps dying on the first packet.
+//
+// The bind's receive loop redials immediately after a read
+// error, and a ws/xhttp entry that refuses UDP accepts the
+// stream and closes it after the first handshake packet
+// ("ws closed: 1005", xhttp bad status). ListenPacket itself
+// succeeds, so the slowdown dialer (which only counts dial
+// errors) resets every iteration and the loop spins at
+// dial-RTT rate: a fresh TLS+ws dial, a log line and a failure
+// toast per iteration, for as long as every entry refuses UDP
+// (measured 294 dials in 6s against an instant-refusing entry).
+//
+// The first transport death redials immediately — the entry
+// group has learned that member UDP-dead and the retry must
+// land on the next entry without delay. Repeated consecutive
+// deaths back off exponentially to a 5s cap; a successful
+// first read resets the count. The wait honours the dial
+// context, and traffic still never bypasses the chain: the
+// failure stays honest, just not a storm.
+type wgEntryBackoffDialer struct {
+	C.Dialer
+	mu          sync.Mutex
+	deaths      int
+	nextAllowed time.Time
+}
+
+func (d *wgEntryBackoffDialer) wait(ctx context.Context) error {
+	d.mu.Lock()
+	wait := time.Until(d.nextAllowed)
+	d.mu.Unlock()
+	if wait <= 0 {
+		return nil
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (d *wgEntryBackoffDialer) onDeath() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.deaths++
+	if d.deaths < 2 {
+		return // first death: switch entry immediately
+	}
+	backoff := 500 * time.Millisecond << (d.deaths - 2)
+	if backoff > 5*time.Second || backoff <= 0 {
+		backoff = 5 * time.Second
+	}
+	d.nextAllowed = time.Now().Add(backoff)
+}
+
+func (d *wgEntryBackoffDialer) onAlive() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.deaths = 0
+	d.nextAllowed = time.Time{}
+}
+
+// observeFirstRead reports the first read outcome exactly once:
+// transport-closed counts as a death, success resets.
+func (d *wgEntryBackoffDialer) observeFirstRead(once *sync.Once, err error) {
+	once.Do(func() {
+		if err == nil {
+			d.onAlive()
+		} else if wgEntryTransportClosed(err) {
+			d.onDeath()
+		}
+	})
+}
+
+type wgBackoffConn struct {
+	net.Conn
+	dialer *wgEntryBackoffDialer
+	once   sync.Once
+}
+
+func (c *wgBackoffConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if err == nil || wgEntryTransportClosed(err) {
+		c.dialer.observeFirstRead(&c.once, err)
+	}
+	return n, err
+}
+
+func (c *wgBackoffConn) Upstream() any { return c.Conn }
+
+type wgBackoffPacketConn struct {
+	net.PacketConn
+	dialer *wgEntryBackoffDialer
+	once   sync.Once
+}
+
+func (c *wgBackoffPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
+	n, addr, err := c.PacketConn.ReadFrom(p)
+	if err == nil || wgEntryTransportClosed(err) {
+		c.dialer.observeFirstRead(&c.once, err)
+	}
+	return n, addr, err
+}
+
+func (c *wgBackoffPacketConn) Upstream() any { return c.PacketConn }
+
+func (d *wgEntryBackoffDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	if err := d.wait(ctx); err != nil {
+		return nil, err
+	}
+	conn, err := d.Dialer.DialContext(ctx, network, address)
+	if err != nil {
+		if wgEntryTransportClosed(err) {
+			d.onDeath()
+		}
+		return nil, err
+	}
+	return &wgBackoffConn{Conn: conn, dialer: d}, nil
+}
+
+func (d *wgEntryBackoffDialer) ListenPacket(ctx context.Context, network, address string, rAddrPort netip.AddrPort) (net.PacketConn, error) {
+	if err := d.wait(ctx); err != nil {
+		return nil, err
+	}
+	pc, err := d.Dialer.ListenPacket(ctx, network, address, rAddrPort)
+	if err != nil {
+		if wgEntryTransportClosed(err) {
+			d.onDeath()
+		}
+		return nil, err
+	}
+	return &wgBackoffPacketConn{PacketConn: pc, dialer: d}, nil
 }
 
 func (w *WireGuard) queryEntryDNS(ctx context.Context, server netip.Addr, host string, fam int, depth int) (netip.Addr, error) {
