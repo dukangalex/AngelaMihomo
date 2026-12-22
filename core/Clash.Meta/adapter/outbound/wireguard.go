@@ -1326,7 +1326,7 @@ func (w *WireGuard) Close() error {
 // still leaves through the exit only.
 const (
 	wgExitDialTimeout  = 4 * time.Second
-	wgClassifyTimeout  = 1500 * time.Millisecond
+	wgClassifyTimeout  = 4 * time.Second
 	wgNAT64DialTimeout = 1500 * time.Millisecond
 )
 
@@ -1404,7 +1404,41 @@ func (w *WireGuard) lookupHost(ctx context.Context, host string) ([]netip.Addr, 
 	}
 	lookupCtx, cancel := context.WithTimeout(ctx, wgClassifyTimeout)
 	defer cancel()
-	return r.LookupIP(lookupCtx, host)
+	// Query both families concurrently and wait for both to
+	// settle. Resolver.LookupIP returns as soon as A answers,
+	// granting AAAA only a 100ms grace; over a proxied DNS
+	// transport AAAA routinely loses that race, so a dual-stack
+	// target was misclassified as IPv4-only and sent to the
+	// NAT64 wrap even though a native AAAA path existed
+	// (combined17 real-subscription evidence 2026-12-22).
+	type familyResult struct {
+		ips []netip.Addr
+		err error
+	}
+	results := make(chan familyResult, 2)
+	for _, ipv6 := range []bool{false, true} {
+		go func(ipv6 bool) {
+			ips, err := resolver.LookupIPFamilyUngated(lookupCtx, host, ipv6, r)
+			results <- familyResult{ips, err}
+		}(ipv6)
+	}
+	var combined []netip.Addr
+	var lastErr error
+	for range 2 {
+		res := <-results
+		if res.err != nil {
+			lastErr = res.err
+			continue
+		}
+		combined = append(combined, res.ips...)
+	}
+	if len(combined) == 0 {
+		if lastErr != nil {
+			return nil, lastErr
+		}
+		return nil, E.New("no addresses for wireguard target planning")
+	}
+	return combined, nil
 }
 
 // planTargets returns the ordered in-tunnel dial targets for a

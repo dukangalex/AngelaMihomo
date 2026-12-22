@@ -338,6 +338,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	if err := patchChainPolicy(raw, params.ChainPolicy); err != nil {
 		return "", nil, fmt.Errorf("patch chain: %w", err)
 	}
+	ensureChainDnsTransport(raw, params.ChainPolicy)
 	ensureVisibleChainEntryGroup(raw, params.ChainPolicy)
 	alignGroupDefaults(raw, params.ChainPolicy)
 	stripPublicNat64(raw)
@@ -4737,6 +4738,75 @@ func (r parsedRule) String() string {
 		}
 	}
 	return strings.Join(parts, ",")
+}
+
+// ensureChainDnsTransport keeps name resolution itself reachable
+// when the chain exit is a pure-IPv6 WireGuard landing. The DNS
+// posture tags nameservers to the default proxy group, which the
+// chain rewrites onto the landing; a hostname DoH endpoint then
+// resolves to an A record first and its dial is NAT64-wrapped
+// inside the tunnel, where an exit without a NAT64 gateway
+// blackholes it — every target classification then fails and
+// even dual-stack sites die (combined17 real-subscription
+// evidence 2026-12-22: IPv6-literal targets and UDP6 worked,
+// every domain failed). Appending IPv6-literal DoH endpoints
+// tagged the same way gives the resolver a transport the tunnel
+// can carry natively; queries still leave through the exit, and
+// the profile's own nameservers stay in place alongside.
+var chainDnsV6Servers = []string{
+	"https://[2606:4700:4700::1111]/dns-query",
+	"https://[2001:4860:4860::8888]/dns-query",
+}
+
+func ensureChainDnsTransport(raw *config.RawConfig, policy *PatchChainPolicy) {
+	if policy == nil || !policy.Enabled || !raw.DNS.Enable {
+		return
+	}
+	pureV6Landing := false
+	for _, proxy := range raw.Proxy {
+		if strings.ToLower(fmt.Sprint(proxy["type"])) != "wireguard" {
+			continue
+		}
+		dialer, _ := proxy["dialer-proxy"].(string)
+		if strings.TrimSpace(dialer) == "" {
+			continue
+		}
+		ip4, _ := proxy["ip"].(string)
+		ip6, _ := proxy["ipv6"].(string)
+		if strings.TrimSpace(ip4) == "" && strings.TrimSpace(ip6) != "" {
+			pureV6Landing = true
+			break
+		}
+	}
+	if !pureV6Landing {
+		return
+	}
+	tag := ""
+	for _, server := range raw.DNS.NameServer {
+		if t := dnsServerTag(strings.TrimSpace(server)); t != "" && t != "DIRECT" && t != "REJECT" {
+			tag = t
+			break
+		}
+	}
+	if tag == "" {
+		tag = firstProxyGroupTag(raw, nil)
+	}
+	if tag == "" {
+		return
+	}
+	for _, server := range chainDnsV6Servers {
+		entry := server + "#" + tag
+		found := false
+		for _, existing := range raw.DNS.NameServer {
+			if strings.TrimSpace(existing) == entry {
+				found = true
+				break
+			}
+		}
+		if !found {
+			raw.DNS.NameServer = append(raw.DNS.NameServer, entry)
+		}
+	}
 }
 
 // stripPublicNat64 removes any subscription-stamped nat64-public:

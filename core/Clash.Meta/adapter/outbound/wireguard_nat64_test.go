@@ -24,10 +24,22 @@ func (f fakeResolver) LookupIP(ctx context.Context, host string) ([]netip.Addr, 
 	return f.ips, nil
 }
 func (f fakeResolver) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
-	return f.ips, nil
+	var out []netip.Addr
+	for _, ip := range f.ips {
+		if ip.Unmap().Is4() {
+			out = append(out, ip)
+		}
+	}
+	return out, nil
 }
 func (f fakeResolver) LookupIPv6(ctx context.Context, host string) ([]netip.Addr, error) {
-	return f.ips, nil
+	var out []netip.Addr
+	for _, ip := range f.ips {
+		if ip.Unmap().Is6() {
+			out = append(out, ip)
+		}
+	}
+	return out, nil
 }
 func (f fakeResolver) ResolveECH(ctx context.Context, host string) ([]byte, error) {
 	return nil, nil
@@ -35,7 +47,7 @@ func (f fakeResolver) ResolveECH(ctx context.Context, host string) ([]byte, erro
 func (f fakeResolver) ExchangeContext(ctx context.Context, m *dns.Msg) (*dns.Msg, error) {
 	return nil, nil
 }
-func (f fakeResolver) Invalid() bool    { return false }
+func (f fakeResolver) Invalid() bool    { return true }
 func (f fakeResolver) ClearCache()      {}
 func (f fakeResolver) ResetConnection() {}
 
