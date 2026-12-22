@@ -891,7 +891,7 @@ class _ProfileItemState extends State<ProfileItem> {
     // when it does not, the name takes its own line in full and
     // the badges and the expiry reading flow onto a second
     // line, nothing truncated.
-    final name = profile.label ?? profile.id;
+    final name = profile.displayLabelOr(appLocalizations.profile);
     final nameStyle = context.textTheme.titleMedium;
     // T543: the expiry/update reading is information — it
     // resolves at the secondary tier, never the tertiary.
@@ -1992,7 +1992,7 @@ class _ProfileItemState extends State<ProfileItem> {
       if (bundle == null && profile.type == ProfileType.file)
         appLocalizations.localFile,
     ].join(' · ');
-    final name = profile.label ?? profile.id;
+    final name = profile.displayLabelOr(appLocalizations.profile);
     final nameStyle = context.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
     );
@@ -2497,7 +2497,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
           type: CommonCardType.filled,
           child: ListTile(
             contentPadding: const EdgeInsets.only(right: 44, left: 16),
-            title: EmojiText(profile.label ?? profile.id),
+            title: EmojiText(profile.displayLabelOr(appLocalizations.profile)),
           ),
         ),
       ),
@@ -2540,7 +2540,9 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
               type: CommonCardType.filled,
               child: ListTile(
                 contentPadding: const EdgeInsets.only(right: 16, left: 16),
-                title: EmojiText(profile.label ?? profile.id),
+                title: EmojiText(
+                  profile.displayLabelOr(appLocalizations.profile),
+                ),
                 trailing: GestureHintTooltip(
                   message: appLocalizations.gestureHintDragSort,
                   child: ReorderableDragStartListener(

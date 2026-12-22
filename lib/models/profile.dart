@@ -333,17 +333,39 @@ bool profileContentChanged(String? previous, String next) =>
     previous == null || previous != next;
 
 extension ProfileExtension on Profile {
-  /// Human name for display (2026-12-22 spare-phone photo:
-  /// home showed a bare digit string). A stored label wins;
-  /// a missing label — or one an older update persisted as
-  /// the profile id itself — falls back to the subscription
-  /// URL's host, never the timestamp id.
+  /// A name a human would recognise: not empty, not the
+  /// profile id, not a bare digit string and not an IP
+  /// literal / localhost (2026-12-22 spare-phone photo:
+  /// the home card showed 127.0.0.1 — a locally converted
+  /// profile whose stored label / URL host is the loopback
+  /// converter address, which is plumbing, not a name).
+  bool _isHumanLabel(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty || v == id) return false;
+    if (RegExp(r'^\d+$').hasMatch(v)) return false;
+    final lower = v.toLowerCase();
+    if (lower == 'localhost' || lower.endsWith('.local')) return false;
+    final bare = v.startsWith('[') && v.endsWith(']')
+        ? v.substring(1, v.length - 1)
+        : v;
+    if (InternetAddress.tryParse(bare) != null) return false;
+    return true;
+  }
+
+  /// Human name for display. A stored human label wins;
+  /// otherwise the subscription URL's host when that host
+  /// is a real name; otherwise empty — callers substitute
+  /// their localised generic word, never the id or an IP.
   String get displayLabel {
-    final stored = label?.trim();
-    if (stored != null && stored.isNotEmpty && stored != id) return stored;
+    if (_isHumanLabel(label)) return label!.trim();
     final host = Uri.tryParse(url)?.host ?? '';
-    if (host.isNotEmpty) return host;
-    return stored == null || stored.isEmpty ? id : stored;
+    if (_isHumanLabel(host)) return host;
+    return '';
+  }
+
+  String displayLabelOr(String fallback) {
+    final name = displayLabel;
+    return name.isEmpty ? fallback : name;
   }
 
   ProfileType get type => bundle != null
@@ -673,22 +695,20 @@ extension ProfileExtension on Profile {
   }
 
   String? _derivedLabel(String? disposition) {
-    final stored = label?.trim();
-    if (stored != null && stored.isNotEmpty && stored != id) return stored;
+    if (_isHumanLabel(label)) return label!.trim();
     var fileName = utils.getFileNameForDisposition(disposition)?.trim();
     if (fileName != null) {
       fileName = fileName.replaceFirst(
         RegExp(r'\.(ya?ml|txt|conf)$', caseSensitive: false),
         '',
       );
-      if (fileName.isNotEmpty &&
-          fileName != id &&
-          !RegExp(r'^\d+$').hasMatch(fileName)) {
-        return fileName;
-      }
+      if (_isHumanLabel(fileName)) return fileName;
     }
     final host = Uri.tryParse(url)?.host ?? '';
-    return host.isNotEmpty ? host : stored;
+    // Never persist an IP / localhost host as the label
+    // (the 127.0.0.1 home-card name): leave it unset so
+    // display falls back to the generic word.
+    return _isHumanLabel(host) ? host : null;
   }
 
   Future<Profile> update({bool validate = true}) async {

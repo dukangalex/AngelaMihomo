@@ -417,20 +417,31 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   // room. Desktop bottomReserve is 0 (dock
                   // reserve sits in the shell flow), so its
                   // account is unchanged.
+                  // Fullness (2026-12-22 spare-phone photo,
+                  // lower quarter blank): the account above
+                  // charged three phantom bands — the spacer
+                  // even when the grid below is empty (the
+                  // default home), and a 16dp breathing room
+                  // on top of the capsule reserve, whose own
+                  // clearance already prices the gap to the
+                  // capsule. Charge only what is really
+                  // painted: spacer + grid when the grid has
+                  // tiles, the capsule reserve on the phone
+                  // (its clearance is the gap), 16dp on the
+                  // desktop shell where the reserve is 0.
+                  final gridHeight = dashboardGridHeight(
+                    children,
+                    columns: columns,
+                    unitHeight: unitHeight,
+                    spacing: spacing,
+                  );
                   final heroHeightBudget = constraints.hasBoundedHeight
                       ? math.max(
                           0.0,
                           constraints.maxHeight -
                               (16 + rise + topReserve) -
-                              spacing -
-                              dashboardGridHeight(
-                                children,
-                                columns: columns,
-                                unitHeight: unitHeight,
-                                spacing: spacing,
-                              ) -
-                              bottomReserve -
-                              16,
+                              (gridHeight > 0 ? spacing + gridHeight : 0) -
+                              (bottomReserve > 0 ? bottomReserve : 16),
                         )
                       : null;
 

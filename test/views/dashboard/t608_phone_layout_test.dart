@@ -154,7 +154,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
 /// watermark band's text zone (stripReserve minus the
 /// figure height, the hero's own formula) comes off
 /// the height budget as well.
-({double scale, Size size, double budget, int density}) _phoneFit(
+({double scale, Size size, double budget, int density, double extra}) _phoneFit(
   String themeId, {
   double textScaler = 1.0,
 }) {
@@ -181,6 +181,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     size: fit.size,
     budget: room - bandReserve,
     density: fit.density,
+    extra: fit.extraHeight,
   );
 }
 
@@ -204,6 +205,7 @@ Future<void> _pumpSeated(
     gapScaleOverride: 1.0,
     layoutKindOverride: HomeLayoutKind.stack,
     densityOverride: fit.density,
+    extraHeightOverride: fit.extra,
   );
   if (textScaler != 1.0) {
     panel = MediaQuery(
@@ -344,7 +346,10 @@ void main() {
       // 2026-12-12 vertical stack fits at density 0.
       expect(fit.density, 0);
       expect(fit.scale, greaterThanOrEqualTo(0.92));
-      expect(fit.size, const Size(411, 752));
+      // Fullness stretch (2026-12-22): the width-bound
+      // stack grows to fill its height budget exactly.
+      expect(fit.size.height * fit.scale, closeTo(fit.budget, 0.6));
+      expect(fit.size.width, 411);
 
       // (1) The six uniform tiles: equal tap rects,
       // reading order, >= 44px tall at the seated
@@ -426,7 +431,10 @@ void main() {
     // in exchange the stats row never strikes the
     // rates zone (probed below).
     expect(fit.density, 0);
-    expect(fit.size, const Size(411, 752));
+    // Fullness stretch (2026-12-22): the width-bound
+    // stack grows to fill its height budget exactly.
+    expect(fit.size.height * fit.scale, closeTo(fit.budget, 0.6));
+    expect(fit.size.width, 411);
     expect(fit.scale, greaterThanOrEqualTo(0.89));
     expect(fit.scale, greaterThanOrEqualTo(0.92));
     final expiryLabel = tester.getRect(find.text('到期'));

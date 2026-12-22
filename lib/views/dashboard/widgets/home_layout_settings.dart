@@ -408,6 +408,7 @@ class HomePreviewThumb extends ConsumerWidget {
                   gapScaleOverride: fit.gapScale,
                   layoutKindOverride: fit.kind,
                   densityOverride: fit.density,
+                  extraHeightOverride: fit.extraHeight,
                 ),
               ),
             ),

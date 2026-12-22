@@ -1051,6 +1051,7 @@ _PanelLayout _phoneLayout(
   double gapScale, {
   int density = 0,
   double textScaler = 1.0,
+  double extraHeight = 0,
 }) {
   // The step table: (hero, cabin row, subscription,
   // group row, node row, tile, theme card) heights.
@@ -1156,7 +1157,28 @@ _PanelLayout _phoneLayout(
   const kwCap = 23.0;
   // T623: inter-module air 8 -> 11 (funded by the
   // subscription zone's give-back above).
-  final rowGap = 11 * gapScale;
+  // Fullness stretch (2026-12-22, lower quarter blank
+  // on a tall phone): when the fit is width-bound the
+  // solver hands the surplus height here and every
+  // band grows in proportion — modules fill the
+  // screen instead of pooling blank under the theme
+  // card. Text scale is untouched; seats just stand
+  // taller and their centred / spacer content
+  // redistributes. Shares sum to the whole surplus.
+  final extra = extraHeight.clamp(0.0, 240.0);
+  if (extra > 0) {
+    step = (
+      heroH: step.heroH + extra * 0.16,
+      subH: step.subH + extra * 0.22,
+      groupH: step.groupH + extra * 0.04,
+      nodeH: step.nodeH + extra * 0.04,
+      tileH: step.tileH,
+      themeH: step.themeH,
+    );
+  }
+  final tileExtra = extra * 0.30;
+  final themeExtra = extra * 0.20;
+  final rowGap = 11 * gapScale + extra * 0.04 / 3;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1305,8 +1327,9 @@ _PanelLayout _phoneLayout(
   // one-screen fit account is unchanged.
   const tileGap = 8.0;
   final rowH = step.tileH - 12; // 48 / 45 / 42
-  final bandH = 6 * rowH + 5 * tileGap;
-  final sixH = bandH - rowGap - step.themeH;
+  final baseBandH = 6 * rowH + 5 * tileGap;
+  final sixH = baseBandH - 11 * gapScale - step.themeH + tileExtra;
+  final bandH = sixH + rowGap + step.themeH + themeExtra;
   // User ruling 2026-12-17 late: six cards as 3 columns x 2 rows
   // of horizontal cards, replacing the six vertical cards.
   final tileW = (innerW - 2 * tileGap) / 3;
@@ -1334,7 +1357,7 @@ _PanelLayout _phoneLayout(
     marginX,
     y + sixH + rowGap,
     innerW,
-    step.themeH,
+    step.themeH + themeExtra,
   );
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
@@ -2037,11 +2060,13 @@ _PanelLayout _layoutForKind(
   required bool subHasUsage,
   int density = 0,
   double textScaler = 1.0,
+  double extraHeight = 0,
 }) => switch (kind) {
   HomeLayoutKind.stack => _phoneLayout(
     gapScale,
     density: density,
     textScaler: textScaler,
+    extraHeight: extraHeight,
   ),
   HomeLayoutKind.duo => _duoLayout(gapScale),
   HomeLayoutKind.trio => _trioLayout(gapScale),
@@ -2084,7 +2109,14 @@ HomeLayoutKind chooseHomeLayoutKind({
 /// buys back what pure scaling used to pay.
 const double _kDensityTargetScale = 0.92;
 
-({double gapScale, double scale, Size size, HomeLayoutKind kind, int density})
+({
+  double gapScale,
+  double scale,
+  Size size,
+  HomeLayoutKind kind,
+  int density,
+  double extraHeight,
+})
 solveBlockHomeFit({
   required bool desktop,
   required double availWidth,
@@ -2136,12 +2168,34 @@ solveBlockHomeFit({
       );
     }
   }
+  // Fullness stretch (2026-12-22): a width-bound phone
+  // stack leaves the surplus height as blank under the
+  // theme card. Hand it to the layout as proportional
+  // band growth so the modules fill the budget; the
+  // painted height then meets the budget exactly
+  // (capped, so an extreme aspect keeps some air).
+  var extraHeight = 0.0;
+  if (kind == HomeLayoutKind.stack &&
+      availWidth / layout.size.width <= heightBudget / layout.size.height) {
+    extraHeight = (heightBudget / scale - layout.size.height).clamp(0.0, 240.0);
+    if (extraHeight > 0) {
+      layout = _layoutForKind(
+        kind,
+        gs,
+        subHasUsage: subHasUsage,
+        density: density,
+        textScaler: textScaler,
+        extraHeight: extraHeight,
+      );
+    }
+  }
   return (
     gapScale: gs,
     scale: scale,
     size: layout.size,
     kind: kind,
     density: density,
+    extraHeight: extraHeight,
   );
 }
 
@@ -3457,12 +3511,19 @@ class BlockHomePanel extends StatelessWidget {
   /// the natural step 0.
   final int? densityOverride;
 
+  /// The fullness stretch the fit solver chose
+  /// (2026-12-22): surplus design height distributed
+  /// over the phone stack's bands. Direct
+  /// constructions omit it and keep the natural size.
+  final double extraHeightOverride;
+
   const BlockHomePanel({
     super.key,
     required this.data,
     this.gapScaleOverride,
     this.layoutKindOverride,
     this.densityOverride,
+    this.extraHeightOverride = 0,
   });
 
   @override
@@ -3558,6 +3619,7 @@ class BlockHomePanel extends StatelessWidget {
           subHasUsage: data.remainingValue != null,
           density: density,
           textScaler: MediaQuery.textScalerOf(context).scale(1),
+          extraHeight: extraHeightOverride,
         );
         // T607 (FlClash column-cap absorption, study
         // §6.3): the wide kind's scale is capped near
@@ -7922,7 +7984,9 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       modeSegments: [for (final m in Mode.values) Intl.message(m.name)],
       modeIndex: Mode.values.indexOf(mode),
       connectionsFootnote: 'TCP $_lastTcp · UDP $_lastUdp',
-      subscriptionName: profile == null ? l10n.profile : profile.displayLabel,
+      subscriptionName: profile == null
+          ? l10n.profile
+          : profile.displayLabelOr(l10n.profile),
       updatedLabel: l10n.updateTime,
       updatedAgo: profile?.displayUpdateDate?.lastUpdateTimeDesc ?? '',
       remainingLabel: remainingBytes != null ? l10n.usageRemainingLabel : null,
@@ -8172,6 +8236,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           subHasUsage: data.remainingValue != null,
           density: fit.density,
           textScaler: media.textScaler.scale(1),
+          extraHeight: fit.extraHeight,
         );
         final scale = fit.scale;
         final panelWidth = layout.size.width * scale;
@@ -8200,6 +8265,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
                   gapScaleOverride: fit.gapScale,
                   layoutKindOverride: fit.kind,
                   densityOverride: fit.density,
+                  extraHeightOverride: fit.extraHeight,
                 ),
                 if (busy)
                   Positioned(

@@ -33,7 +33,30 @@ void main() {
     );
   });
 
-  test('local profile without label or URL keeps id', () {
-    expect(profile().displayLabel, '1700000000000');
+  test('local profile without label or URL has no human name', () {
+    expect(profile().displayLabel, '');
+    expect(profile().displayLabelOr('Profile'), 'Profile');
+  });
+
+  // 2026-12-22 spare-phone photo: home showed 127.0.0.1.
+  test('loopback label and host are not a name', () {
+    expect(
+      profile(
+        label: '127.0.0.1',
+        url: 'http://127.0.0.1:18081/sub',
+      ).displayLabel,
+      '',
+    );
+    expect(profile(url: 'http://127.0.0.1:18081/sub').displayLabel, '');
+    expect(profile(label: 'localhost').displayLabel, '');
+    expect(profile(label: '192.168.1.1').displayLabel, '');
+    expect(profile(label: '[::1]').displayLabel, '');
+  });
+
+  test('human label wins over loopback URL', () {
+    expect(
+      profile(label: 'My Sub', url: 'http://127.0.0.1:18081/sub').displayLabel,
+      'My Sub',
+    );
   });
 }
