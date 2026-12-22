@@ -23,14 +23,14 @@ void main() {
     account: 'user@example.com',
     selfName: 'phone-01',
     selfDnsName: 'phone-01.example.ts.net',
-    selfIps: ['100.64.1.2', 'fd7a:115c:a1e0::2'],
+    selfIps: ['100.64.0.2', 'fd7a:115c:a1e0::2'],
     magicDnsSuffix: 'example.ts.net',
     currentExitNode: exitDns,
     peers: [
       TailscalePeer(
         name: 'desk-pc-01',
         dnsName: exitDns,
-        ips: ['100.64.1.3'],
+        ips: ['100.64.0.3'],
         online: true,
         exitNode: true,
       ),
@@ -62,11 +62,11 @@ void main() {
               ),
               const MaskedText('user@example.com', whole: true),
               const MaskedText('phone-01', whole: true),
-              const MaskedText('100.64.1.2', whole: true),
+              const MaskedText('100.64.0.2', whole: true),
               const MaskedText('fd7a:115c:a1e0::2', whole: true),
               const MaskedText('example.ts.net', whole: true),
               const MaskedText('desk-pc-01', whole: true),
-              const MaskedText('100.64.1.3', whole: true),
+              const MaskedText('100.64.0.3', whole: true),
               // Coexistence detail sentence form.
               const MaskedText('MagicDNS (example.ts.net)'),
             ],
@@ -79,7 +79,7 @@ void main() {
       exitDns,
       'user@example.com',
       'phone-01',
-      '100.64.1.2',
+      '100.64.0.2',
       'example.ts.net',
       'desk-pc-01',
     ]) {
@@ -93,8 +93,8 @@ void main() {
       'example.ts.net',
       'user@example.com',
       'phone-01',
-      '100.64.1.2',
-      '100.64.1.3',
+      '100.64.0.2',
+      '100.64.0.3',
       'fd7a:115c',
     ]) {
       expect(find.textContaining(plain), findsNothing, reason: plain);
@@ -121,11 +121,11 @@ void main() {
     tailscaleRegisterPrivacyLiterals(status);
     PrivacyMask.enabled.value = true;
     final masked = PrivacyMask.mask(
-      'phone-01 via desk-pc-01.example.ts.net (100.64.1.3)',
+      'phone-01 via desk-pc-01.example.ts.net (100.64.0.3)',
     );
     expect(masked, isNot(contains('phone-01')));
     expect(masked, isNot(contains('desk-pc-01')));
     expect(masked, isNot(contains('example.ts.net')));
-    expect(masked, isNot(contains('100.64.1.3')));
+    expect(masked, isNot(contains('100.64.0.3')));
   });
 }
