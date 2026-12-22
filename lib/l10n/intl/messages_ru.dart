@@ -1851,6 +1851,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "Проверять запасной DNS по географии IP",
     ),
+    "gestureHintCollapseGroups": MessageLookupByLibrary.simpleMessage(
+      "Двойной клик по заголовку — свернуть все группы",
+    ),
+    "gestureHintCopy": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие или правый клик — копировать",
+    ),
+    "gestureHintDelete": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — удалить",
+    ),
+    "gestureHintDragMove": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие и перетаскивание — переместить",
+    ),
+    "gestureHintDragSort": MessageLookupByLibrary.simpleMessage(
+      "Перетащите для сортировки",
+    ),
+    "gestureHintEdit": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — изменить",
+    ),
+    "gestureHintExitDetail": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — детали выхода",
+    ),
+    "gestureHintModeSheet": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — настройки режима",
+    ),
+    "gestureHintNodeActions": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — просмотр, правый клик — меню",
+    ),
+    "gestureHintProfileActions": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — просмотр конфига, правый клик — меню",
+    ),
+    "gestureHintRestartCore": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — перезапуск ядра",
+    ),
     "getOriginRules": MessageLookupByLibrary.simpleMessage(
       "Получить исходные правила",
     ),

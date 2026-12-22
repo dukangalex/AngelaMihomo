@@ -599,13 +599,16 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
       // T492: route names get two lines in full.
       title: Text(name, maxLines: 2),
       trailing: _sorting
-          ? ReorderableDragStartListener(
-              index: index,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  Icons.drag_handle,
-                  color: context.colorScheme.onSurfaceVariant,
+          ? GestureHintTooltip(
+              message: appLocalizations.gestureHintDragSort,
+              child: ReorderableDragStartListener(
+                index: index,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    Icons.drag_handle,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             )

@@ -1778,6 +1778,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "بررسی DNS پشتیبان با موقعیت IP",
     ),
+    "gestureHintCollapseGroups": MessageLookupByLibrary.simpleMessage(
+      "دوبار کلیک روی عنوان برای بستن همه گروه‌ها",
+    ),
+    "gestureHintCopy": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی یا کلیک راست برای کپی",
+    ),
+    "gestureHintDelete": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی برای حذف",
+    ),
+    "gestureHintDragMove": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی و کشیدن برای جابه‌جایی",
+    ),
+    "gestureHintDragSort": MessageLookupByLibrary.simpleMessage(
+      "برای مرتب‌سازی بکشید",
+    ),
+    "gestureHintEdit": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی برای ویرایش",
+    ),
+    "gestureHintExitDetail": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی برای جزئیات خروجی",
+    ),
+    "gestureHintModeSheet": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی برای تنظیمات حالت",
+    ),
+    "gestureHintNodeActions": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی پیش‌نمایش، کلیک راست منو",
+    ),
+    "gestureHintProfileActions": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی پیش‌نمایش پیکربندی، کلیک راست منو",
+    ),
+    "gestureHintRestartCore": MessageLookupByLibrary.simpleMessage(
+      "فشار طولانی برای راه‌اندازی مجدد هسته",
+    ),
     "getOriginRules": MessageLookupByLibrary.simpleMessage(
       "دریافت قوانین اصلی",
     ),

@@ -376,6 +376,9 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
       onAppBarDoubleTap: proxiesType == ProxiesType.list
           ? _collapseAllGroups
           : null,
+      appBarDoubleTapHint: proxiesType == ProxiesType.list
+          ? appLocalizations.gestureHintCollapseGroups
+          : null,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: Column(
         children: [

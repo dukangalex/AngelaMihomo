@@ -1539,6 +1539,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "geodataUse": MessageLookupByLibrary.simpleMessage("GEO로드"),
     "geoipCode": MessageLookupByLibrary.simpleMessage("GeoIP 코드"),
     "geoipFilterDesc": MessageLookupByLibrary.simpleMessage("IP 위치로 예비 DNS 검증"),
+    "gestureHintCollapseGroups": MessageLookupByLibrary.simpleMessage(
+      "제목 더블클릭으로 모든 그룹 접기",
+    ),
+    "gestureHintCopy": MessageLookupByLibrary.simpleMessage("길게 누르거나 우클릭해 복사"),
+    "gestureHintDelete": MessageLookupByLibrary.simpleMessage("길게 눌러 삭제"),
+    "gestureHintDragMove": MessageLookupByLibrary.simpleMessage(
+      "길게 눌러 드래그해 이동",
+    ),
+    "gestureHintDragSort": MessageLookupByLibrary.simpleMessage("드래그해 순서 변경"),
+    "gestureHintEdit": MessageLookupByLibrary.simpleMessage("길게 눌러 편집"),
+    "gestureHintExitDetail": MessageLookupByLibrary.simpleMessage(
+      "길게 눌러 출구 상세 보기",
+    ),
+    "gestureHintModeSheet": MessageLookupByLibrary.simpleMessage("길게 눌러 모드 설정"),
+    "gestureHintNodeActions": MessageLookupByLibrary.simpleMessage(
+      "길게 눌러 미리보기, 우클릭 메뉴",
+    ),
+    "gestureHintProfileActions": MessageLookupByLibrary.simpleMessage(
+      "길게 눌러 설정 미리보기, 우클릭 메뉴",
+    ),
+    "gestureHintRestartCore": MessageLookupByLibrary.simpleMessage(
+      "길게 눌러 코어 재시작",
+    ),
     "getOriginRules": MessageLookupByLibrary.simpleMessage("원래 규칙 가져오기"),
     "global": MessageLookupByLibrary.simpleMessage("글로벌"),
     "globalDelayTest": MessageLookupByLibrary.simpleMessage("전체 연동 지연 테스트"),

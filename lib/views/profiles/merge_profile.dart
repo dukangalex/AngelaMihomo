@@ -430,14 +430,17 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
         ListItem(
           padding: const EdgeInsets.only(left: 8, right: 4),
           horizontalTitleGap: 4,
-          leading: ReorderableDragStartListener(
-            index: index,
-            child: SizedBox.square(
-              dimension: 32,
-              child: Icon(
-                Icons.drag_indicator,
-                size: 20,
-                color: context.colorScheme.onSurfaceVariant,
+          leading: GestureHintTooltip(
+            message: appLocalizations.gestureHintDragSort,
+            child: ReorderableDragStartListener(
+              index: index,
+              child: SizedBox.square(
+                dimension: 32,
+                child: Icon(
+                  Icons.drag_indicator,
+                  size: 20,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),

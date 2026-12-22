@@ -3649,10 +3649,13 @@ class BlockHomePanel extends StatelessWidget {
                 if (_wholePieceTap(piece.piece) != null)
                   Positioned.fromRect(
                     rect: seat(piece.rect),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onTap: _wholePieceTap(piece.piece),
-                      onLongPress: _wholePieceLongPress(piece.piece),
+                    child: _pieceHint(
+                      piece.piece,
+                      GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onTap: _wholePieceTap(piece.piece),
+                        onLongPress: _wholePieceLongPress(piece.piece),
+                      ),
                     ),
                   ),
             ],
@@ -3689,6 +3692,21 @@ class BlockHomePanel extends StatelessWidget {
     BlockPiece.zodiac ||
     BlockPiece.subscription => null,
   };
+
+  /// Desktop hover hint for the pieces whose long-press
+  /// is hidden (hero restart, group exit detail) — same
+  /// recipe as the title privacy tooltip (2026-12-22).
+  Widget _pieceHint(BlockPiece piece, Widget child) {
+    final message = switch (piece) {
+      BlockPiece.hero => appLocalizations.gestureHintRestartCore,
+      BlockPiece.group => appLocalizations.gestureHintExitDetail,
+      _ => null,
+    };
+    if (message == null || _wholePieceLongPress(piece) == null) {
+      return child;
+    }
+    return GestureHintTooltip(message: message, child: child);
+  }
 
   VoidCallback? _wholePieceLongPress(BlockPiece piece) => switch (piece) {
     BlockPiece.hero => data.onPowerLongPress,
@@ -3899,11 +3917,12 @@ class _PieceContent extends StatelessWidget {
     Widget child, {
     required VoidCallback onTap,
     VoidCallback? onLongPress,
+    String? hint,
     String? semanticsLabel,
     bool? semanticsSelected,
     bool? semanticsToggled,
   }) {
-    return Semantics(
+    final result = Semantics(
       button: true,
       excludeSemantics: true,
       label: semanticsLabel,
@@ -3916,6 +3935,8 @@ class _PieceContent extends StatelessWidget {
         child: child,
       ),
     );
+    if (hint == null) return result;
+    return GestureHintTooltip(message: hint, child: result);
   }
 
   /// Batch D: one live text slot. With the production
@@ -4636,6 +4657,7 @@ class _PieceContent extends StatelessWidget {
                     ? data.onModeSelect!(i)
                     : data.onMode(),
                 onLongPress: data.onMode,
+                hint: appLocalizations.gestureHintModeSheet,
                 semanticsLabel: seg[i],
                 semanticsSelected: i == data.modeIndex,
               ),
@@ -7061,9 +7083,7 @@ extension _PieceContentBlocks on _PieceContent {
               ),
             ),
           ),
-          SizedBox(
-            height: u((nameLines > 1 || data.fontScale > 1.05) ? 3 : 6),
-          ),
+          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 3 : 6)),
           if (hasUsage) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,

@@ -469,10 +469,13 @@ class ProxyCard extends StatelessWidget {
           ],
         );
         if (!hasActions) return card;
-        return GestureDetector(
-          onSecondaryTapUp: (details) =>
-              _openActions(context, ref, position: details.globalPosition),
-          child: card,
+        return GestureHintTooltip(
+          message: appLocalizations.gestureHintNodeActions,
+          child: GestureDetector(
+            onSecondaryTapUp: (details) =>
+                _openActions(context, ref, position: details.globalPosition),
+            child: card,
+          ),
         );
       },
     );

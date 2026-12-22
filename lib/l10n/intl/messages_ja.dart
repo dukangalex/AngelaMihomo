@@ -1537,6 +1537,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "IP の所在地で予備 DNS を検証",
     ),
+    "gestureHintCollapseGroups": MessageLookupByLibrary.simpleMessage(
+      "タイトルをダブルクリックで全グループを閉じる",
+    ),
+    "gestureHintCopy": MessageLookupByLibrary.simpleMessage("長押しまたは右クリックでコピー"),
+    "gestureHintDelete": MessageLookupByLibrary.simpleMessage("長押しで削除"),
+    "gestureHintDragMove": MessageLookupByLibrary.simpleMessage("長押しドラッグで移動"),
+    "gestureHintDragSort": MessageLookupByLibrary.simpleMessage("ドラッグで並べ替え"),
+    "gestureHintEdit": MessageLookupByLibrary.simpleMessage("長押しで編集"),
+    "gestureHintExitDetail": MessageLookupByLibrary.simpleMessage("長押しで出口の詳細"),
+    "gestureHintModeSheet": MessageLookupByLibrary.simpleMessage("長押しでモード設定"),
+    "gestureHintNodeActions": MessageLookupByLibrary.simpleMessage(
+      "長押しでプレビュー、右クリックでメニュー",
+    ),
+    "gestureHintProfileActions": MessageLookupByLibrary.simpleMessage(
+      "長押しで設定プレビュー、右クリックでメニュー",
+    ),
+    "gestureHintRestartCore": MessageLookupByLibrary.simpleMessage(
+      "長押しでコアを再起動",
+    ),
     "getOriginRules": MessageLookupByLibrary.simpleMessage("元のルールを取得"),
     "global": MessageLookupByLibrary.simpleMessage("グローバル"),
     "globalDelayTest": MessageLookupByLibrary.simpleMessage("全体リンク遅延テスト"),

@@ -2263,15 +2263,18 @@ class _ProfileItemState extends State<ProfileItem> {
           : _buildSpineLayout(context),
     );
     if (isTV) return card;
-    return GestureDetector(
-      onSecondaryTapUp: profile.isUpdating
-          ? null
-          : (details) => showContextMenu(
-              context,
-              position: details.globalPosition,
-              items: _buildMenuItems(context),
-            ),
-      child: card,
+    return GestureHintTooltip(
+      message: appLocalizations.gestureHintProfileActions,
+      child: GestureDetector(
+        onSecondaryTapUp: profile.isUpdating
+            ? null
+            : (details) => showContextMenu(
+                context,
+                position: details.globalPosition,
+                items: _buildMenuItems(context),
+              ),
+        child: card,
+      ),
     );
   }
 }
@@ -2538,9 +2541,12 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
               child: ListTile(
                 contentPadding: const EdgeInsets.only(right: 16, left: 16),
                 title: EmojiText(profile.label ?? profile.id),
-                trailing: ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Icons.drag_handle),
+                trailing: GestureHintTooltip(
+                  message: appLocalizations.gestureHintDragSort,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: const Icon(Icons.drag_handle),
+                  ),
                 ),
               ),
             ),
@@ -2636,9 +2642,12 @@ class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
               child: ListTile(
                 contentPadding: const EdgeInsets.only(right: 16, left: 16),
                 title: EmojiText(node.name),
-                trailing: ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Icons.drag_handle),
+                trailing: GestureHintTooltip(
+                  message: appLocalizations.gestureHintDragSort,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: const Icon(Icons.drag_handle),
+                  ),
                 ),
               ),
             ),

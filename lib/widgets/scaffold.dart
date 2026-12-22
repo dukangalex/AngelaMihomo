@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chip.dart';
+import 'gesture_hint.dart';
 import 'google_bottom_nav_bar.dart' show navBarBodyColor;
 import 'scroll.dart' show FloatingTopBarScope;
 import 'text.dart';
@@ -38,6 +39,10 @@ class CommonScaffold extends StatefulWidget {
   final bool scrollEdgeFade;
   final VoidCallback? onAppBarDoubleTap;
 
+  /// Desktop hover hint naming the double-tap action
+  /// (hidden-gesture discoverability, 2026-12-22).
+  final String? appBarDoubleTapHint;
+
   const CommonScaffold({
     super.key,
     this.appBar,
@@ -54,6 +59,7 @@ class CommonScaffold extends StatefulWidget {
     this.onKeywordsUpdate,
     this.scrollEdgeFade = true,
     this.onAppBarDoubleTap,
+    this.appBarDoubleTapHint,
   });
 
   @override
@@ -361,10 +367,19 @@ class CommonScaffoldState extends State<CommonScaffold> {
                           children: [
                             _frostedTopBarGround(context),
                             if (widget.onAppBarDoubleTap != null)
-                              GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onDoubleTap: widget.onAppBarDoubleTap,
-                              ),
+                              if (widget.appBarDoubleTapHint != null)
+                                GestureHintTooltip(
+                                  message: widget.appBarDoubleTapHint!,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onDoubleTap: widget.onAppBarDoubleTap,
+                                  ),
+                                )
+                              else
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onDoubleTap: widget.onAppBarDoubleTap,
+                                ),
                           ],
                         ),
                         title: _buildTitle(state.searchState),

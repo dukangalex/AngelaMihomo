@@ -522,11 +522,14 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
           children: [
             Expanded(child: _row(entry, tappable: dragIndex == null)),
             if (dragIndex != null)
-              ReorderableDragStartListener(
-                index: dragIndex,
-                child: const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: Icon(Icons.drag_handle),
+              GestureHintTooltip(
+                message: appLocalizations.gestureHintDragSort,
+                child: ReorderableDragStartListener(
+                  index: dragIndex,
+                  child: const Padding(
+                    padding: EdgeInsets.only(right: 12),
+                    child: Icon(Icons.drag_handle),
+                  ),
                 ),
               ),
           ],

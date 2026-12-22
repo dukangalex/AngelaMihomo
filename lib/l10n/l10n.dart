@@ -18683,6 +18683,116 @@ class AppLocalizations {
     );
   }
 
+  /// `Long-press to restart the core`
+  String get gestureHintRestartCore {
+    return Intl.message(
+      'Long-press to restart the core',
+      name: 'gestureHintRestartCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press for exit details`
+  String get gestureHintExitDetail {
+    return Intl.message(
+      'Long-press for exit details',
+      name: 'gestureHintExitDetail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press for mode settings`
+  String get gestureHintModeSheet {
+    return Intl.message(
+      'Long-press for mode settings',
+      name: 'gestureHintModeSheet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to preview, right-click for menu`
+  String get gestureHintNodeActions {
+    return Intl.message(
+      'Long-press to preview, right-click for menu',
+      name: 'gestureHintNodeActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to preview config, right-click for menu`
+  String get gestureHintProfileActions {
+    return Intl.message(
+      'Long-press to preview config, right-click for menu',
+      name: 'gestureHintProfileActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press or right-click to copy`
+  String get gestureHintCopy {
+    return Intl.message(
+      'Long-press or right-click to copy',
+      name: 'gestureHintCopy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to edit`
+  String get gestureHintEdit {
+    return Intl.message(
+      'Long-press to edit',
+      name: 'gestureHintEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to delete`
+  String get gestureHintDelete {
+    return Intl.message(
+      'Long-press to delete',
+      name: 'gestureHintDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drag to reorder`
+  String get gestureHintDragSort {
+    return Intl.message(
+      'Drag to reorder',
+      name: 'gestureHintDragSort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press and drag to move`
+  String get gestureHintDragMove {
+    return Intl.message(
+      'Long-press and drag to move',
+      name: 'gestureHintDragMove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Double-click title to collapse all groups`
+  String get gestureHintCollapseGroups {
+    return Intl.message(
+      'Double-click title to collapse all groups',
+      name: 'gestureHintCollapseGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Privacy Mode`
   String get guidePrivacyModeTitle {
     return Intl.message(

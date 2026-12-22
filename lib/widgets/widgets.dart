@@ -27,6 +27,7 @@ export 'slide_pages.dart';
 export 'setting.dart';
 export 'sheet.dart';
 export 'side_sheet.dart';
+export 'gesture_hint.dart';
 export 'privacy.dart';
 export 'text.dart';
 export 'donut_chart.dart';

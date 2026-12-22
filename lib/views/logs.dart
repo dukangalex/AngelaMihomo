@@ -1078,14 +1078,17 @@ class _LogRow extends StatelessWidget {
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onCopy,
-          onSecondaryTap: onCopy,
-          hoverColor: colors.hover,
-          child: expanded
-              ? _buildDetails(context)
-              : Padding(padding: metrics.rowPadding, child: _buildLine()),
+        child: GestureHintTooltip(
+          message: appLocalizations.gestureHintCopy,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onCopy,
+            onSecondaryTap: onCopy,
+            hoverColor: colors.hover,
+            child: expanded
+                ? _buildDetails(context)
+                : Padding(padding: metrics.rowPadding, child: _buildLine()),
+          ),
         ),
       ),
     );

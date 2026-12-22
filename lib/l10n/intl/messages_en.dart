@@ -1775,6 +1775,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "Check fallback DNS by IP location",
     ),
+    "gestureHintCollapseGroups": MessageLookupByLibrary.simpleMessage(
+      "Double-click title to collapse all groups",
+    ),
+    "gestureHintCopy": MessageLookupByLibrary.simpleMessage(
+      "Long-press or right-click to copy",
+    ),
+    "gestureHintDelete": MessageLookupByLibrary.simpleMessage(
+      "Long-press to delete",
+    ),
+    "gestureHintDragMove": MessageLookupByLibrary.simpleMessage(
+      "Long-press and drag to move",
+    ),
+    "gestureHintDragSort": MessageLookupByLibrary.simpleMessage(
+      "Drag to reorder",
+    ),
+    "gestureHintEdit": MessageLookupByLibrary.simpleMessage(
+      "Long-press to edit",
+    ),
+    "gestureHintExitDetail": MessageLookupByLibrary.simpleMessage(
+      "Long-press for exit details",
+    ),
+    "gestureHintModeSheet": MessageLookupByLibrary.simpleMessage(
+      "Long-press for mode settings",
+    ),
+    "gestureHintNodeActions": MessageLookupByLibrary.simpleMessage(
+      "Long-press to preview, right-click for menu",
+    ),
+    "gestureHintProfileActions": MessageLookupByLibrary.simpleMessage(
+      "Long-press to preview config, right-click for menu",
+    ),
+    "gestureHintRestartCore": MessageLookupByLibrary.simpleMessage(
+      "Long-press to restart the core",
+    ),
     "getOriginRules": MessageLookupByLibrary.simpleMessage("Original Rules"),
     "global": MessageLookupByLibrary.simpleMessage("Global"),
     "globalDelayTest": MessageLookupByLibrary.simpleMessage(

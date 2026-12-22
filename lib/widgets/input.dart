@@ -9,6 +9,7 @@ import 'package:angelamihomo/widgets/text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'card.dart';
+import 'gesture_hint.dart';
 import 'effect.dart';
 import 'float_layout.dart';
 import 'list.dart';
@@ -411,30 +412,33 @@ class ListInputPage extends StatelessWidget {
                 itemCount: items.length,
                 itemBuilder: (context, index) {
                   final e = items[index];
-                  return _InputItem(
-                    key: ValueKey(e),
-                    ReorderableDelayedDragStartListener(
-                      index: index,
-                      child: CommonCard(
-                        elevated: false,
-                        child: ListItem(
-                          leading: leadingBuilder != null
-                              ? leadingBuilder!(e)
-                              : null,
-                          title: titleBuilder(e),
-                          subtitle: subtitleBuilder != null
-                              ? subtitleBuilder!(e)
-                              : null,
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () {
-                              _handleDelete(e);
-                            },
+                  return GestureHintTooltip(
+                    message: appLocalizations.gestureHintDragMove,
+                    child: _InputItem(
+                      key: ValueKey(e),
+                      ReorderableDelayedDragStartListener(
+                        index: index,
+                        child: CommonCard(
+                          elevated: false,
+                          child: ListItem(
+                            leading: leadingBuilder != null
+                                ? leadingBuilder!(e)
+                                : null,
+                            title: titleBuilder(e),
+                            subtitle: subtitleBuilder != null
+                                ? subtitleBuilder!(e)
+                                : null,
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () {
+                                _handleDelete(e);
+                              },
+                            ),
                           ),
+                          onPressed: () {
+                            _handleAddOrEdit(e);
+                          },
                         ),
-                        onPressed: () {
-                          _handleAddOrEdit(e);
-                        },
                       ),
                     ),
                   );
@@ -568,32 +572,35 @@ class MapInputPage extends StatelessWidget {
                 itemCount: items.length,
                 itemBuilder: (_, index) {
                   final e = items[index];
-                  return _InputItem(
-                    key: ValueKey(e.key),
-                    ReorderableDelayedDragStartListener(
-                      index: index,
-                      child: CommonCard(
-                        elevated: false,
-                        child: ListItem(
-                          leading: leadingBuilder != null
-                              ? leadingBuilder!(e)
-                              : null,
-                          title: titleBuilder(e),
-                          subtitle: subtitleBuilder != null
-                              ? subtitleBuilder!(e)
-                              : null,
-                          trailing: (canDelete == null || canDelete!(e))
-                              ? IconButton(
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () {
-                                    _handleDelete(e);
-                                  },
-                                )
-                              : null,
+                  return GestureHintTooltip(
+                    message: appLocalizations.gestureHintDragMove,
+                    child: _InputItem(
+                      key: ValueKey(e.key),
+                      ReorderableDelayedDragStartListener(
+                        index: index,
+                        child: CommonCard(
+                          elevated: false,
+                          child: ListItem(
+                            leading: leadingBuilder != null
+                                ? leadingBuilder!(e)
+                                : null,
+                            title: titleBuilder(e),
+                            subtitle: subtitleBuilder != null
+                                ? subtitleBuilder!(e)
+                                : null,
+                            trailing: (canDelete == null || canDelete!(e))
+                                ? IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () {
+                                      _handleDelete(e);
+                                    },
+                                  )
+                                : null,
+                          ),
+                          onPressed: () {
+                            _handleAddOrEdit(e);
+                          },
                         ),
-                        onPressed: () {
-                          _handleAddOrEdit(e);
-                        },
                       ),
                     ),
                   );
