@@ -481,11 +481,19 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
         // the grid's first row must start below it,
         // not under the pill where taps die.
         final topPad = 12.0 + floatingTopBarReserve(context);
-        const bottomPad = 16.0;
-        const gap = 10.0;
+        // Tighter gap/bottom pad since the floating top
+        // bar reserve joined the budget: the tile share
+        // must still fit two summary lines at the 1.4
+        // text clamp in the long-word locale.
+        const bottomPad = 12.0;
+        const gap = 8.0;
+        // Floor to whole dp: the exact quotient can sum
+        // back to a hair over the viewport (1e-13 scroll
+        // extent), breaking the one-screen guarantee.
         final tileHeight =
-            (constraints.maxHeight - topPad - bottomPad - (rows - 1) * gap) /
-            rows;
+            ((constraints.maxHeight - topPad - bottomPad - (rows - 1) * gap) /
+                    rows)
+                .floorToDouble();
         return GridView.builder(
           physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(hPad, topPad, hPad, bottomPad),
@@ -701,7 +709,7 @@ class _TileSummary extends StatelessWidget {
               maxLines: 2,
             )..layout(maxWidth: constraints.maxWidth);
             return !painter.didExceedMaxLines &&
-                painter.height <= constraints.maxHeight + 0.5;
+                painter.height <= constraints.maxHeight - 1.0;
           }
 
           var guard = 0;
