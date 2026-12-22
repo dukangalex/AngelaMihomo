@@ -276,6 +276,14 @@ class BlockHomeData {
 
   final VoidCallback onPower;
   final VoidCallback? onPowerLongPress;
+
+  /// Desktop hover hints for the hidden long-presses
+  /// (2026-12-22). Carried as data because the panel
+  /// benches pump without localizations loaded;
+  /// empty means no hint.
+  final String powerLongPressHint;
+  final String groupLongPressHint;
+  final String modeLongPressHint;
   final VoidCallback onSelectNode;
   final VoidCallback? onGroupLongPress;
   final VoidCallback onTestNode;
@@ -412,6 +420,9 @@ class BlockHomeData {
     this.customBackgroundActive = false,
     required this.onPower,
     this.onPowerLongPress,
+    this.powerLongPressHint = '',
+    this.groupLongPressHint = '',
+    this.modeLongPressHint = '',
     required this.onSelectNode,
     this.onGroupLongPress,
     required this.onTestNode,
@@ -3698,11 +3709,11 @@ class BlockHomePanel extends StatelessWidget {
   /// recipe as the title privacy tooltip (2026-12-22).
   Widget _pieceHint(BlockPiece piece, Widget child) {
     final message = switch (piece) {
-      BlockPiece.hero => appLocalizations.gestureHintRestartCore,
-      BlockPiece.group => appLocalizations.gestureHintExitDetail,
-      _ => null,
+      BlockPiece.hero => data.powerLongPressHint,
+      BlockPiece.group => data.groupLongPressHint,
+      _ => '',
     };
-    if (message == null || _wholePieceLongPress(piece) == null) {
+    if (message.isEmpty || _wholePieceLongPress(piece) == null) {
       return child;
     }
     return GestureHintTooltip(message: message, child: child);
@@ -4657,7 +4668,9 @@ class _PieceContent extends StatelessWidget {
                     ? data.onModeSelect!(i)
                     : data.onMode(),
                 onLongPress: data.onMode,
-                hint: appLocalizations.gestureHintModeSheet,
+                hint: data.modeLongPressHint.isEmpty
+                    ? null
+                    : data.modeLongPressHint,
                 semanticsLabel: seg[i],
                 semanticsSelected: i == data.modeIndex,
               ),
@@ -7909,9 +7922,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       modeSegments: [for (final m in Mode.values) Intl.message(m.name)],
       modeIndex: Mode.values.indexOf(mode),
       connectionsFootnote: 'TCP $_lastTcp · UDP $_lastUdp',
-      subscriptionName: profile == null
-          ? l10n.profile
-          : (profile.label ?? profile.id),
+      subscriptionName: profile == null ? l10n.profile : profile.displayLabel,
       updatedLabel: l10n.updateTime,
       updatedAgo: profile?.displayUpdateDate?.lastUpdateTimeDesc ?? '',
       remainingLabel: remainingBytes != null ? l10n.usageRemainingLabel : null,
@@ -7961,6 +7972,9 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           ? _handleStart
           : () => globalState.showNotifier(appLocalizations.startVpn),
       onPowerLongPress: _handleLongPress,
+      powerLongPressHint: l10n.gestureHintRestartCore,
+      groupLongPressHint: l10n.gestureHintExitDetail,
+      modeLongPressHint: l10n.gestureHintModeSheet,
       onSelectNode: groupName == null
           ? () {}
           : () => showGroupProxySheet(context, groupName),

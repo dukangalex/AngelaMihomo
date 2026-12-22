@@ -144,7 +144,7 @@ class _ProfilePickerBody extends ConsumerWidget {
         for (final profile in profiles)
           ProfilePickerItem(
             id: profile.id,
-            name: profile.label ?? profile.id,
+            name: profile.displayLabel,
             detail: profilePickerDetail(profile),
           ),
       ],

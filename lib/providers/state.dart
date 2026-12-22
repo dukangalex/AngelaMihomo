@@ -206,7 +206,7 @@ CoreState coreState(Ref ref) {
   return CoreState(
     vpnProps: vpnProps.copyWith(bypassPrivateRoute: bypassPrivateRoute),
     onlyStatisticsProxy: onlyStatisticsProxy,
-    currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
+    currentProfileName: currentProfile?.displayLabel ?? '',
     // Effective list: tailnet entries ride along only while
     // the entry is on; the stored user list is untouched.
     bypassDomain: effectiveBypassDomains(

@@ -65,8 +65,9 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
 
   bool get isExpiringSoon {
     if (expire <= 0 || isExpired) return false;
-    final left = DateTime.fromMillisecondsSinceEpoch(expire * 1000)
-        .difference(DateTime.now());
+    final left = DateTime.fromMillisecondsSinceEpoch(
+      expire * 1000,
+    ).difference(DateTime.now());
     return left <= const Duration(days: 7);
   }
 
@@ -79,8 +80,9 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
 
   String? get expireDesc {
     if (expire > 0) {
-      final expireDate = DateTime.fromMillisecondsSinceEpoch(expire * 1000)
-          .show;
+      final expireDate = DateTime.fromMillisecondsSinceEpoch(
+        expire * 1000,
+      ).show;
       final isExpired = expire * 1000 < DateTime.now().millisecondsSinceEpoch;
       return isExpired
           ? '${appLocalizations.expired} · $expireDate'
@@ -331,6 +333,19 @@ bool profileContentChanged(String? previous, String next) =>
     previous == null || previous != next;
 
 extension ProfileExtension on Profile {
+  /// Human name for display (2026-12-22 spare-phone photo:
+  /// home showed a bare digit string). A stored label wins;
+  /// a missing label — or one an older update persisted as
+  /// the profile id itself — falls back to the subscription
+  /// URL's host, never the timestamp id.
+  String get displayLabel {
+    final stored = label?.trim();
+    if (stored != null && stored.isNotEmpty && stored != id) return stored;
+    final host = Uri.tryParse(url)?.host ?? '';
+    if (host.isNotEmpty) return host;
+    return stored == null || stored.isEmpty ? id : stored;
+  }
+
   ProfileType get type => bundle != null
       ? ProfileType.bundle
       : url.isEmpty
@@ -657,6 +672,25 @@ extension ProfileExtension on Profile {
     }
   }
 
+  String? _derivedLabel(String? disposition) {
+    final stored = label?.trim();
+    if (stored != null && stored.isNotEmpty && stored != id) return stored;
+    var fileName = utils.getFileNameForDisposition(disposition)?.trim();
+    if (fileName != null) {
+      fileName = fileName.replaceFirst(
+        RegExp(r'\.(ya?ml|txt|conf)$', caseSensitive: false),
+        '',
+      );
+      if (fileName.isNotEmpty &&
+          fileName != id &&
+          !RegExp(r'^\d+$').hasMatch(fileName)) {
+        return fileName;
+      }
+    }
+    final host = Uri.tryParse(url)?.host ?? '';
+    return host.isNotEmpty ? host : stored;
+  }
+
   Future<Profile> update({bool validate = true}) async {
     // T562: locally converted profiles re-run the on-device
     // converter over their stored sources; the produced YAML
@@ -695,7 +729,12 @@ extension ProfileExtension on Profile {
       final disposition = headers?['content-disposition']?.firstOrNull;
       final userinfo = headers?['subscription-userinfo']?.firstOrNull;
       final profile = copyWith(
-        label: label ?? utils.getFileNameForDisposition(disposition) ?? id,
+        // Never persist the id as the label (it rendered
+        // as a bare digit string on the home card): a real
+        // stored label wins, then the disposition file
+        // name (extension stripped, digit-only names
+        // rejected), then the URL host.
+        label: _derivedLabel(disposition),
         subscriptionInfo: SubscriptionInfo.formHString(userinfo),
       );
       final encodings = headers?['content-encoding'] ?? const <String>[];

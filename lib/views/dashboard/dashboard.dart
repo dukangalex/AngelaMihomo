@@ -403,9 +403,21 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   // is not charged against the panel. The
                   // phone capsule shell (scope present) keeps
                   // the hero's legacy account untouched.
-                  final heroHeightBudget =
-                      !FloatingBottomBarScope.has(context) &&
-                          constraints.hasBoundedHeight
+                  // Phone too (2026-12-22 spare-phone photo:
+                  // modules shrank, lower half blank): the
+                  // hero's legacy room account charged the
+                  // floating top bar twice (padding.top now
+                  // carries its reserve, plus the retired
+                  // toolbar) and never saw this scroll
+                  // padding, so the fit solver pressed the
+                  // panel far below the one-screen budget.
+                  // Price every shell from the real bounded
+                  // height: scroll top padding, spacer, grid
+                  // below, capsule reserve and breathing
+                  // room. Desktop bottomReserve is 0 (dock
+                  // reserve sits in the shell flow), so its
+                  // account is unchanged.
+                  final heroHeightBudget = constraints.hasBoundedHeight
                       ? math.max(
                           0.0,
                           constraints.maxHeight -
@@ -417,6 +429,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                                 unitHeight: unitHeight,
                                 spacing: spacing,
                               ) -
+                              bottomReserve -
                               16,
                         )
                       : null;

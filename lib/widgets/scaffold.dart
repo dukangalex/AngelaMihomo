@@ -299,18 +299,20 @@ class CommonScaffoldState extends State<CommonScaffold> {
     );
   }
 
-  /// Floating top bar geometry (layout ruling 2026-12-22):
-  /// the eyebrow/top bar wears the bottom capsule's exact
-  /// frosted recipe — pill clip, glassFilter sigma 20, nav
-  /// tint at half strength — floating over the page so
-  /// scrolling content passes underneath it the same way it
-  /// passes under the bottom navigation.
+  /// Integrated translucent top bar (user ruling
+  /// 2026-12-22 07:12 MST, superseding the floating-pill
+  /// form): the eyebrow bar is one with the page — a
+  /// full-bleed frosted ground from the top edge, same
+  /// backdrop tint, gradient dissolving into the page at
+  /// its foot, no pill clip, no margin, no separate
+  /// floating strip. Scrolling content passes underneath
+  /// and stays visible through the translucency.
   static const double topBarHeight = 52;
   static const double topBarGap = 8;
   static const double topBarMargin = 18;
 
   /// Height scrolling content must reserve at its top so its
-  /// first item starts below the floating bar yet can scroll
+  /// first item starts below the top bar yet can scroll
   /// underneath it.
   static double topBarReserve(BuildContext context) =>
       MediaQuery.paddingOf(context).top + topBarGap + topBarHeight + 8;
@@ -320,16 +322,19 @@ class CommonScaffoldState extends State<CommonScaffold> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final navColor =
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
-    return Padding(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + topBarGap,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(StarRailRadius.pill),
-        child: BackdropFilter(
-          filter: glassFilter(sigma: 20),
-          child: ColoredBox(
-            color: navColor.withValues(alpha: dark ? 0.50 : 0.58),
+    return BackdropFilter(
+      filter: glassFilter(sigma: 20),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              navColor.withValues(alpha: dark ? 0.52 : 0.60),
+              navColor.withValues(alpha: dark ? 0.34 : 0.42),
+              navColor.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.78, 1.0],
           ),
         ),
       ),
@@ -348,49 +353,56 @@ class CommonScaffoldState extends State<CommonScaffold> {
               ValueListenableBuilder<AppBarState>(
                 valueListenable: _appBarState,
                 builder: (_, state, _) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: topBarMargin,
-                    ),
-                    child: _buildAppBarWrap(
-                      AppBar(
-                        centerTitle: widget.centerTitle ?? false,
-                        leading: _buildLeading(),
-                        toolbarHeight: topBarHeight,
-                        backgroundColor: Colors.transparent,
-                        elevation: 0,
-                        scrolledUnderElevation: 0,
-                        surfaceTintColor: Colors.transparent,
-                        titleSpacing: 4,
-                        flexibleSpace: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            _frostedTopBarGround(context),
-                            if (widget.onAppBarDoubleTap != null)
-                              if (widget.appBarDoubleTapHint != null)
-                                GestureHintTooltip(
-                                  message: widget.appBarDoubleTapHint!,
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onDoubleTap: widget.onAppBarDoubleTap,
-                                  ),
-                                )
-                              else
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onDoubleTap: widget.onAppBarDoubleTap,
-                                ),
-                          ],
+                  // Ground full-bleed (integrated bar);
+                  // only the content keeps the side inset.
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _frostedTopBarGround(context),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: topBarMargin,
                         ),
-                        title: _buildTitle(state.searchState),
-                        actions: _buildActions(
-                          state.searchState != null,
-                          state.actions.isNotEmpty
-                              ? state.actions
-                              : widget.actions ?? [],
+                        child: _buildAppBarWrap(
+                          AppBar(
+                            centerTitle: widget.centerTitle ?? false,
+                            leading: _buildLeading(),
+                            toolbarHeight: topBarHeight,
+                            backgroundColor: Colors.transparent,
+                            elevation: 0,
+                            scrolledUnderElevation: 0,
+                            surfaceTintColor: Colors.transparent,
+                            titleSpacing: 4,
+                            flexibleSpace: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (widget.onAppBarDoubleTap != null)
+                                  if (widget.appBarDoubleTapHint != null)
+                                    GestureHintTooltip(
+                                      message: widget.appBarDoubleTapHint!,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onDoubleTap: widget.onAppBarDoubleTap,
+                                      ),
+                                    )
+                                  else
+                                    GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onDoubleTap: widget.onAppBarDoubleTap,
+                                    ),
+                              ],
+                            ),
+                            title: _buildTitle(state.searchState),
+                            actions: _buildActions(
+                              state.searchState != null,
+                              state.actions.isNotEmpty
+                                  ? state.actions
+                                  : widget.actions ?? [],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   );
                 },
               ),
