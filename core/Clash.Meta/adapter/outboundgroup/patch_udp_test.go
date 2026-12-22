@@ -14,11 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A member that does not claim UDP is never the UDP pick, even
-// when it is first/alive; the UDP-capable member wins.
+// A member with no packet adapter (stream-only type, no UDP
+// claim) is never the UDP pick, even when it is first/alive;
+// the packet-capable member wins.
 func TestPickUDPProxySkipsNonUDP(t *testing.T) {
 	noUDP := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
-		Name: "ws-entry", Type: C.Vless, UDP: false,
+		Name: "ws-entry", Type: C.Http, UDP: false,
 	}))
 	yesUDP := urlTestProxy("udp-entry")
 	tracker := &udpDeadTracker{}
@@ -49,7 +50,7 @@ func TestPickUDPProxySkipsLearnedDead(t *testing.T) {
 
 // When every member is learned UDP-dead, picks rotate through
 // all UDP-claiming members instead of re-hammering the fastest
-// (the entry that just refused); nil only when none claims UDP.
+// (the entry that just refused); nil only when none can carry packets.
 func TestPickUDPProxyAllDeadRotates(t *testing.T) {
 	first, second := urlTestProxy("first"), urlTestProxy("second")
 	tracker := &udpDeadTracker{}
@@ -60,7 +61,7 @@ func TestPickUDPProxyAllDeadRotates(t *testing.T) {
 	require.Equal(t, "first", pickUDPProxy([]C.Proxy{first, second}, "", tracker, nil, 0, false).Name())
 
 	noUDP := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
-		Name: "ws-entry", Type: C.Vless, UDP: false,
+		Name: "ws-entry", Type: C.Http, UDP: false,
 	}))
 	require.Nil(t, pickUDPProxy([]C.Proxy{noUDP}, "", tracker, nil, 0, false))
 }
@@ -370,11 +371,11 @@ func TestPoolExhaustedSignalsOncePerEpisode(t *testing.T) {
 		pickUDPProxy([]C.Proxy{first, second}, "", tracker, nil, 0, false).Name())
 
 	noUDP := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
-		Name: "tcp-only", Type: C.Vless, UDP: false,
+		Name: "tcp-only", Type: C.Http, UDP: false,
 	}))
 	empty := &udpDeadTracker{}
 	require.Nil(t, pickUDPProxy([]C.Proxy{noUDP}, "", empty, nil, 0, false))
-	require.True(t, empty.poolSignalled, "no UDP-claiming member also signals once")
+	require.True(t, empty.poolSignalled, "no packet-capable member also signals once")
 	require.False(t, empty.notePoolExhausted(0))
 }
 
@@ -411,8 +412,19 @@ func TestProbeCarrierAndExitRequirement(t *testing.T) {
 	require.Equal(t, "packet-stream", probeCarrier(plain).Adapter,
 		"XUDP off at construction is a different adapter")
 
+	// No udp claim does not make a VLESS node stream-only:
+	// capability is by construction (combined17, see
+	// patch_udp.go header). A stream-only type without a UDP
+	// claim is tcp-stream.
+	noClaim := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
+		Name: "no-claim", Type: C.Vless, UDP: false,
+	}))
+	capability = probeCarrier(noClaim)
+	require.Equal(t, "packet-stream", capability.Adapter)
+	require.True(t, capability.CanCarry(requirePacket))
+
 	tcpOnly := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
-		Name: "tcp-only", Type: C.Vless, UDP: false,
+		Name: "tcp-only", Type: C.Http, UDP: false,
 	}))
 	capability = probeCarrier(tcpOnly)
 	require.Equal(t, "tcp-stream", capability.Adapter)
@@ -459,4 +471,45 @@ func TestDowngradeMemoryIsPerAdapter(t *testing.T) {
 	require.True(t, tracker.isDead(asXUDP))
 	require.False(t, tracker.isDead(asPacketStream),
 		"a different adapter for the same entry is not blocked by the xudp mark")
+}
+
+// Combined16 real-device log shape: the whole chain entry
+// pool omits udp:true (SupportUDP=false everywhere), the
+// TCP-fastest ws entry refuses UDP with ws closed 1005, and
+// negotiation must still engage — mark that entry through
+// its xudp adapter (30m encapsulation cooldown, not the old
+// tcp-stream 5m) and rotate to the next entry instead of
+// returning nil and pinning the refuser forever.
+func TestPickUDPProxyNoUDPClaimPoolStillNegotiates(t *testing.T) {
+	wsEntry := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
+		Name: "ws-entry", Type: C.Vmess, UDP: false, XUDP: true,
+	}))
+	nextEntry := adapter.NewProxy(outbound.NewBase(outbound.BaseOption{
+		Name: "next-entry", Type: C.Vless, UDP: false, XUDP: true,
+	}))
+	require.False(t, wsEntry.SupportUDP())
+	require.False(t, nextEntry.SupportUDP())
+	tracker := &udpDeadTracker{}
+	pool := []C.Proxy{wsEntry, nextEntry}
+
+	pick := pickUDPProxy(pool, "", tracker, nil, 0, false)
+	require.NotNil(t, pick, "packet-capable pool must not read as no UDP carrier")
+	require.False(t, tracker.poolSignalled)
+
+	adapterUsed := tracker.markProxy(pick)
+	require.Equal(t, "xudp", adapterUsed.name)
+	require.Equal(t, udpEncapsulationCooldown, adapterUsed.carrier.cooldown())
+
+	second := pickUDPProxy(pool, "", tracker, nil, 0, false)
+	require.NotNil(t, second)
+	require.NotEqual(t, pick.Name(), second.Name(),
+		"marked refuser is skipped; negotiation moves to the next entry")
+
+	// All marked: rotate through both, never nil-pin one.
+	tracker.markProxy(second)
+	seen := map[string]bool{}
+	for range 4 {
+		seen[pickUDPProxy(pool, "", tracker, nil, 0, false).Name()] = true
+	}
+	require.Len(t, seen, 2)
 }

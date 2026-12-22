@@ -284,6 +284,7 @@ proxies:
   - name: 🇩🇪 德国 01
     type: vless
     packet-encoding: xudp
+    udp: true
     server: de2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
@@ -295,6 +296,7 @@ proxies:
   - name: 🇫🇷 法国 01
     type: vless
     packet-encoding: xudp
+    udp: true
     server: fr2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
@@ -306,6 +308,7 @@ proxies:
   - name: 🇬🇧 英国 01
     type: vless
     packet-encoding: xudp
+    udp: true
     server: uk2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
@@ -323,6 +326,7 @@ proxies:
   - name: 🇳🇱 荷兰 01
     type: vmess
     packet-encoding: xudp
+    udp: true
     server: nl1.example.com
     port: 8443
     uuid: 77777777-8888-9999-aaaa-bbbbbbbbbbbb

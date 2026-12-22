@@ -501,3 +501,33 @@ group's UDP learning fired on the first packet.
 - `adapter/outboundgroup/loadbalance.go` — UDP entry learning
   wired in like url-test/fallback: strategy runs over
   UDP-claiming, not-learned-dead members; TCP picks untouched.
+
+### DNS empty-answer race + AAAA rescue (2026-12-22)
+
+Device log (combined16, pure-IPv6 WG landing): 1982 bare
+`dns resolve failed: couldn't find ip` lines, mostly double
+`connect error` chain wraps, plus ~6000 DIRECT purpose=dns
+failures. Roots, all in resolution rather than routing:
+(1) `dns/util.go` `batchExchange` raced resolvers
+first-success-wins, so an empty NODATA success from one
+domestic bootstrap resolver beat a sibling's real answer,
+cancelled the rest, and negative-cached; IP queries now race
+for the first non-empty answer, empty only as a
+grace-bounded (300ms) fallback. (2) `dns/resolver.go`
+`LookupIP` waited only 100ms for AAAA after A failed, so a
+slow AAAA for an AAAA-only/A-filtered host was discarded;
+with no A answer it now waits for AAAA to settle.
+(3) `component/resolver/resolver.go` — new
+`LookupIPFamilyUngated`; `LookupIPWithResolver` with global
+IPv6 off rescues AAAA-only hosts instead of dying, and
+`adapter/outbound/wireguard.go` endpoint fallback stages use
+the ungated lookup (global IPv6 off previously returned
+`ErrIPv6Disabled` before querying, killing AAAA-only
+endpoints whenever entry DNS was unavailable). The via-entry
+stage is also time-capped (3s) and each resolver stage has
+one budget for both families, so a silent entry cannot
+starve the fallback stages. Tests:
+`dns/patch_empty_answer_test.go`,
+`adapter/outbound/wireguard_resolve_test.go`
+(`TestWireGuardResolveAAAAOnlyWithGlobalIPv6Off`,
+`TestWireGuardResolveSlowEntryDoesNotStarveFallback`).

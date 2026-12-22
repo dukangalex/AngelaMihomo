@@ -412,10 +412,19 @@ func msgToLogString(msg *D.Msg) string {
 	}
 }
 
+// dnsEmptyAnswerGrace bounds how long an IP query waits for a
+// non-empty answer after the first resolver replied with an
+// empty (NODATA) success. Domestic bootstrap resolvers routinely
+// return empty A/AAAA for foreign proxy-server hostnames while a
+// sibling resolver in the same batch has the real answer; the
+// old first-success race let the empty answer win, cancel the
+// rest, and surface as a bare "couldn't find ip" (and negative-
+// cache it). Empty still wins after the grace, or when every
+// client has settled, so a genuinely absent record stays fast.
+var dnsEmptyAnswerGrace = 300 * time.Millisecond
+
 func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.Msg, cache bool, err error) {
 	cache = true
-	fast, ctx := picker.WithTimeout[*D.Msg](ctx, resolver.DefaultDNSTimeout)
-	defer fast.Close()
 	domain := msgToDomain(m)
 	_, qTypeStr := msgToQtype(m)
 	for _, client := range clients {
@@ -423,28 +432,104 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 			msg, err = client.ExchangeContext(ctx, m)
 			return msg, false, err
 		}
-		client := client // shadow define client to ensure the value captured by the closure will not be changed in the next loop
-		fast.Go(func() (*D.Msg, error) {
-			log.Debugln("[DNS] resolve %s %s from %s", domain, qTypeStr, client.Address())
-			m, err := client.ExchangeContext(ctx, m)
-			if err != nil {
-				return nil, err
-			} else if cache && (m.Rcode == D.RcodeServerFailure || m.Rcode == D.RcodeRefused) {
-				// currently, cache indicates whether this msg was from a RCode client,
-				// so we would ignore RCode errors from RCode clients.
-				return nil, errors.New("server failure: " + D.RcodeToString[m.Rcode])
+	}
+	if len(m.Question) == 0 || !isIPRequest(m.Question[0]) {
+		fast, fctx := picker.WithTimeout[*D.Msg](ctx, resolver.DefaultDNSTimeout)
+		defer fast.Close()
+		for _, client := range clients {
+			client := client
+			fast.Go(func() (*D.Msg, error) {
+				log.Debugln("[DNS] resolve %s %s from %s", domain, qTypeStr, client.Address())
+				m, err := client.ExchangeContext(fctx, m)
+				if err != nil {
+					return nil, err
+				} else if m.Rcode == D.RcodeServerFailure || m.Rcode == D.RcodeRefused {
+					return nil, errors.New("server failure: " + D.RcodeToString[m.Rcode])
+				}
+				log.Debugln("[DNS] %s --> %s from %s", domain, msgToLogString(m), client.Address())
+				return m, nil
+			})
+		}
+		msg = fast.Wait()
+		if msg == nil {
+			err = errors.New("all DNS requests failed")
+			if fErr := fast.Error(); fErr != nil {
+				err = fmt.Errorf("%w, first error: %w", err, fErr)
 			}
-			log.Debugln("[DNS] %s --> %s from %s", domain, msgToLogString(m), client.Address())
-			return m, nil
-		})
+		}
+		return
 	}
 
-	msg = fast.Wait()
-	if msg == nil {
-		err = errors.New("all DNS requests failed")
-		if fErr := fast.Error(); fErr != nil {
-			err = fmt.Errorf("%w, first error: %w", err, fErr)
+	// IP request: race for the first non-empty answer. An empty
+	// success is remembered as the fallback, never the winner
+	// while siblings are still in flight (grace-bounded).
+	rctx, cancel := context.WithTimeout(ctx, resolver.DefaultDNSTimeout)
+	defer cancel()
+	type exchangeResult struct {
+		msg *D.Msg
+		err error
+	}
+	results := make(chan exchangeResult, len(clients))
+	for _, client := range clients {
+		client := client
+		go func() {
+			log.Debugln("[DNS] resolve %s %s from %s", domain, qTypeStr, client.Address())
+			m, err := client.ExchangeContext(rctx, m)
+			if err == nil && (m.Rcode == D.RcodeServerFailure || m.Rcode == D.RcodeRefused) {
+				err = errors.New("server failure: " + D.RcodeToString[m.Rcode])
+				m = nil
+			}
+			if err == nil {
+				log.Debugln("[DNS] %s --> %s from %s", domain, msgToLogString(m), client.Address())
+			}
+			results <- exchangeResult{msg: m, err: err}
+		}()
+	}
+	var emptyMsg *D.Msg
+	var firstErr error
+	var grace *time.Timer
+	var graceC <-chan time.Time
+	defer func() {
+		if grace != nil {
+			grace.Stop()
+		}
+	}()
+	for pending := len(clients); pending > 0; {
+		select {
+		case res := <-results:
+			pending--
+			if res.err != nil {
+				if firstErr == nil {
+					firstErr = res.err
+				}
+				continue
+			}
+			if len(msgToIP(res.msg)) > 0 {
+				return res.msg, true, nil
+			}
+			if emptyMsg == nil {
+				emptyMsg = res.msg
+				grace = time.NewTimer(dnsEmptyAnswerGrace)
+				graceC = grace.C
+			}
+		case <-graceC:
+			return emptyMsg, true, nil
+		case <-rctx.Done():
+			if emptyMsg != nil {
+				return emptyMsg, true, nil
+			}
+			if firstErr == nil {
+				firstErr = rctx.Err()
+			}
+			return nil, true, fmt.Errorf("all DNS requests failed, first error: %w", firstErr)
 		}
 	}
-	return
+	if emptyMsg != nil {
+		return emptyMsg, true, nil
+	}
+	err = errors.New("all DNS requests failed")
+	if firstErr != nil {
+		err = fmt.Errorf("%w, first error: %w", err, firstErr)
+	}
+	return nil, true, err
 }

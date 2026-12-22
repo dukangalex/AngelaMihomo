@@ -40,7 +40,11 @@ const kLocalConverterVersion = '1.1.16';
 /// Revision 3: VMess/VLESS nodes carry packet-encoding:
 /// xudp by default (combined16), so profiles converted
 /// earlier must re-convert to gain UDP encapsulation.
-const kLocalConverterRevision = 3;
+/// Revision 4: VMess/VLESS nodes also claim udp: true by
+/// default (combined17) — without the claim the kernel
+/// reports the whole chain entry pool as not supporting
+/// UDP and entry negotiation never engages.
+const kLocalConverterRevision = 4;
 
 /// Whether a converter-produced profile must be re-converted
 /// because its stored YAML predates the current converter.

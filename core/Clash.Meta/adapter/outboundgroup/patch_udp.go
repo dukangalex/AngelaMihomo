@@ -51,6 +51,23 @@ import (
 // registering one adapter (registerCarrierAdapter); no
 // selection code changes.
 //
+// Capability is by construction, not by the udp claim: most
+// subscriptions omit udp:true on vmess/vless/trojan nodes, so
+// SupportUDP() is false for the whole entry pool even though
+// the outbound carries packets (XUDP/UoT) fine. Gating
+// negotiation on the claim made pickUDPProxy return nil, the
+// caller fell back to the TCP-fastest pick, and the same
+// refusing ws entry was re-picked forever — its first-packet
+// marks were recorded (as tcp-stream, 5m) but never consulted
+// (combined16 real-device log: 35 identical marks in ~100s,
+// pool signal "no member claims UDP"). Adapters therefore
+// match on protocol type / constructed XUDP / SupportUOT;
+// SupportUDP only distinguishes the udp-claim fallback from
+// tcp-stream. An explicit udp:false inline node is already
+// dropped from the chain auto subgroup at config assembly
+// (filterUDPEntryMembers); elsewhere rotation with learning
+// still beats pinning the fastest refuser.
+//
 // Grading ranks members proven alive for the test URL
 // (measured delay); unproven members (never measured, or last
 // check failed) rotate least-recently-picked within the best
@@ -173,22 +190,36 @@ var (
 // registerCarrierAdapter adds an entry adapter to the registry
 // and returns an unregister function. First match wins;
 // adapters registered after init are inserted before the
-// udp-claim fallback, so a new protocol's adapter takes
-// effect without touching selection code. This is the whole
-// integration surface for a new protocol.
+// udp-claim/tcp-stream fallbacks, so a new protocol's adapter
+// takes effect without touching selection code. This is the
+// whole integration surface for a new protocol.
 func registerCarrierAdapter(adapter carrierAdapter) func() {
 	carrierRegistryMu.Lock()
 	defer carrierRegistryMu.Unlock()
-	if n := len(carrierRegistry); n > 0 && carrierRegistry[n-1].name == "udp-claim" {
-		carrierRegistry = append(carrierRegistry[:n-1], adapter, carrierRegistry[n-1])
-	} else {
+	insertAt := len(carrierRegistry)
+	if adapter.name == "udp-claim" || adapter.name == "tcp-stream" {
+		// The fallbacks themselves register last, in order.
 		carrierRegistry = append(carrierRegistry, adapter)
+		return unregisterCarrierAdapter(adapter.name)
 	}
+	for i, registered := range carrierRegistry {
+		if registered.name == "udp-claim" || registered.name == "tcp-stream" {
+			insertAt = i
+			break
+		}
+	}
+	carrierRegistry = append(carrierRegistry, carrierAdapter{})
+	copy(carrierRegistry[insertAt+1:], carrierRegistry[insertAt:])
+	carrierRegistry[insertAt] = adapter
+	return unregisterCarrierAdapter(adapter.name)
+}
+
+func unregisterCarrierAdapter(name string) func() {
 	return func() {
 		carrierRegistryMu.Lock()
 		defer carrierRegistryMu.Unlock()
 		for i, registered := range carrierRegistry {
-			if registered.name == adapter.name {
+			if registered.name == name {
 				carrierRegistry = append(carrierRegistry[:i], carrierRegistry[i+1:]...)
 				return
 			}
@@ -216,23 +247,20 @@ func init() {
 		name: "xudp", carrier: carrierEncapsulation,
 		bidirectional: true, carriesPacket: true, carriesStream: true,
 		match: func(p C.Proxy) bool {
-			return p.SupportUDP() && (p.Type() == C.Vless || p.Type() == C.Vmess) && p.ProxyInfo().XUDP
+			return (p.Type() == C.Vless || p.Type() == C.Vmess) && p.ProxyInfo().XUDP
 		},
 	})
 	registerCarrierAdapter(carrierAdapter{
 		name: "packet-stream", carrier: carrierEncapsulation,
 		bidirectional: true, carriesPacket: true, carriesStream: true,
 		match: func(p C.Proxy) bool {
-			return p.SupportUDP() && (p.Type() == C.Vless || p.Type() == C.Vmess)
+			return p.Type() == C.Vless || p.Type() == C.Vmess
 		},
 	})
 	registerCarrierAdapter(carrierAdapter{
 		name: "uot", carrier: carrierEncapsulation,
 		bidirectional: true, carriesPacket: true, carriesStream: true,
 		match: func(p C.Proxy) bool {
-			if !p.SupportUDP() {
-				return false
-			}
 			switch p.Type() {
 			case C.Trojan, C.AnyTLS, C.Mieru:
 				return true
@@ -244,9 +272,6 @@ func init() {
 		name: "native-udp", carrier: carrierNative,
 		bidirectional: true, carriesPacket: true, carriesStream: true,
 		match: func(p C.Proxy) bool {
-			if !p.SupportUDP() {
-				return false
-			}
 			switch p.Type() {
 			case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard, C.Masque,
 				C.ShadowQuic, C.Direct, C.Shadowsocks, C.ShadowsocksR, C.Socks5:
@@ -256,15 +281,16 @@ func init() {
 		},
 	})
 	registerCarrierAdapter(carrierAdapter{
-		name: "tcp-stream", carrier: carrierOther,
-		bidirectional: true, carriesPacket: false, carriesStream: true,
-		match: func(p C.Proxy) bool { return !p.SupportUDP() },
-	})
-	// Fallback: claims UDP, carrier unknown. Registered last;
-	// probeCarrier also falls back to it if nothing matches.
-	registerCarrierAdapter(carrierAdapter{
 		name: "udp-claim", carrier: carrierOther,
 		bidirectional: false, carriesPacket: true, carriesStream: true,
+		match: func(p C.Proxy) bool { return p.SupportUDP() },
+	})
+	// Fallback: no packet adapter and no UDP claim — stream
+	// only. Registered last; probeCarrier also falls back to
+	// udp-claim if nothing matches (custom adapters).
+	registerCarrierAdapter(carrierAdapter{
+		name: "tcp-stream", carrier: carrierOther,
+		bidirectional: true, carriesPacket: false, carriesStream: true,
 		match: func(p C.Proxy) bool { return true },
 	})
 
@@ -448,10 +474,10 @@ func (t *udpDeadTracker) notePoolExhausted(claiming int) bool {
 	}
 	t.poolSignalled = true
 	if claiming == 0 {
-		log.Warnln("[UDP] entry pool has no UDP carrier: no member claims UDP; " +
+		log.Warnln("[UDP] entry pool has no UDP carrier: no member can carry packets; " +
 			"UDP traffic keeps the normal pick and fails honestly, never direct")
 	} else {
-		log.Warnln("[UDP] entry pool has no UDP carrier: all %d UDP-claiming entries "+
+		log.Warnln("[UDP] entry pool has no UDP carrier: all %d packet-capable entries "+
 			"learned unreachable (native/encapsulation); rotating through them, never direct", claiming)
 	}
 	return true
@@ -618,9 +644,9 @@ func byCarrier(candidates []C.Proxy) []C.Proxy {
 // tolerance against current) and fallback semantics (ordered)
 // keep list order. With no proven member, unproven members
 // rotate within their best carrier tier. With every
-// UDP-claiming member learned unreachable, picks rotate
+// packet-capable member learned unreachable, picks rotate
 // through all of them. It returns nil only when no member
-// claims UDP at all; the caller then uses its normal pick
+// can carry packets at all; the caller then uses its normal pick
 // (honest failure, never a direct bypass), and the
 // pool-exhausted signal has fired once.
 func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, current C.Proxy, tolerance uint16, ordered bool) C.Proxy {
@@ -630,7 +656,7 @@ func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, cu
 	var unproven []C.Proxy
 	var udpClaiming []C.Proxy
 	for _, proxy := range proxies {
-		if !proxy.SupportUDP() || !probeCarrier(proxy).CanCarry(requirePacket) {
+		if !probeCarrier(proxy).CanCarry(requirePacket) {
 			continue
 		}
 		udpClaiming = append(udpClaiming, proxy)
@@ -655,7 +681,7 @@ func pickUDPProxy(proxies []C.Proxy, testUrl string, tracker *udpDeadTracker, cu
 		tracker.notePoolAvailable()
 		if current != nil && current.Name() != best.Name() &&
 			udpCarrierOf(current) <= bestCarrier &&
-			current.SupportUDP() && !tracker.isDead(current) &&
+			probeCarrier(current).CanCarry(requirePacket) && !tracker.isDead(current) &&
 			current.AliveForTestUrl(testUrl) &&
 			current.LastDelayForTestUrl(testUrl) != 0xffff &&
 			current.LastDelayForTestUrl(testUrl) <= bestDelay+tolerance {

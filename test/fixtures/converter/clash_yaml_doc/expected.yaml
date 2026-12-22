@@ -332,6 +332,7 @@ proxies:
   - name: 🇹🇷 土耳其 01
     type: vless
     packet-encoding: xudp
+    udp: true
     server: tr1.example.com
     port: 443
     uuid: 99999999-aaaa-bbbb-cccc-dddddddddddd

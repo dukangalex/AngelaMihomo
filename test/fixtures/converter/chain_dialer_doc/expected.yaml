@@ -297,6 +297,7 @@ proxies:
   - name: 🇯🇵 出口 日本 01
     type: vless
     packet-encoding: xudp
+    udp: true
     server: exit-jp.example.com
     port: 443
     uuid: 11111111-2222-3333-4444-555555555555

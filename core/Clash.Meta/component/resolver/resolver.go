@@ -139,6 +139,42 @@ func LookupIPv6(ctx context.Context, host string) ([]netip.Addr, error) {
 	return LookupIPv6WithResolver(ctx, host, DefaultResolver)
 }
 
+// LookupIPFamilyUngated resolves one address family without the
+// global DisableIPv6 gate. DisableIPv6 expresses a traffic
+// preference (do not route/resolve IPv6 for ordinary targets);
+// it must not make an explicitly dual-family lookup fail — a
+// WireGuard endpoint, or an AAAA-only proxy server, is reachable
+// over the entry/chain regardless of the local IPv6 switch, and
+// gating it turned those into "couldn't find ip" while the entry
+// could have carried the traffic. Hosts and literals keep their
+// usual handling.
+func LookupIPFamilyUngated(ctx context.Context, host string, ipv6 bool, r Resolver) ([]netip.Addr, error) {
+	if node, ok := DefaultHosts.Search(host, false); ok {
+		if addrs := utils.Filter(node.IPs, func(ip netip.Addr) bool {
+			return ip.Unmap().Is6() == ipv6
+		}); len(addrs) > 0 {
+			return addrs, nil
+		}
+	}
+	if ip, err := netip.ParseAddr(host); err == nil {
+		ip = ip.Unmap()
+		if ip.Is6() == ipv6 {
+			return []netip.Addr{ip}, nil
+		}
+		return nil, fmt.Errorf("%w: %s does not match the requested address family", ErrIPVersion, host)
+	}
+	if r != nil && r.Invalid() {
+		if ipv6 {
+			return r.LookupIPv6(ctx, host)
+		}
+		return r.LookupIPv4(ctx, host)
+	}
+	if ipv6 {
+		return SystemResolver.LookupIPv6(ctx, host)
+	}
+	return SystemResolver.LookupIPv4(ctx, host)
+}
+
 // ResolveIPv6WithResolver same as ResolveIPv6, but with a resolver
 func ResolveIPv6WithResolver(ctx context.Context, host string, r Resolver) (netip.Addr, error) {
 	ips, err := LookupIPv6WithResolver(ctx, host, r)
@@ -160,13 +196,23 @@ func LookupIPWithResolver(ctx context.Context, host string, r Resolver) ([]netip
 		return node.IPs, nil
 	}
 
-	if r != nil && r.Invalid() {
-		if DisableIPv6 {
-			return r.LookupIPv4(ctx, host)
+	if DisableIPv6 {
+		// IPv4 stays preferred, but an AAAA-only host must not
+		// die as "couldn't find ip": the chain/entry can carry
+		// IPv6 even when local IPv6 routing is off. Rescue
+		// with an ungated AAAA lookup only when A produced
+		// nothing.
+		ips, err := LookupIPv4WithResolver(ctx, host, r)
+		if err == nil && len(ips) > 0 {
+			return ips, nil
 		}
+		if ips6, err6 := LookupIPFamilyUngated(ctx, host, true, r); err6 == nil && len(ips6) > 0 {
+			return ips6, nil
+		}
+		return ips, err
+	}
+	if r != nil && r.Invalid() {
 		return r.LookupIP(ctx, host)
-	} else if DisableIPv6 {
-		return LookupIPv4WithResolver(ctx, host, r)
 	}
 
 	if ip, err := netip.ParseAddr(host); err == nil {

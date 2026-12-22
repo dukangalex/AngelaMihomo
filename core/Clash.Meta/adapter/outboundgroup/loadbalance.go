@@ -149,19 +149,20 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (pc C.PacketConn, err error) {
 	// AngelaMihomo patch: same UDP carrier grading and entry
 	// learning as url-test/fallback (patch_udp.go) — the
-	// strategy runs over members that claim UDP, are not
-	// learned unreachable for their carrier, and sit in the
-	// best carrier tier present (native UDP, then XUDP/UoT
+	// strategy runs over packet-capable members (carrier by
+	// construction, not the udp claim — see patch_udp.go),
+	// not learned unreachable for their carrier, in the best
+	// carrier tier present (native UDP, then XUDP/UoT
 	// encapsulation, then the rest); TCP picks (Unwrap) are
-	// untouched. When every UDP-claiming member is marked,
+	// untouched. When every packet-capable member is marked,
 	// picks rotate through them instead of pinning the
 	// strategy's favourite; the normal pick stands only when
-	// no member claims UDP at all.
+	// no member can carry packets at all.
 	proxies := lb.GetProxies(true)
 	eligible := make([]C.Proxy, 0, len(proxies))
 	claiming := make([]C.Proxy, 0, len(proxies))
 	for _, proxy := range proxies {
-		if !proxy.SupportUDP() {
+		if !probeCarrier(proxy).CanCarry(requirePacket) {
 			continue
 		}
 		claiming = append(claiming, proxy)

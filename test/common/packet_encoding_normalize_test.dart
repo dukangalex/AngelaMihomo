@@ -64,7 +64,26 @@ void main() {
       for (final t in ['vmess', 'vless', 'VMess', 'VLESS']) {
         final n = packetEncodingNormalize({'type': t, 'server': 's'});
         expect(n['packet-encoding'], 'xudp', reason: t);
+        // Combined17: XUDP without the udp claim never
+        // engages chain entry negotiation.
+        expect(n['udp'], isTrue, reason: t);
       }
+    });
+
+    test('explicit udp false stays, absent udp claims true', () {
+      final off = packetEncodingNormalize({
+        'type': 'vmess',
+        'packet-encoding': 'xudp',
+        'udp': false,
+      });
+      expect(off['udp'], isFalse);
+      final on = packetEncodingNormalize({
+        'type': 'vless',
+        'packet-encoding': 'packetaddr',
+      });
+      expect(on['udp'], isTrue);
+      final ss = packetEncodingNormalize({'type': 'ss', 'server': 's'});
+      expect(ss.containsKey('udp'), isFalse);
     });
 
     test('explicit packet-encoding respected, case canonicalized', () {
@@ -341,7 +360,8 @@ proxies:
   });
 
   test('converter revision bumped so old profiles re-convert', () {
-    expect(kLocalConverterRevision, greaterThanOrEqualTo(3));
+    expect(kLocalConverterRevision, greaterThanOrEqualTo(4));
+    expect(converterRevisionStale(3), isTrue);
     expect(converterRevisionStale(2), isTrue);
     expect(converterRevisionStale(kLocalConverterRevision), isFalse);
   });

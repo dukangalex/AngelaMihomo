@@ -296,6 +296,7 @@ proxies:
   - name: 🇺🇸 美国 03
     type: vmess
     packet-encoding: xudp
+    udp: true
     server: us3.example.com
     port: 443
     uuid: 55555555-6666-7777-8888-999999999999

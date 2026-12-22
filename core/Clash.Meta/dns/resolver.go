@@ -88,6 +88,21 @@ func (r *Resolver) LookupIP(ctx context.Context, host string) (ips []netip.Addr,
 	}()
 
 	ips, err = r.lookupIP(ctx, host, D.TypeA)
+	if err != nil || len(ips) == 0 {
+		// No A answer: the AAAA result is the only chance, so
+		// wait for it to settle instead of the short grace
+		// below. A proxied/bootstrap AAAA routinely takes
+		// longer than 100ms; discarding it here turned every
+		// AAAA-only (or A-filtered) host into a bare
+		// "couldn't find ip" even though AAAA was on its way.
+		// The exchange itself is bounded by
+		// resolver.DefaultDNSTimeout and ctx.
+		ipv6s, open := <-ch
+		if !open || len(ipv6s) == 0 {
+			return nil, resolver.ErrIPNotFound
+		}
+		return ipv6s, nil
+	}
 	var waitIPv6 *time.Timer
 	if r != nil && r.ipv6Timeout > 0 {
 		waitIPv6 = time.NewTimer(r.ipv6Timeout)
@@ -96,13 +111,10 @@ func (r *Resolver) LookupIP(ctx context.Context, host string) (ips []netip.Addr,
 	}
 	defer waitIPv6.Stop()
 	select {
-	case ipv6s, open := <-ch:
-		if !open && err != nil {
-			return nil, resolver.ErrIPNotFound
-		}
+	case ipv6s := <-ch:
 		ips = append(ips, ipv6s...)
 	case <-waitIPv6.C:
-		// wait ipv6 result
+		// A already answered; do not hold the dial for AAAA.
 	}
 
 	return ips, nil

@@ -530,6 +530,13 @@ const (
 	wgResolverStageTime = 5 * time.Second
 )
 
+// wgEntryStageTime caps the whole via-entry stage so a dead or
+// slow entry cannot eat the caller's entire dial budget and
+// starve the default/bootstrap fallback stages (each family
+// round alone can burn wgEntryDNSTimeout, twice with the
+// transport-closed retry). A var so tests can shrink it.
+var wgEntryStageTime = 3 * time.Second
+
 // Public resolvers queried through the entry dialer. The query
 // travels inside the entry tunnel; the resolver sees the entry's
 // egress address, never the local one.
@@ -569,7 +576,9 @@ func (w *WireGuard) resolve(ctx context.Context, address M.Socksaddr) (netip.Add
 	var stages []stage
 	if w.option.DialerProxy != "" {
 		stages = append(stages, stage{"via entry", func(ctx context.Context) (netip.Addr, error) {
-			return w.resolveViaEntry(ctx, host, families)
+			ectx, cancel := context.WithTimeout(ctx, wgEntryStageTime)
+			defer cancel()
+			return w.resolveViaEntry(ectx, host, families)
 		}})
 		stages = append(stages, stage{"default resolver", viaResolver(resolver.DefaultResolver)})
 		stages = append(stages, stage{"bootstrap resolver", viaResolver(resolver.ProxyServerHostResolver)})
@@ -617,17 +626,20 @@ func wgResolveWithResolver(ctx context.Context, host string, families []int, r r
 	if r == nil || !r.Invalid() {
 		return netip.Addr{}, errors.New("resolver not configured")
 	}
+	// One budget for the whole stage, both families: sequential
+	// per-family budgets let a slow A lookup starve the AAAA
+	// lookup (and the next stage) inside the caller's deadline.
+	stageCtx, stageCancel := context.WithTimeout(ctx, wgResolverStageTime)
+	defer stageCancel()
 	var errs []error
 	for _, fam := range families {
-		stageCtx, cancel := context.WithTimeout(ctx, wgResolverStageTime)
-		var ips []netip.Addr
-		var err error
-		if fam == 4 {
-			ips, err = resolver.LookupIPv4WithResolver(stageCtx, host, r)
-		} else {
-			ips, err = resolver.LookupIPv6WithResolver(stageCtx, host, r)
-		}
-		cancel()
+		// Ungated: the endpoint's family is independent of the
+		// local IPv6 switch and of the tunnel's local family.
+		// LookupIPv6WithResolver returns ErrIPv6Disabled when
+		// global IPv6 is off, which killed AAAA-only endpoints
+		// in every fallback stage even though the entry relays
+		// UDP to either family.
+		ips, err := resolver.LookupIPFamilyUngated(stageCtx, host, fam == 6, r)
 		if err != nil {
 			errs = append(errs, err)
 			continue

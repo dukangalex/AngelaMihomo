@@ -291,3 +291,89 @@ func TestWireGuardResolveFollowsCNAMEViaEntry(t *testing.T) {
 		t.Errorf("resolve=%v want %v", got, want)
 	}
 }
+
+// Global IPv6 off must not kill an AAAA-only endpoint: the
+// fallback stages used LookupIPv6WithResolver, which returns
+// ErrIPv6Disabled before ever querying, so unchained resolution
+// always died and chained resolution died whenever entry DNS
+// was unavailable (ws/xhttp UDP-dead entries).
+func TestWireGuardResolveAAAAOnlyWithGlobalIPv6Off(t *testing.T) {
+	bootstrap := fakeConfiguredResolver{v6: []netip.Addr{netip.MustParseAddr("2001:db8::9")}}
+
+	unchained := wgResolveFixture(t, false, &fakeEntryDialer{err: errors.New("must not be used")},
+		bootstrap, fakeConfiguredResolver{})
+	resolver.DisableIPv6 = true
+	got, err := unchained.resolve(context.Background(), wgExampleEndpoint)
+	if err != nil {
+		t.Fatalf("unchained AAAA-only with IPv6 off: %v", err)
+	}
+	if want := netip.MustParseAddrPort("[2001:db8::9]:51820"); got != want {
+		t.Errorf("resolve=%v want %v", got, want)
+	}
+
+	chained := wgResolveFixture(t, true, &fakeEntryDialer{err: errors.New("entry udp refused")},
+		bootstrap, fakeConfiguredResolver{})
+	resolver.DisableIPv6 = true
+	got, err = chained.resolve(context.Background(), wgExampleEndpoint)
+	if err != nil {
+		t.Fatalf("chained AAAA-only with IPv6 off and dead entry DNS: %v", err)
+	}
+	if want := netip.MustParseAddrPort("[2001:db8::9]:51820"); got != want {
+		t.Errorf("resolve=%v want %v", got, want)
+	}
+}
+
+// blockingEntryDialer never answers DNS; reads fail at the
+// deadline queryEntryDNS sets, like a silent entry relay.
+type blockingEntryDialer struct{}
+
+func (blockingEntryDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return nil, errors.New("not implemented")
+}
+func (blockingEntryDialer) ListenPacket(ctx context.Context, network, address string, rAddrPort netip.AddrPort) (net.PacketConn, error) {
+	return &blockingPacketConn{}, nil
+}
+
+type blockingPacketConn struct{ deadline time.Time }
+
+func (c *blockingPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
+	if !c.deadline.IsZero() {
+		if d := time.Until(c.deadline); d > 0 {
+			time.Sleep(d)
+		}
+	}
+	return 0, nil, errors.New("i/o timeout")
+}
+func (c *blockingPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) { return len(p), nil }
+func (c *blockingPacketConn) Close() error                                 { return nil }
+func (c *blockingPacketConn) LocalAddr() net.Addr                          { return &net.UDPAddr{} }
+func (c *blockingPacketConn) SetDeadline(t time.Time) error                { c.deadline = t; return nil }
+func (c *blockingPacketConn) SetReadDeadline(t time.Time) error            { c.deadline = t; return nil }
+func (c *blockingPacketConn) SetWriteDeadline(t time.Time) error           { return nil }
+
+// A silent entry must not eat the whole dial budget: the
+// via-entry stage is capped so default/bootstrap fallback still
+// runs inside the caller's deadline.
+func TestWireGuardResolveSlowEntryDoesNotStarveFallback(t *testing.T) {
+	oldStage := wgEntryStageTime
+	wgEntryStageTime = 150 * time.Millisecond
+	t.Cleanup(func() { wgEntryStageTime = oldStage })
+
+	w := wgResolveFixture(t, true, &fakeEntryDialer{err: errors.New("unused")},
+		fakeConfiguredResolver{v4: []netip.Addr{netip.MustParseAddr("203.0.113.10")}},
+		fakeConfiguredResolver{})
+	w.dialer = blockingEntryDialer{}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	start := time.Now()
+	got, err := w.resolve(ctx, wgExampleEndpoint)
+	if err != nil {
+		t.Fatalf("resolve with silent entry: %v", err)
+	}
+	if want := netip.MustParseAddrPort("203.0.113.10:51820"); got != want {
+		t.Errorf("resolve=%v want %v (bootstrap fallback)", got, want)
+	}
+	if elapsed := time.Since(start); elapsed > 1500*time.Millisecond {
+		t.Errorf("resolve took %v; entry stage starved the fallback", elapsed)
+	}
+}

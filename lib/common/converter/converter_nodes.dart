@@ -917,6 +917,7 @@ ConvNode packetEncodingNormalize(ConvNode node) {
   }
   if (encoding != null) {
     node[adapter.encodingKeys.first] = encoding;
+    node['udp'] ??= true;
     return node;
   }
   var explicitBool = false;
@@ -930,9 +931,19 @@ ConvNode packetEncodingNormalize(ConvNode node) {
     final b = asBool(node[e.key]);
     if (b != null) node[e.key] = b;
   }
-  if (explicitBool) return node;
+  if (explicitBool) {
+    node['udp'] ??= true;
+    return node;
+  }
   final dflt = adapter.defaultEncoding;
   if (dflt != null) node[adapter.encodingKeys.first] = dflt;
+  // XUDP encapsulation is useless if the node does not claim
+  // UDP: subscriptions routinely omit udp:true, the kernel
+  // then reports SupportUDP=false for the whole entry pool
+  // and chain entry negotiation never engages (combined16
+  // real-device log: "no member claims UDP", ws closed 1005
+  // re-picked forever). An explicit udp:false stays.
+  node['udp'] ??= true;
   return node;
 }
 

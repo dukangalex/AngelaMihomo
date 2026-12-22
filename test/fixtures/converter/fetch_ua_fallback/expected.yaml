@@ -284,6 +284,7 @@ proxies:
   - name: 🇰🇷 韩国 首尔 01
     type: vless
     packet-encoding: xudp
+    udp: true
     server: kr1.example.com
     port: 443
     tls: true

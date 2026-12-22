@@ -3764,7 +3764,114 @@ func validateChainEntryGroup(raw *config.RawConfig, entry string) error {
 	return walk(entry)
 }
 
+// patchUDPEncapsulationDefaults makes the combined16 UDP
+// encapsulation defaults true at runtime for every profile
+// shape, not only converter-produced ones. The converter
+// writes packet-encoding: xudp for VMess/VLESS, but an
+// ordinary subscription YAML (or a provider node) reaches the
+// kernel untouched: VMess then runs with XUDP off (kernel
+// switch is exactly "xudp"), and with udp absent the whole
+// entry pool reports SupportUDP=false. Combined16 real-device
+// log: chain auto entry pool "no member claims UDP", the
+// TCP-fastest ws entry re-picked forever, ws closed 1005 on
+// every WG handshake. So, mirroring the converter registry
+// semantics (converter_nodes.dart packetEncodingNormalize):
+//   - VMess/VLESS with no explicit encapsulation declaration
+//     (packet-encoding aliases, xudp, packet-addr) gain
+//     packet-encoding: xudp; an explicit declaration is
+//     respected, only alias spelling and value case are
+//     canonicalized (the kernel switch is case-sensitive).
+//   - VMess/VLESS/Trojan/AnyTLS/Mieru with udp absent gain
+//     udp: true (their outbounds carry packets by
+//     construction: XUDP/UoT); an explicit udp: false is the
+//     provider's contract and stays.
+//
+// Provider nodes get the same defaults as conditional
+// override-expr items, appended once per assembly; the
+// conditions make re-application a no-op.
+func patchUDPEncapsulationDefaults(raw *config.RawConfig) {
+	for _, proxy := range raw.Proxy {
+		if proxy == nil {
+			continue
+		}
+		proxyType := strings.ToLower(fmt.Sprint(proxy["type"]))
+		switch proxyType {
+		case "vmess", "vless":
+			encoding := ""
+			for _, key := range []string{"packet-encoding", "packet_encoding", "packetEncoding"} {
+				if value, ok := proxy[key]; ok {
+					delete(proxy, key)
+					if text := strings.TrimSpace(fmt.Sprint(value)); encoding == "" && text != "" && text != "<nil>" {
+						encoding = strings.ToLower(text)
+					}
+				}
+			}
+			if encoding != "" {
+				proxy["packet-encoding"] = encoding
+			} else if _, hasXUDP := proxy["xudp"]; hasXUDP {
+				// Explicit boolean declaration blocks the default.
+			} else if _, hasPacketAddr := proxy["packet-addr"]; hasPacketAddr {
+			} else if value, hasAlias := proxy["packetAddr"]; hasAlias {
+				proxy["packet-addr"] = value
+				delete(proxy, "packetAddr")
+			} else {
+				proxy["packet-encoding"] = "xudp"
+			}
+			if _, hasUDP := proxy["udp"]; !hasUDP {
+				proxy["udp"] = true
+			}
+		case "trojan", "anytls", "mieru":
+			if _, hasUDP := proxy["udp"]; !hasUDP {
+				proxy["udp"] = true
+			}
+		}
+	}
+	exprs := []any{
+		`(select((.type == "vmess" or .type == "vless") and (has("packet-encoding") | not) and (has("packet_encoding") | not) and (has("packetEncoding") | not) and (has("xudp") | not) and (has("packet-addr") | not) and (has("packetAddr") | not)) | ."packet-encoding") = "xudp"`,
+		`(select((.type == "vmess" or .type == "vless" or .type == "trojan" or .type == "anytls" or .type == "mieru") and (has("udp") | not)) | .udp) = true`,
+	}
+	for _, provider := range raw.ProxyProvider {
+		if provider == nil {
+			continue
+		}
+		override, _ := provider["override"].(map[string]any)
+		if override == nil {
+			if _, exists := provider["override"]; exists {
+				continue // authored shape we do not understand; leave it
+			}
+			override = map[string]any{}
+			provider["override"] = override
+		}
+		var existing []any
+		switch old := override["override-expr"].(type) {
+		case nil:
+		case []any:
+			existing = append(existing, old...)
+		case []string:
+			for _, value := range old {
+				existing = append(existing, value)
+			}
+		default:
+			continue
+		}
+		for _, expr := range exprs {
+			found := false
+			for _, value := range existing {
+				if value == expr {
+					found = true
+					break
+				}
+			}
+			if !found {
+				existing = append(existing, expr)
+			}
+		}
+		override["override-expr"] = existing
+	}
+}
+
 func patchProxies(raw *config.RawConfig) {
+	patchUDPEncapsulationDefaults(raw)
 	fingerprint := raw.GlobalClientFingerprint
 	for _, proxy := range raw.Proxy {
 		if proxy == nil {
