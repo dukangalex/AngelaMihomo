@@ -702,7 +702,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("用户流量"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "入口全是 TCP 流式传输（ws/xhttp/gRPC）、出口是需要 UDP 的 WireGuard：已自动启用 WARP 翻译中转承载 UDP，无需任何设置。若入口本身能承载 UDP（如完整 Xray 系服务器），中转也只是多一跳，链路照常工作。",
+      "入口为 TCP 传输、出口需 UDP，已自动启用 WARP 中转，无需设置。",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "这个组合现在用不了：出口是纯 IPv6 隧道，但全局 IPv6 开关关着，它的服务器地址都解析不出来。请先在设置里开启 IPv6。开启后 IPv6 流量走出口，IPv4 流量经出口侧 NAT64 翻译、全程走链式出口；出口网络没有 NAT64 时 IPv4 目的地将无法访问。",

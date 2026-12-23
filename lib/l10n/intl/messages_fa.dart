@@ -863,7 +863,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("ترافیک کاربر"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "همهٔ ورودی‌ها روی انتقال جریانی TCP (ws/xhttp/gRPC) هستند و خروجی WireGuard است که به UDP نیاز دارد: رلهٔ ترجمهٔ WARP به‌طور خودکار فعال شده و UDP را حمل می‌کند؛ نیازی به تنظیم نیست. اگر خود ورودی بتواند UDP حمل کند (سرور کامل خانوادهٔ Xray)، رله فقط یک پرش اضافه است و زنجیره مانند همیشه کار می‌کند.",
+      "ورودی فقط TCP و خروجی نیازمند UDP است؛ رلهٔ WARP خودکار فعال شد و نیازی به تنظیم نیست.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",

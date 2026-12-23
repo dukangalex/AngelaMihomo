@@ -908,7 +908,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Пользовательский трафик",
     ),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "Все входы работают через TCP-потоковый транспорт (ws/xhttp/gRPC), а выход — WireGuard, которому нужен UDP: трансляционный ретранслятор WARP включён автоматически и переносит UDP, настройка не требуется. Если вход сам умеет переносить UDP (полноценный сервер семейства Xray), ретранслятор — просто ещё один прыжок, и цепочка работает как обычно.",
+      "Вход только TCP, выходу нужен UDP: ретранслятор WARP включён автоматически, настройка не нужна.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",

@@ -760,7 +760,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("ユーザートラフィック"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "入口はすべて TCP ストリーム転送（ws/xhttp/gRPC）で、出口は UDP を必要とする WireGuard です。UDP を運ぶ WARP 翻訳中継が自動で有効になりました。設定は不要です。入口自体が UDP を運べる場合（完全な Xray 系サーバーなど）でも、中継は一跳増えるだけでチェーンは通常どおり動作します。",
+      "TCP のみの入口と UDP が必要な出口のため、WARP 中継を自動で有効にしました。設定は不要です。",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",

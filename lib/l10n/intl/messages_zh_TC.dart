@@ -705,7 +705,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("用戶流量"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "入口全是 TCP 串流傳輸（ws/xhttp/gRPC）、出口是需要 UDP 的 WireGuard：已自動啟用 WARP 翻譯中轉承載 UDP，無需任何設定。若入口本身能承載 UDP（如完整 Xray 系伺服器），中轉也只是多一跳，鏈路照常工作。",
+      "入口為 TCP 傳輸、出口需 UDP，已自動啟用 WARP 中轉，無需設定。",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。開啟後 IPv6 流量走出口，IPv4 流量經出口側 NAT64 翻譯、全程走鏈式出口；出口網路沒有 NAT64 時 IPv4 目的地將無法存取。",

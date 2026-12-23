@@ -389,6 +389,17 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
             globalIpv6Enabled: globalState.config.patchClashConfig.ipv6,
           )
         : const <ChainComboWarning>[];
+    // One merged tip item: relay explanation plus script hint
+    // (two separate 提示 rows duplicated the title, 2026-12-23).
+    final relayTip =
+        comboWarnings.any(
+          (w) =>
+              w == ChainComboWarning.entryTcpOnlyTransport &&
+              (WarpRelayStore.instance.hasCredential ||
+                  WarpRelayStore.instance.lastError == null),
+        )
+        ? _comboWarningMessage(ChainComboWarning.entryTcpOnlyTransport)
+        : null;
     return CommonScaffold(
       title: appLocalizations.chainTitle,
       body: !_ready
@@ -444,14 +455,9 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                     // while claiming auto-enabled). Only a failed
                     // registration is an attention item — with its
                     // reason, and tapping it retries assembly.
-                    if (warning == ChainComboWarning.entryTcpOnlyTransport &&
+                    if (!(warning == ChainComboWarning.entryTcpOnlyTransport &&
                         (WarpRelayStore.instance.hasCredential ||
-                            WarpRelayStore.instance.lastError == null))
-                      ListItem(
-                        title: Text(appLocalizations.tip),
-                        subtitle: Text(_comboWarningMessage(warning)),
-                      )
-                    else
+                            WarpRelayStore.instance.lastError == null)))
                       ListItem(
                         title: Text(appLocalizations.chainAttention),
                         subtitle: Text(
@@ -462,6 +468,7 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                               : _comboWarningMessage(warning),
                           style: TextStyle(color: context.colorScheme.error),
                         ),
+                        subtitleWrap: true,
                         onTap:
                             warning == ChainComboWarning.entryTcpOnlyTransport
                             ? () => _commit(chain)
@@ -469,7 +476,13 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                       ),
                   ListItem(
                     title: Text(appLocalizations.tip),
-                    subtitle: Text(appLocalizations.chainExitScriptHint),
+                    subtitle: Text(
+                      [
+                        ?relayTip,
+                        appLocalizations.chainExitScriptHint,
+                      ].join('\n'),
+                    ),
+                    subtitleWrap: true,
                   ),
                   if (entryChoices.isEmpty)
                     ListItem(

@@ -15908,10 +15908,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP: the WARP translation relay has been enabled automatically to carry the UDP — no setup needed. If the entry can already carry UDP (a full Xray-family server), the relay is just one extra hop and the chain works as usual.`
+  /// `TCP-only entry with a UDP exit: WARP relay enabled automatically, no setup needed.`
   String get chainWarnEntryTcpOnly {
     return Intl.message(
-      'Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP: the WARP translation relay has been enabled automatically to carry the UDP — no setup needed. If the entry can already carry UDP (a full Xray-family server), the relay is just one extra hop and the chain works as usual.',
+      'TCP-only entry with a UDP exit: WARP relay enabled automatically, no setup needed.',
       name: 'chainWarnEntryTcpOnly',
       desc: '',
       args: [],

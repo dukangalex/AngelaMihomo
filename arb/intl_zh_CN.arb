@@ -1826,7 +1826,7 @@
   "chainWarnWgNoUdp": "这个组合用不了：出口是 WireGuard，需要入口转发 UDP，但所选入口是纯 TCP（如 Reality、AnyTLS 或 ws/xhttp 传输）。请换支持 UDP 的入口（Hysteria2、TUIC 或开启了 UDP 的节点）。",
   "chainWarnWgUdpUnknown": "注意：出口是 WireGuard，需要入口转发 UDP。所选入口是否支持 UDP 从配置里看不出来；若出口超时，请换 Hysteria2/TUIC 入口或开启了 UDP 的节点。",
   "chainWarnIpv6OnlyOff": "这个组合现在用不了：出口是纯 IPv6 隧道，但全局 IPv6 开关关着，它的服务器地址都解析不出来。请先在设置里开启 IPv6。开启后 IPv6 流量走出口，IPv4 流量经出口侧 NAT64 翻译、全程走链式出口；出口网络没有 NAT64 时 IPv4 目的地将无法访问。",
-  "chainWarnEntryTcpOnly": "入口全是 TCP 流式传输（ws/xhttp/gRPC）、出口是需要 UDP 的 WireGuard：已自动启用 WARP 翻译中转承载 UDP，无需任何设置。若入口本身能承载 UDP（如完整 Xray 系服务器），中转也只是多一跳，链路照常工作。",
+  "chainWarnEntryTcpOnly": "入口为 TCP 传输、出口需 UDP，已自动启用 WARP 中转，无需设置。",
   "chainWarnWarpRelayFailed": "入口全是 TCP 流式传输（ws/xhttp/gRPC）、出口是需要 UDP 的 WireGuard，本应自动启用 WARP 翻译中转，但中转注册失败，已回落直达：自建 Cloudflare 类入口只转发 DNS 的 UDP，WireGuard 握手可能过不去。检查网络后重新启用链式即可重试注册，或换机场入口/原生 UDP 入口（Hysteria2/TUIC/WireGuard）作前置。",
   "chainForm": "链式形态",
   "chainFormDirect": "直达（入口 → 出口）",
