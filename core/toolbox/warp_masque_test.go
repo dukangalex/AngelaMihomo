@@ -168,14 +168,14 @@ func TestWarpMasqueProxyRejectsBadPeer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := warpMasqueProxy(privateDER, "not-base64!!", "172.16.0.2", ""); err == nil {
+	if _, err := warpMasqueProxy(privateDER, "not-base64!!", "172.16.0.2", "", "", "", nil); err == nil {
 		t.Error("garbage peer key accepted")
 	}
-	if _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString([]byte{9, 9}), "172.16.0.2", ""); err == nil {
+	if _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString([]byte{9, 9}), "172.16.0.2", "", "", "", nil); err == nil {
 		t.Error("non-SPKI peer key accepted")
 	}
 	peerDER, _ := x509.MarshalPKIXPublicKey(&privateKey.PublicKey)
-	if _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString(peerDER), "", ""); err == nil {
+	if _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString(peerDER), "", "", "", "", nil); err == nil {
 		t.Error("missing interface address accepted")
 	}
 }

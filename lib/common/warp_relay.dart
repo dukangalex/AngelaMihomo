@@ -28,7 +28,9 @@ class WarpRelayStore {
   WarpRelayStore._();
 
   static final instance = WarpRelayStore._();
-  static const _key = 'warp_relay_v1';
+  // v2: v1 credentials may have enrolled over DIRECT fallback
+  // and pin-mismatch through a Cloudflare entry (combined20).
+  static const _key = 'warp_relay_v2';
 
   Map<String, dynamic>? _proxy;
   String? _id;

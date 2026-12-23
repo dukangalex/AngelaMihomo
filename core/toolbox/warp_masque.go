@@ -62,11 +62,18 @@ const (
 // starve the fallback. Attempts and outcome are logged
 // desensitized (route label + failure class only).
 func registerWarpMasque(ctx context.Context, via string) (*warpResult, error) {
+	// No DIRECT fallback when an entry is named: the pinned peer
+	// key is bound to the registration egress region, so a
+	// credential enrolled over DIRECT and then dialled through a
+	// Cloudflare entry in another region dies on every connection
+	// with x509 pin mismatch (user device, combined20). Failing
+	// here surfaces and retries on the next apply instead.
 	routes := []string{}
 	if strings.TrimSpace(via) != "" {
-		routes = append(routes, via)
+		routes = append(routes, via, via)
+	} else {
+		routes = append(routes, "DIRECT")
 	}
-	routes = append(routes, "DIRECT")
 	var lastErr error
 	for _, route := range routes {
 		attemptCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
@@ -111,11 +118,15 @@ func registerWarpMasqueVia(ctx context.Context, via string) (*warpResult, error)
 		return nil, err
 	}
 	addresses := enrolled.Config.Interface.Addresses
+	peer := enrolled.Config.Peers[0]
 	proxy, err := warpMasqueProxy(
 		privateDER,
-		enrolled.Config.Peers[0].PublicKey,
+		peer.PublicKey,
 		addresses.V4,
 		addresses.V6,
+		peer.Endpoint.V4,
+		peer.Endpoint.Host,
+		peer.Endpoint.Ports,
 	)
 	if err != nil {
 		return nil, err
@@ -140,7 +151,7 @@ func stripPemKey(value string) string {
 	return builder.String()
 }
 
-func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6 string) (map[string]any, error) {
+func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6, endpointV4, endpointHost string, endpointPorts []int) (map[string]any, error) {
 	if _, err := x509.ParseECPrivateKey(privateDER); err != nil {
 		return nil, errors.New("cloudflare api: invalid masque private key")
 	}
@@ -159,11 +170,22 @@ func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6 string) (map[strin
 	if v4 == "" && v6 == "" {
 		return nil, errors.New("cloudflare api: missing interface address")
 	}
+	// Prefer the endpoint enrolment itself returned: it is the
+	// region whose key was pinned. The fixed anycast address
+	// lands wherever the entry egress routes, which may be a
+	// different region with a different key (combined20).
+	server, port := warpEndpoint(endpointV4, endpointHost, endpointPorts)
+	if server == "" || server == warpDefaultHost {
+		server, port = warpMasqueServer, warpMasquePort
+	}
+	if port <= 0 {
+		port = warpMasquePort
+	}
 	proxy := map[string]any{
 		"name":        WarpRelayName,
 		"type":        "masque",
-		"server":      warpMasqueServer,
-		"port":        warpMasquePort,
+		"server":      server,
+		"port":        port,
 		"network":     "h2",
 		"sni":         warpMasqueSNI,
 		"private-key": base64.StdEncoding.EncodeToString(privateDER),
