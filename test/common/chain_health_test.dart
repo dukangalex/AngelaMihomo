@@ -197,6 +197,7 @@ void main() {
     });
   });
   chainComboWarningTests();
+  chainFormTests();
 }
 
 void chainComboWarningTests() {
@@ -383,6 +384,123 @@ void chainComboWarningTests() {
           ]),
         ),
         isEmpty,
+      );
+    });
+  });
+}
+
+void chainFormTests() {
+  Map<String, dynamic> cfg(
+    List<Map<String, dynamic>> proxies, [
+    List<Map<String, dynamic>> groups = const [],
+  ]) => {'proxies': proxies, 'proxy-groups': groups};
+  final wgExit = cfg([
+    {'name': 'wg', 'type': 'wireguard', 'ipv6': 'fd00::2/128'},
+  ]);
+  ChainForm form(
+    Map<String, dynamic>? entry, {
+    Map<String, dynamic>? exit,
+    ChainTargetKind entryKind = ChainTargetKind.proxy,
+    String entryName = 'e',
+  }) => chainFormOf(
+    entryConfig: entry,
+    entryKind: entryKind,
+    entry: entryName,
+    exitConfig: exit ?? wgExit,
+    exitKind: ChainTargetKind.proxy,
+    exit: 'wg',
+  );
+  group('chainFormOf', () {
+    test('TCP-stream entry + WG exit needs the WARP relay', () {
+      for (final network in ['ws', 'xhttp', 'grpc', 'httpupgrade']) {
+        expect(
+          form(
+            cfg([
+              {'name': 'e', 'type': 'vless', 'network': network},
+            ]),
+          ),
+          ChainForm.warpRelay,
+          reason: network,
+        );
+      }
+    });
+    test('native-UDP entry + WG exit stays direct', () {
+      for (final type in ['hysteria2', 'tuic', 'wireguard']) {
+        expect(
+          form(
+            cfg([
+              {'name': 'e', 'type': type},
+            ]),
+          ),
+          ChainForm.direct,
+          reason: type,
+        );
+      }
+      // Reality/raw TCP entry: XUDP-capable shape, no relay.
+      expect(
+        form(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'reality-opts': {}},
+          ]),
+        ),
+        ChainForm.direct,
+      );
+    });
+    test('TCP-stream entry + non-WG exit stays direct', () {
+      expect(
+        form(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'network': 'ws'},
+          ]),
+          exit: cfg([
+            {'name': 'wg', 'type': 'ss'},
+          ]),
+        ),
+        ChainForm.direct,
+      );
+    });
+    test('entry group judges by all leaves', () {
+      final allTcp = cfg(
+        [
+          {'name': 'a', 'type': 'vless', 'network': 'ws'},
+          {'name': 'b', 'type': 'trojan', 'network': 'grpc'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        form(allTcp, entryKind: ChainTargetKind.group),
+        ChainForm.warpRelay,
+      );
+      final mixed = cfg(
+        [
+          {'name': 'a', 'type': 'vless', 'network': 'ws'},
+          {'name': 'b', 'type': 'hysteria2'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(form(mixed, entryKind: ChainTargetKind.group), ChainForm.direct);
+    });
+    test('unknown leaves and missing configs judge direct', () {
+      expect(form(null), ChainForm.direct);
+      expect(
+        form(
+          cfg([
+            {'name': 'other', 'type': 'vless', 'network': 'ws'},
+          ]),
+        ),
+        ChainForm.direct,
       );
     });
   });

@@ -377,6 +377,9 @@ func handleAction(action *Action, result ActionResult) {
 	case registerWarpMethod:
 		result.success(toolbox.HandleRegisterWarp())
 		return
+	case registerWarpMasqueMethod:
+		result.success(toolbox.HandleRegisterWarpMasque())
+		return
 	case testNodeMethod:
 		data, ok := stringData()
 		if !ok {

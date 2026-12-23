@@ -831,6 +831,12 @@ class ClashCore {
   Future<Map<String, Object?>> registerWarp() =>
       _toolboxJson(ActionMethod.registerWarp);
 
+  /// Register this device's WARP MASQUE relay credential (the
+  /// chain's automatic middle hop). Returns {proxy, id, token} or
+  /// {error}; the credential is stored encrypted on-device only.
+  Future<Map<String, Object?>> registerWarpMasque() =>
+      _toolboxJson(ActionMethod.registerWarpMasque);
+
   /// Built-in Tailscale entry status (core/tailscale_status.go).
   /// The core bounds the wait itself (first login included);
   /// the toolbox timeout above it is only a backstop.

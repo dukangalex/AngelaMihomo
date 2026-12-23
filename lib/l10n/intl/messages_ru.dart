@@ -819,6 +819,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "Не включайте скрипт для профиля выхода.",
     ),
+    "chainForm": MessageLookupByLibrary.simpleMessage("Форма цепочки"),
+    "chainFormDirect": MessageLookupByLibrary.simpleMessage(
+      "Прямая (вход → выход)",
+    ),
+    "chainFormWarpRelay": MessageLookupByLibrary.simpleMessage(
+      "Трансляционный ретранслятор (вход → WARP-ретранслятор → выход)",
+    ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
       "Перед включением цепочки выберите и вход, и выход.",
     ),
@@ -901,16 +908,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "Пользовательский трафик",
     ),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.",
+      "Все входы работают через TCP-потоковый транспорт (ws/xhttp/gRPC), а выход — WireGuard, которому нужен UDP: трансляционный ретранслятор WARP включён автоматически и переносит UDP, настройка не требуется. Если вход сам умеет переносить UDP (полноценный сервер семейства Xray), ретранслятор — просто ещё один прыжок, и цепочка работает как обычно.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
+      "Все входы работают через TCP-потоковый транспорт (ws/xhttp/gRPC), а выход — WireGuard, которому нужен UDP. Трансляционный ретранслятор WARP должен был включиться автоматически, но его регистрация не удалась, и цепочка вернулась к прямому соединению: самодельные входы в стиле Cloudflare пропускают только DNS-UDP, и рукопожатие WireGuard может не пройти. Проверьте сеть и включите цепочку заново, чтобы повторить регистрацию, или используйте вход провайдера / нативный UDP-вход (Hysteria2/TUIC/WireGuard) в качестве фронта.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
+    "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
+      "Регистрация ретранслятора WARP не удалась; цепочка вернулась к прямой, выход WireGuard может не подключаться",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "Режим «Глобально» или «Напрямую» приостанавливает системные явные прямые исключения (прямой доступ для Китая и локальной сети). Опции перехвата (конфиденциальность, блокировка WebRTC, блокировка рекламы) продолжают работать в новом режиме. Выбор сохраняется, а исключения возобновляются в режиме правил.",

@@ -683,6 +683,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "出口プロファイルではスクリプトを有効にしないでください。",
     ),
+    "chainForm": MessageLookupByLibrary.simpleMessage("チェーン形態"),
+    "chainFormDirect": MessageLookupByLibrary.simpleMessage("直達（入口 → 出口）"),
+    "chainFormWarpRelay": MessageLookupByLibrary.simpleMessage(
+      "翻訳中継（入口 → WARP中継 → 出口）",
+    ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
       "チェーンを有効化する前に、入口と出口の両方を選んでください。",
     ),
@@ -755,16 +760,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("ユーザートラフィック"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.",
+      "入口はすべて TCP ストリーム転送（ws/xhttp/gRPC）で、出口は UDP を必要とする WireGuard です。UDP を運ぶ WARP 翻訳中継が自動で有効になりました。設定は不要です。入口自体が UDP を運べる場合（完全な Xray 系サーバーなど）でも、中継は一跳増えるだけでチェーンは通常どおり動作します。",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
+      "入口はすべて TCP ストリーム転送（ws/xhttp/gRPC）で、出口は UDP を必要とする WireGuard です。本来は WARP 翻訳中継が自動で有効になるはずでしたが、登録に失敗したため直達に戻りました。自建 Cloudflare 系入口は DNS の UDP しか転送せず、WireGuard ハンドシェイクが通らない可能性があります。ネットワークを確認してチェーンを再有効化すると登録を再試行できます。または空港入口／ネイティブ UDP 入口（Hysteria2/TUIC/WireGuard）を前置にしてください。",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
+    "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
+      "WARP 中継の登録に失敗し、チェーンは直達に戻りました。WireGuard 出口が接続できない可能性があります",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "グローバルまたはダイレクトモードでは、システム明示のダイレクト例外（中国ダイレクト、LAN ダイレクト）が一時停止します。インターセプト系オプション（プライバシー保護、WebRTC ブロック、広告ブロック）は新しいモードでも有効です。選択は保持され、ルールモードに戻ると例外が再開します。",

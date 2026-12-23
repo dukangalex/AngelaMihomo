@@ -633,6 +633,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExit": MessageLookupByLibrary.simpleMessage("出口"),
     "chainExitProfile": MessageLookupByLibrary.simpleMessage("出口配置"),
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage("出口配置请不要启用脚本。"),
+    "chainForm": MessageLookupByLibrary.simpleMessage("链式形态"),
+    "chainFormDirect": MessageLookupByLibrary.simpleMessage("直达（入口 → 出口）"),
+    "chainFormWarpRelay": MessageLookupByLibrary.simpleMessage(
+      "翻译中转（入口 → WARP中转 → 出口）",
+    ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
       "请先选择入口和出口，再启用链式代理。",
     ),
@@ -697,16 +702,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("用户流量"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "提醒：这里的入口节点全是 TCP 流式传输（ws/xhttp/gRPC），而出口是需要 UDP 的 WireGuard。自建的 Cloudflare 类入口只转发 DNS 的 UDP、其余一律拒绝，WireGuard 握手过不去——前置请换机场入口，或原生 UDP 入口（Hysteria2/TUIC/WireGuard）。若入口是完整的 Xray 系服务器，它能承载 UDP，这条提醒不适用。",
+      "入口全是 TCP 流式传输（ws/xhttp/gRPC）、出口是需要 UDP 的 WireGuard：已自动启用 WARP 翻译中转承载 UDP，无需任何设置。若入口本身能承载 UDP（如完整 Xray 系服务器），中转也只是多一跳，链路照常工作。",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "这个组合现在用不了：出口是纯 IPv6 隧道，但全局 IPv6 开关关着，它的服务器地址都解析不出来。请先在设置里开启 IPv6。开启后 IPv6 流量走出口，IPv4 流量经出口侧 NAT64 翻译、全程走链式出口；出口网络没有 NAT64 时 IPv4 目的地将无法访问。",
+    ),
+    "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
+      "入口全是 TCP 流式传输（ws/xhttp/gRPC）、出口是需要 UDP 的 WireGuard，本应自动启用 WARP 翻译中转，但中转注册失败，已回落直达：自建 Cloudflare 类入口只转发 DNS 的 UDP，WireGuard 握手可能过不去。检查网络后重新启用链式即可重试注册，或换机场入口/原生 UDP 入口（Hysteria2/TUIC/WireGuard）作前置。",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "这个组合用不了：出口是 WireGuard，需要入口转发 UDP，但所选入口是纯 TCP（如 Reality、AnyTLS 或 ws/xhttp 传输）。请换支持 UDP 的入口（Hysteria2、TUIC 或开启了 UDP 的节点）。",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "注意：出口是 WireGuard，需要入口转发 UDP。所选入口是否支持 UDP 从配置里看不出来；若出口超时，请换 Hysteria2/TUIC 入口或开启了 UDP 的节点。",
+    ),
+    "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
+      "WARP 中转注册失败，链式已回落直达，WireGuard 出口可能不通",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "全局或直连模式会暂停系统显式的直连例外（中国直连、局域直连）。拦截类选项（防隐私、阻断 WebRTC、广告拦截）在新模式下继续生效。选项会保留，切回规则模式时例外恢复。",

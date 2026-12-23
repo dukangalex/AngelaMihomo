@@ -780,6 +780,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "برای نمایه خروجی اسکریپت را فعال نکنید.",
     ),
+    "chainForm": MessageLookupByLibrary.simpleMessage("شکل زنجیره"),
+    "chainFormDirect": MessageLookupByLibrary.simpleMessage(
+      "مستقیم (ورودی ← خروجی)",
+    ),
+    "chainFormWarpRelay": MessageLookupByLibrary.simpleMessage(
+      "رلهٔ ترجمه (ورودی ← رلهٔ WARP ← خروجی)",
+    ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
       "پیش از فعال‌کردن زنجیره، هم ورودی و هم خروجی را انتخاب کنید.",
     ),
@@ -856,16 +863,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("ترافیک کاربر"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.",
+      "همهٔ ورودی‌ها روی انتقال جریانی TCP (ws/xhttp/gRPC) هستند و خروجی WireGuard است که به UDP نیاز دارد: رلهٔ ترجمهٔ WARP به‌طور خودکار فعال شده و UDP را حمل می‌کند؛ نیازی به تنظیم نیست. اگر خود ورودی بتواند UDP حمل کند (سرور کامل خانوادهٔ Xray)، رله فقط یک پرش اضافه است و زنجیره مانند همیشه کار می‌کند.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
+      "همهٔ ورودی‌ها روی انتقال جریانی TCP (ws/xhttp/gRPC) هستند و خروجی WireGuard است که به UDP نیاز دارد. رلهٔ ترجمهٔ WARP باید به‌طور خودکار فعال می‌شد، اما ثبت آن ناموفق بود و زنجیره به حالت مستقیم برگشت: ورودی‌های خودساختهٔ سبک Cloudflare فقط UDP مربوط به DNS را عبور می‌دهند و دست‌دادن WireGuard ممکن است رد نشود. شبکه را بررسی کنید و زنجیره را دوباره فعال کنید تا ثبت دوباره تلاش شود، یا از ورودی فرودگاهی/ورودی UDP بومی (Hysteria2/TUIC/WireGuard) به‌عنوان جلو استفاده کنید.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
+    "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
+      "ثبت رلهٔ WARP ناموفق بود؛ زنجیره به حالت مستقیم برگشت و خروجی WireGuard ممکن است وصل نشود",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "حالت «سراسر جهان» یا «مستقیم»، استثناهای مستقیم صریح سیستم (مستقیم چین، شبکه محلی مستقیم) را متوقف می‌کند. گزینه‌های رهگیری (حریم خصوصی، مسدودسازی WebRTC، مسدودسازی تبلیغات) در حالت جدید همچنان فعال‌اند. انتخاب‌ها حفظ می‌شوند و با بازگشت به حالت قوانین، استثناها از سر گرفته می‌شوند.",

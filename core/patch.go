@@ -67,6 +67,15 @@ type PatchChainPolicy struct {
 	// ExternalTargets carries every configured exit (T303 multi-exit);
 	// the generated chain landing group lists all of their targets.
 	ExternalTargets []PatchChainExternal `json:"external-targets"`
+	// WarpRelay is this device's WARP MASQUE relay proxy map, sent
+	// only when the app judged the entry/exit pair UDP-incompatible
+	// (TCP-stream entry leaves, WireGuard exit): the relay becomes
+	// the middle hop — its own dialer-proxy is the chain entry, and
+	// WireGuard exits dial through it instead of the entry. Absent
+	// (direct-compatible pair, or relay registration failed and the
+	// app fell back) the chain stays two-hop. The credential inside
+	// is device-local; it only ever rides this runtime patch.
+	WarpRelay map[string]any `json:"warp-relay"`
 }
 
 type PatchParams struct {
@@ -2585,6 +2594,80 @@ func floorHealthCheckParams(group map[string]any, interval, tolerance, timeout f
 	floor("timeout", timeout)
 }
 
+// isWireGuardProxy reports whether a proxy map is a WireGuard
+// outbound — the exit shape that needs UDP carried to it.
+func isWireGuardProxy(proxy map[string]any) bool {
+	return strings.EqualFold(fmt.Sprint(proxy["type"]), "wireguard")
+}
+
+// injectWarpRelay adds the device WARP MASQUE relay as the chain's
+// middle hop: a runtime copy of policy.WarpRelay whose dialer-proxy
+// is the chain entry, forced to h2 so its own traffic rides the
+// entry's TCP stream. Returns the relay's (uniquified) name, or ""
+// when no relay was supplied. A supplied-but-malformed relay is an
+// error, never a silent two-hop fallback: the app only sends one
+// when it judged the pair UDP-incompatible, so dropping it quietly
+// would resurrect the dead handshake it exists to fix.
+func injectWarpRelay(raw *config.RawConfig, policy *PatchChainPolicy, entry string, used map[string]string) (string, error) {
+	if policy == nil || len(policy.WarpRelay) == 0 {
+		return "", nil
+	}
+	relay := make(map[string]any, len(policy.WarpRelay)+2)
+	for key, value := range policy.WarpRelay {
+		relay[key] = value
+	}
+	if !strings.EqualFold(fmt.Sprint(relay["type"]), "masque") {
+		return "", fmt.Errorf("warp relay must be a masque proxy")
+	}
+	for _, key := range []string{"private-key", "public-key", "server"} {
+		if strings.TrimSpace(fmt.Sprint(relay[key])) == "" || relay[key] == nil {
+			return "", fmt.Errorf("warp relay is missing %s", key)
+		}
+	}
+	name, _ := relay["name"].(string)
+	if strings.TrimSpace(name) == "" {
+		name = "WARP中转"
+	}
+	if used != nil {
+		base := name
+		for i := 2; used[name] != ""; i++ {
+			name = fmt.Sprintf("%s %d", base, i)
+		}
+		used[name] = "proxy"
+	}
+	relay["name"] = name
+	relay["network"] = "h2"
+	relay["udp"] = true
+	relay["dialer-proxy"] = entry
+	raw.Proxy = append(raw.Proxy, relay)
+	return name, nil
+}
+
+// isChainDialerExpr recognises the dialer-proxy override expressions
+// this patcher itself generates (plain, and the WireGuard/relay
+// split), so re-patching replaces them instead of stacking. Any
+// other expression touching .dialer-proxy is left to the caller's
+// too-complex error.
+func isChainDialerExpr(expression string) bool {
+	trimmed := strings.TrimSpace(expression)
+	if strings.HasPrefix(trimmed, ".dialer-proxy =") {
+		return true
+	}
+	return strings.HasPrefix(trimmed, `(select(.type == "wireguard") | .dialer-proxy) =`) ||
+		strings.HasPrefix(trimmed, `(select(.type != "wireguard") | .dialer-proxy) =`)
+}
+
+// chainDialerFor picks the dialer-proxy an exit proxy receives:
+// WireGuard exits go through the WARP relay when one is injected,
+// everything else dials the entry directly (no extra hop for exits
+// that never needed UDP carried).
+func chainDialerFor(proxy map[string]any, entry, relayName string) string {
+	if relayName != "" && isWireGuardProxy(proxy) {
+		return relayName
+	}
+	return entry
+}
+
 // patchChainPolicy uses dialer-proxy, including for subscription nodes. Mihomo
 // removed relay groups. Provider overrides run after name transforms, so match
 // the displayed node name and leave every other node and override untouched.
@@ -2774,7 +2857,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			floorChainHopHealthCheck(hop)
 		}
 	}
-	appendDialer := func(provider map[string]any) error {
+	appendDialer := func(provider map[string]any, relayName string) error {
 		override := map[string]any{}
 		if value := provider["override"]; value != nil {
 			old, ok := value.(map[string]any)
@@ -2794,7 +2877,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 					continue // re-added below; never stack duplicates.
 				}
 				if expression, ok := value.(string); ok && strings.Contains(expression, ".dialer-proxy") {
-					if strings.HasPrefix(strings.TrimSpace(expression), ".dialer-proxy =") {
+					if isChainDialerExpr(expression) {
 						continue // replace the same chain setting only.
 					}
 					return fmt.Errorf("provider chain override expression is too complex to safely replace")
@@ -2807,7 +2890,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 					continue
 				}
 				if strings.Contains(value, ".dialer-proxy") {
-					if strings.HasPrefix(strings.TrimSpace(value), ".dialer-proxy =") {
+					if isChainDialerExpr(value) {
 						continue
 					}
 					return fmt.Errorf("provider chain override expression is too complex to safely replace")
@@ -2817,8 +2900,17 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		default:
 			return fmt.Errorf("provider override-expr must be a list")
 		}
-		buf, _ := json.Marshal(entry)
-		expressions = append(expressions, ".dialer-proxy = "+string(buf))
+		quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
+		if relayName != "" {
+			// Provider members are unknown until refresh: split by
+			// type at runtime — WireGuard members dial through the
+			// WARP relay, the rest keep the direct two-hop chain.
+			expressions = append(expressions,
+				`(select(.type == "wireguard") | .dialer-proxy) = `+quote(relayName),
+				`(select(.type != "wireguard") | .dialer-proxy) = `+quote(entry))
+		} else {
+			expressions = append(expressions, ".dialer-proxy = "+quote(entry))
+		}
 		// Every node from this provider is a chained exit, so a
 		// MASQUE member must switch from QUIC to h2 (see
 		// patchProxies); other types are untouched by the select.
@@ -2829,6 +2921,31 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	}
 
 	if hasExternal {
+		// WARP relay middle hop, only when some exit can actually
+		// need it: a static WireGuard exit, or a provider whose
+		// members are unknown until refresh (the override split
+		// then routes only WireGuard members through it). A relay
+		// supplied for an all-non-WireGuard static exit is not
+		// injected — compatible pairs stay two-hop.
+		relayName := ""
+		relayNeeded := false
+		for _, external := range externals {
+			if len(external.ExternalProviders) > 0 {
+				relayNeeded = true
+			}
+			for _, proxy := range external.ExternalProxies {
+				if isWireGuardProxy(proxy) {
+					relayNeeded = true
+				}
+			}
+		}
+		if relayNeeded {
+			name, err := injectWarpRelay(raw, policy, entry, used)
+			if err != nil {
+				return err
+			}
+			relayName = name
+		}
 		chainMembers := make([]any, 0, len(externals))
 		for _, external := range externals {
 			target := external.ExternalTarget
@@ -2840,8 +2957,9 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				// The enabled app chain is the explicit chain choice. It
 				// replaces only this selected exit's existing dialer-proxy
 				// on the runtime copy; all other profile-native rules and
-				// chains remain intact.
-				proxy["dialer-proxy"] = entry
+				// chains remain intact. A WireGuard exit dials through
+				// the WARP relay when one was injected.
+				proxy["dialer-proxy"] = chainDialerFor(proxy, entry, relayName)
 			} else {
 				group := findGroup(target)
 				if group == nil {
@@ -2863,10 +2981,10 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				// Explicit app chain wins for the imported exit graph only.
 				// These are runtime copies; saved source-profile YAML
 				// remains untouched.
-				proxy["dialer-proxy"] = entry
+				proxy["dialer-proxy"] = chainDialerFor(proxy, entry, relayName)
 			}
 			for _, provider := range external.ExternalProviders {
-				if err := appendDialer(provider); err != nil {
+				if err := appendDialer(provider, relayName); err != nil {
 					return err
 				}
 			}
@@ -3116,12 +3234,31 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	if landingKind != "proxy" {
 		return fmt.Errorf("unsupported exit type %q", landingKind)
 	}
+	usedNames := make(map[string]string)
+	for _, proxy := range raw.Proxy {
+		if name, _ := proxy["name"].(string); name != "" {
+			usedNames[name] = "proxy"
+		}
+	}
+	for _, group := range raw.ProxyGroup {
+		if name, _ := group["name"].(string); name != "" {
+			usedNames[name] = "group"
+		}
+	}
 	if entryKind == "proxy" {
 		if target := findProxy(landing); target != nil {
 			if findProxy(entry) == nil && len(raw.ProxyProvider) == 0 {
 				return fmt.Errorf("entry %q not found in this profile", entry)
 			}
-			target["dialer-proxy"] = entry
+			relayName := ""
+			if isWireGuardProxy(target) {
+				name, err := injectWarpRelay(raw, policy, entry, usedNames)
+				if err != nil {
+					return err
+				}
+				relayName = name
+			}
+			target["dialer-proxy"] = chainDialerFor(target, entry, relayName)
 			return nil
 		}
 	}
@@ -3130,8 +3267,17 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	if len(raw.ProxyProvider) == 0 {
 		return fmt.Errorf("exit %q not found in this profile", landing)
 	}
+	relayName, err := injectWarpRelay(raw, policy, entry, usedNames)
+	if err != nil {
+		return err
+	}
 	quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(entry)
+	if relayName != "" {
+		// The landing's type is only known at provider refresh:
+		// WireGuard landings dial through the relay, others the entry.
+		expr = "(select(.name == " + quote(landing) + ` and .type == "wireguard") | .dialer-proxy) = ` + quote(relayName)
+	}
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
 	for name, provider := range raw.ProxyProvider {
 		overrides := make(map[string]any)
@@ -3155,6 +3301,10 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			}
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
+		}
+		if relayName != "" {
+			otherExpr := "(select(.name == " + quote(landing) + ` and .type != "wireguard") | .dialer-proxy) = ` + quote(entry)
+			expressions = append(expressions, otherExpr)
 		}
 		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
@@ -3228,15 +3378,34 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		dialer = uniqueName("链式入口")
 		raw.ProxyGroup = append(raw.ProxyGroup, providerGroup(dialer, entry, true))
 	}
+	usedNames := make(map[string]string, len(names))
+	for name := range names {
+		usedNames[name] = "proxy"
+	}
 	if target != nil {
-		target["dialer-proxy"] = dialer
+		relayName := ""
+		if isWireGuardProxy(target) {
+			name, err := injectWarpRelay(raw, policy, dialer, usedNames)
+			if err != nil {
+				return err
+			}
+			relayName = name
+		}
+		target["dialer-proxy"] = chainDialerFor(target, dialer, relayName)
 		return nil
+	}
+	relayName, err := injectWarpRelay(raw, policy, dialer, usedNames)
+	if err != nil {
+		return err
 	}
 	quote := func(value string) string {
 		buf, _ := json.Marshal(value)
 		return string(buf)
 	}
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(dialer)
+	if relayName != "" {
+		expr = "(select(.name == " + quote(landing) + ` and .type == "wireguard") | .dialer-proxy) = ` + quote(relayName)
+	}
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
 	for name, provider := range raw.ProxyProvider {
 		// Copy maps/lists to avoid modifying shared YAML anchors.
@@ -3261,6 +3430,10 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 			}
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
+		}
+		if relayName != "" {
+			otherExpr := "(select(.name == " + quote(landing) + ` and .type != "wireguard") | .dialer-proxy) = ` + quote(dialer)
+			expressions = append(expressions, otherExpr)
 		}
 		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides

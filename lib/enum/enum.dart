@@ -335,6 +335,7 @@ enum ActionMethod {
   stopToolProxy,
   parseNodes,
   registerWarp,
+  registerWarpMasque,
   testNode,
   checkDialerUdp,
   ageCrypt,

@@ -1,0 +1,145 @@
+package toolbox
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+)
+
+// WARP MASQUE relay registration (combined19): the chain's middle hop
+// when a TCP-stream entry (ws/xhttp/gRPC, e.g. a Cloudflare-Workers
+// front) cannot carry the UDP a WireGuard exit needs. The relay is a
+// MASQUE (CONNECT-IP) outbound over h2, so its own traffic rides the
+// entry's TCP stream while it carries the exit's UDP datagrams.
+//
+// Enrolment is two steps against the same registration API the
+// WireGuard WARP node uses: a throwaway curve25519 registration to
+// obtain an id/token, then a PATCH that swaps the device key for a
+// P-256 key and the tunnel type to masque. The private key is
+// generated here and never leaves the device except inside the
+// runtime config the app assembles locally.
+const (
+	warpMasqueServer = "engage.cloudflareclient.com"
+	warpMasquePort   = 443
+	warpMasqueSNI    = "consumer-masque.cloudflareclient.com"
+	// WarpRelayName is the relay node's display name; it carries the
+	// 中转 marker so the connections page shows the three-hop shape
+	// honestly instead of hiding the middle hop.
+	WarpRelayName = "WARP中转"
+)
+
+func registerWarpMasque(ctx context.Context) (*warpResult, error) {
+	account, _, err := createWarpDevice(ctx)
+	if err != nil {
+		return nil, err
+	}
+	privateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	publicDER, err := x509.MarshalPKIXPublicKey(&privateKey.PublicKey)
+	if err != nil {
+		return nil, err
+	}
+	enrolled, err := warpRequest(ctx, http.MethodPatch, warpApiUrl+"/"+account.ID, account.Token, map[string]string{
+		"key":         base64.StdEncoding.EncodeToString(publicDER),
+		"key_type":    "secp256r1",
+		"tunnel_type": "masque",
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(enrolled.Config.Peers) == 0 {
+		return nil, errors.New("cloudflare api: missing masque peer")
+	}
+	privateDER, err := x509.MarshalECPrivateKey(privateKey)
+	if err != nil {
+		return nil, err
+	}
+	addresses := enrolled.Config.Interface.Addresses
+	proxy, err := warpMasqueProxy(
+		privateDER,
+		enrolled.Config.Peers[0].PublicKey,
+		addresses.V4,
+		addresses.V6,
+	)
+	if err != nil {
+		return nil, err
+	}
+	// The PATCH response may omit id/token; the registration's own
+	// pair stays authoritative either way.
+	return &warpResult{Proxy: proxy, ID: account.ID, Token: account.Token}, nil
+}
+
+// stripPemKey removes PEM armour and whitespace from a key the API
+// returned, leaving bare base64 DER — the form the kernel's masque
+// outbound parses for both private-key (SEC1) and public-key (SPKI).
+func stripPemKey(value string) string {
+	var builder strings.Builder
+	for _, line := range strings.Split(value, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "-----") {
+			continue
+		}
+		builder.WriteString(line)
+	}
+	return builder.String()
+}
+
+func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6 string) (map[string]any, error) {
+	if _, err := x509.ParseECPrivateKey(privateDER); err != nil {
+		return nil, errors.New("cloudflare api: invalid masque private key")
+	}
+	peerKey, err := base64.StdEncoding.DecodeString(stripPemKey(peerPublicKey))
+	if err != nil {
+		return nil, errors.New("cloudflare api: invalid masque peer public key")
+	}
+	parsed, err := x509.ParsePKIXPublicKey(peerKey)
+	if err != nil {
+		return nil, errors.New("cloudflare api: invalid masque peer public key")
+	}
+	peerECDSA, ok := parsed.(*ecdsa.PublicKey)
+	if !ok || peerECDSA.Curve != elliptic.P256() {
+		return nil, errors.New("cloudflare api: masque peer key is not P-256")
+	}
+	if v4 == "" && v6 == "" {
+		return nil, errors.New("cloudflare api: missing interface address")
+	}
+	proxy := map[string]any{
+		"name":        WarpRelayName,
+		"type":        "masque",
+		"server":      warpMasqueServer,
+		"port":        warpMasquePort,
+		"network":     "h2",
+		"sni":         warpMasqueSNI,
+		"private-key": base64.StdEncoding.EncodeToString(privateDER),
+		"public-key":  base64.StdEncoding.EncodeToString(peerKey),
+		"mtu":         1280,
+		"udp":         true,
+	}
+	if v4 != "" {
+		proxy["ip"] = v4
+	}
+	if v6 != "" {
+		proxy["ipv6"] = v6
+	}
+	return proxy, nil
+}
+
+func HandleRegisterWarpMasque() string {
+	ctx, cancel := context.WithTimeout(context.Background(), warpTimeout)
+	defer cancel()
+	result, err := registerWarpMasque(ctx)
+	if err != nil {
+		result = &warpResult{Error: err.Error()}
+	}
+	data, _ := json.Marshal(result)
+	return string(data)
+}

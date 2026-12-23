@@ -773,6 +773,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "Please do not enable a script on the exit profile.",
     ),
+    "chainForm": MessageLookupByLibrary.simpleMessage("Chain form"),
+    "chainFormDirect": MessageLookupByLibrary.simpleMessage(
+      "Direct (entry → exit)",
+    ),
+    "chainFormWarpRelay": MessageLookupByLibrary.simpleMessage(
+      "Translation relay (entry → WARP relay → exit)",
+    ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
       "Choose both an entry and an exit before enabling the chain.",
     ),
@@ -853,16 +860,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("User traffic"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.",
+      "Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP: the WARP translation relay has been enabled automatically to carry the UDP — no setup needed. If the entry can already carry UDP (a full Xray-family server), the relay is just one extra hop and the chain works as usual.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
+      "Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. The WARP translation relay should have covered this automatically, but registering it failed, so the chain fell back to direct: self-built Cloudflare-style entries forward only DNS UDP, and the WireGuard handshake may not pass. Check the network and re-enable the chain to retry registration, or use an airport entry / native-UDP entry (Hysteria2/TUIC/WireGuard) as the front.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
+    "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
+      "WARP relay registration failed; the chain fell back to direct and the WireGuard exit may not connect",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "Global or direct mode pauses the system explicit direct exceptions (China direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.",

@@ -1,0 +1,171 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:angelamihomo/clash/core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'utils.dart';
+
+/// This device's WARP MASQUE relay credential — the chain's
+/// automatic middle hop when a TCP-stream entry cannot carry the
+/// UDP a WireGuard exit needs (see ChainForm in chain_health.dart).
+///
+/// Zero configuration: the first chain that needs the relay
+/// registers it with Cloudflare through the core
+/// (registerWarpMasque) and the credential is kept on this device
+/// only. Storage follows the existing WARP-node口径: the whole
+/// {proxy, id, token} blob is encrypted with the per-install key
+/// (utils.encryptSecret, ENC2~ form, the same protection
+/// nodes[].warpToken and nodes[].proxy private-key get) before it
+/// touches disk. It lives in its own preferences entry — never in
+/// the config file, a subscription export, or a backup archive —
+/// and it only ever leaves this store inside the runtime
+/// chain-policy patch. A blob that cannot be decrypted on this
+/// install (foreign data, lost key) is treated as absent and the
+/// relay simply re-registers.
+class WarpRelayStore {
+  WarpRelayStore._();
+
+  static final instance = WarpRelayStore._();
+  static const _key = 'warp_relay_v1';
+
+  Map<String, dynamic>? _proxy;
+  String? _id;
+  String? _token;
+  bool _loaded = false;
+  Future<void>? _loading;
+  Future<Map<String, dynamic>?>? _ensuring;
+
+  /// Why the last registration attempt failed, or null when a
+  /// credential is held / none was needed yet. The chain page and
+  /// the apply path surface this instead of failing silently: the
+  /// chain falls back to the direct two-hop shape with the original
+  /// advisory.
+  String? lastError;
+
+  bool _failureNotified = false;
+
+  bool get hasCredential => _proxy != null;
+
+  /// Whether a registration failure still needs its one user-facing
+  /// notice. Repeated applies while registration keeps failing do
+  /// not re-notify; a success re-arms the notice.
+  bool consumeFailureNotice() {
+    if (lastError == null || _failureNotified) return false;
+    _failureNotified = true;
+    return true;
+  }
+
+  @visibleForTesting
+  void resetForTesting() {
+    _proxy = null;
+    _id = null;
+    _token = null;
+    _loaded = false;
+    _loading = null;
+    _ensuring = null;
+    lastError = null;
+    _failureNotified = false;
+  }
+
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key);
+      if (raw == null || raw.isEmpty) return;
+      final clear = await utils.decryptSecret(raw);
+      if (clear == null) {
+        debugPrint(
+          '[APP] Stored WARP relay credential could not be decrypted '
+          'on this install; it will re-register when needed.',
+        );
+        return;
+      }
+      final decoded = jsonDecode(clear);
+      if (decoded is! Map) return;
+      final proxy = decoded['proxy'];
+      if (proxy is Map && _isRelayProxy(proxy)) {
+        _proxy = Map<String, dynamic>.from(proxy);
+        _id = decoded['id']?.toString();
+        _token = decoded['token']?.toString();
+      }
+    } on Object catch (e) {
+      // A corrupt store must not break chain assembly: no
+      // credential simply means the next need re-registers.
+      debugPrint('[APP] WARP relay credential load failed: $e');
+    } finally {
+      _loaded = true;
+    }
+  }
+
+  static bool _isRelayProxy(Map<dynamic, dynamic> proxy) {
+    bool nonEmpty(String key) =>
+        proxy[key] is String && (proxy[key] as String).trim().isNotEmpty;
+    return proxy['type']?.toString().toLowerCase() == 'masque' &&
+        nonEmpty('private-key') &&
+        nonEmpty('public-key') &&
+        nonEmpty('server');
+  }
+
+  /// The relay proxy map to inject into chain-policy, registering
+  /// first when this device has no credential yet. Returns null on
+  /// registration failure (recorded in [lastError]); the caller
+  /// falls back to the direct chain and surfaces the failure.
+  /// [register] is the test seam for the core call.
+  Future<Map<String, dynamic>?> ensureRelay({
+    Future<Map<String, Object?>> Function()? register,
+  }) {
+    return _ensuring ??= _ensureRelay(register).whenComplete(() {
+      _ensuring = null;
+    });
+  }
+
+  Future<Map<String, dynamic>?> _ensureRelay(
+    Future<Map<String, Object?>> Function()? register,
+  ) async {
+    if (!_loaded) await load();
+    final held = _proxy;
+    if (held != null) return Map<String, dynamic>.of(held);
+    try {
+      final res = await (register ?? clashCore.registerWarpMasque)();
+      final proxy = res['proxy'];
+      if (proxy is! Map || !_isRelayProxy(proxy)) {
+        final error = res['error']?.toString() ?? '';
+        throw StateError(
+          error.isEmpty ? 'WARP relay registration failed' : error,
+        );
+      }
+      final relay = Map<String, dynamic>.from(proxy);
+      _proxy = relay;
+      _id = res['id']?.toString();
+      _token = res['token']?.toString();
+      lastError = null;
+      _failureNotified = false;
+      await _persist();
+      return Map<String, dynamic>.of(relay);
+    } on Object catch (e) {
+      lastError = e.toString();
+      debugPrint('[APP] WARP relay registration failed: $e');
+      return null;
+    }
+  }
+
+  Future<void> _persist() async {
+    try {
+      final encrypted = await utils.encryptSecret(
+        jsonEncode({'proxy': _proxy, 'id': _id, 'token': _token}),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, encrypted);
+    } on Object catch (e) {
+      // The in-memory credential still serves this session; a
+      // persist failure only costs a re-registration next launch.
+      // It is logged, never silently swallowed, and the credential
+      // itself is never written in plaintext as a fallback.
+      debugPrint('[APP] WARP relay credential persist failed: $e');
+    }
+  }
+}

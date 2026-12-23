@@ -15908,11 +15908,56 @@ class AppLocalizations {
     );
   }
 
-  /// `Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.`
+  /// `Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP: the WARP translation relay has been enabled automatically to carry the UDP — no setup needed. If the entry can already carry UDP (a full Xray-family server), the relay is just one extra hop and the chain works as usual.`
   String get chainWarnEntryTcpOnly {
     return Intl.message(
-      'Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.',
+      'Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP: the WARP translation relay has been enabled automatically to carry the UDP — no setup needed. If the entry can already carry UDP (a full Xray-family server), the relay is just one extra hop and the chain works as usual.',
       name: 'chainWarnEntryTcpOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. The WARP translation relay should have covered this automatically, but registering it failed, so the chain fell back to direct: self-built Cloudflare-style entries forward only DNS UDP, and the WireGuard handshake may not pass. Check the network and re-enable the chain to retry registration, or use an airport entry / native-UDP entry (Hysteria2/TUIC/WireGuard) as the front.`
+  String get chainWarnWarpRelayFailed {
+    return Intl.message(
+      'Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. The WARP translation relay should have covered this automatically, but registering it failed, so the chain fell back to direct: self-built Cloudflare-style entries forward only DNS UDP, and the WireGuard handshake may not pass. Check the network and re-enable the chain to retry registration, or use an airport entry / native-UDP entry (Hysteria2/TUIC/WireGuard) as the front.',
+      name: 'chainWarnWarpRelayFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain form`
+  String get chainForm {
+    return Intl.message('Chain form', name: 'chainForm', desc: '', args: []);
+  }
+
+  /// `Direct (entry → exit)`
+  String get chainFormDirect {
+    return Intl.message(
+      'Direct (entry → exit)',
+      name: 'chainFormDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Translation relay (entry → WARP relay → exit)`
+  String get chainFormWarpRelay {
+    return Intl.message(
+      'Translation relay (entry → WARP relay → exit)',
+      name: 'chainFormWarpRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP relay registration failed; the chain fell back to direct and the WireGuard exit may not connect`
+  String get chainWarpRelayRegisterFailed {
+    return Intl.message(
+      'WARP relay registration failed; the chain fell back to direct and the WireGuard exit may not connect',
+      name: 'chainWarpRelayRegisterFailed',
       desc: '',
       args: [],
     );

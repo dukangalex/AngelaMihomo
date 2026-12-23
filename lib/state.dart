@@ -26,9 +26,11 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'common/chain_health.dart';
 import 'common/common.dart';
 import 'common/profile_chain.dart';
 import 'common/profile_chain_overlay.dart';
+import 'common/warp_relay.dart';
 import 'controller.dart';
 import 'models/models.dart';
 import 'views/proxies/common.dart';
@@ -1329,6 +1331,8 @@ class GlobalState {
         name.toString(),
     };
     final targets = <Map<String, dynamic>>[];
+    Map<String, dynamic>? exitConfig;
+    ChainLanding? exitLanding;
     // T310: exactly one exit is in effect — the first stored landing.
     // The choice among landing nodes lives in the generated landing
     // group on the proxies page, not in extra configured exits.
@@ -1348,6 +1352,8 @@ class GlobalState {
         );
       }
       final source = await getProfileConfig(landingProfileId, effective: true);
+      exitConfig = source;
+      exitLanding = landing;
       final overlay = ProfileChainOverlay.build(
         profileId: sourceProfile.id,
         source: source,
@@ -1372,6 +1378,45 @@ class GlobalState {
       targets.add(overlay);
     }
     policy['external-targets'] = targets;
+    // WARP relay middle hop: a TCP-stream entry (ws/xhttp/gRPC —
+    // Cloudflare-style fronts forward only DNS UDP) cannot carry a
+    // WireGuard exit's UDP, so the device relay is injected
+    // between entry and exit automatically, zero configuration.
+    // A pair that can already carry UDP stays direct. Registration
+    // failure falls back to the direct chain and is surfaced, never
+    // silent; the chain page keeps the original advisory then.
+    //
+    // Library nodes bound to this profile are chain-selectable
+    // entries too; they are not in the profile config, so merge
+    // them into the judgement's entry view.
+    final entryConfig = {
+      ...activeConfig,
+      'proxies': [
+        ...?activeConfig['proxies'] as List?,
+        for (final node in config.nodes)
+          if (node.activeOf(profile.id, managed: profile.isManaged)) node.proxy,
+      ],
+    };
+    if (exitLanding != null &&
+        chainFormOf(
+              entryConfig: entryConfig,
+              entryKind: chain.entryKind,
+              entry: chain.entry,
+              exitConfig: exitConfig,
+              exitKind: exitLanding.kind,
+              exit: exitLanding.name,
+            ) ==
+            ChainForm.warpRelay) {
+      final relay = await WarpRelayStore.instance.ensureRelay();
+      if (relay != null) {
+        policy['warp-relay'] = relay;
+      } else if (WarpRelayStore.instance.consumeFailureNotice()) {
+        showNotifier(
+          appLocalizations.chainWarpRelayRegisterFailed,
+          kind: ToastKind.error,
+        );
+      }
+    }
     return policy;
   }
 

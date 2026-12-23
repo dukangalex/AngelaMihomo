@@ -3,6 +3,7 @@ import 'package:angelamihomo/common/chain_health.dart';
 import 'package:angelamihomo/common/path_score.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
+import 'package:angelamihomo/common/warp_relay.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
@@ -73,6 +74,7 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
   Future<void> _load() async {
     try {
       await ProfileChainStore.instance.ensureLoaded();
+      await WarpRelayStore.instance.load();
       final profiles = [...globalState.config.profiles];
       if (!profiles.any((item) => item.id == widget.profile.id)) {
         profiles.add(widget.profile);
@@ -211,8 +213,14 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
   String _comboWarningMessage(ChainComboWarning warning) => switch (warning) {
     ChainComboWarning.ipv6OnlyExitIpv6Off =>
       appLocalizations.chainWarnIpv6OnlyOff,
+    // The WARP relay now covers this combination automatically;
+    // only a failed registration falls back to the direct chain
+    // with the original advisory.
     ChainComboWarning.entryTcpOnlyTransport =>
-      appLocalizations.chainWarnEntryTcpOnly,
+      WarpRelayStore.instance.hasCredential ||
+              WarpRelayStore.instance.lastError == null
+          ? appLocalizations.chainWarnEntryTcpOnly
+          : appLocalizations.chainWarnWarpRelayFailed,
   };
 
   String _issueMessage(ProfileChainIssue issue) => switch (issue) {
@@ -267,6 +275,8 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     } on Object catch (error) {
       if (mounted) setState(() => _error = failureNoticeOf(error));
     } finally {
+      // A commit may have registered the WARP relay during
+      // validation; the rebuild refreshes the form/warning lines.
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -338,6 +348,36 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
         : _byProfile[selectedExitProfileId];
     final landingChoices = landingProfile?.choices ?? const [];
     final issue = _currentIssue;
+    // Same entry view the assembly judges with: profile config
+    // plus library nodes bound to this profile.
+    final entryConfig = {
+      ...?_byProfile[widget.profile.id]?.config,
+      'proxies': [
+        ...?_byProfile[widget.profile.id]?.config?['proxies'] as List?,
+        for (final node in globalState.config.nodes)
+          if (node.activeOf(
+            widget.profile.id,
+            managed: widget.profile.isManaged,
+          ))
+            node.proxy,
+      ],
+    };
+    // No form line until both configs are in: judging from a
+    // partial view would flash 直达 before flipping to 翻译中转.
+    final chainForm =
+        chain.enabled &&
+            editing != null &&
+            _byProfile[widget.profile.id]?.config != null &&
+            landingProfile?.config != null
+        ? chainFormOf(
+            entryConfig: entryConfig,
+            entryKind: chain.entryKind,
+            entry: chain.entry,
+            exitConfig: landingProfile?.config,
+            exitKind: editing.kind,
+            exit: editing.name,
+          )
+        : null;
     final comboWarnings = chain.enabled && editing != null
         ? chainComboWarnings(
             entryConfig: _byProfile[widget.profile.id]?.config,
@@ -370,6 +410,15 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                           : (on) => _commit(chain.copyWith(enabled: on)),
                     ),
                   ),
+                  if (chainForm != null)
+                    ListItem(
+                      title: Text(appLocalizations.chainForm),
+                      subtitle: Text(
+                        chainForm == ChainForm.warpRelay
+                            ? appLocalizations.chainFormWarpRelay
+                            : appLocalizations.chainFormDirect,
+                      ),
+                    ),
                   if (_error != null || issue != null)
                     ListItem(
                       title: Text(appLocalizations.chainAttention),

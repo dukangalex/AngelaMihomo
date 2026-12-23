@@ -421,6 +421,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.stopToolProxy: 'stopToolProxy',
   ActionMethod.parseNodes: 'parseNodes',
   ActionMethod.registerWarp: 'registerWarp',
+  ActionMethod.registerWarpMasque: 'registerWarpMasque',
   ActionMethod.testNode: 'testNode',
   ActionMethod.checkDialerUdp: 'checkDialerUdp',
   ActionMethod.ageCrypt: 'ageCrypt',

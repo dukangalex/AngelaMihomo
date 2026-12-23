@@ -222,3 +222,37 @@ List<ChainComboWarning> chainComboWarnings({
   }
   return warnings;
 }
+
+/// The chain's runtime shape, judged from the entry/exit leaf types.
+///
+/// [direct] is the plain two-hop chain (entry → exit). [warpRelay]
+/// adds this device's WARP MASQUE relay as a middle hop
+/// (entry → WARP中转 → exit): every entry leaf rides a TCP-stream
+/// transport that may not carry UDP at all (Cloudflare-Workers-style
+/// fronts forward only DNS UDP), while the exit is WireGuard and
+/// needs UDP — the relay's h2 CONNECT-IP tunnel rides the entry's
+/// TCP stream and carries the exit's datagrams. A pair that can
+/// already carry UDP (native-UDP/XUDP entry, or a non-WireGuard
+/// exit) stays direct: no extra hop is ever added to a working
+/// chain. Unknown leaves (provider members not present in the
+/// config) cannot prove incompatibility, so they judge direct.
+enum ChainForm { direct, warpRelay }
+
+/// Pure/total [ChainForm] judgement for one chain selection.
+ChainForm chainFormOf({
+  required Map<String, dynamic>? entryConfig,
+  required ChainTargetKind entryKind,
+  required String entry,
+  required Map<String, dynamic>? exitConfig,
+  required ChainTargetKind exitKind,
+  required String exit,
+}) {
+  if (entryConfig == null || exitConfig == null) return ChainForm.direct;
+  final exits = chainLeafProxies(exitConfig, exitKind, exit);
+  if (!exits.any(_isWireGuard)) return ChainForm.direct;
+  final entries = chainLeafProxies(entryConfig, entryKind, entry);
+  if (entries.isNotEmpty && entries.every(_isTcpStreamTransport)) {
+    return ChainForm.warpRelay;
+  }
+  return ChainForm.direct;
+}

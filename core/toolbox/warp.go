@@ -21,8 +21,11 @@ import (
 	mihomoHttp "github.com/metacubex/mihomo/component/http"
 )
 
+// warpApiUrl is a var so tests can point registration at a local
+// httptest server; production always uses the Cloudflare endpoint.
+var warpApiUrl = "https://api.cloudflareclient.com/v0a4471/reg"
+
 const (
-	warpApiUrl      = "https://api.cloudflareclient.com/v0a4471/reg"
 	warpDefaultHost = "engage.cloudflareclient.com"
 	warpDefaultPort = 2408
 	warpTimeout     = 30 * time.Second

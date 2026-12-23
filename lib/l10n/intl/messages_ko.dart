@@ -687,6 +687,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "출구 프로필에서는 스크립트를 활성화하지 마세요.",
     ),
+    "chainForm": MessageLookupByLibrary.simpleMessage("체인 형태"),
+    "chainFormDirect": MessageLookupByLibrary.simpleMessage("직행 (입구 → 출구)"),
+    "chainFormWarpRelay": MessageLookupByLibrary.simpleMessage(
+      "번역 중계 (입구 → WARP중계 → 출구)",
+    ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
       "체인을 활성화하기 전에 입구와 출구를 모두 선택하세요.",
     ),
@@ -759,16 +764,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("사용자 트래픽"),
     "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
-      "Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.",
+      "입구가 모두 TCP 스트림 전송(ws/xhttp/gRPC)이고 출구는 UDP가 필요한 WireGuard입니다. UDP를 실어 나르는 WARP 번역 중계가 자동으로 활성화되었으며 설정이 필요 없습니다. 입구 자체가 UDP를 실을 수 있는 경우(완전한 Xray 계열 서버 등)에도 중계는 한 홉이 늘어날 뿐 체인은 정상 동작합니다.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
+      "입구가 모두 TCP 스트림 전송(ws/xhttp/gRPC)이고 출구는 UDP가 필요한 WireGuard입니다. 원래 WARP 번역 중계가 자동으로 활성화되어야 했지만 등록에 실패해 직행으로 되돌아갔습니다. 자체 구축 Cloudflare 계열 입구는 DNS UDP만 전달하므로 WireGuard 핸드셰이크가 통과하지 못할 수 있습니다. 네트워크를 확인한 뒤 체인을 다시 활성화하면 등록을 재시도할 수 있습니다. 또는 공항 입구/네이티브 UDP 입구(Hysteria2/TUIC/WireGuard)를 전방으로 사용하세요.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
+    "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
+      "WARP 중계 등록에 실패해 체인이 직행으로 되돌아갔습니다. WireGuard 출구가 연결되지 않을 수 있습니다",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "글로벌 또는 직접 연결 모드에서는 시스템 명시 직접 예외(중국 직접, LAN 직접)가 일시 중지됩니다. 차단 옵션(개인정보 보호, WebRTC 차단, 광고 차단)은 새 모드에서도 계속 적용됩니다. 선택은 유지되며 규칙 모드로 돌아오면 예외가 재개됩니다.",

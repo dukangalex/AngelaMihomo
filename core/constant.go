@@ -226,6 +226,7 @@ const (
 	stopToolProxyMethod                  Method = "stopToolProxy"
 	parseNodesMethod                     Method = "parseNodes"
 	registerWarpMethod                   Method = "registerWarp"
+	registerWarpMasqueMethod             Method = "registerWarpMasque"
 	testNodeMethod                       Method = "testNode"
 	checkDialerUDPMethod                 Method = "checkDialerUdp"
 	ageCryptMethod                       Method = "ageCrypt"
