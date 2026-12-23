@@ -299,23 +299,19 @@ class CommonScaffoldState extends State<CommonScaffold> {
     );
   }
 
-  /// Integrated translucent top bar (user ruling
-  /// 2026-12-22 07:12 MST, superseding the floating-pill
-  /// form): the eyebrow bar is one with the page — a
-  /// full-bleed frosted ground from the top edge, same
+  /// Integrated translucent top bar (user rulings
+  /// 2026-12-22 07:12 MST integrated form, 17:47 MST
+  /// correction): the eyebrow bar is one with the page —
+  /// a full-bleed frosted ground from the top edge, same
   /// backdrop tint, gradient dissolving into the page at
   /// its foot, no pill clip, no margin, no separate
-  /// floating strip. Scrolling content passes underneath
-  /// and stays visible through the translucency.
+  /// floating strip. The translucency is over the page
+  /// ground only: the bar sits in the layout flow and
+  /// the body starts below it, so the bar never covers
+  /// page content and scrolling content is clipped at
+  /// the bar's foot instead of passing underneath it.
   static const double topBarHeight = 52;
-  static const double topBarGap = 8;
   static const double topBarMargin = 18;
-
-  /// Height scrolling content must reserve at its top so its
-  /// first item starts below the top bar yet can scroll
-  /// underneath it.
-  static double topBarReserve(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + topBarGap + topBarHeight + 8;
 
   Widget _frostedTopBarGround(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -336,10 +332,10 @@ class CommonScaffoldState extends State<CommonScaffold> {
               end: Alignment.bottomCenter,
               colors: [
                 navColor.withValues(alpha: dark ? 0.52 : 0.60),
-                navColor.withValues(alpha: dark ? 0.34 : 0.42),
+                navColor.withValues(alpha: dark ? 0.30 : 0.38),
                 navColor.withValues(alpha: 0.0),
               ],
-              stops: const [0.0, 0.78, 1.0],
+              stops: const [0.0, 0.72, 1.0],
             ),
           ),
         ),
@@ -349,9 +345,11 @@ class CommonScaffoldState extends State<CommonScaffold> {
 
   PreferredSizeWidget _buildAppBar() {
     return PreferredSize(
-      preferredSize: Size.fromHeight(
-        MediaQuery.paddingOf(context).top + topBarGap + topBarHeight,
-      ),
+      // Scaffold adds the status inset on top of the
+      // preferred height; including it here too double-
+      // counts it and the bar becomes a tall blank slab
+      // covering the page top (2026-12-22 video defect).
+      preferredSize: const Size.fromHeight(topBarHeight),
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
@@ -480,13 +478,15 @@ class CommonScaffoldState extends State<CommonScaffold> {
         builder: (context, ref, _) {
           return Scaffold(
             appBar: _buildAppBar(),
-            extendBodyBehindAppBar: true,
+            // In-flow bar (2026-12-22 17:47 MST): the body
+            // starts below the eyebrow bar and never runs
+            // underneath it, so no content is covered.
+            // The body's top padding is therefore zero —
+            // the bar already consumed the status inset.
             body: FloatingTopBarScope(
               child: MediaQuery(
                 data: MediaQuery.of(context).copyWith(
-                  padding: MediaQuery.paddingOf(
-                    context,
-                  ).copyWith(top: CommonScaffoldState.topBarReserve(context)),
+                  padding: MediaQuery.paddingOf(context).copyWith(top: 0),
                 ),
                 child: body,
               ),

@@ -353,10 +353,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   final bottomReserve = FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0.0;
-                  // Floating frosted top bar overlays this page
-                  // (2026-12-22 ruling): budget its reserve so the
-                  // first tile starts below it and can scroll
-                  // underneath, one-screen fit included.
+                  // Integrated top bar is in-flow (2026-12-22
+                  // rulings): it never covers this page, so its
+                  // reserve is zero and the fit prices only the
+                  // real bounded height below the bar.
                   final topReserve = floatingTopBarReserve(context);
                   final verticalPadding = 32.0 + bottomReserve + topReserve;
                   final unitHeight = dashboardUnitHeight(

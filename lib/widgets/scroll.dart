@@ -24,10 +24,10 @@ class FloatingBottomBarScope extends InheritedWidget {
   bool updateShouldNotify(FloatingBottomBarScope oldWidget) => false;
 }
 
-/// Marks content that runs underneath the floating frosted
-/// top bar (layout ruling 2026-12-22, same recipe as the
-/// bottom capsule), so lists reserve the bar's height at
-/// their top and scroll underneath it consistently.
+/// Marks content below the integrated frosted top bar
+/// (layout rulings 2026-12-22: integrated form, then the
+/// bar must not cover the page). The bar is in the layout
+/// flow, so content starts under it and owes no reserve.
 class FloatingTopBarScope extends InheritedWidget {
   const FloatingTopBarScope({super.key, required super.child});
 
@@ -39,10 +39,10 @@ class FloatingTopBarScope extends InheritedWidget {
   bool updateShouldNotify(FloatingTopBarScope oldWidget) => false;
 }
 
-/// Top inset a scrolling surface must add so its first item
-/// starts below the floating frosted top bar yet scrolls
-/// underneath it. Zero outside a CommonScaffold body (sheets,
-/// dialogs), where no floating bar overlays the content.
+/// Top inset a scrolling surface must add for the top bar.
+/// The integrated bar is in-flow (2026-12-22), so the
+/// scaffold zeroes the body's top padding and this is 0;
+/// kept so call sites stay correct if the bar form changes.
 double floatingTopBarReserve(BuildContext context) =>
     FloatingTopBarScope.has(context) ? MediaQuery.paddingOf(context).top : 0.0;
 

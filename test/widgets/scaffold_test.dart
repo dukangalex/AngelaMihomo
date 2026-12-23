@@ -85,9 +85,13 @@ void main() {
   testWidgets('纯色背景下只在内容滚离顶部时叠加渐隐，且不改变布局', (tester) async {
     await tester.pumpWidget(_buildApp(body: _list()));
     await tester.pumpAndSettle();
-    // Floating frosted top bar (2026-12-22): body extends
-    // behind it, content scrolls underneath.
-    expect(tester.getTopLeft(find.byType(ListView)).dy, 0);
+    // Integrated top bar in-flow (2026-12-22 rulings): the
+    // body starts below the bar, never underneath it, so
+    // the bar cannot cover page content.
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight,
+    );
     expect(find.byType(BackdropFilter), findsWidgets);
     // The top bar's backdrop blur must stay clipped to the
     // bar's rect; unclipped it blurs the whole screen.
@@ -103,13 +107,48 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(_overlay(), findsOneWidget);
-    expect(tester.getTopLeft(_overlay()).dy, 0);
+    expect(
+      tester.getTopLeft(_overlay()).dy,
+      CommonScaffoldState.topBarHeight,
+    );
+    // The viewport itself starts at the bar's foot, so
+    // scrolled content is clipped there, never covered.
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight,
+    );
     expect(tester.getSize(_overlay()).height, 24);
     expect(_hasMaskLayer(tester), isFalse);
 
     await tester.drag(find.byType(ListView), const Offset(0, 400));
     await tester.pumpAndSettle();
     expect(_overlay(), findsNothing);
+  });
+
+  testWidgets('状态栏内边距只算一次，眉页不盖正文顶部', (tester) async {
+    // Regression (2026-12-22 video): the preferred height
+    // included the status inset that Scaffold adds again,
+    // making a tall blank slab over the page top.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [isMobileViewProvider.overrideWith((ref) => true)],
+        child: MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(padding: EdgeInsets.only(top: 36)),
+            child: CommonScaffold(title: 'title', body: _list()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      36 + CommonScaffoldState.topBarHeight,
+    );
+    expect(
+      tester.getTopLeft(find.text('item 0')).dy,
+      greaterThanOrEqualTo(36 + CommonScaffoldState.topBarHeight),
+    );
   });
 
   testWidgets('透明背景下改用内容遮罩，回到顶部后不保留图层', (tester) async {
@@ -178,12 +217,18 @@ void main() {
     await tester.pumpWidget(_buildApp(body: risen()));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('item 0')).dy, plainTop);
-    expect(tester.getTopLeft(find.byType(ListView)).dy, -ScrollEdgeRise.extent);
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight - ScrollEdgeRise.extent,
+    );
     expect(tester.getBottomLeft(find.byType(ListView)).dy, 600);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(_overlay()).dy, -ScrollEdgeRise.extent);
+    expect(
+      tester.getTopLeft(_overlay()).dy,
+      CommonScaffoldState.topBarHeight - ScrollEdgeRise.extent,
+    );
     expect(tester.getSize(_overlay()).height, 24);
   });
 
@@ -206,7 +251,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(ListView)).dy, 40);
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight + 40,
+    );
     expect(
       tester.getTopLeft(find.text('item')).dy,
       tester.getTopLeft(find.byType(ListView)).dy,
