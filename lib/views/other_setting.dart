@@ -1036,6 +1036,7 @@ class _StorageDialogState extends State<_StorageDialog> {
       _result = null;
     });
     await clearIconCaches();
+    await clearTempCaches();
     await pruneStorageCaches();
     final after = await storageAudit();
     if (!mounted) return;

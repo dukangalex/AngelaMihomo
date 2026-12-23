@@ -153,3 +153,30 @@ Future<void> clearIconCaches() async {
     }
   }
 }
+
+/// Explicit clear-cache action: icon caches plus temp files
+/// not touched in the last hour (in-use temp stays). The
+/// startup prune keeps its gentler 7-day rule; a user tap
+/// must visibly free space (2026-12-22: tap did nothing
+/// visible because only the icon cache was cleared).
+Future<void> clearTempCaches() async {
+  final temp = await appPath.tempPath;
+  final cutoff = DateTime.now().subtract(const Duration(hours: 1));
+  try {
+    await for (final e in Directory(
+      temp,
+    ).list(recursive: true, followLinks: false)) {
+      if (e is File) {
+        try {
+          if ((await e.stat()).modified.isBefore(cutoff)) {
+            await e.delete();
+          }
+        } on Object {
+          continue;
+        }
+      }
+    }
+  } on Object {
+    // Best-effort.
+  }
+}
