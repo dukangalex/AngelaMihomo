@@ -157,4 +157,4 @@ require (
 // for https://github.com/golang/protobuf/issues/1704
 replace google.golang.org/protobuf => github.com/metacubex/protobuf-go v0.0.0-20260306035419-7ceee0674686
 
-replace tailscale.com => github.com/dukangalex/tailscale v1.106.7-angela.1
+replace tailscale.com => github.com/dukangalex/tailscale v1.106.7-angela.2
