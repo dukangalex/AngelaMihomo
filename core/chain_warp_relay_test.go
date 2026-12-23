@@ -112,7 +112,10 @@ func TestChainWarpRelayThreeHop(t *testing.T) {
 	if relay == nil {
 		t.Fatal("relay node not injected")
 	}
-	if relay["dialer-proxy"] != "链式入口" || relay["network"] != "h2" || relay["type"] != "masque" {
+	// The relay dials the exact chosen entry, never the auto-select
+	// entry group: its credential was registered through that entry
+	// and the pinned endpoint key is region-bound (combined19).
+	if relay["dialer-proxy"] != "入口组" || relay["network"] != "h2" || relay["type"] != "masque" {
 		t.Fatalf("relay = %v", relay)
 	}
 	if got := proxies[0]["dialer-proxy"]; got != "WARP中转" {

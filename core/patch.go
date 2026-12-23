@@ -2398,6 +2398,15 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	}
 	raw.ProxyGroup = append(raw.ProxyGroup, auto, entry)
 	for _, proxy := range raw.Proxy {
+		// The WARP relay keeps dialing the exact chosen entry: its
+		// credential was registered through that entry and the
+		// endpoint public key is pinned to that egress region.
+		// Rewriting it to the auto-select entry group lets URLTest
+		// move the relay to another region, where the pinned key
+		// no longer matches (x509 no valid chains, combined19).
+		if isWarpRelayProxy(proxy, policy) {
+			continue
+		}
 		if target, _ := proxy["dialer-proxy"].(string); dialerTargets[target] {
 			proxy["dialer-proxy"] = explicitChainEntryGroup
 		}
@@ -2608,6 +2617,24 @@ func isWireGuardProxy(proxy map[string]any) bool {
 // error, never a silent two-hop fallback: the app only sends one
 // when it judged the pair UDP-incompatible, so dropping it quietly
 // would resurrect the dead handshake it exists to fix.
+// isWarpRelayProxy reports whether proxy is the injected WARP
+// relay (name from the supplied credential, uniquified variants
+// included), as opposed to an authored MASQUE node.
+func isWarpRelayProxy(proxy map[string]any, policy *PatchChainPolicy) bool {
+	if policy == nil || len(policy.WarpRelay) == 0 {
+		return false
+	}
+	if !strings.EqualFold(fmt.Sprint(proxy["type"]), "masque") {
+		return false
+	}
+	base, _ := policy.WarpRelay["name"].(string)
+	if strings.TrimSpace(base) == "" {
+		base = "WARP中转"
+	}
+	name, _ := proxy["name"].(string)
+	return name == base || strings.HasPrefix(name, base+" ")
+}
+
 func injectWarpRelay(raw *config.RawConfig, policy *PatchChainPolicy, entry string, used map[string]string) (string, error) {
 	if policy == nil || len(policy.WarpRelay) == 0 {
 		return "", nil
