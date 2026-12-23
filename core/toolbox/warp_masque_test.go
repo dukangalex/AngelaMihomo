@@ -108,7 +108,7 @@ func TestRegisterWarpMasqueEnrolmentShape(t *testing.T) {
 	want := map[string]any{
 		"name":    WarpRelayName,
 		"type":    "masque",
-		"server":  "engage.cloudflareclient.com",
+		"server":  "162.159.198.2",
 		"port":    443,
 		"network": "h2",
 		"sni":     "consumer-masque.cloudflareclient.com",

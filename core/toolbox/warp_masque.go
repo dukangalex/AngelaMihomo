@@ -29,7 +29,15 @@ import (
 // generated here and never leaves the device except inside the
 // runtime config the app assembles locally.
 const (
-	warpMasqueServer = "engage.cloudflareclient.com"
+	// The h2 (TCP) MASQUE endpoint. engage.cloudflareclient.com is
+	// the WireGuard anycast name: it lands on a node whose TLS
+	// certificate key is not the pinned peer key from enrolment,
+	// so every relay connection died with "x509: no valid chains
+	// built: remote endpoint has a different public key"
+	// (combined19 spare-device evidence). The MASQUE endpoints
+	// are 162.159.198.1 (h3/UDP) and 162.159.198.2 (h2/TCP);
+	// the relay rides the entry's TCP stream, so it uses .2.
+	warpMasqueServer = "162.159.198.2"
 	warpMasquePort   = 443
 	warpMasqueSNI    = "consumer-masque.cloudflareclient.com"
 	// WarpRelayName is the relay node's display name; it carries the

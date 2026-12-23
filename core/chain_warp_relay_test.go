@@ -44,7 +44,7 @@ func relayProxyMap(t *testing.T) map[string]any {
 	return map[string]any{
 		"name":        "WARP中转",
 		"type":        "masque",
-		"server":      "engage.cloudflareclient.com",
+		"server":      "162.159.198.2",
 		"port":        443,
 		"network":     "h2",
 		"sni":         "consumer-masque.cloudflareclient.com",

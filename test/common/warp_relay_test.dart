@@ -13,7 +13,7 @@ void main() {
   const relayProxy = {
     'name': 'WARP中转',
     'type': 'masque',
-    'server': 'engage.cloudflareclient.com',
+    'server': '162.159.198.2',
     'port': 443,
     'network': 'h2',
     'private-key': 'synthetic-private',
@@ -102,5 +102,19 @@ void main() {
     );
     expect(relay, isNotNull);
     expect(calls, 1);
+  });
+
+  test('pre-fix endpoint migrates to the h2 MASQUE endpoint', () async {
+    Future<Map<String, Object?>> register(String? entry) async => {
+      'proxy': {...relayProxy, 'server': 'engage.cloudflareclient.com'},
+      'id': 'device-1',
+      'token': 'token-1',
+    };
+    await WarpRelayStore.instance.ensureRelay(register: register);
+    WarpRelayStore.instance.resetForTesting();
+    final reloaded = await WarpRelayStore.instance.ensureRelay(
+      register: register,
+    );
+    expect(reloaded?['server'], '162.159.198.2');
   });
 }

@@ -89,6 +89,14 @@ class WarpRelayStore {
       final proxy = decoded['proxy'];
       if (proxy is Map && _isRelayProxy(proxy)) {
         _proxy = Map<String, dynamic>.from(proxy);
+        // Credentials registered before the endpoint fix point at
+        // the WireGuard anycast name, whose TLS key is not the
+        // pinned MASQUE peer key (x509 no-valid-chains on every
+        // relay connection, combined19). Migrate in place to the
+        // h2 MASQUE endpoint; the credential itself stays valid.
+        if (_proxy!['server'] == 'engage.cloudflareclient.com') {
+          _proxy!['server'] = '162.159.198.2';
+        }
         _id = decoded['id']?.toString();
         _token = decoded['token']?.toString();
       }
