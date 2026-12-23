@@ -19,6 +19,7 @@ import (
 	"time"
 
 	mihomoHttp "github.com/metacubex/mihomo/component/http"
+	"github.com/metacubex/mihomo/log"
 )
 
 // warpApiUrl is a var so tests can point registration at a local
@@ -66,7 +67,27 @@ type warpResult struct {
 	Error string         `json:"error"`
 }
 
-func warpRequest(ctx context.Context, method, url, token string, payload any) (*warpAccount, error) {
+// warpViaOptions pins a registration request to one outbound:
+// "DIRECT" is the direct outbound, any other non-empty value is a
+// proxy/group name in the running config (the chain entry itself),
+// and "" keeps the historical rules-based routing. Registration
+// must never ride the not-yet-assembled chain it exists to enable:
+// that chain is exactly the broken ws-entry -> WireGuard-exit hop,
+// so the request deadlocks on a TLS handshake that can never
+// complete (combined19). Callers therefore try the entry node
+// itself first and DIRECT second.
+func warpViaOptions(via string) []mihomoHttp.Option {
+	if via == "" {
+		return nil
+	}
+	return []mihomoHttp.Option{
+		mihomoHttp.WithSpecialProxy(via),
+		mihomoHttp.WithPurpose("warp-register"),
+		mihomoHttp.WithManual(),
+	}
+}
+
+func warpRequest(ctx context.Context, method, url, token string, payload any, via string) (*warpAccount, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return nil, err
@@ -78,7 +99,7 @@ func warpRequest(ctx context.Context, method, url, token string, payload any) (*
 	if token != "" {
 		header["Authorization"] = []string{"Bearer " + token}
 	}
-	resp, err := mihomoHttp.HttpRequest(ctx, url, method, header, bytes.NewReader(body))
+	resp, err := mihomoHttp.HttpRequest(ctx, url, method, header, bytes.NewReader(body), warpViaOptions(via)...)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +118,7 @@ func warpRequest(ctx context.Context, method, url, token string, payload any) (*
 	return account, nil
 }
 
-func createWarpDevice(ctx context.Context) (*warpAccount, *ecdh.PrivateKey, error) {
+func createWarpDevice(ctx context.Context, via string) (*warpAccount, *ecdh.PrivateKey, error) {
 	privateKey, err := ecdh.X25519().GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, nil, err
@@ -117,7 +138,7 @@ func createWarpDevice(ctx context.Context) (*warpAccount, *ecdh.PrivateKey, erro
 		"key_type":      "curve25519",
 		"tunnel_type":   "wireguard",
 		"locale":        "en_US",
-	})
+	}, via)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -128,7 +149,51 @@ func createWarpDevice(ctx context.Context) (*warpAccount, *ecdh.PrivateKey, erro
 }
 
 func registerWarp(ctx context.Context) (*warpResult, error) {
-	account, privateKey, err := createWarpDevice(ctx)
+	// Manual registration keeps rules-based routing first (the
+	// user's selected proxy), but a broken chain selection must
+	// not deadlock it: on failure retry DIRECT (combined19 —
+	// the first manual attempt died on the unassembled chain's
+	// TLS handshake and only succeeded after reselection).
+	var lastErr error
+	for _, via := range []string{"", "DIRECT"} {
+		result, err := registerWarpVia(ctx, via)
+		if err == nil {
+			return result, nil
+		}
+		lastErr = err
+		log.Warnln("[WARP] registration via %s failed: %s", warpViaLabel(via), warpErrClass(err))
+	}
+	return nil, lastErr
+}
+
+// warpViaLabel names a registration route without leaking the
+// entry node's name into logs.
+func warpViaLabel(via string) string {
+	switch via {
+	case "":
+		return "rules"
+	case "DIRECT":
+		return "direct"
+	default:
+		return "entry"
+	}
+}
+
+// warpErrClass keeps only the failure class for logs: API error
+// bodies and node names never enter the log.
+func warpErrClass(err error) string {
+	msg := err.Error()
+	if i := strings.Index(msg, ":"); i > 0 && i < 40 {
+		return msg[:i]
+	}
+	if len(msg) > 60 {
+		return msg[:60]
+	}
+	return msg
+}
+
+func registerWarpVia(ctx context.Context, via string) (*warpResult, error) {
+	account, privateKey, err := createWarpDevice(ctx, via)
 	if err != nil {
 		return nil, err
 	}

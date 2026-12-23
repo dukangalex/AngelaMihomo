@@ -1407,14 +1407,31 @@ class GlobalState {
               exit: exitLanding.name,
             ) ==
             ChainForm.warpRelay) {
-      final relay = await WarpRelayStore.instance.ensureRelay();
+      final relay = await WarpRelayStore.instance.ensureRelay(
+        entry: chain.entry,
+      );
       if (relay != null) {
         policy['warp-relay'] = relay;
-      } else if (WarpRelayStore.instance.consumeFailureNotice()) {
-        showNotifier(
-          appLocalizations.chainWarpRelayRegisterFailed,
-          kind: ToastKind.error,
+        // Desensitized assembly trace in the app log (combined19:
+        // an unassembled relay left no evidence anywhere).
+        commonPrint.log(
+          'Chain translation relay assembled: entry -> WARP relay -> exit',
         );
+      } else {
+        // Failure is explicit with its reason, never a silent
+        // permanent "not ready": the chain page shows the reason
+        // and re-applying (or tapping the notice) retries.
+        commonPrint.error(
+          'Chain translation relay registration failed: '
+          '${WarpRelayStore.instance.lastError}',
+        );
+        if (WarpRelayStore.instance.consumeFailureNotice()) {
+          showNotifier(
+            '${appLocalizations.chainWarpRelayRegisterFailed}'
+            '\n${WarpRelayStore.instance.lastError ?? ''}',
+            kind: ToastKind.error,
+          );
+        }
       }
     }
     return policy;

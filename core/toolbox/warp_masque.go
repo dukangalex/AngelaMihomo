@@ -11,6 +11,9 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/metacubex/mihomo/log"
 )
 
 // WARP MASQUE relay registration (combined19): the chain's middle hop
@@ -35,8 +38,38 @@ const (
 	WarpRelayName = "WARP中转"
 )
 
-func registerWarpMasque(ctx context.Context) (*warpResult, error) {
-	account, _, err := createWarpDevice(ctx)
+// registerWarpMasque enrols the relay, trying the chain entry
+// node itself first (via = entry proxy/group name in the running
+// config) and DIRECT second — never the rules-selected chain,
+// which is the unassembled hop this relay exists to fix and
+// deadlocks registration on a TLS handshake (combined19: the
+// relay silently never assembled and the chain stayed dead).
+// Each attempt gets its own timeout so a hung first route cannot
+// starve the fallback. Attempts and outcome are logged
+// desensitized (route label + failure class only).
+func registerWarpMasque(ctx context.Context, via string) (*warpResult, error) {
+	routes := []string{}
+	if strings.TrimSpace(via) != "" {
+		routes = append(routes, via)
+	}
+	routes = append(routes, "DIRECT")
+	var lastErr error
+	for _, route := range routes {
+		attemptCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+		result, err := registerWarpMasqueVia(attemptCtx, route)
+		cancel()
+		if err == nil {
+			log.Infoln("[Chain] WARP translation relay registered via %s", warpViaLabel(route))
+			return result, nil
+		}
+		lastErr = err
+		log.Warnln("[Chain] WARP translation relay registration via %s failed: %s", warpViaLabel(route), warpErrClass(err))
+	}
+	return nil, lastErr
+}
+
+func registerWarpMasqueVia(ctx context.Context, via string) (*warpResult, error) {
+	account, _, err := createWarpDevice(ctx, via)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +85,7 @@ func registerWarpMasque(ctx context.Context) (*warpResult, error) {
 		"key":         base64.StdEncoding.EncodeToString(publicDER),
 		"key_type":    "secp256r1",
 		"tunnel_type": "masque",
-	})
+	}, via)
 	if err != nil {
 		return nil, err
 	}
@@ -133,10 +166,11 @@ func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6 string) (map[strin
 	return proxy, nil
 }
 
-func HandleRegisterWarpMasque() string {
-	ctx, cancel := context.WithTimeout(context.Background(), warpTimeout)
+func HandleRegisterWarpMasque(via string) string {
+	// Two routes (entry, then DIRECT) at up to 25s each.
+	ctx, cancel := context.WithTimeout(context.Background(), 55*time.Second)
 	defer cancel()
-	result, err := registerWarpMasque(ctx)
+	result, err := registerWarpMasque(ctx, via)
 	if err != nil {
 		result = &warpResult{Error: err.Error()}
 	}

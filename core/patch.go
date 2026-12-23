@@ -2640,6 +2640,10 @@ func injectWarpRelay(raw *config.RawConfig, policy *PatchChainPolicy, entry stri
 	relay["udp"] = true
 	relay["dialer-proxy"] = entry
 	raw.Proxy = append(raw.Proxy, relay)
+	// Desensitized assembly trace (combined19: a silently
+	// unassembled relay left no log evidence at all). No node
+	// names, no credential material — shape only.
+	log.Infoln("[Chain] translation relay assembled: entry -> WARP relay (h2) -> WireGuard exit")
 	return name, nil
 }
 

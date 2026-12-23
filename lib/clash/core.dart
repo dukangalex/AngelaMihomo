@@ -834,8 +834,16 @@ class ClashCore {
   /// Register this device's WARP MASQUE relay credential (the
   /// chain's automatic middle hop). Returns {proxy, id, token} or
   /// {error}; the credential is stored encrypted on-device only.
-  Future<Map<String, Object?>> registerWarpMasque() =>
-      _toolboxJson(ActionMethod.registerWarpMasque);
+  /// [via] is the chain entry proxy/group name: registration rides
+  /// the entry node itself (core falls back to DIRECT), never the
+  /// rules-selected unassembled chain — that hop is the broken
+  /// ws-entry -> WireGuard-exit path and deadlocks registration
+  /// on a TLS handshake (combined19).
+  Future<Map<String, Object?>> registerWarpMasque({String? via}) =>
+      _toolboxJson(
+        ActionMethod.registerWarpMasque,
+        data: json.encode({'via': ?via}),
+      );
 
   /// Built-in Tailscale entry status (core/tailscale_status.go).
   /// The core bounds the wait itself (first login included);

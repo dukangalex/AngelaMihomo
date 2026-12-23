@@ -30,12 +30,16 @@ void main() {
 
   test('registers once, persists encrypted, reuses after relaunch', () async {
     var calls = 0;
-    Future<Map<String, Object?>> register() async {
+    Future<Map<String, Object?>> register(String? entry) async {
+      expect(entry, 'entry-node');
       calls++;
       return {'proxy': relayProxy, 'id': 'device-1', 'token': 'token-1'};
     }
 
-    final relay = await WarpRelayStore.instance.ensureRelay(register: register);
+    final relay = await WarpRelayStore.instance.ensureRelay(
+      entry: 'entry-node',
+      register: register,
+    );
     expect(relay?['name'], 'WARP中转');
     expect(calls, 1);
 
@@ -47,7 +51,10 @@ void main() {
     expect(stored, isNot(contains('token-1')));
 
     // Second ensure in the same session does not re-register.
-    await WarpRelayStore.instance.ensureRelay(register: register);
+    await WarpRelayStore.instance.ensureRelay(
+      entry: 'entry-node',
+      register: register,
+    );
     expect(calls, 1);
 
     // Relaunch: a fresh store loads the persisted credential.
@@ -60,10 +67,13 @@ void main() {
   });
 
   test('registration failure surfaces and falls back to null', () async {
-    Future<Map<String, Object?>> register() async => {
+    Future<Map<String, Object?>> register(String? entry) async => {
       'error': 'cloudflare api: 500',
     };
-    final relay = await WarpRelayStore.instance.ensureRelay(register: register);
+    final relay = await WarpRelayStore.instance.ensureRelay(
+      entry: 'entry-node',
+      register: register,
+    );
     expect(relay, isNull);
     expect(WarpRelayStore.instance.hasCredential, isFalse);
     expect(WarpRelayStore.instance.lastError, contains('cloudflare api'));
@@ -73,7 +83,7 @@ void main() {
 
     // A later success clears the error and re-arms the notice.
     final recovered = await WarpRelayStore.instance.ensureRelay(
-      register: () async => {'proxy': relayProxy, 'id': 'd', 'token': 't'},
+      register: (_) async => {'proxy': relayProxy, 'id': 'd', 'token': 't'},
     );
     expect(recovered, isNotNull);
     expect(WarpRelayStore.instance.lastError, isNull);
@@ -85,7 +95,7 @@ void main() {
     });
     var calls = 0;
     final relay = await WarpRelayStore.instance.ensureRelay(
-      register: () async {
+      register: (_) async {
         calls++;
         return {'proxy': relayProxy, 'id': 'd', 'token': 't'};
       },

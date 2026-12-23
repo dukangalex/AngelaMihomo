@@ -65,7 +65,7 @@ func TestRegisterWarpMasqueEnrolmentShape(t *testing.T) {
 	warpApiUrl = server.URL + "/reg"
 	defer func() { warpApiUrl = old }()
 
-	result, err := registerWarpMasque(context.Background())
+	result, err := registerWarpMasque(context.Background(), "entry-node")
 	if err != nil {
 		t.Fatalf("registerWarpMasque: %v", err)
 	}

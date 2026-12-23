@@ -378,7 +378,19 @@ func handleAction(action *Action, result ActionResult) {
 		result.success(toolbox.HandleRegisterWarp())
 		return
 	case registerWarpMasqueMethod:
-		result.success(toolbox.HandleRegisterWarpMasque())
+		// data: {"via": "<entry proxy/group name>"} — registration
+		// rides the entry node itself (DIRECT fallback in core),
+		// never the unassembled chain. Absent data = DIRECT only.
+		via := ""
+		if data, ok := stringData(); ok && data != "" {
+			var req struct {
+				Via string `json:"via"`
+			}
+			if json.Unmarshal([]byte(data), &req) == nil {
+				via = req.Via
+			}
+		}
+		result.success(toolbox.HandleRegisterWarpMasque(via))
 		return
 	case testNodeMethod:
 		data, ok := stringData()

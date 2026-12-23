@@ -115,22 +115,30 @@ class WarpRelayStore {
   /// registration failure (recorded in [lastError]); the caller
   /// falls back to the direct chain and surfaces the failure.
   /// [register] is the test seam for the core call.
+  /// [entry] is the chain entry proxy/group name registration
+  /// must ride (DIRECT fallback in core) — never the unassembled
+  /// chain itself.
   Future<Map<String, dynamic>?> ensureRelay({
-    Future<Map<String, Object?>> Function()? register,
+    String? entry,
+    Future<Map<String, Object?>> Function(String? entry)? register,
   }) {
-    return _ensuring ??= _ensureRelay(register).whenComplete(() {
+    return _ensuring ??= _ensureRelay(entry, register).whenComplete(() {
       _ensuring = null;
     });
   }
 
   Future<Map<String, dynamic>?> _ensureRelay(
-    Future<Map<String, Object?>> Function()? register,
+    String? entry,
+    Future<Map<String, Object?>> Function(String? entry)? register,
   ) async {
     if (!_loaded) await load();
     final held = _proxy;
     if (held != null) return Map<String, dynamic>.of(held);
     try {
-      final res = await (register ?? clashCore.registerWarpMasque)();
+      final res =
+          await (register ?? ((via) => clashCore.registerWarpMasque(via: via)))(
+            entry,
+          );
       final proxy = res['proxy'];
       if (proxy is! Map || !_isRelayProxy(proxy)) {
         final error = res['error']?.toString() ?? '';

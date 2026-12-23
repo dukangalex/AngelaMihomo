@@ -437,13 +437,36 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                       ),
                     ),
                   for (final warning in comboWarnings)
-                    ListItem(
-                      title: Text(appLocalizations.chainAttention),
-                      subtitle: Text(
-                        _comboWarningMessage(warning),
-                        style: TextStyle(color: context.colorScheme.error),
+                    // The TCP-entry combination is covered by the
+                    // automatic translation relay: that is
+                    // information, not "not ready" (combined19:
+                    // the attention title showed permanently even
+                    // while claiming auto-enabled). Only a failed
+                    // registration is an attention item — with its
+                    // reason, and tapping it retries assembly.
+                    if (warning == ChainComboWarning.entryTcpOnlyTransport &&
+                        (WarpRelayStore.instance.hasCredential ||
+                            WarpRelayStore.instance.lastError == null))
+                      ListItem(
+                        title: Text(appLocalizations.tip),
+                        subtitle: Text(_comboWarningMessage(warning)),
+                      )
+                    else
+                      ListItem(
+                        title: Text(appLocalizations.chainAttention),
+                        subtitle: Text(
+                          warning == ChainComboWarning.entryTcpOnlyTransport &&
+                                  WarpRelayStore.instance.lastError != null
+                              ? '${_comboWarningMessage(warning)}\n'
+                                    '${WarpRelayStore.instance.lastError}'
+                              : _comboWarningMessage(warning),
+                          style: TextStyle(color: context.colorScheme.error),
+                        ),
+                        onTap:
+                            warning == ChainComboWarning.entryTcpOnlyTransport
+                            ? () => _commit(chain)
+                            : null,
                       ),
-                    ),
                   ListItem(
                     title: Text(appLocalizations.tip),
                     subtitle: Text(appLocalizations.chainExitScriptHint),
