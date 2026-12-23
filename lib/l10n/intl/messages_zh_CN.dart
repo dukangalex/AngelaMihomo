@@ -694,6 +694,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTitle": MessageLookupByLibrary.simpleMessage("链式代理"),
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("用户流量"),
+    "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
+      "提醒：这里的入口节点全是 TCP 流式传输（ws/xhttp/gRPC），而出口是需要 UDP 的 WireGuard。自建的 Cloudflare 类入口只转发 DNS 的 UDP、其余一律拒绝，WireGuard 握手过不去——前置请换机场入口，或原生 UDP 入口（Hysteria2/TUIC/WireGuard）。若入口是完整的 Xray 系服务器，它能承载 UDP，这条提醒不适用。",
+    ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "这个组合现在用不了：出口是纯 IPv6 隧道，但全局 IPv6 开关关着，它的服务器地址都解析不出来。请先在设置里开启 IPv6。开启后 IPv6 流量走出口，IPv4 流量经出口侧 NAT64 翻译、全程走链式出口；出口网络没有 NAT64 时 IPv4 目的地将无法访问。",
     ),

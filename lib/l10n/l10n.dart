@@ -15908,6 +15908,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.`
+  String get chainWarnEntryTcpOnly {
+    return Intl.message(
+      'Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.',
+      name: 'chainWarnEntryTcpOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.`
   String get coreWireGuardServerDnsFailed {
     return Intl.message(

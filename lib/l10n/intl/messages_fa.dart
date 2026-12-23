@@ -853,6 +853,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTitle": MessageLookupByLibrary.simpleMessage("زنجیره"),
     "chainUpdatedAt": m10,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("ترافیک کاربر"),
+    "chainWarnEntryTcpOnly": MessageLookupByLibrary.simpleMessage(
+      "Heads up: every entry node here rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. Self-built Cloudflare-style entries forward only DNS UDP and reject the rest, so the WireGuard handshake cannot pass through them — use an airport entry or a native-UDP entry (Hysteria2/TUIC/WireGuard) as the front. A full Xray-family entry server on these transports does carry UDP, in which case this note does not apply.",
+    ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
     ),

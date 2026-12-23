@@ -231,7 +231,7 @@ void chainComboWarningTests() {
         isEmpty,
       );
     });
-    test('anytls/ws entries warn no-UDP', () {
+    test('anytls no warning; ws/xhttp entries advise TCP-only', () {
       expect(
         warn(
           cfg([
@@ -240,13 +240,24 @@ void chainComboWarningTests() {
         ),
         isEmpty,
       );
+      // 2026-12-22 real-device定性: CF-style ws/xhttp entries
+      // cannot carry the WG handshake (DNS-only UDP), so the
+      // page advises instead of failing silently.
       expect(
         warn(
           cfg([
             {'name': 'e', 'type': 'vless', 'network': 'ws'},
           ]),
         ),
-        isEmpty,
+        [ChainComboWarning.entryTcpOnlyTransport],
+      );
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'network': 'xhttp'},
+          ]),
+        ),
+        [ChainComboWarning.entryTcpOnlyTransport],
       );
     });
     test('hysteria2 entry + ipv6 on: no warning', () {

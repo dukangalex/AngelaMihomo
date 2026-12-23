@@ -109,6 +109,16 @@ ChainCardHealth chainCardHealth({
 enum ChainComboWarning {
   /// IPv6-only exit while the global IPv6 switch is off.
   ipv6OnlyExitIpv6Off,
+
+  /// Every entry leaf is a TCP-stream transport (ws/xhttp/
+  /// gRPC) while the exit is WireGuard: such entries may
+  /// not carry UDP at all — Cloudflare-Workers-style
+  /// self-built entries forward only DNS UDP and reject
+  /// the rest, so the WG handshake can never pass
+  /// (2026-12-22 real-device定性). Advisory, not blocking:
+  /// a full Xray-family server on the same transports
+  /// does carry XUDP.
+  entryTcpOnlyTransport,
 }
 
 Map<String, Map<String, dynamic>> _proxiesByName(Map<String, dynamic> config) {
@@ -167,6 +177,13 @@ List<Map<String, dynamic>> chainLeafProxies(
   return out;
 }
 
+bool _isTcpStreamTransport(Map<String, dynamic> p) {
+  final type = (p['type'] ?? '').toString().toLowerCase();
+  if (!const {'vless', 'vmess', 'trojan'}.contains(type)) return false;
+  final network = (p['network'] ?? '').toString().toLowerCase();
+  return const {'ws', 'xhttp', 'grpc', 'httpupgrade'}.contains(network);
+}
+
 bool _isWireGuard(Map<String, dynamic> p) =>
     (p['type'] ?? '').toString().toLowerCase() == 'wireguard';
 
@@ -198,6 +215,10 @@ List<ChainComboWarning> chainComboWarnings({
   final warnings = <ChainComboWarning>[];
   if (!globalIpv6Enabled && exits.any(_isIpv6OnlyExit)) {
     warnings.add(ChainComboWarning.ipv6OnlyExitIpv6Off);
+  }
+  final entries = chainLeafProxies(entryConfig, entryKind, entry);
+  if (entries.isNotEmpty && entries.every(_isTcpStreamTransport)) {
+    warnings.add(ChainComboWarning.entryTcpOnlyTransport);
   }
   return warnings;
 }

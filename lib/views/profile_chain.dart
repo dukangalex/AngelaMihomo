@@ -39,11 +39,22 @@ class _ChainProfileChoices {
 
 class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
   var _ready = false;
+  var _loading = true;
   var _saving = false;
 
   String? _error;
   Map<String, _ChainProfileChoices> _byProfile = {};
   List<Profile> _profiles = const [];
+
+  /// Choice lists survive page visits (2026-12-22: the page
+  /// spun ~20s and reported a load timeout). Keyed by the
+  /// profile content stamp, so an updated profile reloads.
+  static final Map<String, List<_ChainChoice>> _choicesCache = {};
+
+  static String _cacheKey(Profile profile) =>
+      '${profile.id}|${profile.lastUpdateDate?.toIso8601String()}|'
+      '${profile.useScriptOverride}|${profile.scriptId}|'
+      '${profile.groupSwitches}';
 
   @override
   void initState() {
@@ -61,7 +72,31 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
 
   Future<void> _load() async {
     try {
-      await _loadInner().withUiTimeout('profileChainLoad');
+      await ProfileChainStore.instance.ensureLoaded();
+      final profiles = [...globalState.config.profiles];
+      if (!profiles.any((item) => item.id == widget.profile.id)) {
+        profiles.add(widget.profile);
+      }
+      if (!mounted) return;
+      // Render at once from cache; the per-profile config
+      // reads fill in behind the page instead of blocking it
+      // (serial reads over every profile took ~20s and the
+      // UI timeout then misreported a load failure).
+      setState(() {
+        _profiles = profiles;
+        _byProfile = {
+          for (final profile in profiles)
+            profile.id: _ChainProfileChoices(
+              profile,
+              _choicesCache[_cacheKey(profile)] ?? const [],
+            ),
+        };
+        _ready = true;
+      });
+      await Future.wait([
+        for (final profile in profiles) _loadProfile(profile),
+        _loadLiveGroups(),
+      ]);
     } on Object catch (e) {
       commonPrint.error('profile chain load failed: $e');
       if (mounted) {
@@ -70,70 +105,69 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
           _ready = true;
         });
       }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _loadInner() async {
-    await ProfileChainStore.instance.ensureLoaded();
-    final profiles = [...globalState.config.profiles];
-    if (!profiles.any((item) => item.id == widget.profile.id)) {
-      profiles.add(widget.profile);
+  Future<void> _loadProfile(Profile profile) async {
+    try {
+      final raw = await globalState.getProfileConfig(
+        profile.id,
+        effective: true,
+      );
+      final choices = _choicesFromConfig(raw);
+      _choicesCache[_cacheKey(profile)] = choices;
+      if (!mounted) return;
+      setState(() {
+        _byProfile = {
+          ..._byProfile,
+          profile.id: _ChainProfileChoices(profile, choices, raw),
+        };
+      });
+    } on Object catch (e) {
+      // An unavailable profile remains visible as a source choice, but has
+      // no targets; it is never silently replaced with another profile.
+      commonPrint.warn('chain choices for ${profile.id} failed: $e');
     }
-    final options = <String, _ChainProfileChoices>{};
-    for (final profile in profiles) {
-      try {
-        final raw = await globalState.getProfileConfig(
-          profile.id,
-          effective: true,
-        );
-        options[profile.id] = _ChainProfileChoices(
-          profile,
-          _choicesFromConfig(raw),
-          raw,
-        );
-      } on Object catch (e) {
-        // An unavailable profile remains visible as a source choice, but has
-        // no targets; it is never silently replaced with another profile.
-        commonPrint.warn('chain choices for ${profile.id} failed: $e');
-        options[profile.id] = _ChainProfileChoices(profile, const []);
-      }
-    }
+  }
+
+  Future<void> _loadLiveGroups() async {
     final current = globalState.config.currentProfile?.id == widget.profile.id;
-    if (current && globalState.isStart) {
-      try {
-        final groups = await clashCore.getProxiesGroups();
-        final existing = options[widget.profile.id]?.choices ?? const [];
-        final all = [...existing];
-        for (final group in groups) {
-          for (final proxy in group.all) {
-            if (!isLeafPath(proxy.type) ||
-                reservedPathNames.contains(proxy.name)) {
-              continue;
-            }
-            if (!all.any(
-              (choice) =>
-                  choice.kind == ChainTargetKind.proxy &&
-                  choice.name == proxy.name,
-            )) {
-              all.add(_ChainChoice(ChainTargetKind.proxy, proxy.name));
-            }
+    if (!current || !globalState.isStart) return;
+    try {
+      final groups = await clashCore.getProxiesGroups();
+      if (!mounted) return;
+      final existing = _byProfile[widget.profile.id];
+      final all = [...?existing?.choices];
+      for (final group in groups) {
+        for (final proxy in group.all) {
+          if (!isLeafPath(proxy.type) ||
+              reservedPathNames.contains(proxy.name)) {
+            continue;
+          }
+          if (!all.any(
+            (choice) =>
+                choice.kind == ChainTargetKind.proxy &&
+                choice.name == proxy.name,
+          )) {
+            all.add(_ChainChoice(ChainTargetKind.proxy, proxy.name));
           }
         }
-        options[widget.profile.id] = _ChainProfileChoices(
-          widget.profile,
-          all,
-          options[widget.profile.id]?.config,
-        );
-      } on Object catch (e) {
-        commonPrint.warn('chain live groups load failed: $e');
       }
+      setState(() {
+        _byProfile = {
+          ..._byProfile,
+          widget.profile.id: _ChainProfileChoices(
+            widget.profile,
+            all,
+            existing?.config,
+          ),
+        };
+      });
+    } on Object catch (e) {
+      commonPrint.warn('chain live groups load failed: $e');
     }
-    if (!mounted) return;
-    setState(() {
-      _profiles = profiles;
-      _byProfile = options;
-      _ready = true;
-    });
   }
 
   // The extraction rules live in common/chain_health.dart so the chain
@@ -164,17 +198,21 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
       _exitLanding(chain)?.resolvedProfileId(widget.profile.id) ??
       widget.profile.id;
 
-  ProfileChainIssue? get _currentIssue => ProfileChainStore.instance
-      .of(widget.profile.id)
-      .selectionIssue(
-        currentProfileId: widget.profile.id,
-        entryTargets: _entryKeys,
-        landingTargetsByProfile: _landingTargetsByProfile,
-      );
+  ProfileChainIssue? get _currentIssue => _loading
+      ? null
+      : ProfileChainStore.instance
+            .of(widget.profile.id)
+            .selectionIssue(
+              currentProfileId: widget.profile.id,
+              entryTargets: _entryKeys,
+              landingTargetsByProfile: _landingTargetsByProfile,
+            );
 
   String _comboWarningMessage(ChainComboWarning warning) => switch (warning) {
     ChainComboWarning.ipv6OnlyExitIpv6Off =>
       appLocalizations.chainWarnIpv6OnlyOff,
+    ChainComboWarning.entryTcpOnlyTransport =>
+      appLocalizations.chainWarnEntryTcpOnly,
   };
 
   String _issueMessage(ProfileChainIssue issue) => switch (issue) {
