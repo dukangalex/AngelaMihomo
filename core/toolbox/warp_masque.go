@@ -93,10 +93,13 @@ type warpMasqueEnrolment struct {
 // warpMasqueMaxEnrolments. If the probe itself cannot dial
 // (entry not in the running config, timeouts), the credential is
 // handed out unprobed at the default endpoint rather than
-// blocking the chain on probe infrastructure. Definitive
-// mismatch after every enrolment is an error, so the app does
-// not persist a dead credential bound to this entry and the next
-// apply retries fresh.
+// blocking the chain on probe infrastructure — but flagged
+// PinVerified=false, and the app must not persist it
+// (combined22: an inconclusive credential written to disk
+// pin-mismatched on every later launch with no feedback loop).
+// Definitive mismatch after every enrolment is an error, so the
+// app does not persist a dead credential bound to this entry and
+// the next apply retries fresh.
 const warpMasqueMaxEnrolments = 3
 
 var errWarpPinMismatch = errors.New("warp relay endpoint pin mismatch through entry")
@@ -124,10 +127,13 @@ func registerWarpMasque(ctx context.Context, via string) (*warpResult, error) {
 		case warpPinOK:
 			enrolment.result.Proxy["server"] = server
 			enrolment.result.Proxy["port"] = warpMasquePort
+			enrolment.result.PinVerified = true
 			log.Infoln("[Chain] WARP translation relay registered via %s, endpoint pin verified through entry (attempt %d)", warpViaLabel(route), attempt)
 			return enrolment.result, nil
 		case warpPinInconclusive:
-			log.Infoln("[Chain] WARP translation relay registered via %s, endpoint pin probe inconclusive; using default endpoint", warpViaLabel(route))
+			// Session use only: PinVerified stays false so the
+			// app does not persist an unverified credential.
+			log.Infoln("[Chain] WARP translation relay registered via %s, endpoint pin probe inconclusive; using default endpoint for this session only, not persisted", warpViaLabel(route))
 			return enrolment.result, nil
 		default: // warpPinMismatch
 			lastErr = errWarpPinMismatch
@@ -256,21 +262,47 @@ const (
 	warpPinInconclusive
 )
 
-// warpMasqueCandidates lists the endpoints the pin probe tries, in
-// order: the known h2 endpoint first, then the enrolment shard's
-// own address on :443, then the sibling anycast addresses the
-// 2026-12-23 simulation also exercised. A candidate is adopted
-// only when its presented key equals the pin, so listing an
-// address that turns out not to serve MASQUE h2 is harmless —
-// its key simply will not match.
-func warpMasqueCandidates(enrolledEndpointIP string) []string {
+// warpMasquePrimaryCandidates lists the endpoints the pin probe
+// tries first, in preference order: the known h2 endpoint, then
+// the enrolment shard's own address on :443, then the sibling
+// anycast addresses the 2026-12-23 simulation also exercised,
+// then the IPv6 MASQUE endpoint (combined22: a ws entry whose
+// egress lands on a different v4 shard may still reach the
+// pinned shard over v6; the probe through the entry decides,
+// so listing it is harmless when the entry cannot carry v6).
+// A candidate is adopted only when its presented key equals
+// the pin, so listing an address that turns out not to serve
+// MASQUE h2 is harmless — its key simply will not match.
+func warpMasquePrimaryCandidates(enrolledEndpointIP string) []string {
 	candidates := []string{warpMasqueServer}
 	if ip := strings.TrimSpace(enrolledEndpointIP); ip != "" {
 		if _, err := netip.ParseAddr(ip); err == nil {
 			candidates = append(candidates, ip)
 		}
 	}
-	candidates = append(candidates, "162.159.198.1", "162.159.192.1")
+	candidates = append(candidates, "162.159.198.1", "162.159.192.1", "2606:4700:103::2")
+	return dedupeWarpCandidates(candidates)
+}
+
+// warpMasqueSampledCandidates spreads a bounded sample across
+// 162.159.198.0/24 (combined22). The anycast shard a ws entry's
+// egress lands on varies by destination address inside the
+// prefix, so when every primary candidate pin-mismatches, a
+// neighbouring address in the same /24 may land on the pinned
+// shard. The sample is deterministic and bounded (18 addresses,
+// probed with bounded concurrency); adoption still requires an
+// exact pin match through the entry, so a sampled address that
+// serves something else is simply never adopted.
+func warpMasqueSampledCandidates() []string {
+	hosts := []byte{3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 24, 32, 48, 64, 96, 128, 192, 254}
+	candidates := make([]string, 0, len(hosts))
+	for _, host := range hosts {
+		candidates = append(candidates, netip.AddrFrom4([4]byte{162, 159, 198, host}).String())
+	}
+	return candidates
+}
+
+func dedupeWarpCandidates(candidates []string) []string {
 	seen := map[string]bool{}
 	unique := candidates[:0]
 	for _, candidate := range candidates {
@@ -293,60 +325,146 @@ var warpProbeDial = func(ctx context.Context, via, address string) (net.Conn, er
 	return toolProxyDial(ctx, via, address)
 }
 
-// probeWarpMasquePin TLS-dials each candidate through the entry
-// and compares the presented certificate key with the pinned peer
-// key — the same check the masque outbound performs on every
-// relay connection, done once at registration so a credential
-// that cannot pin through this entry is never persisted.
+// Probe bounds (combined22): candidates are dialled with bounded
+// concurrency under one overall budget per enrolment, so the
+// expanded candidate set cannot stretch registration unboundedly
+// (worst case ~18s of probing inside the 100s handler budget,
+// across at most warpMasqueMaxEnrolments enrolments).
+const (
+	warpProbeConcurrency = 8
+	warpProbeBudget      = 18 * time.Second
+	warpProbeDialTimeout = 4 * time.Second
+)
+
+type warpProbeResult struct {
+	candidate  string
+	matched    bool
+	definitive bool
+}
+
+// probeWarpMasquePin TLS-dials candidate endpoints through the
+// entry and compares the presented certificate keys with the
+// pinned peer key — the same check the masque outbound performs
+// on every relay connection, done once at registration so a
+// credential that cannot pin through this entry is never
+// persisted. Primary candidates are probed first (preference
+// order decides among matches); only when none matches does
+// the bounded 162.159.198.0/24 sample run, first match wins.
 func probeWarpMasquePin(ctx context.Context, via string, enrolment *warpMasqueEnrolment) (string, warpPinOutcome) {
 	cert, err := warpProbeClientCert(enrolment.privateKey)
 	if err != nil {
 		return "", warpPinInconclusive
 	}
-	sawMismatch := false
-	for _, candidate := range warpMasqueCandidates(enrolment.enrolledEndpointIP) {
-		if ctx.Err() != nil {
-			break
-		}
-		matched, definitive := probeWarpCandidate(ctx, via, candidate, cert, enrolment.peerPublicKey)
-		if matched {
-			return candidate, warpPinOK
-		}
-		if definitive {
-			sawMismatch = true
-		}
+	probeCtx, cancel := context.WithTimeout(ctx, warpProbeBudget)
+	defer cancel()
+	primary := warpMasquePrimaryCandidates(enrolment.enrolledEndpointIP)
+	server, definitive := probeWarpCandidates(probeCtx, via, primary, cert, enrolment.peerPublicKey, false)
+	if server != "" {
+		return server, warpPinOK
 	}
-	if sawMismatch {
+	// No primary matched. Sample the /24 within the same budget:
+	// it rescues both the wrong-shard case (definitive mismatch
+	// on the primaries) and address-specific blocking of the
+	// primary addresses (inconclusive primaries, reachable
+	// neighbour). Bounded concurrency keeps the cost capped.
+	sampled := warpMasqueSampledCandidates()
+	server, sampledDefinitive := probeWarpCandidates(probeCtx, via, sampled, cert, enrolment.peerPublicKey, true)
+	if server != "" {
+		return server, warpPinOK
+	}
+	if definitive || sampledDefinitive {
 		return "", warpPinMismatch
 	}
 	return "", warpPinInconclusive
 }
 
+// probeWarpCandidates dials candidates with bounded concurrency.
+// With firstMatchWins=false every candidate is awaited and the
+// earliest candidate in list order that matched is returned;
+// with true the first match cancels the rest. The second return
+// reports whether any candidate definitively pin-mismatched.
+func probeWarpCandidates(ctx context.Context, via string, candidates []string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey, firstMatchWins bool) (string, bool) {
+	probeCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan warpProbeResult, len(candidates))
+	sem := make(chan struct{}, warpProbeConcurrency)
+	for _, candidate := range candidates {
+		go func(candidate string) {
+			select {
+			case sem <- struct{}{}:
+			case <-probeCtx.Done():
+				results <- warpProbeResult{candidate: candidate}
+				return
+			}
+			defer func() { <-sem }()
+			matched, definitive := probeWarpCandidate(probeCtx, via, candidate, cert, peerPublicKey)
+			results <- warpProbeResult{candidate: candidate, matched: matched, definitive: definitive}
+		}(candidate)
+	}
+	resolved := map[string]warpProbeResult{}
+	sawDefinitive := false
+	for range candidates {
+		result := <-results
+		if result.matched && firstMatchWins {
+			return result.candidate, true
+		}
+		resolved[result.candidate] = result
+		if result.definitive {
+			sawDefinitive = true
+		}
+		// Preference order without waiting on blackholed
+		// lower-preference candidates: once every candidate
+		// ahead of a match has resolved, that match is final.
+		for _, candidate := range candidates {
+			probe, ok := resolved[candidate]
+			if !ok {
+				break
+			}
+			if probe.matched {
+				return candidate, true
+			}
+		}
+	}
+	return "", sawDefinitive
+}
+
 // probeWarpCandidate reports (pinMatched, definitive): definitive
-// means the endpoint presented a certificate whose key is not the
-// pin — proof this candidate cannot serve this credential.
-// Dial/TLS failures without a presented key are inconclusive.
+// means the endpoint presented certificates and none carried the
+// pinned key — proof this candidate cannot serve this
+// credential. Dial/TLS failures without presented certificates
+// are inconclusive.
+//
+// The match rule is leaf-or-any: the pin matches when ANY
+// presented certificate (leaf first) carries the pinned key.
+// This is exactly the kernel masque outbound's rule
+// (transport/masque PrepareTlsConfig, combined22) — probe and
+// runtime must agree, or a credential the probe verified dies
+// at runtime (and vice versa). With name/chain verification
+// skipped, any-match is as strong as leaf-match: presenting
+// the pinned key anywhere in the chain requires its private
+// key to complete the handshake.
 func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey) (bool, bool) {
-	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	probeCtx, cancel := context.WithTimeout(ctx, warpProbeDialTimeout)
 	defer cancel()
 	conn, err := warpProbeDial(probeCtx, via, net.JoinHostPort(server, "443"))
 	if err != nil {
 		return false, false
 	}
 	defer func() { _ = conn.Close() }()
-	var presented *ecdsa.PublicKey
+	presentedAny := false
+	presentedMatch := false
 	tlsConfig := &tls.Config{
 		Certificates:       []tls.Certificate{cert},
 		ServerName:         warpMasqueSNI,
 		NextProtos:         []string{"h2"},
 		InsecureSkipVerify: true, // the pin below is the authentication
 		VerifyPeerCertificate: func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-			if len(rawCerts) == 0 {
-				return nil
-			}
-			if leaf, err := x509.ParseCertificate(rawCerts[0]); err == nil {
-				if key, ok := leaf.PublicKey.(*ecdsa.PublicKey); ok {
-					presented = key
+			for _, raw := range rawCerts {
+				presentedAny = true
+				if presented, err := x509.ParseCertificate(raw); err == nil {
+					if key, ok := presented.PublicKey.(*ecdsa.PublicKey); ok && key.Equal(peerPublicKey) {
+						presentedMatch = true
+					}
 				}
 			}
 			return nil
@@ -355,17 +473,17 @@ func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certif
 	tlsConn := tls.Client(conn, tlsConfig)
 	if err := tlsConn.HandshakeContext(probeCtx); err != nil {
 		// The endpoint may abort after seeing our client
-		// certificate; a presented key still decides the pin.
-		if presented != nil {
-			return presented.Equal(peerPublicKey), true
+		// certificate; presented certificates still decide.
+		if presentedAny {
+			return presentedMatch, true
 		}
 		return false, false
 	}
 	_ = tlsConn.Close()
-	if presented == nil {
+	if !presentedAny {
 		return false, false
 	}
-	return presented.Equal(peerPublicKey), true
+	return presentedMatch, true
 }
 
 // warpProbeClientCert self-signs the enrolled key the way the

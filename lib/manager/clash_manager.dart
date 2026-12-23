@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/warp_relay.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/app.dart';
@@ -167,6 +168,25 @@ class _ClashContainerState extends ConsumerState<ClashManager>
   @override
   void onLog(Log log) {
     globalState.appController.addLog(log);
+    // WARP relay runtime pin-failure feedback (combined22):
+    // the relay credential no longer pins through the current
+    // entry. Discard it and re-apply once so registration
+    // re-runs through the entry and re-probes, instead of the
+    // chain pin-mismatching forever on a persisted credential.
+    // The store rate-limits re-applies against failure storms.
+    if (isWarpRelayPinFailureLog(log.payload) &&
+        WarpRelayStore.instance.hasCredential) {
+      unawaited(
+        WarpRelayStore.instance.invalidateForPinFailure().then((reapply) {
+          if (reapply && mounted) {
+            globalState.appController.applyProfileDebounce(
+              silence: true,
+              reason: 'warp-relay-pin-failure',
+            );
+          }
+        }),
+      );
+    }
     if (log.logLevel == LogLevel.error &&
         !isSelfRecoveringTransitionError(log.payload)) {
       // T625: never dump the raw core error as the toast body —

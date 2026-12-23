@@ -206,9 +206,10 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
     final ink = colorScheme.onSurface;
     // Faces read on the frosted ground, with blurred
-    // list text behind it: the idle ink keeps the
-    // stepped-up 0.66 so the labels always win.
-    final idle = ink.withValues(alpha: 0.66);
+    // list text behind it: combined22 clears the
+    // ground further, so the idle ink steps up to
+    // 0.70 and the labels still win.
+    final idle = ink.withValues(alpha: 0.70);
     final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
     final bottomPad = viewBottom > CapsuleTabBar.bottomGap
         ? viewBottom
@@ -283,9 +284,14 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             StarRailRadius.pill,
                           ),
                           child: BackdropFilter(
-                            filter: glassFilter(sigma: 26, saturation: 1.6),
+                            filter: glassFilter(sigma: 36, saturation: 1.7),
                             child: DecoratedBox(
-                              // Translucent zodiac tint:
+                              // Translucent zodiac tint
+                              // (combined22: near-clear,
+                              // content shapes read through
+                              // the blur as in the reference
+                              // video; rim steps up so the
+                              // capsule edge still seats):
                               // airy, never a solid slab,
                               // but with the blur the list
                               // text underneath loses its
@@ -304,7 +310,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                       (context.starRail?.glowLine ??
                                               Colors.white)
                                           .withValues(
-                                            alpha: dark ? 0.16 : 0.35,
+                                            alpha: dark ? 0.22 : 0.40,
                                           ),
                                 ),
                                 gradient: LinearGradient(
@@ -312,13 +318,13 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                   end: Alignment.bottomCenter,
                                   colors: [
                                     Color.alphaBlend(
-                                      ink.withValues(alpha: dark ? 0.10 : 0.08),
+                                      ink.withValues(alpha: dark ? 0.07 : 0.05),
                                       navColor.withValues(
-                                        alpha: dark ? 0.42 : 0.52,
+                                        alpha: dark ? 0.22 : 0.30,
                                       ),
                                     ),
                                     navColor.withValues(
-                                      alpha: dark ? 0.42 : 0.52,
+                                      alpha: dark ? 0.22 : 0.30,
                                     ),
                                   ],
                                   stops: const [0.0, 0.5],
@@ -391,7 +397,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             child: Container(
                               decoration: BoxDecoration(
                                 color: selectedColor.withValues(
-                                  alpha: dark ? 0.38 : 0.22,
+                                  alpha: dark ? 0.30 : 0.18,
                                 ),
                                 borderRadius: BorderRadius.circular(
                                   StarRailRadius.pill,
@@ -509,10 +515,10 @@ class _CapsuleFace extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     Color.alphaBlend(
-                      ink.withValues(alpha: dark ? 0.14 : 0.10),
-                      selectedColor.withValues(alpha: dark ? 0.38 : 0.22),
+                      ink.withValues(alpha: dark ? 0.10 : 0.07),
+                      selectedColor.withValues(alpha: dark ? 0.30 : 0.18),
                     ),
-                    selectedColor.withValues(alpha: dark ? 0.38 : 0.22),
+                    selectedColor.withValues(alpha: dark ? 0.30 : 0.18),
                   ],
                   stops: const [0.0, 0.55],
                 )

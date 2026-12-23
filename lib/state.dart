@@ -1409,6 +1409,14 @@ class GlobalState {
             ChainForm.warpRelay) {
       final relay = await WarpRelayStore.instance.ensureRelay(
         entry: chain.entry,
+        // Name + leaf-shape fingerprint binding (combined22):
+        // a same-name node swap must re-register, not reuse a
+        // credential pinned for the old entry egress.
+        entryLeaves: chainLeafProxies(
+          entryConfig,
+          chain.entryKind,
+          chain.entry,
+        ),
       );
       if (relay != null) {
         policy['warp-relay'] = relay;
@@ -1540,10 +1548,16 @@ class GlobalState {
     // with zero manual steps and survive subscription
     // updates. Managed region anchoring is name-derived on
     // the core side; the region names travel with the patch.
-    final nodesPatch = config.nodes.patchOf(
-      profile.id,
-      managed: profile.isManaged,
-    );
+    // T692: validated emergency-pool nodes ride the same patch
+    // channel, targeted only at the chain entry groups (see
+    // EmergencyPoolStore.patchNodes). Reading the pool here is
+    // local-only — no fetch, no test — and a disabled or expired
+    // pool contributes nothing.
+    await EmergencyPoolStore.instance.ensureLoaded();
+    final nodesPatch = [
+      ...config.nodes.patchOf(profile.id, managed: profile.isManaged),
+      ...EmergencyPoolStore.instance.patchNodes(),
+    ];
     var regionNames = const <String>[];
     if (profile.isManaged && nodesPatch.isNotEmpty) {
       final catalog = await ManagedScript.catalog(config.managedProps);

@@ -156,9 +156,10 @@ dart setup.dart windows --arch amd64 --out app
 - **[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)**：GEO 规则数据（GeoSite、MMDB 等）的官方源头，数据经本项目自有数据仓校验签名后分发。
 - **[DB-IP](https://db-ip.com)**：城市级 IP 地理与 ASN 数据来源（City Lite / ASN Lite，IP Geolocation by DB-IP，按 CC BY 4.0 使用），经本项目自有数据仓 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) 分发，App 拉取后全本地查询。
 - **[Scamalytics](https://scamalytics.com)**：IP 风险检测功能的数据参考来源，该功能默认关闭，用户手动开启后按需查询。
+- **hev-socks5-tunnel**：内置 TUN 助手（MIT 许可证）。
 - **随包字体**：[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)（SIL OFL 1.1）、[Noto Sans SC](https://github.com/googlefonts/noto-cjk)（Google/Adobe，SIL OFL 1.1，随包为子集版）、[Twemoji](https://github.com/twitter/twemoji)（图形 © Twitter, Inc 与贡献者，CC BY 4.0；随包 COLR 字体为 Mozilla [twemoji-colr](https://github.com/mozilla/twemoji-colr) 构建，其代码 Apache-2.0）、Icons 图标字体（由 [IcoMoon](https://icomoon.io) 生成，© Keyamoon，CC BY 4.0）。许可全文与署名文件随包附于 `assets/fonts/licenses/`。链式入口/落地金色双排链图标几何源自 Twemoji ⛓️（U+26D3，CC BY 4.0），重染金色、无背景。
 
-启发与使用参考：[Zashboard](https://github.com/Zephyruso/zashboard)、[CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid)、[Sparkle](https://github.com/xishang0128/sparkle)、[SFA](https://github.com/SagerNet/sing-box-for-android)、[HUSI](https://github.com/xchacha20-poly1305/husi)、[V2rayN](https://github.com/2dust/v2rayN)、[Roamtty](https://roamtty.com/) 与 [mosh](https://mosh.org/)（弱网机制与产品表达启发，机制自研、未使用其代码）；[tsubasa / yamabiko](https://github.com/AFK-in-RL/tsubasa)（弱网单边机制启发：路径账本记分、丢包性质判据、判死统计、先建后断排空、载体试探判据、尺寸窗口诊断，机制自研重实现、未使用其代码）。
+启发与使用参考：[Zashboard](https://github.com/Zephyruso/zashboard)、[CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid)、[Sparkle](https://github.com/xishang0128/sparkle)、[SFA](https://github.com/SagerNet/sing-box-for-android)、[HUSI](https://github.com/xchacha20-poly1305/husi)、[V2rayN](https://github.com/2dust/v2rayN)、Xrose、[Roamtty](https://roamtty.com/) 与 [mosh](https://mosh.org/)（弱网机制与产品表达启发，机制自研、未使用其代码）；[tsubasa / yamabiko](https://github.com/AFK-in-RL/tsubasa)（弱网单边机制启发：路径账本记分、丢包性质判据、判死统计、先建后断排空、载体试探判据、尺寸窗口诊断，机制自研重实现、未使用其代码）；[wzdnzd/aggregator](https://github.com/wzdnzd/aggregator)（Apache-2.0，应急入口池的候选收集与本地验证机制启发，机制自研、未使用其代码，不内置共享订阅、不自动注册）。
 
 ## 许可
 

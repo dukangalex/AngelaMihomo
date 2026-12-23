@@ -2,10 +2,81 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:angelamihomo/clash/core.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'utils.dart';
+
+/// Entry binding fingerprint: entry name + leaf-shape hash
+/// (combined22). The credential's pinned endpoint key is bound
+/// to the shard the entry's egress lands on, so binding by name
+/// alone breaks twice: a subscription update that swaps the
+/// node behind the same name silently reuses a credential
+/// pinned for the old egress, and the failure only shows as
+/// runtime x509 pin mismatch. The leaf shape covers the fields
+/// that decide where the entry egress lands (type, server,
+/// port, transport and its host/path/service shape) and
+/// deliberately excludes credentials (uuid/password), which do
+/// not move the egress. Leaves are sorted so group member
+/// order does not churn the fingerprint.
+String warpRelayEntryFingerprint(
+  String entry,
+  List<Map<String, dynamic>> leaves,
+) {
+  String shapeOf(Map<String, dynamic> leaf) {
+    String field(String key) => (leaf[key] ?? '').toString().trim();
+    String nested(String key, String sub) {
+      final value = leaf[key];
+      return value is Map ? (value[sub] ?? '').toString().trim() : '';
+    }
+
+    return [
+      field('type').toLowerCase(),
+      field('server').toLowerCase(),
+      field('port'),
+      field('network').toLowerCase(),
+      field('servername').toLowerCase(),
+      field('sni').toLowerCase(),
+      nested('ws-opts', 'path'),
+      // ws Host header decides the Cloudflare worker/colo the
+      // entry lands on; headers may nest under ws-opts.headers.
+      () {
+        final wsOpts = leaf['ws-opts'];
+        if (wsOpts is Map && wsOpts['headers'] is Map) {
+          final headers = wsOpts['headers'] as Map;
+          for (final key in headers.keys) {
+            if (key.toString().toLowerCase() == 'host') {
+              return headers[key].toString().trim().toLowerCase();
+            }
+          }
+        }
+        return '';
+      }(),
+      nested('xhttp-opts', 'path'),
+      nested('xhttp-opts', 'host').toLowerCase(),
+      nested('grpc-opts', 'grpc-service-name'),
+      nested('httpupgrade-opts', 'path'),
+      nested('httpupgrade-opts', 'host').toLowerCase(),
+      field('tls'),
+      nested('reality-opts', 'server-name').toLowerCase(),
+    ].join('|');
+  }
+
+  final shapes = leaves.map(shapeOf).toList()..sort();
+  final digest = sha256.convert(utf8.encode(shapes.join('\n'))).toString();
+  return '$entry#${digest.substring(0, 16)}';
+}
+
+/// Whether a core log payload is the WARP relay's runtime pin
+/// failure (combined22 feedback loop). The masque outbound's
+/// pin error text is fixed ("remote endpoint has a different
+/// public key than what we trust"); requiring the relay name
+/// in the same line keeps a user-configured masque node's own
+/// pin failure from invalidating the device relay credential.
+bool isWarpRelayPinFailureLog(String payload) {
+  return payload.contains('WARP中转') && payload.contains('different public key');
+}
 
 /// This device's WARP MASQUE relay credential — the chain's
 /// automatic middle hop when a TCP-stream entry cannot carry the
@@ -28,14 +99,24 @@ class WarpRelayStore {
   WarpRelayStore._();
 
   static final instance = WarpRelayStore._();
-  // v2: v1 credentials may have enrolled over DIRECT fallback
-  // and pin-mismatch through a Cloudflare entry (combined20).
-  static const _key = 'warp_relay_v2';
+  // v3 (combined22): v1 credentials may have enrolled over
+  // DIRECT fallback and pin-mismatch through a Cloudflare entry
+  // (combined20); v2 credentials may be unverified (the pin
+  // probe was inconclusive yet the credential was persisted)
+  // and are bound by entry name only, so a same-name node swap
+  // reuses a credential pinned for the old egress. Both legacy
+  // keys are voided on load — the relay simply re-registers
+  // and only a pin-verified credential is ever persisted now.
+  static const _key = 'warp_relay_v3';
+  static const _legacyKeys = ['warp_relay_v1', 'warp_relay_v2'];
 
   Map<String, dynamic>? _proxy;
   String? _id;
   String? _token;
   String? _entry;
+  String? _entryFingerprint;
+  bool _pinVerified = false;
+  DateTime? _lastPinInvalidation;
   bool _loaded = false;
   Future<void>? _loading;
   Future<Map<String, dynamic>?>? _ensuring;
@@ -66,6 +147,9 @@ class WarpRelayStore {
     _id = null;
     _token = null;
     _entry = null;
+    _entryFingerprint = null;
+    _pinVerified = false;
+    _lastPinInvalidation = null;
     _loaded = false;
     _loading = null;
     _ensuring = null;
@@ -73,11 +157,65 @@ class WarpRelayStore {
     _failureNotified = false;
   }
 
+  /// Runtime pin-failure feedback (combined22): the core log
+  /// shows the relay's pinned key mismatching through the
+  /// current entry (entry egress moved, shard rotated, or the
+  /// credential was only ever session-verified). Drop the
+  /// credential in memory and on disk so the next apply
+  /// re-registers through the entry and re-probes. Returns
+  /// true when the caller should re-apply now; rate-limited
+  /// so a pin failure storm cannot loop apply → register →
+  /// fail → apply (one invalidation per [cooldown]; further
+  /// failures inside the window still drop the credential but
+  /// do not re-trigger an apply).
+  Future<bool> invalidateForPinFailure({
+    Duration cooldown = const Duration(minutes: 5),
+    DateTime? now,
+  }) async {
+    final at = now ?? DateTime.now();
+    final last = _lastPinInvalidation;
+    final withinCooldown = last != null && at.difference(last) < cooldown;
+    _lastPinInvalidation = at;
+    _proxy = null;
+    _id = null;
+    _token = null;
+    _entry = null;
+    _entryFingerprint = null;
+    _pinVerified = false;
+    lastError =
+        'WARP relay endpoint pin mismatch at runtime; '
+        'credential discarded, re-registering through the entry';
+    _failureNotified = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_key);
+    } on Object catch (e) {
+      debugPrint('[APP] WARP relay credential removal failed: $e');
+    }
+    debugPrint(
+      '[APP] WARP relay credential invalidated by runtime pin failure'
+      '${withinCooldown ? ' (re-apply suppressed by cooldown)' : ''}.',
+    );
+    return !withinCooldown;
+  }
+
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Void legacy credentials (see _key): possibly unverified
+      // or name-bound only. Removal is explicit so a downgrade
+      // cannot resurrect them either.
+      for (final legacy in _legacyKeys) {
+        if (prefs.containsKey(legacy)) {
+          await prefs.remove(legacy);
+          debugPrint(
+            '[APP] Legacy WARP relay credential ($legacy) voided; '
+            'it will re-register pin-verified when needed.',
+          );
+        }
+      }
       final raw = prefs.getString(_key);
       if (raw == null || raw.isEmpty) return;
       final clear = await utils.decryptSecret(raw);
@@ -90,6 +228,10 @@ class WarpRelayStore {
       }
       final decoded = jsonDecode(clear);
       if (decoded is! Map) return;
+      // Only pin-verified credentials are ever persisted
+      // (combined22); a blob without the mark is not trusted
+      // back into service.
+      if (decoded['pin-verified'] != true) return;
       final proxy = decoded['proxy'];
       if (proxy is Map && _isRelayProxy(proxy)) {
         _proxy = Map<String, dynamic>.from(proxy);
@@ -115,6 +257,8 @@ class WarpRelayStore {
           _proxy!['sni'] = 'www.cloudflare.com';
         }
         _entry = decoded['entry']?.toString();
+        _entryFingerprint = decoded['entry-fingerprint']?.toString();
+        _pinVerified = true;
         _id = decoded['id']?.toString();
         _token = decoded['token']?.toString();
       }
@@ -143,26 +287,42 @@ class WarpRelayStore {
   /// [register] is the test seam for the core call.
   /// [entry] is the chain entry proxy/group name registration
   /// must ride (DIRECT fallback in core) — never the unassembled
-  /// chain itself.
+  /// chain itself. [entryLeaves] are the entry's leaf proxies;
+  /// with [entry] they form the binding fingerprint
+  /// (name + leaf-shape hash, combined22).
   Future<Map<String, dynamic>?> ensureRelay({
     String? entry,
+    List<Map<String, dynamic>> entryLeaves = const [],
     Future<Map<String, Object?>> Function(String? entry)? register,
   }) {
-    return _ensuring ??= _ensureRelay(entry, register).whenComplete(() {
-      _ensuring = null;
-    });
+    return _ensuring ??= _ensureRelay(entry, entryLeaves, register)
+        .whenComplete(() {
+          _ensuring = null;
+        });
   }
 
   Future<Map<String, dynamic>?> _ensureRelay(
     String? entry,
+    List<Map<String, dynamic>> entryLeaves,
     Future<Map<String, Object?>> Function(String? entry)? register,
   ) async {
     if (!_loaded) await load();
     final held = _proxy;
-    // The credential is bound to the entry it registered through:
-    // the pinned endpoint key is region-bound, so a different entry
-    // needs a fresh registration through that entry (combined19).
-    if (held != null && (entry == null || _entry == entry)) {
+    // The credential is bound to the entry it registered
+    // through: the pinned endpoint key is shard-bound, so a
+    // different entry — or the same name now resolving to a
+    // different leaf shape after a subscription update — needs
+    // a fresh registration through that entry (combined19/22).
+    // With no leaves to fingerprint (unknown entry shape), fall
+    // back to the name binding rather than churning.
+    final fingerprint = entry == null
+        ? null
+        : warpRelayEntryFingerprint(entry, entryLeaves);
+    if (held != null &&
+        (entry == null ||
+            (entryLeaves.isEmpty
+                ? _entry == entry
+                : _entryFingerprint == fingerprint))) {
       return Map<String, dynamic>.of(held);
     }
     try {
@@ -182,9 +342,23 @@ class WarpRelayStore {
       _id = res['id']?.toString();
       _token = res['token']?.toString();
       _entry = entry;
+      _entryFingerprint = fingerprint;
+      // Only a pin-verified credential is persisted
+      // (combined22). An inconclusive probe still serves this
+      // session — the chain is not blocked on probe
+      // infrastructure — but nothing unverified touches disk,
+      // and the runtime pin-failure feedback can discard it.
+      _pinVerified = res['pin-verified'] == true;
       lastError = null;
       _failureNotified = false;
-      await _persist();
+      if (_pinVerified) {
+        await _persist();
+      } else {
+        debugPrint(
+          '[APP] WARP relay credential is pin-unverified '
+          '(probe inconclusive); session use only, not persisted.',
+        );
+      }
       return Map<String, dynamic>.of(relay);
     } on Object catch (e) {
       lastError = e.toString();
@@ -196,7 +370,14 @@ class WarpRelayStore {
   Future<void> _persist() async {
     try {
       final encrypted = await utils.encryptSecret(
-        jsonEncode({'proxy': _proxy, 'id': _id, 'token': _token, 'entry': _entry}),
+        jsonEncode({
+          'proxy': _proxy,
+          'id': _id,
+          'token': _token,
+          'entry': _entry,
+          'entry-fingerprint': _entryFingerprint,
+          'pin-verified': _pinVerified,
+        }),
       );
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, encrypted);

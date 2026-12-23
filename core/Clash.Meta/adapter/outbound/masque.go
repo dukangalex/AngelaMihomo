@@ -196,7 +196,13 @@ func NewMasque(option MasqueOption) (*Masque, error) {
 				err = tlsConn.HandshakeContext(ctx)
 				if err != nil {
 					_ = c.Close()
-					return nil, err
+					// Name the outbound in the error (combined22):
+					// as a dialer-proxy middle hop this failure
+					// otherwise surfaces under the exit's name
+					// with no trace of which masque node pinned
+					// wrong, and the app's runtime pin-failure
+					// feedback for the WARP relay keys on it.
+					return nil, fmt.Errorf("%s: %w", outbound.name, err)
 				}
 				return tlsConn, nil
 			},

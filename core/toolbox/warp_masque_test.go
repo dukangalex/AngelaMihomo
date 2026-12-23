@@ -16,7 +16,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // The MASQUE enrolment shape: a throwaway curve25519 registration,
@@ -309,6 +311,9 @@ func TestWarpMasquePinProbeAdoptsMatchingCandidate(t *testing.T) {
 	if result.Proxy["server"] != "203.0.113.9" || result.Proxy["port"] != 443 {
 		t.Fatalf("server/port = %v/%v, want pin-verified candidate on 443", result.Proxy["server"], result.Proxy["port"])
 	}
+	if !result.PinVerified {
+		t.Fatal("PinVerified = false after a matching probe; the app would not persist a verified credential")
+	}
 }
 
 func TestWarpMasquePinMismatchReenrols(t *testing.T) {
@@ -365,18 +370,156 @@ func TestWarpMasquePinProbeInconclusiveKeepsDefault(t *testing.T) {
 	if result.Proxy["server"] != "162.159.198.2" || result.Proxy["port"] != 443 {
 		t.Fatalf("server/port = %v/%v, want default MASQUE endpoint", result.Proxy["server"], result.Proxy["port"])
 	}
+	if result.PinVerified {
+		t.Fatal("PinVerified = true after an inconclusive probe; the app would persist an unverified credential")
+	}
 }
 
 func TestWarpMasqueCandidates(t *testing.T) {
-	got := warpMasqueCandidates("203.0.113.9")
-	want := []string{"162.159.198.2", "203.0.113.9", "162.159.198.1", "162.159.192.1"}
+	got := warpMasquePrimaryCandidates("203.0.113.9")
+	want := []string{"162.159.198.2", "203.0.113.9", "162.159.198.1", "162.159.192.1", "2606:4700:103::2"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
-		t.Fatalf("candidates = %v, want %v", got, want)
+		t.Fatalf("primary candidates = %v, want %v", got, want)
 	}
-	if got := warpMasqueCandidates("not-an-ip"); len(got) != 3 || got[0] != "162.159.198.2" {
-		t.Fatalf("candidates with garbage enrolled endpoint = %v", got)
+	if got := warpMasquePrimaryCandidates("not-an-ip"); len(got) != 4 || got[0] != "162.159.198.2" {
+		t.Fatalf("primary candidates with garbage enrolled endpoint = %v", got)
 	}
-	if got := warpMasqueCandidates("162.159.198.2"); len(got) != 3 {
-		t.Fatalf("candidates not deduped: %v", got)
+	if got := warpMasquePrimaryCandidates("162.159.198.2"); len(got) != 4 {
+		t.Fatalf("primary candidates not deduped: %v", got)
+	}
+	sampled := warpMasqueSampledCandidates()
+	if len(sampled) != 18 {
+		t.Fatalf("sampled candidates = %d, want bounded 18", len(sampled))
+	}
+	for _, candidate := range sampled {
+		if !strings.HasPrefix(candidate, "162.159.198.") {
+			t.Fatalf("sampled candidate %q outside 162.159.198.0/24", candidate)
+		}
+		if candidate == "162.159.198.1" || candidate == "162.159.198.2" {
+			t.Fatalf("sampled candidate %q duplicates a primary", candidate)
+		}
+	}
+}
+
+// --- combined22 candidate expansion + any-cert rule ---
+
+func TestWarpMasquePinProbeAdoptsSampledCandidate(t *testing.T) {
+	pinned := warpTestKey(t)
+	other := warpTestKey(t)
+	matchAddr := warpProbeTestServer(t, pinned)
+	mismatchAddr := warpProbeTestServer(t, other)
+	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
+	// Every primary lands on the wrong shard; one sampled
+	// 162.159.198.0/24 neighbour lands on the pinned shard.
+	warpProbeDial = warpProbeDialTo(map[string]string{
+		"162.159.198.32": matchAddr,
+		"*":              mismatchAddr,
+	})
+	result, err := registerWarpMasque(context.Background(), "entry-node")
+	if err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if result.Proxy["server"] != "162.159.198.32" || !result.PinVerified {
+		t.Fatalf("server = %v pinVerified = %v, want sampled candidate adopted verified", result.Proxy["server"], result.PinVerified)
+	}
+}
+
+func TestWarpMasquePinProbeAdoptsIPv6Candidate(t *testing.T) {
+	pinned := warpTestKey(t)
+	other := warpTestKey(t)
+	matchAddr := warpProbeTestServer(t, pinned)
+	mismatchAddr := warpProbeTestServer(t, other)
+	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
+	warpProbeDial = warpProbeDialTo(map[string]string{
+		"2606:4700:103::2": matchAddr,
+		"*":                mismatchAddr,
+	})
+	result, err := registerWarpMasque(context.Background(), "entry-node")
+	if err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if result.Proxy["server"] != "2606:4700:103::2" || !result.PinVerified {
+		t.Fatalf("server = %v pinVerified = %v, want IPv6 candidate adopted verified", result.Proxy["server"], result.PinVerified)
+	}
+}
+
+// The probe's match rule is leaf-or-any, identical to the
+// kernel outbound's: a chain whose leaf is another key but
+// whose intermediate carries the pin matches.
+func TestWarpMasquePinProbeAnyCertificateMatches(t *testing.T) {
+	pinned := warpTestKey(t)
+	other := warpTestKey(t)
+	leafCert, err := warpProbeClientCert(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	intermediateCert, err := warpProbeClientCert(pinned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chain := tls.Certificate{
+		Certificate: [][]byte{leafCert.Certificate[0], intermediateCert.Certificate[0]},
+		PrivateKey:  other,
+	}
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
+		Certificates: []tls.Certificate{chain},
+		NextProtos:   []string{"h2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = conn.Close() }()
+				_ = conn.(*tls.Conn).Handshake()
+			}()
+		}
+	}()
+	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
+	warpProbeDial = warpProbeDialTo(map[string]string{"*": listener.Addr().String()})
+	result, err := registerWarpMasque(context.Background(), "entry-node")
+	if err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if !result.PinVerified {
+		t.Fatal("intermediate-carried pin did not match in probe; probe/kernel rules diverge")
+	}
+}
+
+// Bounded concurrency: the expanded candidate set must not dial
+// unboundedly through the entry.
+func TestWarpMasquePinProbeBoundedConcurrency(t *testing.T) {
+	pinned := warpTestKey(t)
+	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
+	var current, peak atomic.Int32
+	warpProbeDial = func(ctx context.Context, via, address string) (net.Conn, error) {
+		now := current.Add(1)
+		for {
+			old := peak.Load()
+			if now <= old || peak.CompareAndSwap(old, now) {
+				break
+			}
+		}
+		defer current.Add(-1)
+		select {
+		case <-time.After(50 * time.Millisecond):
+		case <-ctx.Done():
+		}
+		return nil, errors.New("synthetic dial failure")
+	}
+	if _, err := registerWarpMasque(context.Background(), "entry-node"); err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if peak.Load() > warpProbeConcurrency {
+		t.Fatalf("peak concurrent probe dials = %d, want <= %d", peak.Load(), warpProbeConcurrency)
+	}
+	if peak.Load() < 2 {
+		t.Fatalf("peak concurrent probe dials = %d, want concurrent probing", peak.Load())
 	}
 }

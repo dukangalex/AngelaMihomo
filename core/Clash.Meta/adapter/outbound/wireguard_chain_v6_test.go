@@ -473,6 +473,9 @@ func TestECHSlowBootstrapDoesNotPoisonEveryDial(t *testing.T) {
 	old := resolver.ProxyServerHostResolver
 	resolver.ProxyServerHostResolver = slow
 	t.Cleanup(func() { resolver.ProxyServerHostResolver = old })
+	// The ECH cache is process-wide (combined22); start cold.
+	echFetchers.Delete("entry.example.com")
+	t.Cleanup(func() { echFetchers.Delete("entry.example.com") })
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

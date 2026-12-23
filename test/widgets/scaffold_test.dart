@@ -348,9 +348,9 @@ void main() {
         .where((g) => g.stops?.length == 3)
         .toList();
     expect(grounds, hasLength(1));
-    expect(grounds.single.stops, [0.0, 0.70, 1.0]);
-    expect(grounds.single.colors.first.a, closeTo(0.72, 0.001));
-    expect(grounds.single.colors[1].a, closeTo(0.38, 0.001));
+    expect(grounds.single.stops, [0.0, 0.50, 1.0]);
+    expect(grounds.single.colors.first.a, closeTo(0.34, 0.001));
+    expect(grounds.single.colors[1].a, closeTo(0.14, 0.001));
     expect(grounds.single.colors.last.a, 0.0);
     // Action button seats in a 44dp circular glass disc
     // and still taps through.
@@ -372,7 +372,7 @@ void main() {
     expect(style.shape!.resolve(<WidgetState>{}), isA<CircleBorder>());
     expect(
       style.backgroundColor!.resolve(<WidgetState>{})!.a,
-      closeTo(0.08, 0.001),
+      closeTo(0.05, 0.001),
     );
     expect(style.side!.resolve(<WidgetState>{}), isNotNull);
     await tester.tap(button);

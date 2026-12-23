@@ -23,6 +23,7 @@ import 'package:angelamihomo/views/proxies/advanced_settings.dart'
     show ProxiesAdvancedSettings, WeakNetworkItem;
 import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
+import 'package:angelamihomo/views/emergency_pool.dart';
 import 'package:angelamihomo/views/hotkey.dart';
 import 'package:angelamihomo/views/other_setting.dart';
 import 'package:angelamihomo/views/profiles/scripts.dart';
@@ -563,6 +564,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           context,
           appLocalizations.advancedSettings,
           const ProxiesAdvancedSettings(),
+        ),
+      ),
+      _SearchItem(
+        title: appLocalizations.emergencyPool,
+        subtitle: appLocalizations.emergencyPoolDesc,
+        category: settingsCategory,
+        leading: const Icon(Icons.emergency_outlined),
+        onTap: (context, _) => _pushPage(
+          context,
+          appLocalizations.emergencyPool,
+          const EmergencyPoolView(),
         ),
       ),
       _SearchItem(

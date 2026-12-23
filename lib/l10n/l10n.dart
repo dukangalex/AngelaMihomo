@@ -905,10 +905,10 @@ class AppLocalizations {
     );
   }
 
-  /// `A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.`
+  /// `A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed) creates the TUN device; nothing else to install.`
   String get tun2socksGuidePrereq {
     return Intl.message(
-      'A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.',
+      'A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed) creates the TUN device; nothing else to install.',
       name: 'tun2socksGuidePrereq',
       desc: '',
       args: [],
@@ -18728,131 +18728,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Credits`
-  String get creditsTitle {
-    return Intl.message('Credits', name: 'creditsTitle', desc: '', args: []);
-  }
-
-  /// `This project stands on the shoulders of open source. Thanks to these projects and their authors:`
-  String get creditsIntro {
-    return Intl.message(
-      'This project stands on the shoulders of open source. Thanks to these projects and their authors:',
-      name: 'creditsIntro',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Origin of this project’s codebase`
-  String get creditRoleUpstream {
-    return Intl.message(
-      'Origin of this project’s codebase',
-      name: 'creditRoleUpstream',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Where the lineage began`
-  String get creditRoleOrigin {
-    return Intl.message(
-      'Where the lineage began',
-      name: 'creditRoleOrigin',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Core engine`
-  String get creditRoleCore {
-    return Intl.message(
-      'Core engine',
-      name: 'creditRoleCore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Source of the built-in managed script`
-  String get creditRoleManagedScript {
-    return Intl.message(
-      'Source of the built-in managed script',
-      name: 'creditRoleManagedScript',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Routing and service icons; real flag artwork`
-  String get creditRoleIcons {
-    return Intl.message(
-      'Routing and service icons; real flag artwork',
-      name: 'creditRoleIcons',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Official source of GEO rule data`
-  String get creditRoleGeoData {
-    return Intl.message(
-      'Official source of GEO rule data',
-      name: 'creditRoleGeoData',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `City-level IP geolocation and ASN data`
-  String get creditRoleCityData {
-    return Intl.message(
-      'City-level IP geolocation and ASN data',
-      name: 'creditRoleCityData',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `IP risk-check data reference`
-  String get creditRoleRiskData {
-    return Intl.message(
-      'IP risk-check data reference',
-      name: 'creditRoleRiskData',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Bundled TUN helper (MIT)`
-  String get creditRoleTunHelper {
-    return Intl.message(
-      'Bundled TUN helper (MIT)',
-      name: 'creditRoleTunHelper',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Bundled fonts`
-  String get creditRoleFonts {
-    return Intl.message(
-      'Bundled fonts',
-      name: 'creditRoleFonts',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Inspiration and usage references`
-  String get creditRoleInspiration {
-    return Intl.message(
-      'Inspiration and usage references',
-      name: 'creditRoleInspiration',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Proxy`
   String get proxy {
     return Intl.message('Proxy', name: 'proxy', desc: '', args: []);
@@ -19685,6 +19560,221 @@ class AppLocalizations {
       name: 'storageClearing',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Emergency Entry Pool`
+  String get emergencyPool {
+    return Intl.message(
+      'Emergency Entry Pool',
+      name: 'emergencyPool',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Validated public nodes as chain front hops only; off by default`
+  String get emergencyPoolDesc {
+    return Intl.message(
+      'Validated public nodes as chain front hops only; off by default',
+      name: 'emergencyPoolDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable the emergency entry pool?`
+  String get emergencyPoolRiskTitle {
+    return Intl.message(
+      'Enable the emergency entry pool?',
+      name: 'emergencyPoolRiskTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pool nodes come from public sources you add. Their operators are untrusted: they can see that you connect to your chain exit, and when, but the tunnel to the exit is encrypted, so they cannot see your traffic or final destinations. Pool nodes are used only as the front hop of a chain — never as the exit, and never on their own. The app tests each candidate locally, keeps only fast working nodes, and kicks failures automatically. Nothing is fetched or tested while this is off.`
+  String get emergencyPoolRiskBody {
+    return Intl.message(
+      'Pool nodes come from public sources you add. Their operators are untrusted: they can see that you connect to your chain exit, and when, but the tunnel to the exit is encrypted, so they cannot see your traffic or final destinations. Pool nodes are used only as the front hop of a chain — never as the exit, and never on their own. The app tests each candidate locally, keeps only fast working nodes, and kicks failures automatically. Nothing is fetched or tested while this is off.',
+      name: 'emergencyPoolRiskBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable`
+  String get emergencyPoolEnable {
+    return Intl.message(
+      'Enable',
+      name: 'emergencyPoolEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off. No fetching, no testing.`
+  String get emergencyPoolStatusOff {
+    return Intl.message(
+      'Off. No fetching, no testing.',
+      name: 'emergencyPoolStatusOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On, but the pool is empty. Add a source, then refresh.`
+  String get emergencyPoolStatusEmpty {
+    return Intl.message(
+      'On, but the pool is empty. Add a source, then refresh.',
+      name: 'emergencyPoolStatusEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} validated nodes in the pool`
+  String emergencyPoolStatusCount(Object count) {
+    return Intl.message(
+      '$count validated nodes in the pool',
+      name: 'emergencyPoolStatusCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Fetching and testing candidates…`
+  String get emergencyPoolStatusRefreshing {
+    return Intl.message(
+      'Fetching and testing candidates…',
+      name: 'emergencyPoolStatusRefreshing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last refresh {time}`
+  String emergencyPoolLastRefresh(Object time) {
+    return Intl.message(
+      'Last refresh $time',
+      name: 'emergencyPoolLastRefresh',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Candidate sources`
+  String get emergencyPoolSources {
+    return Intl.message(
+      'Candidate sources',
+      name: 'emergencyPoolSources',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Public node-list URLs (HTTPS) you supply. No source is built in, and no account is ever registered for you.`
+  String get emergencyPoolSourcesDesc {
+    return Intl.message(
+      'Public node-list URLs (HTTPS) you supply. No source is built in, and no account is ever registered for you.',
+      name: 'emergencyPoolSourcesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add source`
+  String get emergencyPoolAddSource {
+    return Intl.message(
+      'Add source',
+      name: 'emergencyPoolAddSource',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `https://example.com/nodes.yaml`
+  String get emergencyPoolSourceHint {
+    return Intl.message(
+      'https://example.com/nodes.yaml',
+      name: 'emergencyPoolSourceHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a valid HTTPS URL without credentials.`
+  String get emergencyPoolSourceInvalid {
+    return Intl.message(
+      'Enter a valid HTTPS URL without credentials.',
+      name: 'emergencyPoolSourceInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Refresh and test now`
+  String get emergencyPoolRefreshNow {
+    return Intl.message(
+      'Refresh and test now',
+      name: 'emergencyPoolRefreshNow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No source added yet, so there is nothing to fetch.`
+  String get emergencyPoolErrorNoSources {
+    return Intl.message(
+      'No source added yet, so there is nothing to fetch.',
+      name: 'emergencyPoolErrorNoSources',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No source could be fetched. Check the URLs and your connection.`
+  String get emergencyPoolErrorSourcesUnreachable {
+    return Intl.message(
+      'No source could be fetched. Check the URLs and your connection.',
+      name: 'emergencyPoolErrorSourcesUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sources returned no usable candidate nodes.`
+  String get emergencyPoolErrorNoCandidates {
+    return Intl.message(
+      'Sources returned no usable candidate nodes.',
+      name: 'emergencyPoolErrorNoCandidates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Candidates were found, but none passed the local test.`
+  String get emergencyPoolErrorNoneValidated {
+    return Intl.message(
+      'Candidates were found, but none passed the local test.',
+      name: 'emergencyPoolErrorNoneValidated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} · {type} · {delay} ms · via {host}`
+  String emergencyPoolNodeLine(
+    Object name,
+    Object type,
+    Object delay,
+    Object host,
+  ) {
+    return Intl.message(
+      '$name · $type · $delay ms · via $host',
+      name: 'emergencyPoolNodeLine',
+      desc: '',
+      args: [name, type, delay, host],
     );
   }
 }

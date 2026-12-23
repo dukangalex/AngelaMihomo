@@ -95,84 +95,6 @@ class AboutView extends StatelessWidget {
     );
   }
 
-  /// Credits: the one in-app surface where upstream and
-  /// third-party project names appear (mirrors the README
-  /// credits; guides and other copy stay name-free). Names
-  /// are proper nouns, identical in every locale, so they
-  /// live here as literals while the roles are localized.
-  List<Widget> _buildCreditsSection(BuildContext context) {
-    final entries = <(String, String, String?)>[
-      (
-        'Bettbox',
-        appLocalizations.creditRoleUpstream,
-        'https://github.com/appshubcc/Bettbox',
-      ),
-      (
-        'FlClash',
-        appLocalizations.creditRoleOrigin,
-        'https://github.com/chen08209/FlClash',
-      ),
-      (
-        'Mihomo',
-        appLocalizations.creditRoleCore,
-        'https://github.com/MetaCubeX/mihomo',
-      ),
-      (
-        'HiClash',
-        appLocalizations.creditRoleManagedScript,
-        'https://github.com/dukangalex/HiClash',
-      ),
-      (
-        'Qure / flag-icons',
-        appLocalizations.creditRoleIcons,
-        'https://github.com/Koolson/Qure',
-      ),
-      (
-        'MetaCubeX/meta-rules-dat',
-        appLocalizations.creditRoleGeoData,
-        'https://github.com/MetaCubeX/meta-rules-dat',
-      ),
-      ('DB-IP', appLocalizations.creditRoleCityData, 'https://db-ip.com'),
-      (
-        'Scamalytics',
-        appLocalizations.creditRoleRiskData,
-        'https://scamalytics.com',
-      ),
-      ('hev-socks5-tunnel', appLocalizations.creditRoleTunHelper, null),
-      (
-        'JetBrains Mono / Noto Sans SC / Twemoji / IcoMoon',
-        appLocalizations.creditRoleFonts,
-        null,
-      ),
-      (
-        'Zashboard / CMFA / Sparkle / SFA / HUSI / V2rayN / Xrose / '
-            'Roamtty / mosh',
-        appLocalizations.creditRoleInspiration,
-        null,
-      ),
-    ];
-    return generateSection(
-      title: appLocalizations.creditsTitle,
-      items: [
-        ListTile(
-          title: Text(
-            appLocalizations.creditsIntro,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        for (final (name, role, url) in entries)
-          ListTile(
-            title: Text(name),
-            subtitle: Text(role),
-            trailing: url == null
-                ? null
-                : const Icon(Icons.arrow_outward, size: 16),
-            onTap: url == null ? null : () => globalState.openUrl(url),
-          ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final items = [
@@ -252,8 +174,10 @@ class AboutView extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
-      ..._buildCreditsSection(context),
+      // Combined22 (user ruling): acknowledgements live
+      // only in the repository documentation (README
+      // 致谢）; the in-app About page carries no credits
+      // list.
     ];
     return generateListView(items);
   }

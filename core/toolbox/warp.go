@@ -65,6 +65,13 @@ type warpResult struct {
 	ID    string         `json:"id"`
 	Token string         `json:"token"`
 	Error string         `json:"error"`
+	// PinVerified is set only by MASQUE relay registration when
+	// the pin probe through the entry matched (combined22). The
+	// app persists the credential only when this is true: an
+	// inconclusive probe hands the credential out for the session
+	// but must never write an unverified credential to disk,
+	// where it would pin-mismatch on every later launch.
+	PinVerified bool `json:"pin-verified,omitempty"`
 }
 
 // warpViaOptions pins a registration request to one outbound:

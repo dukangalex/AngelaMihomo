@@ -36,23 +36,30 @@ type IpConn interface {
 // PrepareTlsConfig creates a TLS configuration using the provided certificate and SNI (Server Name Indication).
 // It also verifies the peer's public key against the provided public key.
 func PrepareTlsConfig(privKey *ecdsa.PrivateKey, peerPubKey *ecdsa.PublicKey, sni string, insecure bool) (*tls.Config, error) {
-	verfiyCert := func(cert *x509.Certificate) error {
-		if _, ok := cert.PublicKey.(*ecdsa.PublicKey); !ok {
-			// we only support ECDSA
-			// TODO: don't hardcode cert type in the future
-			// as backend can start using different cert types
-			return x509.ErrUnsupportedAlgorithm
+	// Pin rule (combined22): leaf-or-any. The connection is
+	// authenticated when ANY presented certificate (leaf first)
+	// carries the pinned ECDSA key; no presented certificate at
+	// all is a failure, never a pass. This must stay identical
+	// to the registration pin probe's rule
+	// (core/toolbox probeWarpCandidate) — the previous loop
+	// joined an error for every non-matching certificate in the
+	// chain, so an endpoint presenting leaf+intermediate failed
+	// at runtime even when the leaf matched the pin and the
+	// probe had verified it, and an empty chain passed.
+	verifyPin := func(certs []*x509.Certificate) error {
+		if len(certs) == 0 {
+			return x509.CertificateInvalidError{Reason: 10, Detail: "remote endpoint presented no certificate"}
 		}
-
-		if !cert.PublicKey.(*ecdsa.PublicKey).Equal(peerPubKey) {
-			// reason is incorrect, but the best I could figure
-			// detail explains the actual reason
-
-			//10 is NoValidChains, but we support go1.22 where it's not defined
-			return x509.CertificateInvalidError{Cert: cert, Reason: 10, Detail: "remote endpoint has a different public key than what we trust"}
+		for _, cert := range certs {
+			if key, ok := cert.PublicKey.(*ecdsa.PublicKey); ok && key.Equal(peerPubKey) {
+				return nil
+			}
 		}
+		// reason is incorrect, but the best I could figure
+		// detail explains the actual reason
 
-		return nil
+		//10 is NoValidChains, but we support go1.22 where it's not defined
+		return x509.CertificateInvalidError{Cert: certs[0], Reason: 10, Detail: "remote endpoint has a different public key than what we trust"}
 	}
 
 	cert, err := GenerateCert(privKey)
@@ -73,14 +80,7 @@ func PrepareTlsConfig(privKey *ecdsa.PrivateKey, peerPubKey *ecdsa.PublicKey, sn
 		InsecureSkipVerify: true,
 		// we pin to the endpoint public key
 		VerifyConnection: func(cs tls.ConnectionState) error {
-			var err error
-			for _, cert := range cs.PeerCertificates {
-				if er := verfiyCert(cert); er != nil {
-					err = errors.Join(err, er)
-					continue
-				}
-			}
-			return err
+			return verifyPin(cs.PeerCertificates)
 		},
 	}
 	if insecure {

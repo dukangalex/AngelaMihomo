@@ -330,18 +330,24 @@ class CommonScaffoldState extends State<CommonScaffold> {
     // ClipRRect used to provide this clip).
     return ClipRect(
       child: BackdropFilter(
-        filter: glassFilter(sigma: 22, saturation: 1.5),
+        // Combined22 (user: 眉页导航不够透，参考视频
+        // 的近乎全透磨砂）: stronger blur, far lighter
+        // zodiac ground, and the dissolve starts at the
+        // bar's midline so the lower half is already
+        // mostly page. Palette, in-flow seat and every
+        // behaviour stay as combined21 left them.
+        filter: glassFilter(sigma: 32, saturation: 1.65),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                navColor.withValues(alpha: dark ? 0.72 : 0.68),
-                navColor.withValues(alpha: dark ? 0.38 : 0.40),
+                navColor.withValues(alpha: dark ? 0.34 : 0.30),
+                navColor.withValues(alpha: dark ? 0.14 : 0.12),
                 navColor.withValues(alpha: 0.0),
               ],
-              stops: const [0.0, 0.70, 1.0],
+              stops: const [0.0, 0.50, 1.0],
             ),
           ),
         ),
@@ -365,11 +371,14 @@ class CommonScaffoldState extends State<CommonScaffold> {
           fixedSize: const WidgetStatePropertyAll(
             Size(topBarButtonSize, topBarButtonSize),
           ),
+          // Combined22: the disc fill goes near-clear
+          // with the ground; the hairline rim steps up
+          // a touch so the circle still reads as glass.
           backgroundColor: WidgetStatePropertyAll(
-            ink.withValues(alpha: dark ? 0.08 : 0.06),
+            ink.withValues(alpha: dark ? 0.05 : 0.04),
           ),
           side: WidgetStatePropertyAll(
-            BorderSide(color: rim.withValues(alpha: dark ? 0.14 : 0.22)),
+            BorderSide(color: rim.withValues(alpha: dark ? 0.20 : 0.28)),
           ),
           shape: const WidgetStatePropertyAll(CircleBorder()),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,

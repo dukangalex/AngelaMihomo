@@ -91,7 +91,7 @@ void main() {
     tester,
   ) async {
     await pumpBar(tester, currentIndex: 0, onTap: (_) {});
-    // Combined21: floating translucent capsule with a
+    // Combined22: near-clear floating capsule with a
     // hairline rim and inner top highlight over a
     // backdrop blur, selected ellipse highlight, no
     // bar-wide shadow; zodiac palette unchanged.
@@ -110,7 +110,7 @@ void main() {
     final frostGradient = frostDecoration.gradient! as LinearGradient;
     expect(
       frostGradient.colors.last.a,
-      closeTo(0.42, 0.001),
+      closeTo(0.22, 0.001),
       reason: 'dark frost alpha',
     );
     expect(
@@ -213,7 +213,7 @@ void main() {
         (frost.decoration as BoxDecoration).gradient! as LinearGradient;
     expect(
       frostGradient.colors.last.a,
-      closeTo(0.52, 0.001),
+      closeTo(0.30, 0.001),
       reason: 'light frost alpha',
     );
     // Idle labels keep the stepped-up ink so they win
@@ -221,7 +221,7 @@ void main() {
     final idleLabel = tester.widget<Text>(
       itemLabel(PageLabel.proxies.localizedName),
     );
-    expect(idleLabel.style?.color?.a, closeTo(0.66, 0.001));
+    expect(idleLabel.style?.color?.a, closeTo(0.70, 0.001));
   });
 
   testWidgets('minimised scope shows only the current face pill', (
