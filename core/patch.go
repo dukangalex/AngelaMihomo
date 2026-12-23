@@ -167,6 +167,24 @@ var intranetDirectRules = []string{
 	"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
 }
 
+// tailscaleProcessDirectRules keeps an external Tailscale
+// client's own underlay traffic (DERP, peer UDP, control)
+// off the proxy (2026-12-23 SSH root fix). TUN captures it
+// by destination (public IPs), the proxy egress changes its
+// source, direct peer paths never form, and tailnet
+// sessions ride a relay that drops when the proxy node
+// switches. The overlay's underlay is infrastructure, like
+// the core's own dials: always direct, every platform name.
+var tailscaleProcessDirectRules = []string{
+	"PROCESS-NAME,tailscaled,DIRECT",
+	"PROCESS-NAME,tailscaled.exe,DIRECT",
+	"PROCESS-NAME,tailscale-ipn,DIRECT",
+	"PROCESS-NAME,tailscale-ipn.exe,DIRECT",
+	"PROCESS-NAME,tailscale,DIRECT",
+	"PROCESS-NAME,tailscale.exe,DIRECT",
+	"PROCESS-NAME,com.tailscale.ipn,DIRECT",
+}
+
 var intranetPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("100.64.0.0/10"),
 	netip.MustParsePrefix("fd7a:115c:a1e0::/48"),
@@ -284,11 +302,11 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	if err := injectTailscaleProxy(raw, params.Tailscale, tailscaleName); err != nil {
 		return "", nil, err
 	}
-	if tailscaleName != "" {
-		removeIntranetTunExclude(raw)
-	} else {
-		ensureIntranetTunExclude(raw)
-	}
+	// Tailnet TUN exclusion is unconditional (2026-12-23 SSH
+	// root fix): built-in entry on or off, 100.64.0.0/10 and
+	// the tailnet ULA never enter the tunnel, so inbound
+	// tailnet sessions (SSH) keep their overlay return path.
+	ensureIntranetTunExclude(raw)
 	patchTunRouteExclude(raw)
 	if hasPatchValue(params.GeoXUrl) {
 		raw.GeoXUrl = defaults.GeoXUrl
@@ -592,6 +610,16 @@ func explicitRuleCategory(rule string) string {
 		switch strings.ToLower(arg) {
 		case "stun", "turn":
 			return "webrtc-domain"
+		}
+	case "PROCESS-NAME":
+		// An external Tailscale client's underlay is intranet
+		// infrastructure (2026-12-23 SSH fix): exact names only,
+		// no wildcards, so no other process rides this exception.
+		switch strings.ToLower(arg) {
+		case "tailscaled", "tailscaled.exe", "tailscale-ipn",
+			"tailscale-ipn.exe", "tailscale", "tailscale.exe",
+			"com.tailscale.ipn":
+			return "intranet-process"
 		}
 	case "AND":
 		if len(parts) < 3 {
@@ -2635,6 +2663,26 @@ func isWarpRelayProxy(proxy map[string]any, policy *PatchChainPolicy) bool {
 	return name == base || strings.HasPrefix(name, base+" ")
 }
 
+// warpRelayPortIs443 accepts the numeric shapes a relay port
+// arrives in (Go int from registration, float64/json.Number from
+// the app's persisted blob).
+func warpRelayPortIs443(port any) bool {
+	switch value := port.(type) {
+	case int:
+		return value == 443
+	case int64:
+		return value == 443
+	case float64:
+		return value == 443
+	case json.Number:
+		number, err := value.Int64()
+		return err == nil && number == 443
+	case string:
+		return strings.TrimSpace(value) == "443"
+	}
+	return false
+}
+
 func injectWarpRelay(raw *config.RawConfig, policy *PatchChainPolicy, entry string, used map[string]string) (string, error) {
 	if policy == nil || len(policy.WarpRelay) == 0 {
 		return "", nil
@@ -2665,6 +2713,16 @@ func injectWarpRelay(raw *config.RawConfig, policy *PatchChainPolicy, entry stri
 	relay["name"] = name
 	relay["network"] = "h2"
 	relay["udp"] = true
+	// Credentials persisted by combined20 may point at the
+	// enrolment-returned WireGuard endpoint (…:2408) or the
+	// WireGuard anycast name — neither serves MASQUE h2 and both
+	// pin-mismatch every dial (combined21 Bug 2). Normalise any
+	// such shape back to the h2 MASQUE endpoint; a pin-probed
+	// candidate server on :443 is left untouched.
+	if fmt.Sprint(relay["server"]) == "engage.cloudflareclient.com" || !warpRelayPortIs443(relay["port"]) {
+		relay["server"] = "162.159.198.2"
+		relay["port"] = 443
+	}
 	relay["dialer-proxy"] = entry
 	raw.Proxy = append(raw.Proxy, relay)
 	// Desensitized assembly trace (combined19: a silently
@@ -4539,6 +4597,14 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 			if lower == domain || strings.HasSuffix(lower, "."+domain) {
 				return true
 			}
+		}
+		return false
+	case "PROCESS-NAME":
+		switch lower {
+		case "tailscaled", "tailscaled.exe", "tailscale-ipn",
+			"tailscale-ipn.exe", "tailscale", "tailscale.exe",
+			"com.tailscale.ipn":
+			return true
 		}
 		return false
 	case "AND":

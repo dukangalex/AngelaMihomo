@@ -61,14 +61,22 @@ var (
 )
 
 func init() {
-	// Memory discipline (T208, measured 2026-11-17): the dashboard's
-	// memory figure counts heap the runtime holds on to, and the
-	// default GC target (GOGC=100) lets it sit at roughly twice the
-	// live set. Halving the GC target and adding a generous soft
-	// limit keeps the resident figure close to the live set without
-	// starving bursty work (config applies, provider syncs).
-	debug.SetGCPercent(50)
-	debug.SetMemoryLimit(128 << 20)
+	// Memory discipline (T208; retuned combined21, 2026-12-23):
+	// the home figure counts heap the runtime holds on to
+	// (in-use + retained idle + stack). At GOGC=50 with a
+	// 128MiB soft limit the heap goal sits at 1.5x the live
+	// set, and a 52-connection reading of 93.69MB was mostly
+	// that headroom plus retained idle pages: a synthetic
+	// 52-connection probe (live floor ~60MiB, ~20MB/s churn)
+	// read p50 91.2MiB (alloc 72.1 incl. garbage, retained
+	// 17.7) at the old parameters. GOGC=20 with a 72MiB soft
+	// limit read p50 65.1 / max 66.6MiB on the same probe;
+	// a 68MiB limit thrashed (GC CPU 9.7% vs ~1.2% at 72MiB,
+	// 0.2% at the old parameters, all under heavy churn).
+	// The limit is soft: bursty work (config applies,
+	// provider syncs) may exceed it rather than stall.
+	debug.SetGCPercent(20)
+	debug.SetMemoryLimit(72 << 20)
 	toolbox.Setup(toolbox.Host{
 		Notify: func(kind string, data any) {
 			sendMessage(Message{Type: MessageType(kind), Data: data})

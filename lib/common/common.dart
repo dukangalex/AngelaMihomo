@@ -8,6 +8,7 @@ export 'dashboard_metrics.dart';
 export 'chain_diagnosis.dart';
 export 'coexistence.dart';
 export 'delay_history.dart';
+export 'readiness_check.dart';
 export 'weak_network.dart';
 export 'privacy_mask.dart';
 export 'system_proxy_marker.dart';

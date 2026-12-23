@@ -327,7 +327,7 @@ func ensureIntranetRules(rules []string, target string) []string {
 		}
 		rules = kept
 	}
-	wanted := intranetRulesFor(target)
+	wanted := append(intranetRulesFor(target), tailscaleProcessDirectRules...)
 	present := make(map[string]bool, len(rules))
 	for _, rule := range rules {
 		present[strings.TrimSpace(rule)] = true
@@ -349,34 +349,6 @@ func ensureIntranetRules(rules []string, target string) []string {
 	result = append(result, rules[:insert]...)
 	result = append(result, missing...)
 	return append(result, rules[insert:]...)
-}
-
-// removeIntranetTunExclude is the built-in entry's mirror of
-// ensureIntranetTunExclude: tailnet prefixes must enter the
-// tunnel. Exact prefixes are removed here; broader bypass
-// entries covering them (fd00::/8) are split Dart-side when
-// the route-exclude list is assembled, and the general patch
-// section owns that list, so no broader entry reaches here
-// from the app. A profile-authored broader exclude is left
-// alone — it is the author's explicit choice.
-func removeIntranetTunExclude(raw *config.RawConfig) {
-	if !raw.Tun.Enable || len(raw.Tun.RouteExcludeAddress) == 0 {
-		return
-	}
-	kept := raw.Tun.RouteExcludeAddress[:0]
-	for _, prefix := range raw.Tun.RouteExcludeAddress {
-		intranet := false
-		for _, p := range intranetPrefixes {
-			if prefix.Masked() == p {
-				intranet = true
-				break
-			}
-		}
-		if !intranet {
-			kept = append(kept, prefix)
-		}
-	}
-	raw.Tun.RouteExcludeAddress = kept
 }
 
 // applyTailscaleExitRouting makes a selected exit node actually

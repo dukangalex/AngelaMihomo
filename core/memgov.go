@@ -71,6 +71,19 @@ import (
 // next to the GC work the heap already does. When the
 // live set itself exceeds target the governor still
 // stays out (alloc-bound case in the tests).
+//
+// Combined21 (2026-12-23): a 52-connection reading hit
+// 93.69MB. The synthetic probe in hub.go's GC comment
+// showed the reading regrows within seconds under churn,
+// so a one-minute tick cannot cap the peak — the GC
+// percent and soft limit do that work now (GOGC=20,
+// 72MiB). The governor's job narrows to returning retained
+// idle pages after bursts; its tick halves to 30s and the
+// over-target floors drop to 1MiB retained / 2MiB garbage
+// so an over-target reading is reclaimed on the next tick
+// instead of riding above the line. A reclaim is still at
+// most one FreeOSMemory per tick and only while over
+// target (or retained alone clears 16MiB).
 
 type memSplit struct {
 	alloc         uint64 // HeapAlloc: reachable bytes
@@ -125,13 +138,13 @@ const (
 	// reading and the target in the desktop 81–83MB band,
 	// and in the combined14 62–66MB swing band a 2MiB
 	// retained share is what tips the reading over.
-	memReclaimRetainedOverTarget = 2 << 20
+	memReclaimRetainedOverTarget = 1 << 20
 	// Over target with little retained idle, uncollected
 	// garbage inside in-use spans (inuse − alloc) is the
 	// other returnable share; a forced GC collects it and
 	// the scavenger return rides the same pass.
-	memReclaimGarbageOverTarget = 4 << 20
-	memGovernorTickInterval     = time.Minute
+	memReclaimGarbageOverTarget = 2 << 20
+	memGovernorTickInterval     = 30 * time.Second
 )
 
 func shouldReclaimMemory(s memSplit) bool {

@@ -286,42 +286,45 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m122(name) => "留空自动（${name}），不用动。";
 
-  static String m123(detail) => "最近一次连接尝试失败：${detail}";
+  static String m123(days) =>
+      "本设备密钥 ${days} 天后到期，到期会掉线。请在管理后台关闭该设备密钥到期，或提前重新登录。";
 
-  static String m124(front) => "Tailscale 自身连接当前经：${front}";
+  static String m124(detail) => "最近一次连接尝试失败：${detail}";
 
-  static String m125(error) => "Could not log out: ${error}";
+  static String m125(front) => "Tailscale 自身连接当前经：${front}";
 
-  static String m126(suffix) => "MagicDNS 名称后缀：.${suffix}";
+  static String m126(error) => "Could not log out: ${error}";
 
-  static String m127(count) => "离线 ${count}";
+  static String m127(suffix) => "MagicDNS 名称后缀：.${suffix}";
 
-  static String m128(count) => "在线 ${count}";
+  static String m128(count) => "离线 ${count}";
 
-  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m129(count) => "在线 ${count}";
 
-  static String m130(ms) => "Direct - ${ms} ms";
+  static String m130(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m131(ms) => "Via peer relay - ${ms} ms";
+  static String m131(ms) => "Direct - ${ms} ms";
 
-  static String m132(ip) => "本机地址：${ip}";
+  static String m132(ms) => "Via peer relay - ${ms} ms";
 
-  static String m133(count) => "${count} subnet routes";
+  static String m133(ip) => "本机地址：${ip}";
 
-  static String m134(reason) =>
-      "更新下载失败。原因：${reason}。怎么办：检查网络后，在检查更新里重试；若一直失败，改从 GitHub 发布页下载安装包。";
+  static String m134(count) => "${count} subnet routes";
 
   static String m135(reason) =>
+      "更新下载失败。原因：${reason}。怎么办：检查网络后，在检查更新里重试；若一直失败，改从 GitHub 发布页下载安装包。";
+
+  static String m136(reason) =>
       "安装程序未能启动。原因：${reason}。怎么办：到应用缓存目录里手动打开已下载的文件，或从 GitHub 发布页下载安装包手动安装。";
 
-  static String m136(success, failed) => "更新完成：成功 ${success} 个，失败 ${failed} 个";
+  static String m137(success, failed) => "更新完成：成功 ${success} 个，失败 ${failed} 个";
 
-  static String m137(changed, verified, failed) =>
+  static String m138(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 个，校验为最新 ${verified} 个，失败 ${failed} 个";
 
-  static String m138(label) => "${label}必须为URL";
+  static String m139(label) => "${label}必须为URL";
 
-  static String m139(count) => "${Intl.plural(count, other: '年')}";
+  static String m140(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -922,6 +925,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理组"),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("节点数"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("转换结果"),
+    "converterReadinessDanglingMember": MessageLookupByLibrary.simpleMessage(
+      "分组引用了不存在的成员",
+    ),
+    "converterReadinessDanglingProvider": MessageLookupByLibrary.simpleMessage(
+      "规则引用了不存在的规则集",
+    ),
+    "converterReadinessDanglingTarget": MessageLookupByLibrary.simpleMessage(
+      "规则指向不存在的分组",
+    ),
+    "converterReadinessDuplicate": MessageLookupByLibrary.simpleMessage("节点重名"),
+    "converterReadinessEmptyGroup": MessageLookupByLibrary.simpleMessage(
+      "有空分组",
+    ),
+    "converterReadinessIssues": MessageLookupByLibrary.simpleMessage(
+      "就绪自检发现问题：",
+    ),
+    "converterReadinessMissingMatch": MessageLookupByLibrary.simpleMessage(
+      "缺少 MATCH 兜底规则",
+    ),
+    "converterReadinessNoProxies": MessageLookupByLibrary.simpleMessage(
+      "没有可用节点",
+    ),
+    "converterReadinessOk": MessageLookupByLibrary.simpleMessage(
+      "就绪自检：通过，节点、分组与规则引用完整。",
+    ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "订阅链接或节点链接，一行一个，也可以用 | 分隔；多个来源会合并成一份配置",
     ),
@@ -1451,6 +1479,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianThemis": MessageLookupByLibrary.simpleMessage("忒弥斯"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("乌拉诺斯"),
     "guardianZeus": MessageLookupByLibrary.simpleMessage("宙斯"),
+    "guideAcademicBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：学会会议、科研数据库、期刊与科研工具（如 Hugging Face、Docker、Stack Overflow）单独成组，方便给期刊登录和科研下载选一个稳定的出口。\n默认：默认代理，导入订阅就能用，不用设置。\n怎么操作：在代理页点「学术科研」，选一个长期稳定的节点或地区组；不选就一直随默认代理。\n动了会怎样：只影响学术科研域名，国内学术站点仍直连，其他分流不变。\n常见问题：期刊提示地区不对时，把本组换到机构所在地区的出口再刷新；下载慢时换自动选择。",
+    ),
+    "guideAcademicTitle": MessageLookupByLibrary.simpleMessage("学术科研组"),
     "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
       "是什么：入口和出口说不同协议时，中间有一层流量翻译——去程把出口的流量翻成入口服务器读得懂的形态，回程再翻回来，两个方向都通，你不用做任何设置。默认：全自动。选好入口和出口就能用，App 会按入口协议自动选承载方式（原生 UDP、XUDP、UoT 等），一种不通自动换下一种、换入口，并记住结果。什么时候要管：不用管。只有入口池里所有节点都不支持任何 UDP 承载时才会提示一次，这时换一个支持 UDP 的入口即可；流量永远不会绕过入口直连出口。",
     ),
@@ -3251,6 +3283,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
       "三步连上（推荐）",
     ),
+    "tailscaleGuideSelfHostBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：连接总走中继且延迟高时，可自建 DERP 中继；不想用官方账号时，可自建 Headscale 控制服务器。\n默认：都不用建，官方中继与官方服务器开箱可用。\n怎么操作：DERP 按官方 derper 文档部署一台带域名与证书的服务器，再在管理后台的 DERP map 里加入它；Headscale 按其文档部署后，在本页「控制服务器」选自定义、填它的 https 地址，再用浏览器或 auth key 登录。\n动了会怎样：自建 DERP 只改变中继路径，不改变设备身份；换控制服务器等于换一个设备网络，要在新服务器重新登录，原网络的设备看不到。\n常见问题：自建服务器只用自己建的或信得过的，它协调整个设备网络。备份不含本设备密钥与登录状态，登出即清净；换设备或重装后需重新登录，设备名相同则地址通常不变。",
+    ),
+    "tailscaleGuideSelfHostTitle": MessageLookupByLibrary.simpleMessage(
+      "自建 DERP / Headscale",
+    ),
     "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
       "是什么：这台设备现在到底有没有真正连上你的设备网络。\n默认：不用设置，每几秒自动刷新。\n怎么操作：点状态行进详情页，看账号、流量、本设备、出口节点和全部设备。在浏览器登录完回来盯着这一行，它会自己变成「已连接」。\n动了会怎样：「已连接」表示真的联系上了服务器、设备也同步到了；「连接中」是还在连；「需要登录」是没登录或登录被拒；「等待批准」要管理员在后台 Machines 里批准这台设备。\n常见问题：一直「连接中」，先确认代理本身是通的，再重进本页。这里说已连接、后台却显示离线时，以后台为准，去详情页重新登录。",
     ),
@@ -3287,12 +3325,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "设备名只能用字母、数字和连字符，且不能以连字符开头或结尾。",
     ),
-    "tailscaleLastDialFailure": m123,
+    "tailscaleKeyExpiryExpired": MessageLookupByLibrary.simpleMessage(
+      "本设备密钥已到期，请重新登录，或在管理后台关闭密钥到期。",
+    ),
+    "tailscaleKeyExpirySoon": m123,
+    "tailscaleLastDialFailure": m124,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登录"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "没拿到登录链接，请检查网络后重试；也可以复制链接到浏览器打开。",
     ),
-    "tailscaleLoginFrontPath": m124,
+    "tailscaleLoginFrontPath": m125,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "在浏览器完成登录后，本页自动连上，无需填写密钥。",
     ),
@@ -3323,16 +3365,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "退出后本机将离开 tailnet，需要重新登录才能连上。",
     ),
-    "tailscaleLogoutFailed": m125,
+    "tailscaleLogoutFailed": m126,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "你是用认证密钥登录的非临时设备：退出登录后该密钥将失效。",
     ),
-    "tailscaleMagicDnsSuffix": m126,
+    "tailscaleMagicDnsSuffix": m127,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale 未开启，在设置里打开开关即可加入你的 tailnet。",
     ),
-    "tailscaleOfflineCount": m127,
-    "tailscaleOnlineCount": m128,
+    "tailscaleOfflineCount": m128,
+    "tailscaleOnlineCount": m129,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("地址"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("域名"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("密钥到期"),
@@ -3341,22 +3383,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("离线"),
     "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("在线"),
     "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("系统"),
+    "tailscalePeerPathDirect": MessageLookupByLibrary.simpleMessage("直连"),
+    "tailscalePeerPathPeerRelay": MessageLookupByLibrary.simpleMessage(
+      "经 peer 中继",
+    ),
+    "tailscalePeerPathRelay": MessageLookupByLibrary.simpleMessage("经 DERP 中继"),
+    "tailscalePeerPathUnknown": MessageLookupByLibrary.simpleMessage("路径未建立"),
     "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage("子网路由"),
     "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage("连接失败"),
     "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("未启动"),
     "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("等待批准"),
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登录"),
-    "tailscalePingDerp": m129,
-    "tailscalePingDirect": m130,
+    "tailscalePingDerp": m130,
+    "tailscalePingDirect": m131,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping 失败"),
-    "tailscalePingPeerRelay": m131,
+    "tailscalePingPeerRelay": m132,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("正在 Ping…"),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("接收"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("重新登录"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "将退出当前登录并重新走浏览器登录。保存的登录已失效（例如密钥被撤销）时用它。",
     ),
-    "tailscaleSelfIp": m132,
+    "tailscaleSelfIp": m133,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("发送"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("状态"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("立即检查"),
@@ -3375,7 +3423,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "未能确认连接（超时）。请检查网络与 auth key 后再查一次。",
     ),
-    "tailscaleSubnetRoutesCount": m133,
+    "tailscaleSubnetRoutesCount": m134,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN 未开启：开启 TUN 前，其他应用可能无法访问 tailnet 地址。",
     ),
@@ -3572,11 +3620,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m134,
+    "updateDownloadFailedReason": m135,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新"),
-    "updateInstallLaunchFailed": m135,
-    "updatePartialSummary": m136,
-    "updatePartialSummaryDetailed": m137,
+    "updateInstallLaunchFailed": m136,
+    "updatePartialSummary": m137,
+    "updatePartialSummaryDetailed": m138,
     "updatePaused": MessageLookupByLibrary.simpleMessage("已暂停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新时间"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3599,7 +3647,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("通过 URL 获取配置文件"),
-    "urlTip": m138,
+    "urlTip": m139,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩余"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量样式"),
@@ -3675,7 +3723,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "文件系统不支持文件能力（xattr），已回退到 setuid",
     ),
-    "years": m139,
+    "years": m140,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增强"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按应用分流系统 DNS 并隔离解析缓存。需要 Root 与 Zygisk Next（或 Magisk 自带 Zygisk），并装好增强模块。",

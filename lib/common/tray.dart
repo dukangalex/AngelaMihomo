@@ -4,7 +4,6 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/proxies/common.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -26,8 +25,47 @@ class Tray {
   int _loadingFrame = 0;
   final List<String> _loadingFrames = ['.', '..', '...'];
 
+  // Weak-network flashing (2026-12-23): while enabled and the
+  // weak-network monitor reports the weak tier, the tray icon
+  // alternates four-colour / white every 600ms. Stopping, or
+  // the tier recovering, restores the steady state icon.
+  bool _iconIsStart = false;
+  bool _flashWhite = false;
+  Timer? _flashTimer;
+  static const _flashInterval = Duration(milliseconds: 600);
+
   Tray() {
     delayTestCoordinator.addListener(_handleDelayTestStateChanged);
+    WeakNetworkMonitor.instance.assessment.addListener(_syncFlash);
+  }
+
+  bool get _shouldFlash =>
+      !system.isAndroid &&
+      _iconIsStart &&
+      WeakNetworkMonitor.instance.current.isWeak;
+
+  void _syncFlash() {
+    if (_shouldFlash) {
+      _flashTimer ??= Timer.periodic(_flashInterval, (_) {
+        _flashWhite = !_flashWhite;
+        unawaited(_setTrayIcon());
+      });
+    } else if (_flashTimer != null) {
+      _flashTimer?.cancel();
+      _flashTimer = null;
+      if (_flashWhite) {
+        _flashWhite = false;
+        unawaited(_setTrayIcon());
+      }
+    }
+  }
+
+  Future<void> _setTrayIcon() async {
+    await trayManager.setIcon(
+      utils.getTrayIconPath(isStart: _iconIsStart, flashWhite: _flashWhite),
+      isTemplate: false,
+      id: AppIdentity.compactName,
+    );
   }
 
   void _handleDelayTestStateChanged() {
@@ -45,8 +83,10 @@ class Tray {
 
   void dispose() {
     delayTestCoordinator.removeListener(_handleDelayTestStateChanged);
+    WeakNetworkMonitor.instance.assessment.removeListener(_syncFlash);
     _debounceTimer?.cancel();
     _loadingTimer?.cancel();
+    _flashTimer?.cancel();
   }
 
   Future _updateSystemTray({
@@ -64,19 +104,12 @@ class Tray {
       _lastDisplayedDownload = null;
       _lastDisplayedActive = null;
     }
-    await trayManager.setIcon(
-      utils.getTrayIconPath(
-        brightness:
-            brightness ??
-            WidgetsBinding.instance.platformDispatcher.platformBrightness,
-        isStart: isStart,
-        invertTrayIcon:
-            (system.isWindows || (system.isMacOS && !isStart)) &&
-            globalState.config.themeProps.invertTrayIcon,
-      ),
-      isTemplate: system.isMacOS && isStart,
-      id: AppIdentity.compactName,
-    );
+    _iconIsStart = isStart;
+    if (!_shouldFlash) {
+      _flashWhite = false;
+    }
+    await _setTrayIcon();
+    _syncFlash();
     if (system.isMacOS) {
       await trayManager.setActive(isStart);
     }

@@ -4,6 +4,7 @@ import 'converter_data.g.dart';
 import 'converter_js.dart';
 import 'converter_nodes.dart';
 import 'converter_rule_urls.g.dart';
+import '../readiness_check.dart';
 import 'converter_yaml.dart';
 
 /// Local subscription conversion (T562): a faithful Dart
@@ -44,7 +45,10 @@ const kLocalConverterVersion = '1.1.16';
 /// default (combined17) — without the claim the kernel
 /// reports the whole chain entry pool as not supporting
 /// UDP and entry negotiation never engages.
-const kLocalConverterRevision = 4;
+/// Revision 5: the skeleton gains the 学术科研 group
+/// (T696), so earlier profiles re-convert to gain it
+/// instead of waiting for their update interval.
+const kLocalConverterRevision = 5;
 
 /// Whether a converter-produced profile must be re-converted
 /// because its stored YAML predates the current converter.
@@ -156,6 +160,13 @@ class ConverterResult {
   /// (fail-closed: a chained node must never degrade to
   /// direct dialing). Counted for the hub preview.
   final int failClosedDialerCount;
+
+  /// Pre-enable readiness self-check over the built
+  /// document (T694): dangling members/targets/providers,
+  /// empty groups, duplicate names, missing MATCH. Empty
+  /// means ready; the hub preview names each issue before
+  /// the user imports.
+  final List<ReadinessIssue> readinessIssues;
   const ConverterResult(
     this.yaml,
     this.usage, {
@@ -163,6 +174,7 @@ class ConverterResult {
     this.groupNames = const [],
     this.droppedNodeCount = 0,
     this.failClosedDialerCount = 0,
+    this.readinessIssues = const [],
   });
 }
 
@@ -1226,5 +1238,6 @@ ConverterResult buildFromGathered(
     groupNames: [for (final g in groups) jsStr(g['name'])],
     droppedNodeCount: gathered.droppedNodeCount,
     failClosedDialerCount: failClosedDialers,
+    readinessIssues: checkConfigReadiness(sk),
   );
 }

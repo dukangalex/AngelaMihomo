@@ -1813,6 +1813,15 @@
   "converterPreviewDroppedLabel": "已丟棄的無效節點",
   "converterPreviewFailClosedDialerLabel": "已阻斷的鏈式節點（入口缺失）",
   "converterPreviewGroupsLabel": "代理組",
+  "converterReadinessOk": "就緒自檢：通過，節點、分組與規則引用完整。",
+  "converterReadinessIssues": "就緒自檢發現問題：",
+  "converterReadinessNoProxies": "沒有可用節點",
+  "converterReadinessDuplicate": "節點重名",
+  "converterReadinessEmptyGroup": "有空分組",
+  "converterReadinessDanglingMember": "分組引用了不存在的成員",
+  "converterReadinessDanglingTarget": "規則指向不存在的分組",
+  "converterReadinessDanglingProvider": "規則引用了不存在的規則集",
+  "converterReadinessMissingMatch": "缺少 MATCH 兜底規則",
   "toastViewDetail": "查看原始資訊",
   "toastHideDetail": "收起原始資訊",
   "coreNodeDnsTunTransition": "連線失敗：隧道切換中，DNS 解析未完成。等切換完成後再試；若反覆出現，請檢查節點與網路。",
@@ -1932,6 +1941,21 @@
   "tailscaleGuideMagicDnsBody": "连上后可用设备名字（如 my-pc.xxx.ts.net）访问，不用记地址。解析不了时检查后台 MagicDNS 是否开启、对方是否在线。",
   "tailscaleGuideTroubleTitle": "连不上时怎么办",
   "tailscaleGuideTroubleBody": "登录没反应：重新获取登录链接再打开。\n等待批准：后台 Machines 里批准这台设备。\n超时：先让代理连通，再点「立即检查」。\n某台设备没回应：确认它在线。\n关开关即断开；下次开不用重新登录。",
+  "tailscalePeerPathDirect": "直連",
+  "tailscalePeerPathPeerRelay": "經 peer 中繼",
+  "tailscalePeerPathRelay": "經 DERP 中繼",
+  "tailscalePeerPathUnknown": "路徑未建立",
+  "tailscaleKeyExpirySoon": "本裝置金鑰 {days} 天後到期，到期會掉線。請在管理後台關閉該裝置金鑰到期，或提前重新登入。",
+  "@tailscaleKeyExpirySoon": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleKeyExpiryExpired": "本裝置金鑰已到期，請重新登入，或在管理後台關閉金鑰到期。",
+  "tailscaleGuideSelfHostTitle": "自建 DERP / Headscale",
+  "tailscaleGuideSelfHostBody": "是什麼：連線總走中繼且延遲高時，可自建 DERP 中繼；不想用官方帳號時，可自建 Headscale 控制伺服器。\n預設：都不用建，官方中繼與官方伺服器開箱可用。\n怎麼操作：DERP 按官方 derper 文件部署一台帶網域與憑證的伺服器，再在管理後台的 DERP map 裡加入它；Headscale 按其文件部署後，在本頁「控制伺服器」選自訂、填它的 https 地址，再用瀏覽器或 auth key 登入。\n動了會怎樣：自建 DERP 只改變中繼路徑，不改變裝置身分；換控制伺服器等於換一個裝置網路，要在新伺服器重新登入，原網路的裝置看不到。\n常見問題：自建伺服器只用自己建的或信得過的，它協調整個裝置網路。備份不含本裝置金鑰與登入狀態，登出即清淨；換裝置或重裝後需重新登入，裝置名相同則地址通常不變。",
   "tailscaleGuideUsesTitle": "常用玩法：大模型、檔案、遠端桌面、區域網路",
   "tailscaleGuideUsesBody": "先分清兩件事：存取自己的電腦不用選出口節點，連上後按裝置名或位址直接存取即可；選出口節點是讓全部上網流量經那台裝置出去。裝置名和位址在狀態詳情頁點開那台裝置就能看到，名字打不開時換位址試。\n1. 用電腦上的本機大模型：電腦先啟動 Ollama、LM Studio 等服務，並在服務設定裡允許其他裝置存取（只監聽本機 127.0.0.1 時手機連不上），防火牆彈出時允許。手機瀏覽器或聊天應用裡填 http://電腦名:11434（Ollama）；要用 OpenAI 相容介面填 http://電腦名:11434/v1。LM Studio 常用連接埠 1234，以它介面顯示的為準。模型在電腦上跑，手機只發問題、收回答，不用把資料發給雲端。\n2. 傳檔案、看電腦檔案：電腦把資料夾設為共享（Windows：資料夾右鍵 → 內容 → 共用；Mac：系統設定 → 一般 → 共享 → 檔案共享），手機檔案管理員選 SMB/網路儲存，位址填 smb://電腦名/共享名，輸入電腦帳號密碼。NAS 同理，填 NAS 的裝置名即可。\n3. 遠端桌面：Windows 專業版在設定裡開啟遠端桌面，手機裝遠端桌面應用，位址填電腦名，登入電腦帳號；Mac 開啟螢幕共享後用 VNC 應用連電腦名。電腦要保持開機、不休眠。\n4. 存取家裡區域網路裝置：路由器、印表機、攝影機、NAS 在電腦背後時，讓電腦共享子網路路由，再回本應用打開「接受子網路路由」（步驟見該章節），之後按它們原來的區域網路位址存取。\n5. 出口節點首選近裝置：選出口時優先選離你近、線上穩定、最好有線聯網的裝置，如身邊的電腦；哪怕最終出口 IP 和遠方伺服器一樣，第一段路近，整體也更快、更不卡。遠方伺服器只作備用。日常上網想最快，選「無」恢復代理分流。\n6. 其他常用：預覽電腦上正在開發的網頁填 http://電腦名:連接埠；SSH 登入電腦、連家裡遊戲伺服器、備份照片到 NAS，都是把位址換成裝置名，其餘照舊。\n安全：只連自己的裝置；共享和遠端桌面設強密碼，不用的共享關掉；不要為這些服務在路由器上做連接埠轉發到公網，經 Tailscale 存取已經夠了。\n打不開時按序查：兩台裝置都線上 → 服務已啟動且允許其他裝置存取 → 防火牆放行 → 連接埠填對 → 名字換位址再試。",
   "tailscaleGuideLogoutBody": "是什麼：讓這台裝置退出你的裝置網路。只在已連接時出現這一行。\n預設：不用設定，重新啟動也保持登入。\n怎麼操作：點「登出」並確認。想回來時打開開關，重新用瀏覽器登入。\n動了會怎樣：本裝置斷開，其他裝置再也找不到它；這裡的設定保留。已儲存的金鑰在登出時退役，不會悄悄把裝置又登回去。\n常見問題：只是臨時斷開不用登出，用主開關即可，還保留登入。換帳號或把裝置給別人時才用登出。",
@@ -2118,6 +2142,8 @@
   "weakNetworkUdpRestricted": "目前網路疑似限制 UDP：自動組已降低 UDP 節點優先級，TCP 類節點更穩",
   "guideWeakNetworkTitle": "弱網自適應",
   "guideWeakNetworkBody": "本意：在物理弱網裡保持流暢——地鐵、隧道、地下室、高鐵上訊號衰減，WiFi 與蜂窩之間切換、基地台之間切換、5G/4G 降級回升、IP 變化、間歇斷續、高延遲抖動丟包時，盡量不斷流、卡頓短、出隧道或切換後秒恢復，不用手動重連。預設開，好網時不做任何調整。\n\n訊號切換時怎麼做：短時間斷續又回到同一網路（進出隧道、訊號短暫消失）不殺連線、不清 DNS 快取，連線靠重傳自己接上，只提前預熱目前節點；真切換（WiFi 切蜂窩、斷得太久）立即關掉舊連線、清 DNS、預熱新路，幾秒內恢復；切換太頻繁（訊號邊緣來回跳）不再反覆斷開，穩住等它安定。\n\n弱網期間還會：保活更勤，防電信業者把閒置連線掐掉；測速判定放寬，抖動不誤殺好節點、不來回換節點；DNS 給足時間，丟包時也能解析成功，快取保留抗斷續；若 UDP 節點全失敗而 TCP 節點正常，判定網路限制 UDP，自動組優先 TCP 類節點。判斷來自訊號切換/斷續事件和多節點同時變差的跡象，單個節點壞不觸發。\n\n你手動設的檢查間隔、容差、逾時和手動選的節點都不動。不想自動調整可以關，關後恢復原來的切換處理。",
+  "guideAcademicTitle": "學術科研組",
+  "guideAcademicBody": "是什麼：學會會議、科研資料庫、期刊與科研工具（如 Hugging Face、Docker、Stack Overflow）單獨成組，方便給期刊登入和科研下載選一個穩定的出口。\n預設：預設代理，匯入訂閱就能用，不用設定。\n怎麼操作：在代理頁點「學術科研」，選一個長期穩定的節點或地區組；不選就一直隨預設代理。\n動了會怎樣：只影響學術科研域名，國內學術站點仍直連，其他分流不變。\n常見問題：期刊提示地區不對時，把本組換到機構所在地區的出口再重新整理；下載慢時換自動選擇。",
   "historyHealth": "歷史健康度",
   "recordDelayHistory": "記錄測速歷史",
   "recordDelayHistoryDesc": "只在本機保留最近 7 天測速結果",

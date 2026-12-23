@@ -515,23 +515,14 @@ List<String> androidTunRoutes({
           bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
         )
       : <String>['0.0.0.0/0', '::/0'];
-  if (tailscaleEnabled) {
-    // Built-in Tailscale entry: tailnet space must enter the
-    // tunnel so the core's tailscale outbound can carry it.
-    // The bypass complement list has it carved out, so add the
-    // two prefixes back explicitly (harmless duplicates when
-    // the route set is already 0.0.0.0/0 + ::/0 are skipped).
-    for (final intranet in intranetRouteExcludeAddress) {
-      final intranetIsV6 = intranet.contains(':');
-      final covered = routes.any(
-        (route) =>
-            route == intranet ||
-            (route.endsWith('/0') && route.contains(':') == intranetIsV6),
-      );
-      if (!covered) routes.add(intranet);
-    }
-    return routes;
-  }
+  // Tailnet space is carved out unconditionally (2026-12-23,
+  // SSH-over-tailnet root fix): even with the built-in entry
+  // on, TUN-captured tailnet destinations must reach the
+  // external Tailscale client (or fail honestly), never ride
+  // the proxy. The built-in outbound still carries tailnet
+  // rules for mixed-port/system-proxy traffic and exit-node
+  // internet traffic, whose destinations are not tailnet.
+  // [tailscaleEnabled] is kept for call-site compatibility.
   for (final intranet in intranetRouteExcludeAddress) {
     routes = subtractRoutePrefix(routes, intranet);
   }
@@ -551,24 +542,20 @@ extension TunExt on Tun {
       final dnsMode = dnsHijack.isNotEmpty
           ? TunDnsMode.hijack
           : TunDnsMode.disabled;
-      // T633: intranet (tailnet) space is route-excluded while
-      // it belongs to an external Tailscale client — it is only
-      // reachable through the user's own overlay. With the
-      // built-in entry on, the overlay lives inside the core,
-      // so the exclusion is removed (including broader bypass
-      // entries that cover it, e.g. fd00::/8) and tailnet
-      // traffic enters the tunnel to reach the outbound.
-      var exclude = <String>{
+      // T633 + 2026-12-23 SSH root fix: intranet (tailnet)
+      // space is route-excluded unconditionally, built-in
+      // entry on or off. It is only reachable through the
+      // user's own overlay; pulling it into the TUN breaks
+      // inbound tailnet sessions (SSH replies ride the proxy
+      // and the session drops). Broader bypass entries that
+      // cover it (fd00::/8) stay — they exclude more, which
+      // is safe for the overlay.
+      final exclude = <String>{
         if (bypassPrivateRoute)
           ...(bypassPrivateRouteAddress ??
               defaultDesktopBypassPrivateRouteAddress),
-        if (!tailscaleEnabled) ...intranetRouteExcludeAddress,
+        ...intranetRouteExcludeAddress,
       }.toList();
-      if (tailscaleEnabled) {
-        for (final intranet in intranetRouteExcludeAddress) {
-          exclude = subtractRoutePrefix(exclude, intranet);
-        }
-      }
       return copyWith(
         autoRoute: true,
         autoRedirect: system.isLinux,

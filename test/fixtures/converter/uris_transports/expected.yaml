@@ -603,6 +603,26 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: select
+    name: 学术科研
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 英国
+      - 德国
+      - 荷兰
+      - 法国
+    default-selected: 默认代理
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Scholar.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
     name: YouTube
     proxies:
       - 默认代理
@@ -1213,6 +1233,18 @@ rule-providers:
     url: https://golden.test/rules/clash/googlefcm.mrs
     path: ./ruleset/googlefcm.mrs
     path-in-bundle: geo/geosite/googlefcm.mrs
+  scholar:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-scholar-!cn.mrs
+    path: ./ruleset/category-scholar-!cn.mrs
+    path-in-bundle: geo/geosite/category-scholar-!cn.mrs
   youtube:
     type: http
     behavior: domain
@@ -1522,6 +1554,10 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))))),REJECT
   - RULE-SET,adblockmihomolite,AdBlock
   - RULE-SET,googlefcm,FCM
+  - DOMAIN,scholar.google.com,学术科研
+  - DOMAIN-SUFFIX,huggingface.co,学术科研
+  - DOMAIN-SUFFIX,docker.io,学术科研
+  - RULE-SET,scholar,学术科研
   - RULE-SET,youtube,YouTube
   - RULE-SET,google,Google
   - RULE-SET,google_ip,Google,no-resolve

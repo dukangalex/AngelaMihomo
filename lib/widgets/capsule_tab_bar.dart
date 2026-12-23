@@ -39,6 +39,13 @@ import 'google_bottom_nav_bar.dart';
 /// [CapsuleBarMinimizer], which wraps the shell body
 /// and runs the interaction dwell (T614 D).
 ///
+/// Combined21 (user ruling): borrow only the
+/// navigation effect form — floating translucent
+/// capsule, hairline rim, inner top highlight,
+/// selected ellipse highlight — in the zodiac
+/// （星辰大海） palette; geometry, faces, minimiser
+/// and every other surface stay as they are.
+///
 /// Motion follows the house rules: the morph runs on
 /// [AppSprings.springMove] resolved through the shared
 /// reduced-motion policy (audit D6/D7) — under reduced
@@ -276,15 +283,46 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             StarRailRadius.pill,
                           ),
                           child: BackdropFilter(
-                            filter: glassFilter(sigma: 20),
-                            child: ColoredBox(
-                              // Half-strength theme tint:
+                            filter: glassFilter(sigma: 26, saturation: 1.6),
+                            child: DecoratedBox(
+                              // Translucent zodiac tint:
                               // airy, never a solid slab,
                               // but with the blur the list
                               // text underneath loses its
-                              // letterforms entirely.
-                              color: navColor.withValues(
-                                alpha: dark ? 0.50 : 0.58,
+                              // letterforms entirely. The
+                              // hairline rim and inner top
+                              // highlight seat the capsule
+                              // as glass over the page;
+                              // hierarchy stays by
+                              // lightness, no shadow.
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  StarRailRadius.pill,
+                                ),
+                                border: Border.all(
+                                  color:
+                                      (context.starRail?.glowLine ??
+                                              Colors.white)
+                                          .withValues(
+                                            alpha: dark ? 0.16 : 0.35,
+                                          ),
+                                ),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color.alphaBlend(
+                                      ink.withValues(alpha: dark ? 0.10 : 0.08),
+                                      navColor.withValues(
+                                        alpha: dark ? 0.42 : 0.52,
+                                      ),
+                                    ),
+                                    navColor.withValues(
+                                      alpha: dark ? 0.42 : 0.52,
+                                    ),
+                                  ],
+                                  stops: const [0.0, 0.5],
+                                ),
                               ),
                             ),
                           ),
@@ -453,19 +491,30 @@ class _CapsuleFace extends StatelessWidget {
       borderRadius: BorderRadius.circular(StarRailRadius.pill),
       child: Container(
         decoration: BoxDecoration(
-          // The selected pill sits directly on the
-          // background (no bar frame since 2026-12-16),
-          // so it carries the whole thick/round/floating
-          // treatment: denser fill and hairline, hierarchy
-          // by lightness — no shadow (design ruling).
-          color: selected
-              ? selectedColor.withValues(alpha: dark ? 0.38 : 0.22)
-              : Colors.transparent,
+          // The selected face carries the ellipse
+          // highlight: denser zodiac fill, hairline rim
+          // and an inner top light, hierarchy by
+          // lightness — no shadow (design ruling).
+          color: selected ? null : Colors.transparent,
           borderRadius: BorderRadius.circular(StarRailRadius.pill),
           border: selected
               ? Border.all(
                   color: (context.starRail?.glowLine ?? Colors.white)
-                      .withValues(alpha: dark ? 0.28 : 0.6),
+                      .withValues(alpha: dark ? 0.35 : 0.6),
+                )
+              : null,
+          gradient: selected
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color.alphaBlend(
+                      ink.withValues(alpha: dark ? 0.14 : 0.10),
+                      selectedColor.withValues(alpha: dark ? 0.38 : 0.22),
+                    ),
+                    selectedColor.withValues(alpha: dark ? 0.38 : 0.22),
+                  ],
+                  stops: const [0.0, 0.55],
                 )
               : null,
         ),

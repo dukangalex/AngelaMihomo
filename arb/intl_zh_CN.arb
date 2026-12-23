@@ -1813,6 +1813,15 @@
   "converterPreviewDroppedLabel": "已丢弃的无效节点",
   "converterPreviewFailClosedDialerLabel": "已阻断的链式节点（入口缺失）",
   "converterPreviewGroupsLabel": "代理组",
+  "converterReadinessOk": "就绪自检：通过，节点、分组与规则引用完整。",
+  "converterReadinessIssues": "就绪自检发现问题：",
+  "converterReadinessNoProxies": "没有可用节点",
+  "converterReadinessDuplicate": "节点重名",
+  "converterReadinessEmptyGroup": "有空分组",
+  "converterReadinessDanglingMember": "分组引用了不存在的成员",
+  "converterReadinessDanglingTarget": "规则指向不存在的分组",
+  "converterReadinessDanglingProvider": "规则引用了不存在的规则集",
+  "converterReadinessMissingMatch": "缺少 MATCH 兜底规则",
   "toastViewDetail": "查看原始信息",
   "toastHideDetail": "收起原始信息",
   "coreNodeDnsTunTransition": "连接失败：隧道切换中，DNS 解析未完成。等切换完成后再试；若反复出现，请检查节点与网络。",
@@ -1932,6 +1941,21 @@
   "tailscaleGuideMagicDnsBody": "连上后可用设备名字（如 my-pc.xxx.ts.net）访问，不用记地址。解析不了时检查后台 MagicDNS 是否开启、对方是否在线。",
   "tailscaleGuideTroubleTitle": "连不上时怎么办",
   "tailscaleGuideTroubleBody": "登录没反应：重新获取登录链接再打开。\n等待批准：后台 Machines 里批准这台设备。\n超时：先让代理连通，再点「立即检查」。\n某台设备没回应：确认它在线。\n关开关即断开；下次开不用重新登录。",
+  "tailscalePeerPathDirect": "直连",
+  "tailscalePeerPathPeerRelay": "经 peer 中继",
+  "tailscalePeerPathRelay": "经 DERP 中继",
+  "tailscalePeerPathUnknown": "路径未建立",
+  "tailscaleKeyExpirySoon": "本设备密钥 {days} 天后到期，到期会掉线。请在管理后台关闭该设备密钥到期，或提前重新登录。",
+  "@tailscaleKeyExpirySoon": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleKeyExpiryExpired": "本设备密钥已到期，请重新登录，或在管理后台关闭密钥到期。",
+  "tailscaleGuideSelfHostTitle": "自建 DERP / Headscale",
+  "tailscaleGuideSelfHostBody": "是什么：连接总走中继且延迟高时，可自建 DERP 中继；不想用官方账号时，可自建 Headscale 控制服务器。\n默认：都不用建，官方中继与官方服务器开箱可用。\n怎么操作：DERP 按官方 derper 文档部署一台带域名与证书的服务器，再在管理后台的 DERP map 里加入它；Headscale 按其文档部署后，在本页「控制服务器」选自定义、填它的 https 地址，再用浏览器或 auth key 登录。\n动了会怎样：自建 DERP 只改变中继路径，不改变设备身份；换控制服务器等于换一个设备网络，要在新服务器重新登录，原网络的设备看不到。\n常见问题：自建服务器只用自己建的或信得过的，它协调整个设备网络。备份不含本设备密钥与登录状态，登出即清净；换设备或重装后需重新登录，设备名相同则地址通常不变。",
   "tailscaleGuideUsesTitle": "常用玩法：大模型、文件、远程桌面、局域网",
   "tailscaleGuideUsesBody": "先分清两件事：访问自己的电脑不用选出口节点，连上后按设备名或地址直接访问即可；选出口节点是让全部上网流量经那台设备出去。设备名和地址在状态详情页点开那台设备就能看到，名字打不开时换地址试。\n1. 用电脑上的本地大模型：电脑先启动 Ollama、LM Studio 等服务，并在服务设置里允许其他设备访问（只监听本机 127.0.0.1 时手机连不上），防火墙弹出时允许。手机浏览器或聊天应用里填 http://电脑名:11434（Ollama）；要用 OpenAI 兼容接口填 http://电脑名:11434/v1。LM Studio 常用端口 1234，以它界面显示的为准。模型在电脑上跑，手机只发问题、收回答，不用把数据发给云端。\n2. 传文件、看电脑文件：电脑把文件夹设为共享（Windows：文件夹右键 → 属性 → 共享；Mac：系统设置 → 通用 → 共享 → 文件共享），手机文件管理器选 SMB/网络存储，地址填 smb://电脑名/共享名，输入电脑账号密码。NAS 同理，填 NAS 的设备名即可。\n3. 远程桌面：Windows 专业版在设置里开启远程桌面，手机装远程桌面应用，地址填电脑名，登录电脑账号；Mac 开启屏幕共享后用 VNC 应用连电脑名。电脑要保持开机、不休眠。\n4. 访问家里局域网设备：路由器、打印机、摄像头、NAS 在电脑背后时，让电脑共享子网路由，再回本应用打开「接受子网路由」（步骤见该章节），之后按它们原来的局域网地址访问。\n5. 出口节点首选近设备：选出口时优先选离你近、在线稳定、最好有线联网的设备，如身边的电脑；哪怕最终出口 IP 和远方服务器一样，第一段路近，整体也更快、更不卡。远方服务器只作备用。日常上网想最快，选「无」恢复代理分流。\n6. 其他常用：预览电脑上正在开发的网页填 http://电脑名:端口；SSH 登录电脑、连家里游戏服务器、备份照片到 NAS，都是把地址换成设备名，其余照旧。\n安全：只连自己的设备；共享和远程桌面设强密码，不用的共享关掉；不要为这些服务在路由器上做端口转发到公网，经 Tailscale 访问已经够了。\n打不开时按序查：两台设备都在线 → 服务已启动且允许其他设备访问 → 防火墙放行 → 端口填对 → 名字换地址再试。",
   "tailscaleGuideLogoutBody": "是什么：让这台设备退出你的设备网络。只在已连接时出现这一行。\n默认：不用设置，重启也保持登录。\n怎么操作：点「退出登录」并确认。想回来时打开开关，重新用浏览器登录。\n动了会怎样：本设备断开，其他设备再也找不到它；这里的设置保留。已保存的密钥在退出时退役，不会悄悄把设备又登回去。\n常见问题：只是临时断开不用退出登录，用主开关即可，还保留登录。换账号或把设备给别人时才用退出登录。",
@@ -2118,6 +2142,8 @@
   "weakNetworkUdpRestricted": "当前网络疑似限制 UDP：自动组已降低 UDP 节点优先级，TCP 类节点更稳",
   "guideWeakNetworkTitle": "弱网自适应",
   "guideWeakNetworkBody": "本意：在物理弱网里保持流畅——地铁、隧道、地下室、高铁上信号衰减，WiFi 与蜂窝之间切换、基站之间切换、5G/4G 降级回升、IP 变化、间歇断续、高延迟抖动丢包时，尽量不断流、卡顿短、出隧道或切换后秒恢复，不用手动重连。默认开，好网时不做任何调整。\n\n信号切换时怎么做：短时间断续又回到同一网络（进出隧道、信号短暂消失）不杀连接、不清 DNS 缓存，连接靠重传自己接上，只提前预热当前节点；真切换（WiFi 切蜂窝、断得太久）立即关掉旧连接、清 DNS、预热新路，几秒内恢复；切换太频繁（信号边缘来回跳）不再反复断开，稳住等它安定。\n\n弱网期间还会：保活更勤，防运营商把闲置连接掐掉；测速判定放宽，抖动不误杀好节点、不来回换节点；DNS 给足时间，丢包时也能解析成功，缓存保留抗断续；若 UDP 节点全失败而 TCP 节点正常，判定网络限制 UDP，自动组优先 TCP 类节点。判断来自信号切换/断续事件和多节点同时变差的迹象，单个节点坏不触发。\n\n你手动设的检查间隔、容差、超时和手动选的节点都不动。不想自动调整可以关，关后恢复原来的切换处理。",
+  "guideAcademicTitle": "学术科研组",
+  "guideAcademicBody": "是什么：学会会议、科研数据库、期刊与科研工具（如 Hugging Face、Docker、Stack Overflow）单独成组，方便给期刊登录和科研下载选一个稳定的出口。\n默认：默认代理，导入订阅就能用，不用设置。\n怎么操作：在代理页点「学术科研」，选一个长期稳定的节点或地区组；不选就一直随默认代理。\n动了会怎样：只影响学术科研域名，国内学术站点仍直连，其他分流不变。\n常见问题：期刊提示地区不对时，把本组换到机构所在地区的出口再刷新；下载慢时换自动选择。",
   "historyHealth": "历史健康度",
   "recordDelayHistory": "记录测速历史",
   "recordDelayHistoryDesc": "只在本机保留最近 7 天测速结果",

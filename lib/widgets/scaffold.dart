@@ -301,17 +301,23 @@ class CommonScaffoldState extends State<CommonScaffold> {
 
   /// Integrated translucent top bar (user rulings
   /// 2026-12-22 07:12 MST integrated form, 17:47 MST
-  /// correction): the eyebrow bar is one with the page —
-  /// a full-bleed frosted ground from the top edge, same
-  /// backdrop tint, gradient dissolving into the page at
+  /// correction; combined21: borrow only the header /
+  /// navigation effect form — whole-bar translucency,
+  /// lower edge dissolving, circular glass buttons —
+  /// while the zodiac （星辰大海） palette and every
+  /// other surface stay exactly as they are): the
+  /// eyebrow bar is one with the page — a full-bleed
+  /// frosted ground from the top edge in the zodiac
+  /// nav tint, gradient dissolving into the page at
   /// its foot, no pill clip, no margin, no separate
-  /// floating strip. The translucency is over the page
-  /// ground only: the bar sits in the layout flow and
-  /// the body starts below it, so the bar never covers
-  /// page content and scrolling content is clipped at
-  /// the bar's foot instead of passing underneath it.
+  /// floating strip. The bar sits in the layout flow
+  /// and the body starts below it, so the bar never
+  /// covers page content.
   static const double topBarHeight = 52;
   static const double topBarMargin = 18;
+
+  /// Circular glass button diameter in the eyebrow bar.
+  static const double topBarButtonSize = 44;
 
   Widget _frostedTopBarGround(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -324,22 +330,52 @@ class CommonScaffoldState extends State<CommonScaffold> {
     // ClipRRect used to provide this clip).
     return ClipRect(
       child: BackdropFilter(
-        filter: glassFilter(sigma: 20),
+        filter: glassFilter(sigma: 22, saturation: 1.5),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                navColor.withValues(alpha: dark ? 0.52 : 0.60),
-                navColor.withValues(alpha: dark ? 0.30 : 0.38),
+                navColor.withValues(alpha: dark ? 0.72 : 0.68),
+                navColor.withValues(alpha: dark ? 0.38 : 0.40),
                 navColor.withValues(alpha: 0.0),
               ],
-              stops: const [0.0, 0.72, 1.0],
+              stops: const [0.0, 0.70, 1.0],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Circular glass buttons for the eyebrow bar: every
+  /// IconButton the bar carries (leading, search, page
+  /// actions) seats in a translucent zodiac-ink disc
+  /// with a hairline rim, over the frosted ground. The
+  /// theme is scoped to this AppBar only — buttons
+  /// elsewhere keep their existing form.
+  Widget _glassButtons(BuildContext context, Widget child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = context.colorScheme.onSurface;
+    final rim = context.starRail?.glowLine ?? ink;
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: ButtonStyle(
+          fixedSize: const WidgetStatePropertyAll(
+            Size(topBarButtonSize, topBarButtonSize),
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            ink.withValues(alpha: dark ? 0.08 : 0.06),
+          ),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: rim.withValues(alpha: dark ? 0.14 : 0.22)),
+          ),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ),
+      child: child,
     );
   }
 
@@ -368,40 +404,43 @@ class CommonScaffoldState extends State<CommonScaffold> {
                           horizontal: topBarMargin,
                         ),
                         child: _buildAppBarWrap(
-                          AppBar(
-                            centerTitle: widget.centerTitle ?? false,
-                            leading: _buildLeading(),
-                            toolbarHeight: topBarHeight,
-                            backgroundColor: Colors.transparent,
-                            elevation: 0,
-                            scrolledUnderElevation: 0,
-                            surfaceTintColor: Colors.transparent,
-                            titleSpacing: 4,
-                            flexibleSpace: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                if (widget.onAppBarDoubleTap != null)
-                                  if (widget.appBarDoubleTapHint != null)
-                                    GestureHintTooltip(
-                                      message: widget.appBarDoubleTapHint!,
-                                      child: GestureDetector(
+                          _glassButtons(
+                            context,
+                            AppBar(
+                              centerTitle: widget.centerTitle ?? false,
+                              leading: _buildLeading(),
+                              toolbarHeight: topBarHeight,
+                              backgroundColor: Colors.transparent,
+                              elevation: 0,
+                              scrolledUnderElevation: 0,
+                              surfaceTintColor: Colors.transparent,
+                              titleSpacing: 4,
+                              flexibleSpace: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  if (widget.onAppBarDoubleTap != null)
+                                    if (widget.appBarDoubleTapHint != null)
+                                      GestureHintTooltip(
+                                        message: widget.appBarDoubleTapHint!,
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onDoubleTap: widget.onAppBarDoubleTap,
+                                        ),
+                                      )
+                                    else
+                                      GestureDetector(
                                         behavior: HitTestBehavior.opaque,
                                         onDoubleTap: widget.onAppBarDoubleTap,
                                       ),
-                                    )
-                                  else
-                                    GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onDoubleTap: widget.onAppBarDoubleTap,
-                                    ),
-                              ],
-                            ),
-                            title: _buildTitle(state.searchState),
-                            actions: _buildActions(
-                              state.searchState != null,
-                              state.actions.isNotEmpty
-                                  ? state.actions
-                                  : widget.actions ?? [],
+                                ],
+                              ),
+                              title: _buildTitle(state.searchState),
+                              actions: _buildActions(
+                                state.searchState != null,
+                                state.actions.isNotEmpty
+                                    ? state.actions
+                                    : widget.actions ?? [],
+                              ),
                             ),
                           ),
                         ),

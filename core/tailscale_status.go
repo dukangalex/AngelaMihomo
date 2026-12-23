@@ -45,6 +45,7 @@ type tailscaleStatusPayload struct {
 	Account         string                 `json:"account,omitempty"`
 	SelfName        string                 `json:"self-name,omitempty"`
 	SelfDNSName     string                 `json:"self-dns-name,omitempty"`
+	SelfKeyExpiry   string                 `json:"self-key-expiry,omitempty"`
 	SelfIPs         []string               `json:"self-ips,omitempty"`
 	MagicDNSSuffix  string                 `json:"magic-dns-suffix,omitempty"`
 	ExitNodes       []string               `json:"exit-nodes,omitempty"`
@@ -109,6 +110,7 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 		Account:             status.Account,
 		SelfName:            status.SelfName,
 		SelfDNSName:         status.SelfDNSName,
+		SelfKeyExpiry:       status.SelfKeyExpiry,
 		SelfIPs:             status.SelfIPs,
 		MagicDNSSuffix:      status.MagicDNSSuffix,
 		ExitNodes:           status.ExitNodes,

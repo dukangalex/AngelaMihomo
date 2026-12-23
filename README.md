@@ -46,6 +46,18 @@
 
 项目原则为六条地基，六条同级，任何取舍不以牺牲其中一条为代价：隐私、数据安全、高效节能、运行平稳、能力显式、开箱即用。隐私细则见 [PRIVACY-GUIDELINES.md](PRIVACY-GUIDELINES.md)。
 
+### 本地优先，无后端
+
+| | 云中转类客户端 | 本项目 |
+| --- | --- | --- |
+| 订阅转换 | 订阅原文发到服务器转换 | 设备本地转换，原文不离开设备 |
+| 账号与遥测 | 注册账号、行为统计回流 | 无账号、无广告、无统计收集 |
+| 凭据存放 | 可能随云备份迁移 | 只存本机；备份不含组网密钥与登录状态，登出即清净 |
+| 地理查询 | 在线接口查询出口归属 | 本地数据库查询，零外发 |
+| 数据更新 | 依赖第三方 CDN | 自有仓库签名分发，安装前验签 |
+
+截图与演示图均为示例数据，不代表真实订阅或真实出口。
+
 ### chain.36 试用版要点（验收中，未正式发布）
 
 chain.36 正在试用验收，尚未打正式版标签；正式发布以 Releases 页面置顶版本为准。这一版的现行口径：
@@ -64,7 +76,20 @@ chain.36 正在试用验收，尚未打正式版标签；正式发布以 Release
 
 ## 下载
 
-四平台同版，正式版资产共 20 件（18 个安装包，含 Android lite 精简版 1 件，另加 `sha256sums.txt` 校验清单与其签名文件）；最新版本以本仓库 [Releases](https://github.com/dukangalex/AngelaMihomo/releases) 页面置顶的正式版为准（本页不写死版本号，以免过期）。全部安装包只通过该页面分发，未上架应用商店。
+**下载前先知道（分发短板明示）**：全部安装包只通过 GitHub Releases 分发，未上架任何应用商店；Windows 安装包未做商业代码签名，macOS 未经 Apple 公证，首次打开需按系统提示放行；Android lite 精简版不含 Tailscale 组网入口。介意这些的，请勿下载。
+
+四平台同版，正式版资产共 20 件（18 个安装包，含 Android lite 精简版 1 件，另加 `sha256sums.txt` 校验清单与其签名文件）；最新版本以本仓库 [Releases](https://github.com/dukangalex/AngelaMihomo/releases) 页面置顶的正式版为准（本页不写死版本号，以免过期）。
+
+### 组件版本
+
+| 组件 | 版本口径 |
+| --- | --- |
+| 应用 | 见 Releases 置顶正式版 |
+| Mihomo 内核 | v1.19.35（与 `core/CORE_VERSION` 同步） |
+| Tailscale 组网 | 官方 1.106.7 自有化维护 |
+| GEO 数据 | 自有仓每日世代，App 内资源页显示当前世代与校验状态 |
+
+每版发布说明按此表列明三组件版本，变更逐项写清。
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
@@ -133,7 +158,7 @@ dart setup.dart windows --arch amd64 --out app
 - **[Scamalytics](https://scamalytics.com)**：IP 风险检测功能的数据参考来源，该功能默认关闭，用户手动开启后按需查询。
 - **随包字体**：[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)（SIL OFL 1.1）、[Noto Sans SC](https://github.com/googlefonts/noto-cjk)（Google/Adobe，SIL OFL 1.1，随包为子集版）、[Twemoji](https://github.com/twitter/twemoji)（图形 © Twitter, Inc 与贡献者，CC BY 4.0；随包 COLR 字体为 Mozilla [twemoji-colr](https://github.com/mozilla/twemoji-colr) 构建，其代码 Apache-2.0）、Icons 图标字体（由 [IcoMoon](https://icomoon.io) 生成，© Keyamoon，CC BY 4.0）。许可全文与署名文件随包附于 `assets/fonts/licenses/`。链式入口/落地金色双排链图标几何源自 Twemoji ⛓️（U+26D3，CC BY 4.0），重染金色、无背景。
 
-启发与使用参考：[Zashboard](https://github.com/Zephyruso/zashboard)、[CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid)、[Sparkle](https://github.com/xishang0128/sparkle)、[SFA](https://github.com/SagerNet/sing-box-for-android)、[HUSI](https://github.com/xchacha20-poly1305/husi)、[V2rayN](https://github.com/2dust/v2rayN)。
+启发与使用参考：[Zashboard](https://github.com/Zephyruso/zashboard)、[CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid)、[Sparkle](https://github.com/xishang0128/sparkle)、[SFA](https://github.com/SagerNet/sing-box-for-android)、[HUSI](https://github.com/xchacha20-poly1305/husi)、[V2rayN](https://github.com/2dust/v2rayN)、[Roamtty](https://roamtty.com/) 与 [mosh](https://mosh.org/)（弱网机制与产品表达启发，机制自研、未使用其代码）。
 
 ## 许可
 

@@ -164,11 +164,17 @@ rules:
 	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
 		t.Fatal(err)
 	}
-	for _, prefix := range raw.Tun.RouteExcludeAddress {
-		for _, intranet := range intranetPrefixes {
+	// 2026-12-23 SSH fix: tailnet stays route-excluded even
+	// with the built-in entry on.
+	for _, intranet := range intranetPrefixes {
+		found := false
+		for _, prefix := range raw.Tun.RouteExcludeAddress {
 			if prefix.Masked() == intranet {
-				t.Errorf("tailnet prefix %v still route-excluded with the entry on", prefix)
+				found = true
 			}
+		}
+		if !found {
+			t.Errorf("tailnet prefix %v not route-excluded with the entry on", intranet)
 		}
 	}
 	lan := netip.MustParsePrefix("192.168.0.0/16")

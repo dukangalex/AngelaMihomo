@@ -51,13 +51,39 @@ void main() {
       expect(a.isWeak, isTrue);
     });
 
-    test('wide jitter tail is weak', () {
+    test('zero-loss sawtooth jitter is not weak (T693)', () {
+      // Wireless retransmission bursts: healthy median,
+      // spiking tail, nothing failing. The nodes are not
+      // worse; flipping the weak tier here would retune
+      // probing and bounce the landing node for no gain.
       final a = assessWeakNetwork({
         'a': samples([100, 120, 1800]),
         'b': samples([110, 130, 2000]),
         'c': samples([90, 140, 1600]),
       }, {});
+      expect(a.isWeak, isFalse);
+      expect(a.sawtoothJitter, isTrue);
+      expect(a.failureRate, 0);
+    });
+
+    test('jitter tail with loss is congestion, still weak', () {
+      final a = assessWeakNetwork({
+        'a': samples([100, 120, 1800, -1]),
+        'b': samples([110, 130, 2000, -1]),
+        'c': samples([90, 140, 1600, 150]),
+      }, {});
       expect(a.isWeak, isTrue);
+      expect(a.sawtoothJitter, isFalse);
+    });
+
+    test('sawtooth shape with a bad median is still weak', () {
+      final a = assessWeakNetwork({
+        'a': samples([700, 720, 2400]),
+        'b': samples([680, 710, 2600]),
+        'c': samples([690, 730, 2200]),
+      }, {});
+      expect(a.isWeak, isTrue);
+      expect(a.sawtoothJitter, isFalse);
     });
 
     test('too little evidence never flips the tier', () {

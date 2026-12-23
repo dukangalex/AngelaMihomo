@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/component/resolver"
+	D "github.com/miekg/dns"
 	"tailscale.com/ipn"
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/key"
 	"tailscale.com/types/views"
-	D "github.com/miekg/dns"
 )
 
 // The status detail page's data contract: account from the self
@@ -36,10 +36,11 @@ func TestMapTailscaleStatus(t *testing.T) {
 			MagicDNSSuffix: "example.ts.net",
 		},
 		Self: &ipnstate.PeerStatus{
-			Online:   true,
-			HostName: "phone",
-			DNSName:  "phone.example.ts.net.",
-			UserID:   42,
+			Online:    true,
+			HostName:  "phone",
+			DNSName:   "phone.example.ts.net.",
+			UserID:    42,
+			KeyExpiry: &keyExpiry,
 		},
 		User: map[tailcfg.UserID]tailcfg.UserProfile{
 			42: {ID: 42, LoginName: "user@example.com"},
@@ -84,6 +85,9 @@ func TestMapTailscaleStatus(t *testing.T) {
 	}
 	if out.SelfName != "phone" || out.SelfDNSName != "phone.example.ts.net" {
 		t.Errorf("self = %q/%q", out.SelfName, out.SelfDNSName)
+	}
+	if out.SelfKeyExpiry != "2027-06-01T00:00:00Z" {
+		t.Errorf("self key expiry = %q, want RFC3339 of Self.KeyExpiry", out.SelfKeyExpiry)
 	}
 	if len(out.SelfIPs) != 2 || out.SelfIPs[0] != "100.64.0.1" {
 		t.Errorf("self IPs = %v", out.SelfIPs)

@@ -297,43 +297,46 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m122(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m123(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
+  static String m123(days) =>
+      "이 기기 키가 ${days}일 후 만료되어 연결이 끊깁니다. 관리 콘솔에서 이 기기의 키 만료를 끄거나, 그 전에 다시 로그인하세요.";
 
-  static String m124(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
+  static String m124(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
 
-  static String m125(error) => "Could not log out: ${error}";
+  static String m125(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
 
-  static String m126(suffix) => "MagicDNS names end with .${suffix}";
+  static String m126(error) => "Could not log out: ${error}";
 
-  static String m127(count) => "Offline ${count}";
+  static String m127(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m128(count) => "Online ${count}";
+  static String m128(count) => "Offline ${count}";
 
-  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m129(count) => "Online ${count}";
 
-  static String m130(ms) => "Direct - ${ms} ms";
+  static String m130(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m131(ms) => "Via peer relay - ${ms} ms";
+  static String m131(ms) => "Direct - ${ms} ms";
 
-  static String m132(ip) => "This device: ${ip}";
+  static String m132(ms) => "Via peer relay - ${ms} ms";
 
-  static String m133(count) => "${count} subnet routes";
+  static String m133(ip) => "This device: ${ip}";
 
-  static String m134(reason) =>
-      "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
+  static String m134(count) => "${count} subnet routes";
 
   static String m135(reason) =>
+      "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
+
+  static String m136(reason) =>
       "설치 프로그램을 시작할 수 없습니다. 이유: ${reason}. 해결 방법: 앱 캐시 폴더에서 다운로드한 파일을 직접 열거나, GitHub 릴리스 페이지에서 패키지를 다운로드해 수동으로 설치하세요.";
 
-  static String m136(success, failed) =>
+  static String m137(success, failed) =>
       "업데이트 완료: 성공 ${success}개, 실패 ${failed}개";
 
-  static String m137(changed, verified, failed) =>
+  static String m138(changed, verified, failed) =>
       "업데이트 완료: 업데이트 ${changed}개, 최신 확인 ${verified}개, 실패 ${failed}개";
 
-  static String m138(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m139(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m139(count) => "${Intl.plural(count, other: '년')}";
+  static String m140(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1020,6 +1023,33 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("노드"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("변환 결과"),
+    "converterReadinessDanglingMember": MessageLookupByLibrary.simpleMessage(
+      "그룹이 없는 멤버를 참조합니다",
+    ),
+    "converterReadinessDanglingProvider": MessageLookupByLibrary.simpleMessage(
+      "규칙이 없는 규칙 집합을 참조합니다",
+    ),
+    "converterReadinessDanglingTarget": MessageLookupByLibrary.simpleMessage(
+      "규칙이 없는 그룹을 가리킵니다",
+    ),
+    "converterReadinessDuplicate": MessageLookupByLibrary.simpleMessage(
+      "노드 이름이 중복됩니다",
+    ),
+    "converterReadinessEmptyGroup": MessageLookupByLibrary.simpleMessage(
+      "빈 그룹이 있습니다",
+    ),
+    "converterReadinessIssues": MessageLookupByLibrary.simpleMessage(
+      "준비 상태 점검에서 문제가 발견되었습니다:",
+    ),
+    "converterReadinessMissingMatch": MessageLookupByLibrary.simpleMessage(
+      "MATCH 폴백 규칙이 없습니다",
+    ),
+    "converterReadinessNoProxies": MessageLookupByLibrary.simpleMessage(
+      "사용 가능한 노드가 없습니다",
+    ),
+    "converterReadinessOk": MessageLookupByLibrary.simpleMessage(
+      "준비 상태 점검: 통과 — 노드, 그룹, 규칙 참조가 완전합니다.",
+    ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "구독 링크 또는 노드 링크를 한 줄에 하나씩 또는 | 로 구분 — 여러 개는 하나의 설정으로 합쳐집니다",
     ),
@@ -1603,6 +1633,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianThemis": MessageLookupByLibrary.simpleMessage("테미스"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("우라노스"),
     "guardianZeus": MessageLookupByLibrary.simpleMessage("제우스"),
+    "guideAcademicBody": MessageLookupByLibrary.simpleMessage(
+      "무엇인가요: 학회·컨퍼런스, 연구 데이터베이스, 저널, 연구 도구(Hugging Face, Docker, Stack Overflow 등)를 별도 그룹으로 묶어 저널 로그인과 연구 다운로드에 안정적인 출구를 고를 수 있습니다.\n기본값: 기본 프록시입니다. 구독을 가져오면 바로 사용할 수 있고 설정이 필요 없습니다.\n사용법: 프록시 페이지에서 학술 그룹을 눌러 장기적으로 안정적인 노드나 지역 그룹을 고르세요. 고르지 않으면 기본 프록시를 따릅니다.\n바뀌는 점: 학술·연구 도메인에만 영향을 줍니다. 국내 학술 사이트는 여전히 직접 연결되고 다른 라우팅은変わ지 않습니다.\n자주 묻는 문제: 저널이 지역 오류를 표시하면 이 그룹을 소속 기관 지역의 출구로 바꾸고 새로고침하세요. 다운로드가 느리면 자동 선택으로 바꾸세요.",
+    ),
+    "guideAcademicTitle": MessageLookupByLibrary.simpleMessage("학술·연구 그룹"),
     "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
       "무엇인가: 입구와 출구가 서로 다른 프로토콜을 쓰면 그 사이에 트래픽 번역 층이 들어갑니다. 가는 길에는 출구 트래픽을 입구 서버가 이해하는 형태로 번역하고, 돌아오는 길에는 되돌리므로 양방향 모두 설정 없이 통합니다. 기본값: 완전 자동. 입구와 출구만 고르면 바로 쓸 수 있습니다. 앱이 입구 프로토콜에 맞는 운반 방식(네이티브 UDP, XUDP, UoT 등)을 자동으로 고르고, 통하지 않으면 다음 방식, 그다음 입구를 바꿔 가며 결과를 기억합니다. 손댈 때: 보통은 없습니다. 입구 풀의 어떤 노드도 UDP를 운반할 수 없을 때만 한 번 알립니다. 그때는 UDP를 지원하는 입구로 바꾸면 됩니다. 트래픽이 입구를 우회해 출구로 직접 가는 일은 절대 없습니다.",
     ),
@@ -3615,6 +3649,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
       "Connect in three steps (recommended)",
     ),
+    "tailscaleGuideSelfHostBody": MessageLookupByLibrary.simpleMessage(
+      "무엇인가요: 연결이 항상 릴레이를 거치고 지연이 크면 자체 DERP 릴레이를, 공식 계정을 쓰고 싶지 않으면 자체 Headscale 제어 서버를 운영할 수 있습니다.\n기본값: 둘 다 필요 없습니다. 공식 릴레이와 서버가 바로 작동합니다.\n사용법: DERP는 공식 derper 문서대로 도메인과 인증서가 있는 서버에 배포한 뒤 관리 콘솔의 DERP map에 추가하세요. Headscale는 그 문서대로 배포한 뒤 여기서 제어 서버의 사용자 지정을 골라 https 주소를 입력하고 브라우저나 auth key로 로그인하세요.\n바뀌는 점: 자체 DERP는 릴레이 경로만 바꾸고 기기 신원은 바꾸지 않습니다. 제어 서버를 바꾸면 다른 기기 네트워크로 옮기는 것이어서 거기서 다시 로그인해야 하고 원래 네트워크의 기기는 보이지 않습니다.\n자주 묻는 문제: 직접 운영하거나 신뢰할 수 있는 서버만 사용하세요. 전체 기기 네트워크를 조정합니다. 백업에는 이 기기 키와 로그인 상태가 들어가지 않으며 로그아웃하면 지워집니다. 기기를 바꾸거나 재설치하면 다시 로그인해야 하고, 기기 이름이 같으면 주소는 보통 그대로입니다.",
+    ),
+    "tailscaleGuideSelfHostTitle": MessageLookupByLibrary.simpleMessage(
+      "자체 DERP / Headscale",
+    ),
     "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
       "What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.",
     ),
@@ -3655,12 +3695,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m123,
+    "tailscaleKeyExpiryExpired": MessageLookupByLibrary.simpleMessage(
+      "이 기기 키가 만료되었습니다. 다시 로그인하거나 관리 콘솔에서 키 만료를 끄세요.",
+    ),
+    "tailscaleKeyExpirySoon": m123,
+    "tailscaleLastDialFailure": m124,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m124,
+    "tailscaleLoginFrontPath": m125,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -3701,16 +3745,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m125,
+    "tailscaleLogoutFailed": m126,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m126,
+    "tailscaleMagicDnsSuffix": m127,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m127,
-    "tailscaleOnlineCount": m128,
+    "tailscaleOfflineCount": m128,
+    "tailscaleOnlineCount": m129,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -3723,6 +3767,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
     "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerPathDirect": MessageLookupByLibrary.simpleMessage("직접 연결"),
+    "tailscalePeerPathPeerRelay": MessageLookupByLibrary.simpleMessage(
+      "peer 릴레이 경유",
+    ),
+    "tailscalePeerPathRelay": MessageLookupByLibrary.simpleMessage(
+      "DERP 릴레이 경유",
+    ),
+    "tailscalePeerPathUnknown": MessageLookupByLibrary.simpleMessage("경로 없음"),
     "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage(
       "Subnet Routes",
     ),
@@ -3736,17 +3788,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m129,
-    "tailscalePingDirect": m130,
+    "tailscalePingDerp": m130,
+    "tailscalePingDirect": m131,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m131,
+    "tailscalePingPeerRelay": m132,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("다시 로그인"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "이 기기를 로그아웃하고 브라우저로 새로 로그인합니다. 저장된 로그인이 더 이상 작동하지 않을 때(예: 키 취소) 사용하세요.",
     ),
-    "tailscaleSelfIp": m132,
+    "tailscaleSelfIp": m133,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -3769,7 +3821,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m133,
+    "tailscaleSubnetRoutesCount": m134,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4002,11 +4054,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("제목 없음"),
     "unpin": MessageLookupByLibrary.simpleMessage("고정 해제"),
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
-    "updateDownloadFailedReason": m134,
+    "updateDownloadFailedReason": m135,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("업데이트 다운로드 중"),
-    "updateInstallLaunchFailed": m135,
-    "updatePartialSummary": m136,
-    "updatePartialSummaryDetailed": m137,
+    "updateInstallLaunchFailed": m136,
+    "updatePartialSummary": m137,
+    "updatePartialSummaryDetailed": m138,
     "updatePaused": MessageLookupByLibrary.simpleMessage("일시 정지됨"),
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4029,7 +4081,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("업로드 속도"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m138,
+    "urlTip": m139,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
@@ -4117,7 +4169,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
-    "years": m139,
+    "years": m140,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 강화"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 DNS를 앱별로 나누고 리졸버 캐시를 분리합니다. 루트와 강화 모듈이 설치된 Zygisk Next(또는 Magisk 내장 Zygisk)가 필요합니다.",

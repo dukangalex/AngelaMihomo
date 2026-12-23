@@ -45,7 +45,7 @@ void main() {
 
     // At rest the credential is ENC2~ ciphertext, never plaintext.
     final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString('warp_relay_v1');
+    final stored = prefs.getString('warp_relay_v2');
     expect(stored, startsWith('ENC2~'));
     expect(stored, isNot(contains('synthetic-private')));
     expect(stored, isNot(contains('token-1')));
@@ -91,7 +91,7 @@ void main() {
 
   test('undecryptable stored credential re-registers', () async {
     SharedPreferences.setMockInitialValues({
-      'warp_relay_v1': 'ENC2~not-a-real-ciphertext',
+      'warp_relay_v2': 'ENC2~not-a-real-ciphertext',
     });
     var calls = 0;
     final relay = await WarpRelayStore.instance.ensureRelay(
@@ -116,5 +116,22 @@ void main() {
       register: register,
     );
     expect(reloaded?['server'], '162.159.198.2');
+  });
+
+  test('enrolled WG endpoint migrates to the h2 MASQUE endpoint', () async {
+    // combined20 persisted the enrolment-returned WireGuard
+    // endpoint (…:2408) as the relay target (combined21 Bug 2).
+    Future<Map<String, Object?>> register(String? entry) async => {
+      'proxy': {...relayProxy, 'server': '203.0.113.9', 'port': 2408},
+      'id': 'device-1',
+      'token': 'token-1',
+    };
+    await WarpRelayStore.instance.ensureRelay(register: register);
+    WarpRelayStore.instance.resetForTesting();
+    final reloaded = await WarpRelayStore.instance.ensureRelay(
+      register: register,
+    );
+    expect(reloaded?['server'], '162.159.198.2');
+    expect(reloaded?['port'], 443);
   });
 }

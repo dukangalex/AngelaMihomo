@@ -87,29 +87,42 @@ void main() {
     expect(tapped, 2);
   });
 
-  testWidgets('no outer frame: selected pill floats on frost', (tester) async {
+  testWidgets('floating glass capsule: rim, frost, ellipse highlight', (
+    tester,
+  ) async {
     await pumpBar(tester, currentIndex: 0, onTap: (_) {});
-    // 2026-12-16 (user: 导航这里也去掉其大外框）: no
-    // framed glass container; the follow-up
-    // calibration （太透明/不要太实） is a frameless
-    // frost layer under the faces — backdrop blur
-    // plus a half-strength theme tint, no border,
-    // no bar-wide shadow.
+    // Combined21: floating translucent capsule with a
+    // hairline rim and inner top highlight over a
+    // backdrop blur, selected ellipse highlight, no
+    // bar-wide shadow; zodiac palette unchanged.
     expect(
       find.byWidgetPredicate((w) => w.runtimeType.toString() == 'GlassSurface'),
       findsNothing,
     );
     expect(find.byType(BackdropFilter), findsOneWidget);
-    final frost = tester.widget<ColoredBox>(
+    final frost = tester.widget<DecoratedBox>(
       find.descendant(
         of: find.byType(BackdropFilter),
-        matching: find.byType(ColoredBox),
+        matching: find.byType(DecoratedBox),
       ),
     );
-    expect(frost.color.a, closeTo(0.50, 0.001), reason: 'dark frost alpha');
-    // The selected face's pill carries fill only —
-    // no shadow (lightness ruling); an idle face
-    // carries neither.
+    final frostDecoration = frost.decoration as BoxDecoration;
+    final frostGradient = frostDecoration.gradient! as LinearGradient;
+    expect(
+      frostGradient.colors.last.a,
+      closeTo(0.42, 0.001),
+      reason: 'dark frost alpha',
+    );
+    expect(
+      frostGradient.colors.first.a,
+      greaterThan(frostGradient.colors.last.a),
+      reason: 'inner top highlight',
+    );
+    expect(frostDecoration.border, isNotNull, reason: 'hairline rim');
+    expect(frostDecoration.boxShadow, isNull);
+    // The selected face carries the ellipse highlight
+    // gradient — no shadow (lightness ruling); an idle
+    // face carries neither.
     BoxDecoration faceDecoration(String name) => tester
         .widgetList<Container>(
           find.ancestor(of: itemLabel(name), matching: find.byType(Container)),
@@ -118,10 +131,12 @@ void main() {
         .whereType<BoxDecoration>()
         .first;
     final selected = faceDecoration(PageLabel.dashboard.localizedName);
-    expect(selected.color, isNot(Colors.transparent));
+    expect(selected.gradient, isNotNull, reason: 'ellipse highlight');
+    expect(selected.border, isNotNull);
     expect(selected.boxShadow, isNull);
     final idle = faceDecoration(PageLabel.proxies.localizedName);
     expect(idle.color, Colors.transparent);
+    expect(idle.gradient, isNull);
     expect(idle.boxShadow, isNull);
   });
 
@@ -181,20 +196,26 @@ void main() {
     expect(hovers, contains((4, false)));
   });
 
-  testWidgets('frost tint is half-strength in light too', (tester) async {
+  testWidgets('frost tint stays translucent in light too', (tester) async {
     await pumpBar(
       tester,
       currentIndex: 0,
       onTap: (_) {},
       brightness: Brightness.light,
     );
-    final frost = tester.widget<ColoredBox>(
+    final frost = tester.widget<DecoratedBox>(
       find.descendant(
         of: find.byType(BackdropFilter),
-        matching: find.byType(ColoredBox),
+        matching: find.byType(DecoratedBox),
       ),
     );
-    expect(frost.color.a, closeTo(0.58, 0.001), reason: 'light frost alpha');
+    final frostGradient =
+        (frost.decoration as BoxDecoration).gradient! as LinearGradient;
+    expect(
+      frostGradient.colors.last.a,
+      closeTo(0.52, 0.001),
+      reason: 'light frost alpha',
+    );
     // Idle labels keep the stepped-up ink so they win
     // over blurred list text behind the frost.
     final idleLabel = tester.widget<Text>(

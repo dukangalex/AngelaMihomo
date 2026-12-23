@@ -480,9 +480,10 @@ void main() {
       contains('angelamihomo-icons/main/icon/svg/common/Media.svg'),
     );
 
-    // 十个新集的提供者定义与既有条目同构；提供者总数 40 → 50
+    // 十个新集的提供者定义与既有条目同构；提供者总数 40 → 50，
+    // 学术科研 scholar 集（T696）再加一条 → 51
     final providers = result['rule-providers'] as Map;
-    expect(providers, hasLength(50));
+    expect(providers, hasLength(51));
     for (final name in mediaSets) {
       final provider = providers[name] as Map;
       expect(

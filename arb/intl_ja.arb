@@ -1811,6 +1811,15 @@
   "converterPreviewDroppedLabel": "除外された無効なノード",
   "converterPreviewFailClosedDialerLabel": "ブロックされたチェーン接続ノード（入口なし）",
   "converterPreviewGroupsLabel": "プロキシグループ",
+  "converterReadinessOk": "準備チェック：合格 — ノード、グループ、ルール参照は完全です。",
+  "converterReadinessIssues": "準備チェックで問題が見つかりました：",
+  "converterReadinessNoProxies": "使用可能なノードがありません",
+  "converterReadinessDuplicate": "ノード名が重複しています",
+  "converterReadinessEmptyGroup": "空のグループがあります",
+  "converterReadinessDanglingMember": "グループが存在しないメンバーを参照しています",
+  "converterReadinessDanglingTarget": "ルールが存在しないグループを指しています",
+  "converterReadinessDanglingProvider": "ルールが存在しないルールセットを参照しています",
+  "converterReadinessMissingMatch": "MATCH フォールバックルールがありません",
   "toastViewDetail": "元のメッセージを表示",
   "toastHideDetail": "元のメッセージを隠す",
   "coreNodeDnsTunTransition": "接続に失敗しました：トンネル切替中で DNS 解決が完了しませんでした。切替完了後に再試行してください。繰り返す場合はノードとネットワークを確認してください。",
@@ -1915,6 +1924,21 @@
   "tailscaleGuideMagicDnsBody": "Once connected, use device names (like my-pc.xxx.ts.net) instead of addresses. If a name does not resolve, check MagicDNS is on in the admin console and the device is online.",
   "tailscaleGuideTroubleTitle": "If it does not connect",
   "tailscaleGuideTroubleBody": "Sign-in does nothing: get a fresh login link and open it again.\nWaiting for approval: approve this device under Machines.\nTimeout: get your proxy connected first, then tap Check now.\nA device does not respond: make sure it is online.\nTurning the switch off disconnects; next time no sign-in is needed.",
+  "tailscalePeerPathDirect": "直接接続",
+  "tailscalePeerPathPeerRelay": "peer リレー経由",
+  "tailscalePeerPathRelay": "DERP リレー経由",
+  "tailscalePeerPathUnknown": "経路未確立",
+  "tailscaleKeyExpirySoon": "このデバイスのキーは {days} 日後に期限切れになり、切断されます。管理コンソールでこのデバイスのキー期限を無効にするか、期限前に再ログインしてください。",
+  "@tailscaleKeyExpirySoon": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleKeyExpiryExpired": "このデバイスのキーは期限切れです。再ログインするか、管理コンソールでキー期限を無効にしてください。",
+  "tailscaleGuideSelfHostTitle": "自前 DERP / Headscale",
+  "tailscaleGuideSelfHostBody": "内容：接続が常にリレー経由で遅延が高い場合は自前の DERP リレーを、公式アカウントを使いたくない場合は自前の Headscale 制御サーバーを運用できます。\n既定：どちらも不要です。公式リレーと公式サーバーがそのまま使えます。\n操作：DERP は公式 derper ドキュメントに従いドメインと証明書のあるサーバーにデプロイし、管理コンソールの DERP map に追加します。Headscale はそのドキュメントに従いデプロイし、ここで「制御サーバー」のカスタムを選んで https アドレスを入力し、ブラウザまたは auth key でログインします。\n変更の影響：自前 DERP はリレー経路だけを変え、デバイスの同一性は変わりません。制御サーバーの切り替えは別のデバイスネットワークへの移行です。そこで再ログインが必要で、元のネットワークのデバイスは見えません。\nよくある問題：自分で運用するか信頼できるサーバーだけを使ってください。デバイスネットワーク全体を調整します。バックアップにはこのデバイスのキーやログイン状態は含まれず、ログアウトで消去されます。デバイス変更や再インストール後は再ログインが必要です。デバイス名が同じならアドレスは通常変わりません。",
   "tailscaleGuideUsesTitle": "よくある使い方：ローカルAI、ファイル、リモートデスクトップ、家庭内LAN",
   "tailscaleGuideUsesBody": "まず2つを区別してください。自分のコンピューターへのアクセスに出口ノードは不要で、接続後はデバイス名かアドレスで直接アクセスできます。出口ノードの選択は、すべてのインターネット通信をそのデバイス経由で出すことです。デバイス名とアドレスはステータス詳細でそのデバイスをタップすると見えます。名前で開けないときはアドレスを試してください。\n1. コンピューターのローカルAIモデルを使う：コンピューターでOllama、LM Studioなどを起動し、設定で他のデバイスからのアクセスを許可します（127.0.0.1だけを待ち受けているとスマホから届きません）。ファイアウォールの確認は許可してください。スマホでは http://コンピューター名:11434（Ollama）、OpenAI互換APIなら http://コンピューター名:11434/v1 を入力します。LM Studioは通常ポート1234で、画面表示に従ってください。モデルはコンピューターで動き、スマホは質問と回答のやり取りだけなので、クラウドにデータは送られません。\n2. ファイル：コンピューターでフォルダーを共有し（Windows：フォルダーを右クリック→プロパティ→共有、Mac：システム設定→一般→共有→ファイル共有）、スマホのファイルマネージャーでSMB/ネットワークストレージを選び、smb://コンピューター名/共有名 とコンピューターのアカウント・パスワードを入力します。NASもデバイス名で同じように使えます。\n3. リモートデスクトップ：Windows Proの設定でリモートデスクトップを有効にし、スマホのリモートデスクトップアプリにコンピューター名を入れてコンピューターのアカウントでサインインします。Macは画面共有をオンにしてVNCアプリで接続します。コンピューターはスリープさせないでください。\n4. 家庭内LANのデバイス：コンピューターの先にあるルーター、プリンター、カメラ、NASは、コンピューターにサブネットルートを共有させ、ここで「サブネットルートを受け入れる」をオンにして（手順はその章）、いつものLANアドレスでアクセスします。\n5. 出口ノードは近いデバイスを優先：近くて安定してオンラインで、できれば有線のデバイス（そばのコンピューターなど）を選んでください。最終的な出口IPが遠方のサーバーと同じでも、最初の区間が短い分、速くて滑らかです。遠方のサーバーは予備に。普段の閲覧を最速にするなら「なし」でプロキシ振り分けに戻します。\n6. その他：開発中のWebサイトは http://コンピューター名:ポート でプレビュー、SSH、家庭のゲームサーバー、NASへの写真バックアップも、アドレスをデバイス名に替えるだけです。\n安全：自分のデバイスだけを接続し、共有とリモートデスクトップには強いパスワードを使い、不要な共有はオフにしてください。これらのサービスをルーターで公衆インターネットへポート転送しないでください。Tailscale経由で十分です。\n開けないときは順に確認：両デバイスがオンライン→サービスが起動し他デバイスを許可→ファイアウォールが許可→ポートが正しい→名前の代わりにアドレスを試す。",
   "tailscaleGuideLogoutBody": "What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.",
@@ -2118,6 +2142,8 @@
   "weakNetworkUdpRestricted": "このネットワークは UDP が制限されているようです：自動グループで UDP ノードの優先度を下げています。TCP 系ノードが安定します",
   "guideWeakNetworkTitle": "弱いネットワークへの適応",
   "guideWeakNetworkBody": "目的：物理的に弱い回線でも滑らかに保つことです——地下鉄、トンネル、地下室、高速鉄道での電波減衰、Wi-Fiと携帯回線の切替、基地局間のハンドオーバー、5G/4Gの降格と復帰、IPの変化、断続的な途切れ、高遅延・ジッター・パケットロス。ストリームを途切れさせず、停止を短くし、トンネルや切替の後は手動再接続なしで数秒で回復します。デフォルトでオン、良好な回線では何も変えません。\n\n切替時の動作：短い途切れの後、同じネットワークに戻った場合（トンネルの出入り、電波が一瞬消えた場合）は接続とDNSキャッシュを保持し、再送で接続が自ら復旧します。現在のノードは事前に温めます。本当の切替（Wi-Fiから携帯回線、長すぎる途切れ）では古い接続を即座に閉じ、DNSを消去し、新しい経路を温めて数秒で回復します。電波の縁で切替が頻発する場合は、毎回切断せず、安定するまで耐えます。\n\n弱い間はさらに：キャリアが待機中の接続を切らないようキープアライブを頻繁に送り、ジッターで良いノードを誤判定したり行き来したりしないよう速度判定を緩め、パケットロスでも解決できるようDNSに十分な時間を与えてキャッシュを保持し、UDPノードが全て失敗してTCPノードが正常ならUDP制限と判断して自動グループでTCP系ノードを優先します。判定は切替/途切れイベントと、多数のノードが同時に悪化する兆候から行い、単一ノードの故障では発動しません。\n\n手動設定の間隔・許容差・タイムアウトと手動選択のノードは変更しません。自動調整が不要ならオフにできます。オフでは切替処理が従来の動作に戻ります。",
+  "guideAcademicTitle": "学術・研究グループ",
+  "guideAcademicBody": "内容：学会・会議、研究データベース、ジャーナル、研究ツール（Hugging Face、Docker、Stack Overflow など）を独立グループにし、ジャーナルのログインや研究ダウンロードに安定した出口を選べます。\n既定：デフォルトプロキシ。購読を読み込めばそのまま使え、設定は不要です。\n操作：プロキシページで「学術科研」をタップし、長期的に安定したノードや地域グループを選びます。選ばなければデフォルトプロキシに従います。\n変更の影響：学術・研究ドメインだけに影響します。国内の学術サイトは直接接続のままで、他の振り分けは変わりません。\nよくある問題：ジャーナルが地域エラーを出す場合は、このグループを所属機関の地域の出口に切り替えて再読み込みしてください。ダウンロードが遅い場合は自動選択に切り替えてください。",
   "historyHealth": "履歴の健全性",
   "recordDelayHistory": "遅延履歴を記録",
   "recordDelayHistoryDesc": "直近7日分のテスト結果をこの端末にのみ保持",

@@ -260,3 +260,43 @@ func TestChainWarpRelayMalformedFails(t *testing.T) {
 		t.Fatal("expected error for malformed relay, got nil")
 	}
 }
+
+// combined21 Bug 2: a credential persisted by combined20 pointing
+// at the enrolment-returned WireGuard endpoint (…:2408) is
+// normalised back to the h2 MASQUE endpoint at injection; a
+// pin-probed candidate server on :443 survives untouched.
+func TestChainWarpRelayEndpointNormalised(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		server     string
+		port       any
+		wantServer string
+	}{
+		{"enrolled WG endpoint", "203.0.113.9", float64(2408), "162.159.198.2"},
+		{"WG anycast name", "engage.cloudflareclient.com", 443, "162.159.198.2"},
+		{"pin-probed candidate", "203.0.113.9", float64(443), "203.0.113.9"},
+		{"default endpoint", "162.159.198.2", 443, "162.159.198.2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := parsePatchProfile(t, relayTestProfile)
+			relay := relayProxyMap(t)
+			relay["server"] = tc.server
+			relay["port"] = tc.port
+			proxies := []map[string]any{wgExit("[chain 2] wg-1")}
+			params := relayParams(relay, proxies, exitGroup("[chain 2] wg-1"))
+			if _, err := applyPatch(raw, params); err != nil {
+				t.Fatalf("applyPatch: %v", err)
+			}
+			injected := findProxyOrNil(raw.Proxy, "WARP中转")
+			if injected == nil {
+				t.Fatal("relay node not injected")
+			}
+			if injected["server"] != tc.wantServer {
+				t.Fatalf("relay server = %v, want %v", injected["server"], tc.wantServer)
+			}
+			if !warpRelayPortIs443(injected["port"]) {
+				t.Fatalf("relay port = %v, want 443", injected["port"])
+			}
+		})
+	}
+}

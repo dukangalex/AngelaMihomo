@@ -1,12 +1,18 @@
-//go:build !cgo
+//go:build !cgo || coreexec
 
 package main
 
-// !cgo-only glue for the standalone core: the cgo build gets
-// the same two helpers from lib.go and its nextHandle from
-// lib_android.go/lib_other.go, so these live here to avoid
-// duplicate definitions. The shared server implementation
-// is in server_impl.go.
+// Socket glue for the standalone core executable: results go
+// back over the action socket (server_impl.go), never through
+// the Dart port. This must cover every coreexec build —
+// including the Linux/macOS desktop core, which is cgo for the
+// Rust static library. Before combined21 this file was !cgo
+// only, so the cgo+coreexec desktop core fell through to
+// lib.go's Dart-port send() with the Dart API never
+// initialised and SIGSEGV'd on the first action result.
+// lib.go (Dart port) is therefore cgo && !coreexec, and
+// lib_other.go/lib_android.go nextHandle likewise; the shared
+// server implementation is in server_impl.go.
 
 func (result ActionResult) send() {
 	data, err := result.Json()

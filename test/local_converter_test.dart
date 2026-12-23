@@ -30,6 +30,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// updated with that one field per such node. When the
 /// dual warehouse syncs the same rule, regenerated
 /// fixtures should match without the hand edit.
+///
+/// A third deliberate difference (T696): the local
+/// skeleton carries the 学术科研 group, its scholar
+/// rule-provider and four rules ahead of the dual
+/// warehouse; expected YAML carries that insertion
+/// (members mirroring the FCM group) until the dual
+/// warehouse syncs the academic group.
 
 Object? _normalize(Object? v) {
   if (v is String) {
@@ -343,7 +350,7 @@ void main() {
   });
 
   test('rule URLs use the project geo channel, never upstream (T656)', () {
-    expect(kConverterRuleUrls.length, 44);
+    expect(kConverterRuleUrls.length, 45);
     for (final e in kConverterRuleUrls.entries) {
       expect(
         e.value,

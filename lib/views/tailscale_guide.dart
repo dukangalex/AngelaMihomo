@@ -34,6 +34,7 @@ enum TailscaleGuideSection {
   exitNode,
   magicDns,
   controlServer,
+  selfHost,
   createKey,
   logout,
   trouble,
@@ -154,6 +155,10 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
       TailscaleGuideSection.controlServer => (
         l10n.tailscaleGuideControlServerTitle,
         l10n.tailscaleGuideControlServerBody,
+      ),
+      TailscaleGuideSection.selfHost => (
+        l10n.tailscaleGuideSelfHostTitle,
+        l10n.tailscaleGuideSelfHostBody,
       ),
       TailscaleGuideSection.logout => (
         l10n.tailscaleGuideLogoutTitle,

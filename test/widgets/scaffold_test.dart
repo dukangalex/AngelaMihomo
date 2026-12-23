@@ -21,13 +21,17 @@ Widget _buildApp({
   required Widget body,
   bool mobile = true,
   bool scrollEdgeFade = true,
+  List<Widget>? actions,
+  bool dark = false,
 }) {
   return ProviderScope(
     overrides: [isMobileViewProvider.overrideWith((ref) => mobile)],
     child: MaterialApp(
+      theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light),
       home: CommonScaffold(
         title: 'title',
         scrollEdgeFade: scrollEdgeFade,
+        actions: actions,
         body: body,
       ),
     ),
@@ -107,10 +111,7 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(_overlay(), findsOneWidget);
-    expect(
-      tester.getTopLeft(_overlay()).dy,
-      CommonScaffoldState.topBarHeight,
-    );
+    expect(tester.getTopLeft(_overlay()).dy, CommonScaffoldState.topBarHeight);
     // The viewport itself starts at the bar's foot, so
     // scrolled content is clipped there, never covered.
     expect(
@@ -323,5 +324,63 @@ void main() {
     await tester.pump();
     expect(builds, initial + 2);
     expect(find.text('b'), findsOneWidget);
+  });
+
+  testWidgets('眉页整体透感下缘渐隐，按钮圆形玻璃', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _buildApp(
+        body: _list(),
+        dark: true,
+        actions: [
+          IconButton(icon: const Icon(Icons.search), onPressed: () => taps++),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Ground gradient dissolves at the lower edge.
+    final grounds = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((w) => w.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.gradient)
+        .whereType<LinearGradient>()
+        .where((g) => g.stops?.length == 3)
+        .toList();
+    expect(grounds, hasLength(1));
+    expect(grounds.single.stops, [0.0, 0.70, 1.0]);
+    expect(grounds.single.colors.first.a, closeTo(0.72, 0.001));
+    expect(grounds.single.colors[1].a, closeTo(0.38, 0.001));
+    expect(grounds.single.colors.last.a, 0.0);
+    // Action button seats in a 44dp circular glass disc
+    // and still taps through.
+    final button = find.byType(IconButton);
+    expect(button, findsOneWidget);
+    expect(
+      tester.getSize(button),
+      const Size(
+        CommonScaffoldState.topBarButtonSize,
+        CommonScaffoldState.topBarButtonSize,
+      ),
+    );
+    final theme = tester
+        .widgetList<IconButtonTheme>(
+          find.ancestor(of: button, matching: find.byType(IconButtonTheme)),
+        )
+        .first;
+    final style = theme.data.style!;
+    expect(style.shape!.resolve(<WidgetState>{}), isA<CircleBorder>());
+    expect(
+      style.backgroundColor!.resolve(<WidgetState>{})!.a,
+      closeTo(0.08, 0.001),
+    );
+    expect(style.side!.resolve(<WidgetState>{}), isNotNull);
+    await tester.tap(button);
+    expect(taps, 1);
+    // Body still starts below the bar: nothing covered.
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight,
+    );
   });
 }

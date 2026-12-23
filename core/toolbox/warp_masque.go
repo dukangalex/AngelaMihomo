@@ -5,14 +5,19 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"math/big"
+	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
+	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/log"
 )
 
@@ -45,51 +50,94 @@ const (
 	// WARP fingerprint: entry nodes that DPI it close the ws stream
 	// (ws closed 1000 on every relay dial, combined19 spare-device
 	// evidence), while www.cloudflare.com passes.
-	warpMasqueSNI    = "www.cloudflare.com"
+	warpMasqueSNI = "www.cloudflare.com"
 	// WarpRelayName is the relay node's display name; it carries the
 	// 中转 marker so the connections page shows the three-hop shape
 	// honestly instead of hiding the middle hop.
 	WarpRelayName = "WARP中转"
 )
 
-// registerWarpMasque enrols the relay, trying the chain entry
-// node itself first (via = entry proxy/group name in the running
-// config) and DIRECT second — never the rules-selected chain,
-// which is the unassembled hop this relay exists to fix and
-// deadlocks registration on a TLS handshake (combined19: the
-// relay silently never assembled and the chain stayed dead).
-// Each attempt gets its own timeout so a hung first route cannot
-// starve the fallback. Attempts and outcome are logged
-// desensitized (route label + failure class only).
+// warpMasqueEnrolment is one registered relay credential plus the
+// material the pin probe needs. enrolledEndpointIP is the peer
+// endpoint enrolment returned — a WireGuard anycast address
+// (…:2408), never a MASQUE dial target by itself (combined21
+// Bug 2); it only hints which shard issued the pinned key, so the
+// probe may try it on :443 and adopt it solely if the pin matches.
+type warpMasqueEnrolment struct {
+	result             *warpResult
+	privateKey         *ecdsa.PrivateKey
+	peerPublicKey      *ecdsa.PublicKey
+	enrolledEndpointIP string
+}
+
+// registerWarpMasque enrols the relay through the chain entry
+// node itself (via = entry proxy/group name in the running
+// config), or DIRECT when no entry is named — never the
+// rules-selected chain, which is the unassembled hop this relay
+// exists to fix and deadlocks registration on a TLS handshake
+// (combined19).
+//
+// Registration success does not imply the relay can dial: the
+// pinned peer key belongs to the shard enrolment landed on, while
+// the MASQUE anycast endpoint dialled through a ws entry lands
+// wherever that entry's egress routes — local simulation
+// (2026-12-23) showed the two disagreeing through both CF-Workers
+// and airport ws entries even when enrolment rode the same entry,
+// while the same credential dialled from another egress pinned
+// fine. So each enrolment is probe-dialled through the entry
+// before it is handed out: candidate endpoints are TLS-dialled
+// and the presented key compared with the pin. A candidate that
+// pins wins; definitive pin mismatch on every candidate discards
+// the credential and re-enrols (a fresh registration may land on
+// the shard the entry egress reaches), up to
+// warpMasqueMaxEnrolments. If the probe itself cannot dial
+// (entry not in the running config, timeouts), the credential is
+// handed out unprobed at the default endpoint rather than
+// blocking the chain on probe infrastructure. Definitive
+// mismatch after every enrolment is an error, so the app does
+// not persist a dead credential bound to this entry and the next
+// apply retries fresh.
+const warpMasqueMaxEnrolments = 3
+
+var errWarpPinMismatch = errors.New("warp relay endpoint pin mismatch through entry")
+
 func registerWarpMasque(ctx context.Context, via string) (*warpResult, error) {
-	// No DIRECT fallback when an entry is named: the pinned peer
-	// key is bound to the registration egress region, so a
-	// credential enrolled over DIRECT and then dialled through a
-	// Cloudflare entry in another region dies on every connection
-	// with x509 pin mismatch (user device, combined20). Failing
-	// here surfaces and retries on the next apply instead.
-	routes := []string{}
-	if strings.TrimSpace(via) != "" {
-		routes = append(routes, via, via)
-	} else {
-		routes = append(routes, "DIRECT")
+	route := via
+	if strings.TrimSpace(route) == "" {
+		route = "DIRECT"
 	}
 	var lastErr error
-	for _, route := range routes {
-		attemptCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
-		result, err := registerWarpMasqueVia(attemptCtx, route)
-		cancel()
-		if err == nil {
-			log.Infoln("[Chain] WARP translation relay registered via %s", warpViaLabel(route))
-			return result, nil
+	for attempt := 1; attempt <= warpMasqueMaxEnrolments; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		lastErr = err
-		log.Warnln("[Chain] WARP translation relay registration via %s failed: %s", warpViaLabel(route), warpErrClass(err))
+		attemptCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		enrolment, err := registerWarpMasqueVia(attemptCtx, route)
+		cancel()
+		if err != nil {
+			lastErr = err
+			log.Warnln("[Chain] WARP translation relay registration via %s failed: %s", warpViaLabel(route), warpErrClass(err))
+			continue
+		}
+		server, outcome := probeWarpMasquePin(ctx, route, enrolment)
+		switch outcome {
+		case warpPinOK:
+			enrolment.result.Proxy["server"] = server
+			enrolment.result.Proxy["port"] = warpMasquePort
+			log.Infoln("[Chain] WARP translation relay registered via %s, endpoint pin verified through entry (attempt %d)", warpViaLabel(route), attempt)
+			return enrolment.result, nil
+		case warpPinInconclusive:
+			log.Infoln("[Chain] WARP translation relay registered via %s, endpoint pin probe inconclusive; using default endpoint", warpViaLabel(route))
+			return enrolment.result, nil
+		default: // warpPinMismatch
+			lastErr = errWarpPinMismatch
+			log.Warnln("[Chain] WARP translation relay endpoint pin mismatch through %s (attempt %d/%d); re-enrolling", warpViaLabel(route), attempt, warpMasqueMaxEnrolments)
+		}
 	}
 	return nil, lastErr
 }
 
-func registerWarpMasqueVia(ctx context.Context, via string) (*warpResult, error) {
+func registerWarpMasqueVia(ctx context.Context, via string) (*warpMasqueEnrolment, error) {
 	account, _, err := createWarpDevice(ctx, via)
 	if err != nil {
 		return nil, err
@@ -119,21 +167,23 @@ func registerWarpMasqueVia(ctx context.Context, via string) (*warpResult, error)
 	}
 	addresses := enrolled.Config.Interface.Addresses
 	peer := enrolled.Config.Peers[0]
-	proxy, err := warpMasqueProxy(
+	proxy, peerPublicKey, err := warpMasqueProxy(
 		privateDER,
 		peer.PublicKey,
 		addresses.V4,
 		addresses.V6,
-		peer.Endpoint.V4,
-		peer.Endpoint.Host,
-		peer.Endpoint.Ports,
 	)
 	if err != nil {
 		return nil, err
 	}
 	// The PATCH response may omit id/token; the registration's own
 	// pair stays authoritative either way.
-	return &warpResult{Proxy: proxy, ID: account.ID, Token: account.Token}, nil
+	return &warpMasqueEnrolment{
+		result:             &warpResult{Proxy: proxy, ID: account.ID, Token: account.Token},
+		privateKey:         privateKey,
+		peerPublicKey:      peerPublicKey,
+		enrolledEndpointIP: splitHost(peer.Endpoint.V4),
+	}, nil
 }
 
 // stripPemKey removes PEM armour and whitespace from a key the API
@@ -151,41 +201,37 @@ func stripPemKey(value string) string {
 	return builder.String()
 }
 
-func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6, endpointV4, endpointHost string, endpointPorts []int) (map[string]any, error) {
+// warpMasqueProxy builds the relay proxy map at the default h2
+// MASQUE endpoint. The endpoint enrolment returns is the
+// WireGuard anycast endpoint (…:2408) and must never become the
+// MASQUE dial target: combined20 preferred it and the relay
+// dialled a WireGuard port over TCP, pin-mismatching every time
+// (combined21 Bug 2). Only the pin probe may move the server, and
+// only to a candidate whose presented key matched the pin.
+func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6 string) (map[string]any, *ecdsa.PublicKey, error) {
 	if _, err := x509.ParseECPrivateKey(privateDER); err != nil {
-		return nil, errors.New("cloudflare api: invalid masque private key")
+		return nil, nil, errors.New("cloudflare api: invalid masque private key")
 	}
 	peerKey, err := base64.StdEncoding.DecodeString(stripPemKey(peerPublicKey))
 	if err != nil {
-		return nil, errors.New("cloudflare api: invalid masque peer public key")
+		return nil, nil, errors.New("cloudflare api: invalid masque peer public key")
 	}
 	parsed, err := x509.ParsePKIXPublicKey(peerKey)
 	if err != nil {
-		return nil, errors.New("cloudflare api: invalid masque peer public key")
+		return nil, nil, errors.New("cloudflare api: invalid masque peer public key")
 	}
 	peerECDSA, ok := parsed.(*ecdsa.PublicKey)
 	if !ok || peerECDSA.Curve != elliptic.P256() {
-		return nil, errors.New("cloudflare api: masque peer key is not P-256")
+		return nil, nil, errors.New("cloudflare api: masque peer key is not P-256")
 	}
 	if v4 == "" && v6 == "" {
-		return nil, errors.New("cloudflare api: missing interface address")
-	}
-	// Prefer the endpoint enrolment itself returned: it is the
-	// region whose key was pinned. The fixed anycast address
-	// lands wherever the entry egress routes, which may be a
-	// different region with a different key (combined20).
-	server, port := warpEndpoint(endpointV4, endpointHost, endpointPorts)
-	if server == "" || server == warpDefaultHost {
-		server, port = warpMasqueServer, warpMasquePort
-	}
-	if port <= 0 {
-		port = warpMasquePort
+		return nil, nil, errors.New("cloudflare api: missing interface address")
 	}
 	proxy := map[string]any{
 		"name":        WarpRelayName,
 		"type":        "masque",
-		"server":      server,
-		"port":        port,
+		"server":      warpMasqueServer,
+		"port":        warpMasquePort,
 		"network":     "h2",
 		"sni":         warpMasqueSNI,
 		"private-key": base64.StdEncoding.EncodeToString(privateDER),
@@ -199,12 +245,151 @@ func warpMasqueProxy(privateDER []byte, peerPublicKey, v4, v6, endpointV4, endpo
 	if v6 != "" {
 		proxy["ipv6"] = v6
 	}
-	return proxy, nil
+	return proxy, peerECDSA, nil
+}
+
+type warpPinOutcome int
+
+const (
+	warpPinOK warpPinOutcome = iota
+	warpPinMismatch
+	warpPinInconclusive
+)
+
+// warpMasqueCandidates lists the endpoints the pin probe tries, in
+// order: the known h2 endpoint first, then the enrolment shard's
+// own address on :443, then the sibling anycast addresses the
+// 2026-12-23 simulation also exercised. A candidate is adopted
+// only when its presented key equals the pin, so listing an
+// address that turns out not to serve MASQUE h2 is harmless —
+// its key simply will not match.
+func warpMasqueCandidates(enrolledEndpointIP string) []string {
+	candidates := []string{warpMasqueServer}
+	if ip := strings.TrimSpace(enrolledEndpointIP); ip != "" {
+		if _, err := netip.ParseAddr(ip); err == nil {
+			candidates = append(candidates, ip)
+		}
+	}
+	candidates = append(candidates, "162.159.198.1", "162.159.192.1")
+	seen := map[string]bool{}
+	unique := candidates[:0]
+	for _, candidate := range candidates {
+		if !seen[candidate] {
+			seen[candidate] = true
+			unique = append(unique, candidate)
+		}
+	}
+	return unique
+}
+
+// warpProbeDial dials address through the named entry proxy (or
+// DIRECT). A var so tests can point the probe at local TLS
+// servers; production dials through the running config exactly
+// like the relay itself will.
+var warpProbeDial = func(ctx context.Context, via, address string) (net.Conn, error) {
+	if via == "" || via == "DIRECT" {
+		return dialer.DialContext(ctx, "tcp", address)
+	}
+	return toolProxyDial(ctx, via, address)
+}
+
+// probeWarpMasquePin TLS-dials each candidate through the entry
+// and compares the presented certificate key with the pinned peer
+// key — the same check the masque outbound performs on every
+// relay connection, done once at registration so a credential
+// that cannot pin through this entry is never persisted.
+func probeWarpMasquePin(ctx context.Context, via string, enrolment *warpMasqueEnrolment) (string, warpPinOutcome) {
+	cert, err := warpProbeClientCert(enrolment.privateKey)
+	if err != nil {
+		return "", warpPinInconclusive
+	}
+	sawMismatch := false
+	for _, candidate := range warpMasqueCandidates(enrolment.enrolledEndpointIP) {
+		if ctx.Err() != nil {
+			break
+		}
+		matched, definitive := probeWarpCandidate(ctx, via, candidate, cert, enrolment.peerPublicKey)
+		if matched {
+			return candidate, warpPinOK
+		}
+		if definitive {
+			sawMismatch = true
+		}
+	}
+	if sawMismatch {
+		return "", warpPinMismatch
+	}
+	return "", warpPinInconclusive
+}
+
+// probeWarpCandidate reports (pinMatched, definitive): definitive
+// means the endpoint presented a certificate whose key is not the
+// pin — proof this candidate cannot serve this credential.
+// Dial/TLS failures without a presented key are inconclusive.
+func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey) (bool, bool) {
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	conn, err := warpProbeDial(probeCtx, via, net.JoinHostPort(server, "443"))
+	if err != nil {
+		return false, false
+	}
+	defer func() { _ = conn.Close() }()
+	var presented *ecdsa.PublicKey
+	tlsConfig := &tls.Config{
+		Certificates:       []tls.Certificate{cert},
+		ServerName:         warpMasqueSNI,
+		NextProtos:         []string{"h2"},
+		InsecureSkipVerify: true, // the pin below is the authentication
+		VerifyPeerCertificate: func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			if len(rawCerts) == 0 {
+				return nil
+			}
+			if leaf, err := x509.ParseCertificate(rawCerts[0]); err == nil {
+				if key, ok := leaf.PublicKey.(*ecdsa.PublicKey); ok {
+					presented = key
+				}
+			}
+			return nil
+		},
+	}
+	tlsConn := tls.Client(conn, tlsConfig)
+	if err := tlsConn.HandshakeContext(probeCtx); err != nil {
+		// The endpoint may abort after seeing our client
+		// certificate; a presented key still decides the pin.
+		if presented != nil {
+			return presented.Equal(peerPublicKey), true
+		}
+		return false, false
+	}
+	_ = tlsConn.Close()
+	if presented == nil {
+		return false, false
+	}
+	return presented.Equal(peerPublicKey), true
+}
+
+// warpProbeClientCert self-signs the enrolled key the way the
+// masque outbound does (transport/masque.GenerateCert), so the
+// probe presents the same client identity as the real relay.
+func warpProbeClientCert(privateKey *ecdsa.PrivateKey) (tls.Certificate, error) {
+	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+		SerialNumber: big.NewInt(0),
+		NotBefore:    time.Now(),
+		NotAfter:     time.Now().Add(24 * time.Hour),
+	}, &x509.Certificate{}, &privateKey.PublicKey, privateKey)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	return tls.Certificate{
+		Certificate: [][]byte{der},
+		PrivateKey:  privateKey,
+	}, nil
 }
 
 func HandleRegisterWarpMasque(via string) string {
-	// Two routes (entry, then DIRECT) at up to 25s each.
-	ctx, cancel := context.WithTimeout(context.Background(), 55*time.Second)
+	// Up to warpMasqueMaxEnrolments enrolments, each followed by
+	// a pin probe through the entry.
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 	defer cancel()
 	result, err := registerWarpMasque(ctx, via)
 	if err != nil {

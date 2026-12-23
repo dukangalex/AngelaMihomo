@@ -55,6 +55,15 @@ class WeakNetworkAssessment {
   /// Delay aggregates across many nodes look like a weak
   /// link (high failure share / delay / jitter tail).
   final bool healthWeak;
+
+  /// Sawtooth jitter shape: a wide delay tail with (near)
+  /// zero loss and a healthy median — the signature of
+  /// wireless retransmission bursts (5G HARQ-style), not
+  /// queueing congestion. Reported for honesty, but it
+  /// never flips the weak tier on its own: the nodes are
+  /// not worse, the radio is bursty, and retuning probing
+  /// or bouncing the landing node would only add churn.
+  final bool sawtoothJitter;
   final int sampleCount;
   final int nodeCount;
   final double failureRate;
@@ -68,6 +77,7 @@ class WeakNetworkAssessment {
     this.udpRestricted = false,
     this.physicalWeak = false,
     this.healthWeak = false,
+    this.sawtoothJitter = false,
     this.sampleCount = 0,
     this.nodeCount = 0,
     this.failureRate = 0,
@@ -117,13 +127,24 @@ WeakNetworkAssessment assessWeakNetwork(
   }
   final stats = delayHealthStatsOf('', all);
   final failureRate = 1 - stats.availability;
+  // Shape recognition (T693): a wide jitter tail alone is
+  // not congestion. Zero-loss sawtooth bursts (median
+  // healthy, p90 spiking, nothing failing) are wireless
+  // retransmission, and judging the nodes worse there
+  // retunes probing and bounces the landing node for no
+  // gain. The tail only counts as weak evidence when loss
+  // accompanies it — queueing congestion drops packets,
+  // radio bursts mostly delay them. The monitor's
+  // two-normal-batch exit hysteresis covers the upward
+  // side: a real weak tier is not dropped by one burst.
+  final jitterTail = stats.p90 >= 1200 && stats.swing >= 500;
+  final sawtooth = jitterTail && failureRate < 0.05 && stats.median < 600;
   final weak =
-      failureRate >= 0.25 ||
-      stats.median >= 600 ||
-      (stats.p90 >= 1200 && stats.swing >= 500);
+      failureRate >= 0.25 || stats.median >= 600 || (jitterTail && !sawtooth);
   return WeakNetworkAssessment(
     tier: weak ? WeakNetworkTier.weak : WeakNetworkTier.normal,
     healthWeak: weak,
+    sawtoothJitter: sawtooth,
     // Confident only: several UDP nodes, every one of them
     // failing repeatedly, while TCP nodes demonstrably work.
     udpRestricted: udpNodes >= 3 && udpAllFailed == udpNodes && tcpOkNodes >= 2,
@@ -386,6 +407,7 @@ class WeakNetworkMonitor {
       udpRestricted: health.udpRestricted,
       physicalWeak: physical,
       healthWeak: health.healthWeak,
+      sawtoothJitter: health.sawtoothJitter,
       sampleCount: health.sampleCount,
       nodeCount: health.nodeCount,
       failureRate: health.failureRate,
@@ -409,6 +431,7 @@ class WeakNetworkMonitor {
           udpRestricted: prev.udpRestricted,
           physicalWeak: prev.physicalWeak,
           healthWeak: prev.healthWeak,
+          sawtoothJitter: next.sawtoothJitter,
           sampleCount: next.sampleCount,
           nodeCount: next.nodeCount,
           failureRate: next.failureRate,

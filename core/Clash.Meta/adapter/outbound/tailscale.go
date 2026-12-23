@@ -29,6 +29,8 @@ import (
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/log"
 
+	D "github.com/miekg/dns"
+	"github.com/samber/lo"
 	ts "tailscale.com"
 	"tailscale.com/envknob"
 	"tailscale.com/hostinfo"
@@ -38,8 +40,6 @@ import (
 	"tailscale.com/net/tsaddr"
 	"tailscale.com/tailcfg"
 	"tailscale.com/tsnet"
-	D "github.com/miekg/dns"
-	"github.com/samber/lo"
 )
 
 type Tailscale struct {
@@ -1280,6 +1280,7 @@ type TailscaleStatus struct {
 	State           string
 	Account         string // login name, empty when unknown
 	SelfName        string // this device's HostName
+	SelfKeyExpiry   string // RFC3339 node-key expiry, empty when disabled/unknown
 	SelfDNSName     string // this device's MagicDNS FQDN, no trailing dot
 	SelfIPs         []string
 	MagicDNSSuffix  string
@@ -1579,6 +1580,9 @@ func mapTailscaleStatus(status *ipnstate.Status) *TailscaleStatus {
 		out.SelfOnline = status.Self.Online
 		out.SelfName = status.Self.HostName
 		out.SelfDNSName = strings.TrimSuffix(status.Self.DNSName, ".")
+		if status.Self.KeyExpiry != nil && !status.Self.KeyExpiry.IsZero() {
+			out.SelfKeyExpiry = status.Self.KeyExpiry.UTC().Format(time.RFC3339)
+		}
 		if profile, ok := status.User[status.Self.UserID]; ok {
 			out.Account = profile.LoginName
 		}

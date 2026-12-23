@@ -318,45 +318,48 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m122(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m123(detail) =>
+  static String m123(days) =>
+      "Ключ этого устройства истекает через ${days} дн., и устройство отключится. Отключите срок действия ключа для этого устройства в консоли администратора или войдите снова до истечения.";
+
+  static String m124(detail) =>
       "Последняя попытка подключения не удалась: ${detail}";
 
-  static String m124(front) =>
+  static String m125(front) =>
       "Собственное соединение Tailscale сейчас идёт через: ${front}";
 
-  static String m125(error) => "Could not log out: ${error}";
+  static String m126(error) => "Could not log out: ${error}";
 
-  static String m126(suffix) => "MagicDNS names end with .${suffix}";
+  static String m127(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m127(count) => "Offline ${count}";
+  static String m128(count) => "Offline ${count}";
 
-  static String m128(count) => "Online ${count}";
+  static String m129(count) => "Online ${count}";
 
-  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m130(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m130(ms) => "Direct - ${ms} ms";
+  static String m131(ms) => "Direct - ${ms} ms";
 
-  static String m131(ms) => "Via peer relay - ${ms} ms";
+  static String m132(ms) => "Via peer relay - ${ms} ms";
 
-  static String m132(ip) => "This device: ${ip}";
+  static String m133(ip) => "This device: ${ip}";
 
-  static String m133(count) => "${count} subnet routes";
-
-  static String m134(reason) =>
-      "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
+  static String m134(count) => "${count} subnet routes";
 
   static String m135(reason) =>
+      "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
+
+  static String m136(reason) =>
       "Не удалось запустить установщик. Причина: ${reason}. Что делать: откройте загруженный файл сами из папки кэша приложения или скачайте пакет со страницы релизов GitHub и установите вручную.";
 
-  static String m136(success, failed) =>
+  static String m137(success, failed) =>
       "Обновление завершено: успешно ${success}, с ошибкой ${failed}";
 
-  static String m137(changed, verified, failed) =>
+  static String m138(changed, verified, failed) =>
       "Обновление завершено: обновлено ${changed}, проверено актуальных ${verified}, ошибок ${failed}";
 
-  static String m138(label) => "${label} должен быть URL";
+  static String m139(label) => "${label} должен быть URL";
 
-  static String m139(count) =>
+  static String m140(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1222,6 +1225,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
       "Результат преобразования",
     ),
+    "converterReadinessDanglingMember": MessageLookupByLibrary.simpleMessage(
+      "группа ссылается на отсутствующего участника",
+    ),
+    "converterReadinessDanglingProvider": MessageLookupByLibrary.simpleMessage(
+      "правило ссылается на отсутствующий набор правил",
+    ),
+    "converterReadinessDanglingTarget": MessageLookupByLibrary.simpleMessage(
+      "правило указывает на отсутствующую группу",
+    ),
+    "converterReadinessDuplicate": MessageLookupByLibrary.simpleMessage(
+      "дублирующиеся имена узлов",
+    ),
+    "converterReadinessEmptyGroup": MessageLookupByLibrary.simpleMessage(
+      "есть пустая группа",
+    ),
+    "converterReadinessIssues": MessageLookupByLibrary.simpleMessage(
+      "Проверка готовности нашла проблемы:",
+    ),
+    "converterReadinessMissingMatch": MessageLookupByLibrary.simpleMessage(
+      "нет запасного правила MATCH",
+    ),
+    "converterReadinessNoProxies": MessageLookupByLibrary.simpleMessage(
+      "нет пригодных узлов",
+    ),
+    "converterReadinessOk": MessageLookupByLibrary.simpleMessage(
+      "Проверка готовности: пройдена — узлы, группы и ссылки правил полны.",
+    ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Ссылки подписок или узлов, по одной в строке или через | — несколько объединяются в одну конфигурацию",
     ),
@@ -1933,6 +1963,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianThemis": MessageLookupByLibrary.simpleMessage("Фемида"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("Уран"),
     "guardianZeus": MessageLookupByLibrary.simpleMessage("Зевс"),
+    "guideAcademicBody": MessageLookupByLibrary.simpleMessage(
+      "Что это: научные общества и конференции, исследовательские базы, журналы и исследовательские инструменты (например, Hugging Face, Docker и Stack Overflow) выделены в отдельную группу, чтобы для входа в журналы и научных загрузок можно было выбрать стабильный выход.\nПо умолчанию: прокси по умолчанию — работает сразу после импорта подписки, настраивать ничего не нужно.\nКак пользоваться: на странице прокси нажмите группу «学术科研» и выберите стабильный узел или региональную группу; если не выбирать, группа следует за прокси по умолчанию.\nЧто изменится: затрагиваются только научные домены; отечественные научные сайты по-прежнему идут напрямую, остальная маршрутизация не меняется.\nЧастые вопросы: если журнал жалуется на регион, переключите эту группу на выход в регионе вашего учреждения и обновите страницу; если загрузки медленные, переключитесь на автовыбор.",
+    ),
+    "guideAcademicTitle": MessageLookupByLibrary.simpleMessage(
+      "Группа «Наука и исследования»",
+    ),
     "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
       "Что это: когда вход и выход говорят на разных протоколах, между ними работает слой перевода трафика — исходящий трафик переводится в форму, понятную серверу входа, а ответы переводятся обратно, поэтому оба направления работают без каких-либо настроек. По умолчанию: полностью автоматически. Выберите вход и выход — и всё работает; приложение само подбирает способ переноса под протокол входа (нативный UDP, XUDP, UoT и т. д.), а если один способ не проходит, пробует следующий, затем другой вход, и запоминает результат. Когда вмешиваться: обычно никогда. Только если ни один узел пула входов не может нести UDP, вы получите одно уведомление; тогда выберите вход с поддержкой UDP. Трафик никогда не обходит вход напрямую к выходу.",
     ),
@@ -4407,6 +4443,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
       "Connect in three steps (recommended)",
     ),
+    "tailscaleGuideSelfHostBody": MessageLookupByLibrary.simpleMessage(
+      "Что это: если соединения всегда идут через ретранслятор с большой задержкой, можно поднять свой DERP-ретранслятор; если не хотите официальную учётную запись, можно поднять свой сервер управления Headscale.\nПо умолчанию: ни то ни другое не нужно — официальные ретрансляторы и сервер работают из коробки.\nКак пользоваться: разверните DERP по официальной документации derper на сервере с доменом и сертификатом и добавьте его в DERP map в консоли администратора. Разверните Headscale по его документации, затем выберите здесь «Пользовательский» в разделе сервера управления, введите его https-адрес и войдите через браузер или auth key.\nЧто изменится: свой DERP меняет только путь ретрансляции, а не личность устройства. Смена сервера управления — это другая сеть устройств: там нужно войти снова, а устройства из старой сети не видны.\nЧастые вопросы: используйте только сервер, который вы сами обслуживаете или которому доверяете; он координирует всю вашу сеть устройств. Резервные копии никогда не содержат ключ и состояние входа этого устройства, а выход из системы их очищает; после смены устройства или переустановки войдите снова — при том же имени устройства адрес обычно сохраняется.",
+    ),
+    "tailscaleGuideSelfHostTitle": MessageLookupByLibrary.simpleMessage(
+      "Свои DERP / Headscale",
+    ),
     "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
       "What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.",
     ),
@@ -4449,12 +4491,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m123,
+    "tailscaleKeyExpiryExpired": MessageLookupByLibrary.simpleMessage(
+      "Ключ этого устройства истёк. Войдите снова или отключите срок действия ключа в консоли администратора.",
+    ),
+    "tailscaleKeyExpirySoon": m123,
+    "tailscaleLastDialFailure": m124,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m124,
+    "tailscaleLoginFrontPath": m125,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -4495,16 +4541,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m125,
+    "tailscaleLogoutFailed": m126,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m126,
+    "tailscaleMagicDnsSuffix": m127,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m127,
-    "tailscaleOnlineCount": m128,
+    "tailscaleOfflineCount": m128,
+    "tailscaleOnlineCount": m129,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -4517,6 +4563,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
     "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerPathDirect": MessageLookupByLibrary.simpleMessage(
+      "Прямое соединение",
+    ),
+    "tailscalePeerPathPeerRelay": MessageLookupByLibrary.simpleMessage(
+      "Через peer-ретранслятор",
+    ),
+    "tailscalePeerPathRelay": MessageLookupByLibrary.simpleMessage(
+      "Через DERP-ретранслятор",
+    ),
+    "tailscalePeerPathUnknown": MessageLookupByLibrary.simpleMessage(
+      "Путь ещё не установлен",
+    ),
     "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage(
       "Subnet Routes",
     ),
@@ -4530,17 +4588,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m129,
-    "tailscalePingDirect": m130,
+    "tailscalePingDerp": m130,
+    "tailscalePingDirect": m131,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m131,
+    "tailscalePingPeerRelay": m132,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("Войти снова"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "Устройство выйдет из сети и начнёт новый вход через браузер. Используйте, когда сохранённый вход больше не работает (например, ключ отозван).",
     ),
-    "tailscaleSelfIp": m132,
+    "tailscaleSelfIp": m133,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -4563,7 +4621,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m133,
+    "tailscaleSubnetRoutesCount": m134,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4844,13 +4902,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Без имени"),
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
-    "updateDownloadFailedReason": m134,
+    "updateDownloadFailedReason": m135,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления",
     ),
-    "updateInstallLaunchFailed": m135,
-    "updatePartialSummary": m136,
-    "updatePartialSummaryDetailed": m137,
+    "updateInstallLaunchFailed": m136,
+    "updatePartialSummary": m137,
+    "updatePartialSummaryDetailed": m138,
     "updatePaused": MessageLookupByLibrary.simpleMessage("Приостановлено"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4875,7 +4933,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m138,
+    "urlTip": m139,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("До"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Осталось"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
@@ -4983,7 +5041,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
-    "years": m139,
+    "years": m140,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Улучшение DNS Zygisk",
     ),

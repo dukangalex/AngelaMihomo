@@ -10,7 +10,7 @@
 
 | Release | 内容 |
 |---|---|
-| `geo-data-YYYY.MM.DD` | geoip.dat、geosite.dat、geoip.metadb、ASN.mmdb、managed.js 引用的 50 条 .mrs、managed.js |
+| `geo-data-YYYY.MM.DD` | geoip.dat、geosite.dat、geoip.metadb、ASN.mmdb、managed.js 引用的 51 条 .mrs、managed.js |
 | `core-bundle-YYYY.MM.DD` | BundleMRS.7z（官方原件）、zash.zip |
 
 两包均带 `sha256sums.txt` + Ed25519 分离签名
@@ -27,7 +27,7 @@ fail-closed（内核下载、托管脚本、完整性检查同纪律）。
 - 官方源只认 MetaCubeX/meta-rules-dat `latest` 滚动 Release：
   BundleMRS.7z、geoip.dat、geosite.dat、geoip.metadb 逐一与
   官方 `.sha256sum` 旁车核对。
-- 50 条 .mrs 从官方 BundleMRS.7z 按 managed.js 的
+- 51 条 .mrs 从官方 BundleMRS.7z 按 managed.js 的
   `path-in-bundle` 清单提取（脚本解析 managed.js 生成清单，
   与脚本引用永不漂移；GitHub 资产名剥 `!` 的形态以
   managed.js URL 为准，如 `geosite-category-ai-.cn.mrs`）。
@@ -69,7 +69,7 @@ fail-closed（内核下载、托管脚本、完整性检查同纪律）。
   完整性检查（规则文件按 bundle 世代清单核对，不拿新
   geo 世代误删种子字节）。
 - 托管脚本有效内容中的项目 GEO URL 按已解析 tag 改写
-  （50 条 .mrs + geox-url）；用户自定义脚本不改写。
+  （51 条 .mrs + geox-url）；用户自定义脚本不改写。
 - 间隔统一 24 小时：App 每日任务、`geo-update-interval`
   （managed.js、转换骨架、App 组装、内核缺省）全为 24，
   旧 168 全部消除。内核 ticker 仅独立二进制注册且幂等；

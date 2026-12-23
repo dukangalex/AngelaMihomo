@@ -825,6 +825,82 @@ void main() {
       expect(candidates.map((peer) => peer.id), ['n1']);
     });
 
+    test('exit candidates sort by reachability then frecency (T695)', () {
+      TailscalePeer peer(
+        String name, {
+        String path = '',
+        bool granted = false,
+        bool current = false,
+      }) => TailscalePeer(
+        name: name,
+        dnsName: '$name.example.ts.net',
+        ips: const ['100.64.0.9'],
+        online: true,
+        exitNodeOption: true,
+        exitRoutesGranted: granted,
+        exitNode: current,
+        path: path,
+      );
+      final ranked = TailscaleStatus(
+        kind: TailscaleStatusKind.connected,
+        peers: [
+          peer('relay-granted', path: 'relay', granted: true),
+          peer('direct', path: 'direct', granted: true),
+          peer('nopath', granted: true),
+          peer('direct-ungranted', path: 'direct'),
+          peer('current', path: 'relay', granted: true, current: true),
+          peer('peer-relay', path: 'peer-relay', granted: true),
+        ],
+      );
+      expect(tailscaleExitCandidates(ranked).map((p) => p.name), [
+        'current',
+        'direct',
+        'peer-relay',
+        'relay-granted',
+        'nopath',
+        'direct-ungranted',
+      ]);
+      // Frecency breaks ties inside one path class only.
+      final tied = TailscaleStatus(
+        kind: TailscaleStatusKind.connected,
+        peers: [
+          peer('aaa', path: 'direct', granted: true),
+          peer('zzz', path: 'direct', granted: true),
+        ],
+      );
+      expect(
+        tailscaleExitCandidates(
+          tied,
+          lastUsedAt: {'zzz.example.ts.net': 200, 'aaa': 100},
+        ).map((p) => p.name),
+        ['zzz', 'aaa'],
+      );
+    });
+
+    test('key expiry reminder tiers at 30/7 days (T695)', () {
+      final now = DateTime.utc(2026, 12, 23);
+      String at(int days) => now.add(Duration(days: days)).toIso8601String();
+      expect(
+        tailscaleKeyExpiryReminder('', now: now).tier,
+        TailscaleKeyExpiryTier.none,
+      );
+      expect(
+        tailscaleKeyExpiryReminder(at(90), now: now).tier,
+        TailscaleKeyExpiryTier.none,
+      );
+      expect(
+        tailscaleKeyExpiryReminder(at(30), now: now).tier,
+        TailscaleKeyExpiryTier.soon,
+      );
+      expect(
+        tailscaleKeyExpiryReminder(at(7), now: now).tier,
+        TailscaleKeyExpiryTier.urgent,
+      );
+      final expired = tailscaleKeyExpiryReminder(at(-1), now: now);
+      expect(expired.tier, TailscaleKeyExpiryTier.expired);
+      expect(expired.daysLeft, -1);
+    });
+
     test('saved exit mismatch reads the peer list', () {
       expect(tailscaleExitMismatch(saved: 'home-pc', status: status), isFalse);
       expect(
@@ -921,28 +997,30 @@ void main() {
   });
 
   group('TUN inclusion', () {
-    test('Android routes carve tailnet out while off, include while on', () {
-      final off = androidTunRoutes(bypassPrivateRoute: true, lanDirect: false);
-      for (final route in off) {
-        expect(subtractRoutePrefix([route], '100.64.0.0/10'), [
-          route,
-        ], reason: '$route pulls tailnet space in while off');
+    test('Android routes carve tailnet out off and on (SSH fix)', () {
+      for (final enabled in [false, true]) {
+        final routes = androidTunRoutes(
+          bypassPrivateRoute: true,
+          lanDirect: false,
+          tailscaleEnabled: enabled,
+        );
+        for (final route in routes) {
+          expect(subtractRoutePrefix([route], '100.64.0.0/10'), [
+            route,
+          ], reason: '$route pulls tailnet space in (enabled=$enabled)');
+        }
+        expect(routes, isNot(contains('100.64.0.0/10')));
       }
-      final on = androidTunRoutes(
-        bypassPrivateRoute: true,
-        lanDirect: false,
-        tailscaleEnabled: true,
-      );
-      expect(on, containsAll(intranetRouteExcludeAddress));
     });
 
-    test('Android full-tunnel routes stay whole while on', () {
+    test('Android full-tunnel routes carve tailnet out while on', () {
       final on = androidTunRoutes(
         bypassPrivateRoute: false,
         lanDirect: false,
         tailscaleEnabled: true,
       );
-      expect(on, ['0.0.0.0/0', '::/0']);
+      expect(on, isNot(contains('0.0.0.0/0')));
+      expect(on, containsAll(['100.0.0.0/10', '100.128.0.0/9']));
     });
   });
 }

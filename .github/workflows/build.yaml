@@ -367,6 +367,21 @@ jobs:
             sleep $((attempt * 90))
           done
 
+      # combined21 Bug 1 gate: the Linux/macOS desktop core is a
+      # cgo+coreexec executable and shipped SIGSEGV-on-first-action
+      # through combined20 because no CI leg ever ran it. Run the
+      # freshly built core in socket mode and require an initClash
+      # result frame back (tools/core-socket-smoke.py).
+      - name: Smoke desktop core socket (Linux/macOS)
+        if: matrix.platform == 'linux' || matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          core="$(find libclash/${{ matrix.platform }} -name AngelaMihomoCore -type f | head -1)"
+          test -n "$core"
+          echo "smoking $core"
+          python3 tools/core-socket-smoke.py "$core"
+
       - name: Verify production APK signatures
         if: matrix.platform == 'android' && env.ANGELAMIHOMO_ALLOW_DEBUG_PREVIEW != 'true'
         shell: bash

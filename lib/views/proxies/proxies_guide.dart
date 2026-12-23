@@ -15,6 +15,7 @@ enum ProxiesGuideSection {
   interval,
   tolerance,
   weakNetwork,
+  academic,
   delayAnimation,
   icon,
   historyHealth,
@@ -113,6 +114,10 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
       ProxiesGuideSection.weakNetwork => (
         l10n.guideWeakNetworkTitle,
         l10n.guideWeakNetworkBody,
+      ),
+      ProxiesGuideSection.academic => (
+        l10n.guideAcademicTitle,
+        l10n.guideAcademicBody,
       ),
       ProxiesGuideSection.delayAnimation => (
         l10n.guideDelayAnimationTitle,

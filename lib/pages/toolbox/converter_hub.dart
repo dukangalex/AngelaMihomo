@@ -136,6 +136,26 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                     '${result.groupNames.join(', ')}',
                     style: context.textTheme.bodyMedium,
                   ),
+                  const SizedBox(height: 8),
+                  // Pre-enable readiness self-check (T694):
+                  // dangling references and friends are named
+                  // here, before import, instead of surfacing
+                  // as a kernel rejection afterwards.
+                  Text(
+                    result.readinessIssues.isEmpty
+                        ? l10n.converterReadinessOk
+                        : '${l10n.converterReadinessIssues}'
+                              '${result.readinessIssues.map((issue) => switch (issue) {
+                                ReadinessIssue.noProxies => l10n.converterReadinessNoProxies,
+                                ReadinessIssue.duplicateProxyName => l10n.converterReadinessDuplicate,
+                                ReadinessIssue.emptyGroup => l10n.converterReadinessEmptyGroup,
+                                ReadinessIssue.danglingGroupMember => l10n.converterReadinessDanglingMember,
+                                ReadinessIssue.danglingRuleTarget => l10n.converterReadinessDanglingTarget,
+                                ReadinessIssue.danglingRuleProvider => l10n.converterReadinessDanglingProvider,
+                                ReadinessIssue.missingMatch => l10n.converterReadinessMissingMatch,
+                              }).join('、')}',
+                    style: context.textTheme.bodyMedium,
+                  ),
                 ],
               ),
             ),

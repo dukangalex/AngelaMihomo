@@ -807,6 +807,44 @@ class Preferences {
     }
   }
 
+  /// Exit-node frecency (T695): peer name/dnsName -> last
+  /// chosen epoch seconds, so the picker can rank recently
+  /// used exits first inside one reachability class.
+  /// Device-local bookkeeping only; never leaves the device
+  /// and carries no credential.
+  static const tailscaleExitLastUsedKey = 'tailscaleExitLastUsed.v1';
+
+  Future<Map<String, int>> getTailscaleExitLastUsed() async {
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      final raw = prefs?.getString(tailscaleExitLastUsedKey);
+      final decoded = raw == null ? null : json.decode(raw);
+      if (decoded is! Map) return const {};
+      return {
+        for (final entry in decoded.entries)
+          if (entry.key is String && entry.value is num)
+            entry.key as String: (entry.value as num).toInt(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> recordTailscaleExitUsed(String name) async {
+    if (name.trim().isEmpty) return;
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      final current = await getTailscaleExitLastUsed();
+      final next = {
+        ...current,
+        name.trim(): DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      };
+      await prefs?.setString(tailscaleExitLastUsedKey, json.encode(next));
+    } catch (_) {
+      // Best-effort ranking bookkeeping; never block a switch.
+    }
+  }
+
   Future<void> clearClashConfig() async {
     final preferences = await sharedPreferencesCompleter.future;
     preferences?.remove(clashConfigKey);

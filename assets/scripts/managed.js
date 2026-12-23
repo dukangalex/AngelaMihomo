@@ -97,6 +97,7 @@ const ruleOptionsEnable = {
 
   // 以下为分流策略配置
   FCM: true, // GoogleFCM服务
+  学术科研: true, // 学术科研（学会会议/科研数据库/期刊/科研工具，默认默认代理，可手动选稳定出口）
   YouTube: true, // YouTube视频平台
   Google: true, // Google服务
   AI: true, // 国外AI服务
@@ -1368,6 +1369,33 @@ const serviceConfigs = [
     },
     icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/FCM.svg',
     rules: ['RULE-SET,googlefcm,FCM'],
+  },
+  {
+    // 学术科研独立组（T696）：期刊登录/科研下载需要可选的
+    // 稳定出口，此前只能随 geolocation-!cn 走默认代理。
+    // 规则排在 Google/AI/GitHub 之前：scholar.google.com、
+    // huggingface.co、docker.io 先命中本组，不被 Google/AI
+    // 组截获；国内直连例外（geolocation-cn 等前置规则）仍在
+    // 本组之前，category-scholar-cn 与 geolocation-cn 重叠、
+    // 无误代理实证，不另加直连集。默认默认代理，零配置可用。
+    name: '学术科研',
+    baseOption: selectBaseOption,
+    defaultSelected: '默认代理',
+    providers: {
+      scholar: {
+        ...ruleProviderCommonDomain,
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-scholar-.cn.mrs',
+        path: './ruleset/category-scholar-!cn.mrs',
+        'path-in-bundle': 'geo/geosite/category-scholar-!cn.mrs',
+      },
+    },
+    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Scholar.svg',
+    rules: [
+      'DOMAIN,scholar.google.com,学术科研',
+      'DOMAIN-SUFFIX,huggingface.co,学术科研',
+      'DOMAIN-SUFFIX,docker.io,学术科研',
+      'RULE-SET,scholar,学术科研',
+    ],
   },
   {
     name: 'YouTube',

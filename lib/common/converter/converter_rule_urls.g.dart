@@ -11,7 +11,11 @@
 // (fallbackGeoDataTag, geo_release.dart); at conversion time
 // LocalConverterService rewrites these URLs to the newest
 // resolved dated generation, exactly like the managed script.
-// Do not edit by hand.
+// Do not edit by hand. Exception (T696): the
+// category-scholar-!cn entry is hand-added ahead of the
+// dual-repo manifest sync; the geo pipeline extracts it
+// from the official bundle via managed.js path-in-bundle,
+// so the next dated generation carries the asset.
 
 const Map<String, String> kConverterRuleUrls = {
   "clash/GeoLite2-ASN.mmdb": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb",
@@ -25,6 +29,7 @@ const Map<String, String> kConverterRuleUrls = {
   "clash/category-cryptocurrency.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-cryptocurrency.mrs",
   "clash/category-emby.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-emby.mrs",
   "clash/category-games@cn.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-games@cn.mrs",
+  "clash/category-scholar-!cn.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-scholar-.cn.mrs",
   "clash/category-stun.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-stun.mrs",
   "clash/cn-domain.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-cn.mrs",
   "clash/cn.mrs": "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-cn.mrs",

@@ -148,7 +148,9 @@ rules:
 		t.Errorf("tolerance = %v (%T)", got, got)
 	}
 	// T633: built-in intranet direct follows the leading safety block.
-	wantRules := []string{"DOMAIN,q.com,REJECT", "DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN,a.com,PASS", "MATCH,Main"}
+	wantRules := append([]string{"DOMAIN,q.com,REJECT"}, intranetDirectRules...)
+	wantRules = append(wantRules, tailscaleProcessDirectRules...)
+	wantRules = append(wantRules, "DOMAIN,a.com,PASS", "MATCH,Main")
 	if !reflect.DeepEqual(rawCfg.Rule, wantRules) {
 		t.Errorf("rules = %v", rawCfg.Rule)
 	}
@@ -700,7 +702,8 @@ rules:
 		t.Fatalf("source groups should stay: %v", groups)
 	}
 	// T633: built-in intranet direct heads the assembled list.
-	want := []string{"DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN,hk.com,PASS", "DOMAIN,media.com,PASS", "DOMAIN,stream.com,Stream", "MATCH,Main"}
+	want := append(append([]string{}, intranetDirectRules...), tailscaleProcessDirectRules...)
+	want = append(want, "DOMAIN,hk.com,PASS", "DOMAIN,media.com,PASS", "DOMAIN,stream.com,Stream", "MATCH,Main")
 	if !reflect.DeepEqual(rawCfg.Rule, want) {
 		t.Fatalf("rules: %v", rawCfg.Rule)
 	}
@@ -1420,6 +1423,13 @@ func TestSystemExplicitPatchKeepsSourceSafetyBlocks(t *testing.T) {
 		"DOMAIN-SUFFIX,ts.net,DIRECT",
 		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
 		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
+		"PROCESS-NAME,tailscaled,DIRECT",
+		"PROCESS-NAME,tailscaled.exe,DIRECT",
+		"PROCESS-NAME,tailscale-ipn,DIRECT",
+		"PROCESS-NAME,tailscale-ipn.exe,DIRECT",
+		"PROCESS-NAME,tailscale,DIRECT",
+		"PROCESS-NAME,tailscale.exe,DIRECT",
+		"PROCESS-NAME,com.tailscale.ipn,DIRECT",
 		"GEOSITE,geolocation-cn,DIRECT",
 		"GEOIP,CN,DIRECT,no-resolve",
 		"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
@@ -1500,7 +1510,7 @@ rules:
 		t.Fatalf("unrelated native chain changed: %v", got)
 	}
 	// T633: the only rule change is the built-in intranet direct head.
-	wantRules := append(append([]string{}, intranetDirectRules...), beforeRules...)
+	wantRules := append(append(append([]string{}, intranetDirectRules...), tailscaleProcessDirectRules...), beforeRules...)
 	if !reflect.DeepEqual(raw.Rule, wantRules) {
 		t.Fatalf("unrelated routing rules changed: %#v", raw.Rule)
 	}
@@ -2235,20 +2245,20 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := rawCfg.Rule
-	// T633: +3 built-in intranet direct rules at the head.
-	if len(rules) != total+6 {
-		t.Fatalf("merged rule count = %d, want %d", len(rules), total+6)
+	// T633: +3 intranet direct, +7 tailscale process direct.
+	if len(rules) != total+13 {
+		t.Fatalf("merged rule count = %d, want %d", len(rules), total+13)
 	}
 	// DIRECT targets retarget to the PROXY default path; the
 	// merge order and count this test guards are unchanged.
-	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[3] != "DOMAIN,vip.com,PROXY" || rules[4] != "DOMAIN,cdn.com,PROXY" {
-		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[3], rules[4])
+	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[10] != "DOMAIN,vip.com,PROXY" || rules[11] != "DOMAIN,cdn.com,PROXY" {
+		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[10], rules[11])
 	}
-	if rules[5] != "DOMAIN-KEYWORD,google,PROXY" {
-		t.Errorf("override rule not after prepend: %q", rules[5])
+	if rules[12] != "DOMAIN-KEYWORD,google,PROXY" {
+		t.Errorf("override rule not after prepend: %q", rules[12])
 	}
-	if rules[6] != "DOMAIN-SUFFIX,site-0.com,PROXY" {
-		t.Errorf("first profile rule displaced: %q", rules[6])
+	if rules[13] != "DOMAIN-SUFFIX,site-0.com,PROXY" {
+		t.Errorf("first profile rule displaced: %q", rules[13])
 	}
 	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,PROXY", total-2) {
 		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])

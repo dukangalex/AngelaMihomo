@@ -147,8 +147,89 @@ void main() {
     // 自动选择, strategy groups to 默认代理 (behaviour pinned
     // in managed_hiclash_script_test; markers pinned here so
     // the three surfaces cannot drift silently).
-    expect(managed, contains('proxies: [urlTestName, ...proxies, loadBalanceName]'));
+    expect(
+      managed,
+      contains('proxies: [urlTestName, ...proxies, loadBalanceName]'),
+    );
     expect(managed, contains("'default-selected': '自动选择'"));
     expect(managed, contains("'default-selected': '默认代理'"));
+  });
+
+  // T696 学术科研组: skeleton and managed.js must carry the
+  // same group, provider, icon and rule order — after the
+  // China-direct exceptions, before Google/AI/GitHub (so
+  // scholar.google.com / huggingface.co / docker.io land in
+  // 学术科研, not Google/AI) and before geolocation-!cn.
+  // category-scholar-cn is deliberately absent: it overlaps
+  // geolocation-cn and no mis-proxy evidence justifies a
+  // second direct set.
+  test('academic group syncs across skeleton and managed', () {
+    final groups = (skeleton['proxy-groups'] as List).cast<Map>();
+    final byName = {for (final g in groups) g['name'] as String: g};
+    final academic = byName['学术科研']!;
+    expect(academic['type'], 'select');
+    expect((academic['proxies'] as List).first, '默认代理');
+    expect(academic['default-selected'], '默认代理');
+    expect(
+      academic['icon'],
+      'https://raw.githubusercontent.com/dukangalex/'
+      'angelamihomo-icons/main/icon/svg/common/Scholar.svg',
+    );
+    expect(File('assets/route_svg/Scholar.svg').existsSync(), isTrue);
+
+    final providers = skeleton['rule-providers'] as Map;
+    final scholar = providers['scholar'] as Map;
+    expect(
+      scholar['url'],
+      '__PUBLIC_ORIGIN__/rules/clash/category-scholar-!cn.mrs',
+    );
+    expect(scholar['path-in-bundle'], 'geo/geosite/category-scholar-!cn.mrs');
+
+    final rules = (skeleton['rules'] as List).cast<String>();
+    int at(String rule) => rules.indexOf(rule);
+    expect(
+      at('RULE-SET,geolocation-cn,直连'),
+      lessThan(at('RULE-SET,scholar,学术科研')),
+    );
+    expect(
+      at('DOMAIN,scholar.google.com,学术科研'),
+      lessThan(at('RULE-SET,google,Google')),
+    );
+    expect(
+      at('DOMAIN-SUFFIX,huggingface.co,学术科研'),
+      lessThan(at('RULE-SET,ai,AI')),
+    );
+    expect(
+      at('DOMAIN-SUFFIX,docker.io,学术科研'),
+      lessThan(at('RULE-SET,github,GitHub')),
+    );
+    expect(
+      at('RULE-SET,scholar,学术科研'),
+      lessThan(at('RULE-SET,geolocation-!cn,默认代理')),
+    );
+    expect(rules.join('\n'), isNot(contains('category-scholar-cn')));
+
+    // managed.js: same toggle, provider asset (own geo
+    // channel, '!' flattened), icon and rules.
+    expect(managed, contains('学术科研: true'));
+    expect(managed, contains("name: '学术科研'"));
+    expect(managed, contains('geosite-category-scholar-.cn.mrs'));
+    expect(
+      managed,
+      contains("'path-in-bundle': 'geo/geosite/category-scholar-!cn.mrs'"),
+    );
+    expect(managed, contains('common/Scholar.svg'));
+    for (final rule in [
+      'DOMAIN,scholar.google.com,学术科研',
+      'DOMAIN-SUFFIX,huggingface.co,学术科研',
+      'DOMAIN-SUFFIX,docker.io,学术科研',
+      'RULE-SET,scholar,学术科研',
+    ]) {
+      expect(managed, contains(rule), reason: rule);
+    }
+    // The cn set may be named in the rationale comment; no
+    // provider asset or rule may reference it.
+    expect(managed, isNot(contains('category-scholar-cn.mrs')));
+    expect(managed, isNot(contains('scholar-cn,直连')));
   });
 }

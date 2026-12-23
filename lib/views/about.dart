@@ -145,7 +145,8 @@ class AboutView extends StatelessWidget {
         null,
       ),
       (
-        'Zashboard / CMFA / Sparkle / SFA / HUSI / V2rayN / Xrose',
+        'Zashboard / CMFA / Sparkle / SFA / HUSI / V2rayN / Xrose / '
+            'Roamtty / mosh',
         appLocalizations.creditRoleInspiration,
         null,
       ),

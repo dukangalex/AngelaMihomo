@@ -260,6 +260,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       });
       return;
     }
+    if (value.trim().isNotEmpty) {
+      unawaited(preferences.recordTailscaleExitUsed(value));
+    }
     await _check();
     if (mounted) setState(() => _exitPending = false);
   }
@@ -272,7 +275,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     // as exit node (exit-node-option). The legacy exit-nodes
     // name list is only a fallback for a core that does not
     // report peers yet.
-    final candidates = tailscaleExitCandidates(status);
+    final lastUsedAt = await preferences.getTailscaleExitLastUsed();
+    if (!mounted) return;
+    final candidates = tailscaleExitCandidates(status, lastUsedAt: lastUsedAt);
     final fallbackNames = status.peers.isEmpty ? status.exitNodes : <String>[];
     final phase = tailscalePhase(
       enabled: props.enabled,
@@ -297,7 +302,10 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               for (final peer in candidates)
                 ListItem(
                   title: MaskedText(peer.displayName, whole: true),
-                  subtitle: MaskedText(peer.firstIp, whole: true),
+                  subtitle: MaskedText(
+                    '${peer.firstIp} · ${_peerPathLabel(peer)}',
+                    whole: true,
+                  ),
                   trailing:
                       saved == peer.name ||
                           saved == peer.dnsName ||
@@ -355,6 +363,19 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     }
     if (value == saved) return;
     await _commitExitNode(value);
+  }
+
+  String _peerPathLabel(TailscalePeer peer) {
+    final l10n = appLocalizations;
+    return switch (peer.path) {
+      'direct' => l10n.tailscalePeerPathDirect,
+      'peer-relay' => l10n.tailscalePeerPathPeerRelay,
+      'relay' =>
+        peer.relayRegion.isEmpty
+            ? l10n.tailscalePeerPathRelay
+            : '${l10n.tailscalePeerPathRelay} (${peer.relayRegion})',
+      _ => l10n.tailscalePeerPathUnknown,
+    };
   }
 
   void _showPeer(TailscalePeer peer) {
@@ -820,6 +841,24 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
           if (ipv6 != null) copyRow('IPv6', ipv6),
           if (status.magicDnsSuffix.isNotEmpty)
             copyRow('MagicDNS', status.magicDnsSuffix),
+          if (tailscaleKeyExpiryReminder(status.selfKeyExpiry).tier !=
+              TailscaleKeyExpiryTier.none)
+            ListItem(
+              title: Text(
+                tailscaleKeyExpiryReminder(status.selfKeyExpiry).tier ==
+                        TailscaleKeyExpiryTier.expired
+                    ? l10n.tailscaleKeyExpiryExpired
+                    : l10n.tailscaleKeyExpirySoon(
+                        '${tailscaleKeyExpiryReminder(status.selfKeyExpiry).daysLeft}',
+                      ),
+                style: TextStyle(
+                  color: tailscalePhaseColor(
+                    context,
+                    TailscalePhase.needsLogin,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       if (online.isNotEmpty)

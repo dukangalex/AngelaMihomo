@@ -96,10 +96,17 @@ class WarpRelayStore {
         // Credentials registered before the endpoint fix point at
         // the WireGuard anycast name, whose TLS key is not the
         // pinned MASQUE peer key (x509 no-valid-chains on every
-        // relay connection, combined19). Migrate in place to the
-        // h2 MASQUE endpoint; the credential itself stays valid.
-        if (_proxy!['server'] == 'engage.cloudflareclient.com') {
+        // relay connection, combined19); combined20 credentials
+        // may instead point at the enrolment-returned WireGuard
+        // endpoint (…:2408), which is likewise not a MASQUE
+        // target (combined21 Bug 2). Migrate either shape in
+        // place to the h2 MASQUE endpoint; the credential itself
+        // stays valid. A pin-probed candidate server on :443 is
+        // left untouched.
+        if (_proxy!['server'] == 'engage.cloudflareclient.com' ||
+            _proxy!['port'] != 443) {
           _proxy!['server'] = '162.159.198.2';
+          _proxy!['port'] = 443;
         }
         // The consumer-masque SNI is a WARP fingerprint entry nodes
         // DPI-close; the pinned key authenticates the endpoint, so

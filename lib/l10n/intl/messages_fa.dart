@@ -307,44 +307,47 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m122(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m123(detail) => "آخرین تلاش برای اتصال ناموفق بود: ${detail}";
+  static String m123(days) =>
+      "کلید این دستگاه ${days} روز دیگر منقضی می‌شود و دستگاه قطع خواهد شد. در کنسول مدیریت، انقضای کلید این دستگاه را غیرفعال کنید یا پیش از آن دوباره وارد شوید.";
 
-  static String m124(front) =>
+  static String m124(detail) => "آخرین تلاش برای اتصال ناموفق بود: ${detail}";
+
+  static String m125(front) =>
       "اتصال خود Tailscale در حال حاضر از این مسیر می‌رود: ${front}";
 
-  static String m125(error) => "Could not log out: ${error}";
+  static String m126(error) => "Could not log out: ${error}";
 
-  static String m126(suffix) => "MagicDNS names end with .${suffix}";
+  static String m127(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m127(count) => "Offline ${count}";
+  static String m128(count) => "Offline ${count}";
 
-  static String m128(count) => "Online ${count}";
+  static String m129(count) => "Online ${count}";
 
-  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m130(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m130(ms) => "Direct - ${ms} ms";
+  static String m131(ms) => "Direct - ${ms} ms";
 
-  static String m131(ms) => "Via peer relay - ${ms} ms";
+  static String m132(ms) => "Via peer relay - ${ms} ms";
 
-  static String m132(ip) => "This device: ${ip}";
+  static String m133(ip) => "This device: ${ip}";
 
-  static String m133(count) => "${count} subnet routes";
-
-  static String m134(reason) =>
-      "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
+  static String m134(count) => "${count} subnet routes";
 
   static String m135(reason) =>
+      "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
+
+  static String m136(reason) =>
       "نصب‌کننده اجرا نشد. دلیل: ${reason}. چه باید کرد: فایل دانلودشده را خودتان از پوشه حافظه پنهان برنامه باز کنید، یا بسته را از صفحه انتشار GitHub دانلود و دستی نصب کنید.";
 
-  static String m136(success, failed) =>
+  static String m137(success, failed) =>
       "به‌روزرسانی تمام شد: ${success} موفق، ${failed} ناموفق";
 
-  static String m137(changed, verified, failed) =>
+  static String m138(changed, verified, failed) =>
       "به‌روزرسانی تمام شد: ${changed} به‌روز، ${verified} بررسی‌شده به‌روز، ${failed} ناموفق";
 
-  static String m138(label) => "${label} باید یک URL معتبر باشد";
+  static String m139(label) => "${label} باید یک URL معتبر باشد";
 
-  static String m139(count) => "${Intl.plural(count, other: 'سال')}";
+  static String m140(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1173,6 +1176,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
       "نتیجه تبدیل",
     ),
+    "converterReadinessDanglingMember": MessageLookupByLibrary.simpleMessage(
+      "یک گروه به عضوی ناموجود ارجاع می‌دهد",
+    ),
+    "converterReadinessDanglingProvider": MessageLookupByLibrary.simpleMessage(
+      "یک قانون به مجموعه قانونی ناموجود ارجاع می‌دهد",
+    ),
+    "converterReadinessDanglingTarget": MessageLookupByLibrary.simpleMessage(
+      "یک قانون به گروهی ناموجود اشاره می‌کند",
+    ),
+    "converterReadinessDuplicate": MessageLookupByLibrary.simpleMessage(
+      "نام گره‌ها تکراری است",
+    ),
+    "converterReadinessEmptyGroup": MessageLookupByLibrary.simpleMessage(
+      "یک گروه خالی وجود دارد",
+    ),
+    "converterReadinessIssues": MessageLookupByLibrary.simpleMessage(
+      "بررسی آمادگی مشکلاتی پیدا کرد:",
+    ),
+    "converterReadinessMissingMatch": MessageLookupByLibrary.simpleMessage(
+      "قانون پشتیبان MATCH وجود ندارد",
+    ),
+    "converterReadinessNoProxies": MessageLookupByLibrary.simpleMessage(
+      "گره قابل استفاده‌ای نیست",
+    ),
+    "converterReadinessOk": MessageLookupByLibrary.simpleMessage(
+      "بررسی آمادگی: قبول — گره‌ها، گروه‌ها و ارجاع‌های قانون کامل‌اند.",
+    ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "پیوندهای اشتراک یا گره، هر کدام در یک خط یا جدا شده با | — چند منبع در یک پیکربندی ادغام می‌شوند",
     ),
@@ -1858,6 +1888,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianThemis": MessageLookupByLibrary.simpleMessage("تمیس"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("اورانوس"),
     "guardianZeus": MessageLookupByLibrary.simpleMessage("زئوس"),
+    "guideAcademicBody": MessageLookupByLibrary.simpleMessage(
+      "چیست: انجمن‌ها و کنفرانس‌ها، پایگاه‌های پژوهشی، مجله‌ها و ابزارهای پژوهشی (مانند Hugging Face، Docker و Stack Overflow) گروه جداگانه‌ای دارند تا برای ورود به مجله‌ها و دانلودهای پژوهشی بتوانید خروجی پایداری انتخاب کنید.\nپیش‌فرض: پروکسی پیش‌فرض — پس از وارد کردن اشتراک، بدون هیچ تنظیمی کار می‌کند.\nنحوه استفاده: در صفحه پروکسی روی گروه علمی بزنید و یک گره یا گروه منطقه‌ای پایدار انتخاب کنید؛ اگر انتخاب نکنید، از پروکسی پیش‌فرض پیروی می‌کند.\nچه چیزی تغییر می‌کند: فقط دامنه‌های علمی و پژوهشی تحت تأثیر قرار می‌گیرند؛ سایت‌های علمی داخلی همچنان مستقیم می‌روند و مسیریابی دیگر تغییر نمی‌کند.\nمشکلات رایج: اگر مجله از منطقه شما ایراد گرفت، این گروه را به خروجی منطقه مؤسسه خود تغییر دهید و صفحه را تازه کنید؛ اگر دانلود کند است، به انتخاب خودکار تغییر دهید.",
+    ),
+    "guideAcademicTitle": MessageLookupByLibrary.simpleMessage(
+      "گروه علمی و پژوهشی",
+    ),
     "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
       "چیست: وقتی ورودی و خروجی با پروتکل‌های متفاوت صحبت می‌کنند، یک لایه ترجمه ترافیک میان آن‌ها قرار می‌گیرد — ترافیک رفت به شکلی ترجمه می‌شود که سرور ورودی می‌فهمد و پاسخ‌ها برگردانده می‌شوند، پس هر دو جهت بدون هیچ تنظیمی کار می‌کنند. پیش‌فرض: کاملاً خودکار. ورودی و خروجی را انتخاب کنید و تمام؛ برنامه روش حمل متناسب با پروتکل ورودی (UDP بومی، XUDP، UoT و مانند آن) را خودکار انتخاب می‌کند و اگر روشی کار نکرد، روش بعدی و سپس ورودی دیگری را امتحان می‌کند و نتیجه را به خاطر می‌سپارد. چه وقت دخالت کنید: معمولاً هرگز. فقط اگر هیچ گره‌ای در مجموعه ورودی نتواند UDP حمل کند، یک بار اطلاع داده می‌شود؛ آن‌گاه ورودی پشتیبان UDP انتخاب کنید. ترافیک هرگز ورودی را دور نمی‌زند تا مستقیم به خروجی برسد.",
     ),
@@ -4230,6 +4266,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
       "Connect in three steps (recommended)",
     ),
+    "tailscaleGuideSelfHostBody": MessageLookupByLibrary.simpleMessage(
+      "چیست: اگر اتصال‌ها همیشه از رله با تأخیر بالا می‌گذرند، می‌توانید رله DERP خودتان را اجرا کنید؛ اگر حساب رسمی نمی‌خواهید، می‌توانید سرور کنترل Headscale خودتان را اجرا کنید.\nپیش‌فرض: هیچ‌کدام لازم نیست — رله‌ها و سرور رسمی آماده کارند.\nنحوه استفاده: DERP را طبق مستندات رسمی derper روی سروری با دامنه و گواهی مستقر کنید و آن را به DERP map در کنسول مدیریت اضافه کنید. Headscale را طبق مستنداتش مستقر کنید، سپس اینجا در بخش سرور کنترل گزینه سفارشی را انتخاب کنید، نشانی https آن را وارد کنید و با مرورگر یا auth key وارد شوید.\nچه چیزی تغییر می‌کند: DERP خودمیزبان فقط مسیر رله را تغییر می‌دهد، نه هویت دستگاه را. تغییر سرور کنترل یعنی شبکه دستگاه دیگری: آنجا دوباره وارد شوید و دستگاه‌های شبکه قبلی دیده نمی‌شوند.\nمشکلات رایج: فقط از سروری استفاده کنید که خودتان اجرا می‌کنید یا به آن اعتماد دارید؛ کل شبکه دستگاه شما را هماهنگ می‌کند. نسخه‌های پشتیبان هرگز کلید و وضعیت ورود این دستگاه را ندارند و خروج از سیستم آن‌ها را پاک می‌کند؛ پس از تعویض دستگاه یا نصب دوباره، دوباره وارد شوید — با همان نام دستگاه، نشانی معمولاً همان می‌ماند.",
+    ),
+    "tailscaleGuideSelfHostTitle": MessageLookupByLibrary.simpleMessage(
+      "DERP / Headscale خودمیزبان",
+    ),
     "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
       "What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.",
     ),
@@ -4272,12 +4314,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m123,
+    "tailscaleKeyExpiryExpired": MessageLookupByLibrary.simpleMessage(
+      "کلید این دستگاه منقضی شده است. دوباره وارد شوید یا انقضای کلید را در کنسول مدیریت غیرفعال کنید.",
+    ),
+    "tailscaleKeyExpirySoon": m123,
+    "tailscaleLastDialFailure": m124,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m124,
+    "tailscaleLoginFrontPath": m125,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -4318,16 +4364,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m125,
+    "tailscaleLogoutFailed": m126,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m126,
+    "tailscaleMagicDnsSuffix": m127,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m127,
-    "tailscaleOnlineCount": m128,
+    "tailscaleOfflineCount": m128,
+    "tailscaleOnlineCount": m129,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -4340,6 +4386,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
     "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerPathDirect": MessageLookupByLibrary.simpleMessage(
+      "اتصال مستقیم",
+    ),
+    "tailscalePeerPathPeerRelay": MessageLookupByLibrary.simpleMessage(
+      "از طریق رله peer",
+    ),
+    "tailscalePeerPathRelay": MessageLookupByLibrary.simpleMessage(
+      "از طریق رله DERP",
+    ),
+    "tailscalePeerPathUnknown": MessageLookupByLibrary.simpleMessage(
+      "مسیری هنوز نیست",
+    ),
     "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage(
       "Subnet Routes",
     ),
@@ -4353,17 +4411,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m129,
-    "tailscalePingDirect": m130,
+    "tailscalePingDerp": m130,
+    "tailscalePingDirect": m131,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m131,
+    "tailscalePingPeerRelay": m132,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("ورود دوباره"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "این دستگاه را خارج می‌کند و ورود تازه‌ای با مرورگر آغاز می‌کند. وقتی ورود ذخیره‌شده دیگر کار نمی‌کند (مثلاً کلید لغو شده) از آن استفاده کنید.",
     ),
-    "tailscaleSelfIp": m132,
+    "tailscaleSelfIp": m133,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -4386,7 +4444,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m133,
+    "tailscaleSubnetRoutesCount": m134,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4651,13 +4709,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("بدون نام"),
     "unpin": MessageLookupByLibrary.simpleMessage("برداشتن پین"),
     "update": MessageLookupByLibrary.simpleMessage("بروزرسانی"),
-    "updateDownloadFailedReason": m134,
+    "updateDownloadFailedReason": m135,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "در حال دانلود به‌روزرسانی",
     ),
-    "updateInstallLaunchFailed": m135,
-    "updatePartialSummary": m136,
-    "updatePartialSummaryDetailed": m137,
+    "updateInstallLaunchFailed": m136,
+    "updatePartialSummary": m137,
+    "updatePartialSummaryDetailed": m138,
     "updatePaused": MessageLookupByLibrary.simpleMessage("متوقف شد"),
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4684,7 +4742,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m138,
+    "urlTip": m139,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("انقضا"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("باقی‌مانده"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
@@ -4786,7 +4844,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
-    "years": m139,
+    "years": m140,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("تقویت DNS زیگیسک"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",

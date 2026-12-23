@@ -15778,6 +15778,96 @@ class AppLocalizations {
     );
   }
 
+  /// `Readiness check: passed — nodes, groups and rule references are complete.`
+  String get converterReadinessOk {
+    return Intl.message(
+      'Readiness check: passed — nodes, groups and rule references are complete.',
+      name: 'converterReadinessOk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Readiness check found issues:`
+  String get converterReadinessIssues {
+    return Intl.message(
+      'Readiness check found issues:',
+      name: 'converterReadinessIssues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no usable nodes`
+  String get converterReadinessNoProxies {
+    return Intl.message(
+      'no usable nodes',
+      name: 'converterReadinessNoProxies',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `duplicate node names`
+  String get converterReadinessDuplicate {
+    return Intl.message(
+      'duplicate node names',
+      name: 'converterReadinessDuplicate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `an empty group`
+  String get converterReadinessEmptyGroup {
+    return Intl.message(
+      'an empty group',
+      name: 'converterReadinessEmptyGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `a group references a missing member`
+  String get converterReadinessDanglingMember {
+    return Intl.message(
+      'a group references a missing member',
+      name: 'converterReadinessDanglingMember',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `a rule targets a missing group`
+  String get converterReadinessDanglingTarget {
+    return Intl.message(
+      'a rule targets a missing group',
+      name: 'converterReadinessDanglingTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `a rule references a missing rule set`
+  String get converterReadinessDanglingProvider {
+    return Intl.message(
+      'a rule references a missing rule set',
+      name: 'converterReadinessDanglingProvider',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `missing MATCH fallback rule`
+  String get converterReadinessMissingMatch {
+    return Intl.message(
+      'missing MATCH fallback rule',
+      name: 'converterReadinessMissingMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `View original message`
   String get toastViewDetail {
     return Intl.message(
@@ -16913,6 +17003,86 @@ class AppLocalizations {
     return Intl.message(
       'Sign-in does nothing: get a fresh login link and open it again.\nWaiting for approval: approve this device under Machines.\nTimeout: get your proxy connected first, then tap Check now.\nA device does not respond: make sure it is online.\nTurning the switch off disconnects; next time no sign-in is needed.',
       name: 'tailscaleGuideTroubleBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct`
+  String get tailscalePeerPathDirect {
+    return Intl.message(
+      'Direct',
+      name: 'tailscalePeerPathDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Via peer relay`
+  String get tailscalePeerPathPeerRelay {
+    return Intl.message(
+      'Via peer relay',
+      name: 'tailscalePeerPathPeerRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Via DERP relay`
+  String get tailscalePeerPathRelay {
+    return Intl.message(
+      'Via DERP relay',
+      name: 'tailscalePeerPathRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No path yet`
+  String get tailscalePeerPathUnknown {
+    return Intl.message(
+      'No path yet',
+      name: 'tailscalePeerPathUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device key expires in {days} days and the device will drop off. Disable key expiry for this device in the admin console, or sign in again before then.`
+  String tailscaleKeyExpirySoon(String days) {
+    return Intl.message(
+      'This device key expires in $days days and the device will drop off. Disable key expiry for this device in the admin console, or sign in again before then.',
+      name: 'tailscaleKeyExpirySoon',
+      desc: '',
+      args: [days],
+    );
+  }
+
+  /// `This device key has expired. Sign in again, or disable key expiry in the admin console.`
+  String get tailscaleKeyExpiryExpired {
+    return Intl.message(
+      'This device key has expired. Sign in again, or disable key expiry in the admin console.',
+      name: 'tailscaleKeyExpiryExpired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Self-hosted DERP / Headscale`
+  String get tailscaleGuideSelfHostTitle {
+    return Intl.message(
+      'Self-hosted DERP / Headscale',
+      name: 'tailscaleGuideSelfHostTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: if connections always relay with high latency, you can run your own DERP relay; if you do not want an official account, you can run your own Headscale control server.\nDefault: neither is needed — the official relays and server work out of the box.\nHow to use it: deploy DERP from the official derper docs on a server with a domain and certificate, then add it to the DERP map in the admin console. Deploy Headscale from its docs, then pick Custom under Control Server here, enter its https address, and sign in with the browser or an auth key.\nWhat changes: a self-hosted DERP only changes the relay path, not the device identity. Switching control servers means a different device network: sign in again there, and devices from the old network are not visible.\nCommon issues: only use a server you run or trust; it coordinates your whole device network. Backups never contain this device key or sign-in state, and logging out clears them; after switching devices or reinstalling, sign in again — with the same device name the address usually stays the same.`
+  String get tailscaleGuideSelfHostBody {
+    return Intl.message(
+      'What it is: if connections always relay with high latency, you can run your own DERP relay; if you do not want an official account, you can run your own Headscale control server.\nDefault: neither is needed — the official relays and server work out of the box.\nHow to use it: deploy DERP from the official derper docs on a server with a domain and certificate, then add it to the DERP map in the admin console. Deploy Headscale from its docs, then pick Custom under Control Server here, enter its https address, and sign in with the browser or an auth key.\nWhat changes: a self-hosted DERP only changes the relay path, not the device identity. Switching control servers means a different device network: sign in again there, and devices from the old network are not visible.\nCommon issues: only use a server you run or trust; it coordinates your whole device network. Backups never contain this device key or sign-in state, and logging out clears them; after switching devices or reinstalling, sign in again — with the same device name the address usually stays the same.',
+      name: 'tailscaleGuideSelfHostBody',
       desc: '',
       args: [],
     );
@@ -18093,6 +18263,26 @@ class AppLocalizations {
     return Intl.message(
       'Purpose: stay smooth on a physically weak link — signal fading in the metro, tunnels, basements and high-speed rail; handovers between Wi-Fi and cellular, between cells, 5G/4G fallback and recovery, IP changes, intermittent dropouts, high delay, jitter and loss. Streams should not break, stalls stay short, and recovery after a tunnel or a switch takes seconds, with no manual reconnect. On by default; on a good network nothing changes.\n\nHow handovers are handled: a brief dropout that returns on the same network (in and out of a tunnel, signal briefly gone) keeps connections and the DNS cache — connections resume by retransmission, and the current node is pre-warmed. A real switch (Wi-Fi to cellular, or an outage that lasted too long) closes stale connections at once, flushes DNS and pre-warms the new path, recovering within seconds. If handovers flap too often at a signal edge, connections are no longer torn down on every flip; it rides it out until the link settles.\n\nWhile the link is weak it also: sends keep-alives more often so the carrier does not reap idle connections; widens delay-test judgement so jitter does not kill good nodes or bounce between them; gives DNS enough time to succeed through packet loss and keeps its cache through dropouts; and if every UDP node fails while TCP nodes work, treats the network as UDP-restricted and prefers TCP-carried nodes in auto groups. Judgement comes from handover/dropout events and many nodes degrading at once; one dead node never triggers it.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment; switching handling then returns to the legacy behaviour.',
       name: 'guideWeakNetworkBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Academic & Research Group`
+  String get guideAcademicTitle {
+    return Intl.message(
+      'Academic & Research Group',
+      name: 'guideAcademicTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: societies and conferences, research databases, journals and research tools (such as Hugging Face, Docker and Stack Overflow) get their own group, so journal sign-ins and research downloads can use a stable exit.\nDefault: the default proxy — works right after importing a subscription, nothing to set up.\nHow to use it: on the Proxies page tap the Academic group and pick a long-term stable node or region group; leave it alone and it follows the default proxy.\nWhat changes: only academic and research domains are affected; domestic academic sites still go direct and other routing is unchanged.\nCommon issues: if a journal complains about your region, switch this group to an exit in your institution region and refresh; if downloads are slow, switch to auto-select.`
+  String get guideAcademicBody {
+    return Intl.message(
+      'What it is: societies and conferences, research databases, journals and research tools (such as Hugging Face, Docker and Stack Overflow) get their own group, so journal sign-ins and research downloads can use a stable exit.\nDefault: the default proxy — works right after importing a subscription, nothing to set up.\nHow to use it: on the Proxies page tap the Academic group and pick a long-term stable node or region group; leave it alone and it follows the default proxy.\nWhat changes: only academic and research domains are affected; domestic academic sites still go direct and other routing is unchanged.\nCommon issues: if a journal complains about your region, switch this group to an exit in your institution region and refresh; if downloads are slow, switch to auto-select.',
+      name: 'guideAcademicBody',
       desc: '',
       args: [],
     );

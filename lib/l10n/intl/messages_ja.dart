@@ -296,42 +296,45 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m122(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m123(detail) => "直近の接続試行が失敗しました: ${detail}";
+  static String m123(days) =>
+      "このデバイスのキーは ${days} 日後に期限切れになり、切断されます。管理コンソールでこのデバイスのキー期限を無効にするか、期限前に再ログインしてください。";
 
-  static String m124(front) => "Tailscale 自身の接続は現在次を経由しています: ${front}";
+  static String m124(detail) => "直近の接続試行が失敗しました: ${detail}";
 
-  static String m125(error) => "Could not log out: ${error}";
+  static String m125(front) => "Tailscale 自身の接続は現在次を経由しています: ${front}";
 
-  static String m126(suffix) => "MagicDNS names end with .${suffix}";
+  static String m126(error) => "Could not log out: ${error}";
 
-  static String m127(count) => "Offline ${count}";
+  static String m127(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m128(count) => "Online ${count}";
+  static String m128(count) => "Offline ${count}";
 
-  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m129(count) => "Online ${count}";
 
-  static String m130(ms) => "Direct - ${ms} ms";
+  static String m130(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m131(ms) => "Via peer relay - ${ms} ms";
+  static String m131(ms) => "Direct - ${ms} ms";
 
-  static String m132(ip) => "This device: ${ip}";
+  static String m132(ms) => "Via peer relay - ${ms} ms";
 
-  static String m133(count) => "${count} subnet routes";
+  static String m133(ip) => "This device: ${ip}";
 
-  static String m134(reason) =>
-      "アップデートのダウンロードに失敗しました。理由：${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
+  static String m134(count) => "${count} subnet routes";
 
   static String m135(reason) =>
+      "アップデートのダウンロードに失敗しました。理由：${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
+
+  static String m136(reason) =>
       "インストーラーを起動できませんでした。理由：${reason}。対処：アプリのキャッシュフォルダーからダウンロードしたファイルを自分で開くか、GitHub のリリースページからパッケージをダウンロードして手動でインストールしてください。";
 
-  static String m136(success, failed) => "更新完了：成功 ${success} 件、失敗 ${failed} 件";
+  static String m137(success, failed) => "更新完了：成功 ${success} 件、失敗 ${failed} 件";
 
-  static String m137(changed, verified, failed) =>
+  static String m138(changed, verified, failed) =>
       "更新完了：更新 ${changed} 件、最新確認 ${verified} 件、失敗 ${failed} 件";
 
-  static String m138(label) => "${label} は有効なURLである必要があります";
+  static String m139(label) => "${label} は有効なURLである必要があります";
 
-  static String m139(count) => "${Intl.plural(count, other: '年')}";
+  static String m140(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1016,6 +1019,33 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("ノード"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("変換結果"),
+    "converterReadinessDanglingMember": MessageLookupByLibrary.simpleMessage(
+      "グループが存在しないメンバーを参照しています",
+    ),
+    "converterReadinessDanglingProvider": MessageLookupByLibrary.simpleMessage(
+      "ルールが存在しないルールセットを参照しています",
+    ),
+    "converterReadinessDanglingTarget": MessageLookupByLibrary.simpleMessage(
+      "ルールが存在しないグループを指しています",
+    ),
+    "converterReadinessDuplicate": MessageLookupByLibrary.simpleMessage(
+      "ノード名が重複しています",
+    ),
+    "converterReadinessEmptyGroup": MessageLookupByLibrary.simpleMessage(
+      "空のグループがあります",
+    ),
+    "converterReadinessIssues": MessageLookupByLibrary.simpleMessage(
+      "準備チェックで問題が見つかりました：",
+    ),
+    "converterReadinessMissingMatch": MessageLookupByLibrary.simpleMessage(
+      "MATCH フォールバックルールがありません",
+    ),
+    "converterReadinessNoProxies": MessageLookupByLibrary.simpleMessage(
+      "使用可能なノードがありません",
+    ),
+    "converterReadinessOk": MessageLookupByLibrary.simpleMessage(
+      "準備チェック：合格 — ノード、グループ、ルール参照は完全です。",
+    ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "購読リンクまたはノードリンクを1行に1つ、または | 区切りで。複数は1つの設定に統合されます",
     ),
@@ -1597,6 +1627,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianThemis": MessageLookupByLibrary.simpleMessage("テミス"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("ウラノス"),
     "guardianZeus": MessageLookupByLibrary.simpleMessage("ゼウス"),
+    "guideAcademicBody": MessageLookupByLibrary.simpleMessage(
+      "内容：学会・会議、研究データベース、ジャーナル、研究ツール（Hugging Face、Docker、Stack Overflow など）を独立グループにし、ジャーナルのログインや研究ダウンロードに安定した出口を選べます。\n既定：デフォルトプロキシ。購読を読み込めばそのまま使え、設定は不要です。\n操作：プロキシページで「学術科研」をタップし、長期的に安定したノードや地域グループを選びます。選ばなければデフォルトプロキシに従います。\n変更の影響：学術・研究ドメインだけに影響します。国内の学術サイトは直接接続のままで、他の振り分けは変わりません。\nよくある問題：ジャーナルが地域エラーを出す場合は、このグループを所属機関の地域の出口に切り替えて再読み込みしてください。ダウンロードが遅い場合は自動選択に切り替えてください。",
+    ),
+    "guideAcademicTitle": MessageLookupByLibrary.simpleMessage("学術・研究グループ"),
     "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
       "何か：入口と出口が異なるプロトコルを使うとき、その間に流量翻訳の層が入ります。往路では出口の流量を入口サーバーが理解できる形に翻訳し、復路では元に戻すので、両方向とも設定なしで通ります。既定：完全自動。入口と出口を選ぶだけで使えます。アプリが入口プロトコルに合った運搬方式（ネイティブ UDP、XUDP、UoT など）を自動で選び、通らなければ次の方式、次に入口を替えて、結果を覚えます。対応が必要なとき：通常はありません。入口プールのどのノードも UDP を運べない場合だけ一度通知します。そのときは UDP 対応の入口に替えてください。流量が入口を迂回して出口へ直接行くことは決してありません。",
     ),
@@ -3630,6 +3664,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
       "Connect in three steps (recommended)",
     ),
+    "tailscaleGuideSelfHostBody": MessageLookupByLibrary.simpleMessage(
+      "内容：接続が常にリレー経由で遅延が高い場合は自前の DERP リレーを、公式アカウントを使いたくない場合は自前の Headscale 制御サーバーを運用できます。\n既定：どちらも不要です。公式リレーと公式サーバーがそのまま使えます。\n操作：DERP は公式 derper ドキュメントに従いドメインと証明書のあるサーバーにデプロイし、管理コンソールの DERP map に追加します。Headscale はそのドキュメントに従いデプロイし、ここで「制御サーバー」のカスタムを選んで https アドレスを入力し、ブラウザまたは auth key でログインします。\n変更の影響：自前 DERP はリレー経路だけを変え、デバイスの同一性は変わりません。制御サーバーの切り替えは別のデバイスネットワークへの移行です。そこで再ログインが必要で、元のネットワークのデバイスは見えません。\nよくある問題：自分で運用するか信頼できるサーバーだけを使ってください。デバイスネットワーク全体を調整します。バックアップにはこのデバイスのキーやログイン状態は含まれず、ログアウトで消去されます。デバイス変更や再インストール後は再ログインが必要です。デバイス名が同じならアドレスは通常変わりません。",
+    ),
+    "tailscaleGuideSelfHostTitle": MessageLookupByLibrary.simpleMessage(
+      "自前 DERP / Headscale",
+    ),
     "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
       "What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.",
     ),
@@ -3670,12 +3710,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m123,
+    "tailscaleKeyExpiryExpired": MessageLookupByLibrary.simpleMessage(
+      "このデバイスのキーは期限切れです。再ログインするか、管理コンソールでキー期限を無効にしてください。",
+    ),
+    "tailscaleKeyExpirySoon": m123,
+    "tailscaleLastDialFailure": m124,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m124,
+    "tailscaleLoginFrontPath": m125,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -3716,16 +3760,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m125,
+    "tailscaleLogoutFailed": m126,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m126,
+    "tailscaleMagicDnsSuffix": m127,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m127,
-    "tailscaleOnlineCount": m128,
+    "tailscaleOfflineCount": m128,
+    "tailscaleOnlineCount": m129,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -3738,6 +3782,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
     "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
     "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerPathDirect": MessageLookupByLibrary.simpleMessage("直接接続"),
+    "tailscalePeerPathPeerRelay": MessageLookupByLibrary.simpleMessage(
+      "peer リレー経由",
+    ),
+    "tailscalePeerPathRelay": MessageLookupByLibrary.simpleMessage(
+      "DERP リレー経由",
+    ),
+    "tailscalePeerPathUnknown": MessageLookupByLibrary.simpleMessage("経路未確立"),
     "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage(
       "Subnet Routes",
     ),
@@ -3751,17 +3803,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m129,
-    "tailscalePingDirect": m130,
+    "tailscalePingDerp": m130,
+    "tailscalePingDirect": m131,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m131,
+    "tailscalePingPeerRelay": m132,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("再度サインイン"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "このデバイスをサインアウトし、ブラウザで新たにサインインします。保存済みのサインインが無効になった場合（キーの失効など）に使ってください。",
     ),
-    "tailscaleSelfIp": m132,
+    "tailscaleSelfIp": m133,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -3784,7 +3836,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m133,
+    "tailscaleSubnetRoutesCount": m134,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4015,11 +4067,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "unpin": MessageLookupByLibrary.simpleMessage("固定解除"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m134,
+    "updateDownloadFailedReason": m135,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("アップデートをダウンロード中"),
-    "updateInstallLaunchFailed": m135,
-    "updatePartialSummary": m136,
-    "updatePartialSummaryDetailed": m137,
+    "updateInstallLaunchFailed": m136,
+    "updatePartialSummary": m137,
+    "updatePartialSummaryDetailed": m138,
     "updatePaused": MessageLookupByLibrary.simpleMessage("一時停止中"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4042,7 +4094,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("アップロード速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m138,
+    "urlTip": m139,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("期限"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("残り"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("使用量の表示"),
@@ -4128,7 +4180,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "ファイルシステムがファイルケーパビリティ（xattr）に対応していないため、setuid にフォールバックしました",
     ),
-    "years": m139,
+    "years": m140,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 拡張"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "システム DNS をアプリごとに振り分け、リゾルバのキャッシュを分離します。ルートと、拡張モジュールをインストールした Zygisk Next（または Magisk 内蔵 Zygisk）が必要です。",

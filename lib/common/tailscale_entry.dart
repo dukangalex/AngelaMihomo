@@ -435,6 +435,12 @@ class TailscaleStatus {
   final String selfName;
   final String selfDnsName;
 
+  /// This device's node-key expiry (RFC3339), empty when
+  /// key expiry is disabled or unknown. Drives the 30/7-day
+  /// reminder so the device does not silently drop off the
+  /// tailnet at expiry.
+  final String selfKeyExpiry;
+
   /// Session traffic totals across all peers, in bytes.
   final int rxBytes;
   final int txBytes;
@@ -584,6 +590,7 @@ class TailscaleStatus {
     this.account = '',
     this.selfName = '',
     this.selfDnsName = '',
+    this.selfKeyExpiry = '',
     this.rxBytes = 0,
     this.txBytes = 0,
     this.authKeyPresent = false,
@@ -662,6 +669,7 @@ class TailscaleStatus {
       account: text(json['account']),
       selfName: text(json['self-name']),
       selfDnsName: text(json['self-dns-name']),
+      selfKeyExpiry: text(json['self-key-expiry']),
       rxBytes: count(json['rx-bytes']),
       txBytes: count(json['tx-bytes']),
       authKeyPresent: json['auth-key-present'] == true,
@@ -859,11 +867,70 @@ String tailscaleFormatBytes(int bytes) {
 }
 
 /// Peers the exit-node picker may offer: online, approved as
-/// exit node, and actually addressable.
-List<TailscalePeer> tailscaleExitCandidates(TailscaleStatus status) => [
-  for (final peer in status.peers)
-    if (peer.online && peer.exitNodeOption && peer.ips.isNotEmpty) peer,
-];
+/// exit node, and actually addressable — discovered from the
+/// tailnet, never hand-typed. Order is reachability first
+/// (T695): the current exit, then granted exit routes, then
+/// path quality (direct beats peer-relay beats DERP relay
+/// beats no path yet — a relayed exit adds a full extra
+/// leg), then frecency ([lastUsedAt] epoch seconds by peer
+/// name/dnsName, most recent first), then name so the list
+/// is stable between refreshes. Latency itself is only
+/// shown from a real ping (peer detail), never invented
+/// from path quality.
+List<TailscalePeer> tailscaleExitCandidates(
+  TailscaleStatus status, {
+  Map<String, int> lastUsedAt = const {},
+}) {
+  int pathRank(TailscalePeer peer) => switch (peer.path) {
+    'direct' => 0,
+    'peer-relay' => 1,
+    'relay' => 2,
+    _ => 3,
+  };
+  int usedAt(TailscalePeer peer) =>
+      lastUsedAt[peer.dnsName] ?? lastUsedAt[peer.name] ?? 0;
+  final candidates = [
+    for (final peer in status.peers)
+      if (peer.online && peer.exitNodeOption && peer.ips.isNotEmpty) peer,
+  ];
+  candidates.sort((a, b) {
+    if (a.exitNode != b.exitNode) return a.exitNode ? -1 : 1;
+    if (a.exitRoutesGranted != b.exitRoutesGranted) {
+      return a.exitRoutesGranted ? -1 : 1;
+    }
+    final byPath = pathRank(a).compareTo(pathRank(b));
+    if (byPath != 0) return byPath;
+    final byUse = usedAt(b).compareTo(usedAt(a));
+    if (byUse != 0) return byUse;
+    return a.displayName.compareTo(b.displayName);
+  });
+  return candidates;
+}
+
+/// Device key-expiry reminder tiers (T695): warn inside
+/// 30 days, urge inside 7, expired once past. [daysLeft]
+/// is whole days until expiry, negative when expired;
+/// null expiry (key expiry disabled / unknown) never warns.
+enum TailscaleKeyExpiryTier { none, soon, urgent, expired }
+
+({TailscaleKeyExpiryTier tier, int daysLeft}) tailscaleKeyExpiryReminder(
+  String keyExpiry, {
+  DateTime? now,
+}) {
+  final expiry = DateTime.tryParse(keyExpiry.trim());
+  if (expiry == null) {
+    return (tier: TailscaleKeyExpiryTier.none, daysLeft: 0);
+  }
+  final at = now ?? DateTime.now();
+  final days = expiry.difference(at).inDays;
+  final tier = switch (days) {
+    < 0 => TailscaleKeyExpiryTier.expired,
+    <= 7 => TailscaleKeyExpiryTier.urgent,
+    <= 30 => TailscaleKeyExpiryTier.soon,
+    _ => TailscaleKeyExpiryTier.none,
+  };
+  return (tier: tier, daysLeft: days);
+}
 
 /// Whether the saved exit-node setting disagrees with what the
 /// core is actually using. The peer list is authoritative when

@@ -5,7 +5,7 @@ Mirrors the official MetaCubeX daily build into the project's
 own data repository as dated, signed releases:
 
   geo-data-YYYY.MM.DD    geoip.dat, geosite.dat, geoip.metadb,
-                         ASN.mmdb, the 50 .mrs rule files the
+                         ASN.mmdb, the 51 .mrs rule files the
                          managed script references, managed.js
   core-bundle-YYYY.MM.DD BundleMRS.7z (official bytes, as-is),
                          zash.zip (carried from the previous
@@ -78,6 +78,19 @@ MANIFEST_PUBLIC_KEY_B64 = "L3lU2XPCir+gbj4wvHllAUiRta2YIsGznvIoUmMPzFA="
 
 GEOX_ASSETS = ["geoip.dat", "geosite.dat", "geoip.metadb"]
 
+# Rule files the app references ahead of the managed.js on the
+# app repo's main branch (combined21 academic group): the dated
+# generation must carry the asset before the app batch ships,
+# or the scholar provider 404s until main catches up. Merged
+# into the managed list with de-duplication, so once main's
+# managed.js carries the entry this list is a no-op.
+EXTRA_MRS_PAIRS = [
+    (
+        "geosite-category-scholar-.cn.mrs",
+        "geo/geosite/category-scholar-!cn.mrs",
+    ),
+]
+
 
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -128,6 +141,9 @@ def parse_managed_mrs(managed_js: str) -> list[tuple[str, str]]:
     assets = [a for a, _ in pairs]
     if len(set(assets)) != len(assets):
         raise SystemExit("managed.js .mrs asset names are not unique")
+    for asset, bundle_path in EXTRA_MRS_PAIRS:
+        if asset not in assets:
+            pairs.append((asset, bundle_path))
     return pairs
 
 
@@ -280,6 +296,32 @@ def publish(tag: str, stage: Path, title: str) -> None:
         for p in sorted(stage.iterdir())
         if p.name != "RELEASE_NOTES.md"
     ]
+    exists = subprocess.run(
+        ["gh", "release", "view", tag, "--repo", GEO_REPO],
+        capture_output=True,
+    ).returncode == 0
+    if exists:
+        # Same-day re-run (e.g. a rule file added after the
+        # morning generation): refresh the dated release in
+        # place, manifest and signature included, instead of
+        # failing on the existing tag or minting a future date.
+        subprocess.run(
+            [
+                "gh", "release", "upload", tag, "--repo", GEO_REPO,
+                "--clobber", *assets,
+            ],
+            check=True,
+        )
+        subprocess.run(
+            [
+                "gh", "release", "edit", tag, "--repo", GEO_REPO,
+                "--title", title,
+                "--notes-file", str(stage / "RELEASE_NOTES.md"),
+            ],
+            check=True,
+        )
+        print(f"refreshed {tag} ({len(assets)} assets)")
+        return
     subprocess.run(
         [
             "gh", "release", "create", tag, "--repo", GEO_REPO,

@@ -5,11 +5,14 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -51,7 +54,13 @@ func TestRegisterWarpMasqueEnrolmentShape(t *testing.T) {
 				"id":    "device-1",
 				"token": "token-1",
 				"config": map[string]any{
-					"peers":     []any{map[string]any{"public_key": peerPEM}},
+					"peers": []any{map[string]any{
+						"public_key": peerPEM,
+						// The enrolled endpoint is the WireGuard
+						// anycast endpoint; it must never become
+						// the MASQUE dial target (combined21 Bug 2).
+						"endpoint": map[string]any{"v4": "203.0.113.9:2408", "host": "engage.cloudflareclient.com:2408", "ports": []any{2408}},
+					}},
 					"interface": map[string]any{"addresses": map[string]any{"v4": "172.16.0.2", "v6": "fd00::2"}},
 				},
 			}
@@ -168,14 +177,206 @@ func TestWarpMasqueProxyRejectsBadPeer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := warpMasqueProxy(privateDER, "not-base64!!", "172.16.0.2", "", "", "", nil); err == nil {
+	if _, _, err := warpMasqueProxy(privateDER, "not-base64!!", "172.16.0.2", ""); err == nil {
 		t.Error("garbage peer key accepted")
 	}
-	if _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString([]byte{9, 9}), "172.16.0.2", "", "", "", nil); err == nil {
+	if _, _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString([]byte{9, 9}), "172.16.0.2", ""); err == nil {
 		t.Error("non-SPKI peer key accepted")
 	}
 	peerDER, _ := x509.MarshalPKIXPublicKey(&privateKey.PublicKey)
-	if _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString(peerDER), "", "", "", "", nil); err == nil {
+	if _, _, err := warpMasqueProxy(privateDER, base64.StdEncoding.EncodeToString(peerDER), "", ""); err == nil {
 		t.Error("missing interface address accepted")
+	}
+}
+
+// --- combined21 pin probe (synthetic local simulation) ---
+//
+// The probe dial is pointed at local TLS servers presenting a
+// chosen key, standing in for MASQUE endpoints reached through a
+// ws entry: matching key = the shard the entry egress reaches,
+// other key = pin mismatch (the 2026-12-23 simulation shape).
+
+func warpProbeTestServer(t *testing.T, key *ecdsa.PrivateKey) string {
+	t.Helper()
+	cert, err := warpProbeClientCert(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		NextProtos:   []string{"h2"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = conn.Close() }()
+				_ = conn.(*tls.Conn).Handshake()
+			}()
+		}
+	}()
+	return listener.Addr().String()
+}
+
+func warpProbeDialTo(targets map[string]string) func(context.Context, string, string) (net.Conn, error) {
+	return func(ctx context.Context, via, address string) (net.Conn, error) {
+		host, _, _ := net.SplitHostPort(address)
+		target, ok := targets[host]
+		if !ok {
+			target = targets["*"]
+		}
+		if target == "" {
+			return nil, errors.New("no synthetic endpoint")
+		}
+		var dialer net.Dialer
+		return dialer.DialContext(ctx, "tcp", target)
+	}
+}
+
+// warpMasqueMockAPI serves enrolment; peerKeyForPATCH picks the
+// pinned key each PATCH returns (call index starting at 0).
+func warpMasqueMockAPI(t *testing.T, peerKeyForPATCH func(int) *ecdsa.PrivateKey) *int {
+	t.Helper()
+	patches := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method {
+		case http.MethodPost:
+			_, _ = w.Write([]byte(`{"id":"device-1","token":"token-1","config":{"peers":[{"public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}],"interface":{"addresses":{"v4":"172.16.0.2","v6":"fd00::2"}}}}`))
+		case http.MethodPatch:
+			peerDER, err := x509.MarshalPKIXPublicKey(&peerKeyForPATCH(patches).PublicKey)
+			patches++
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			resp := map[string]any{
+				"id":    "device-1",
+				"token": "token-1",
+				"config": map[string]any{
+					"peers": []any{map[string]any{
+						"public_key": base64.StdEncoding.EncodeToString(peerDER),
+						"endpoint":   map[string]any{"v4": "203.0.113.9:2408", "host": "engage.cloudflareclient.com:2408", "ports": []any{2408}},
+					}},
+					"interface": map[string]any{"addresses": map[string]any{"v4": "172.16.0.2", "v6": "fd00::2"}},
+				},
+			}
+			_ = json.NewEncoder(w).Encode(resp)
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	}))
+	t.Cleanup(server.Close)
+	oldURL, oldDial := warpApiUrl, warpProbeDial
+	warpApiUrl = server.URL + "/reg"
+	t.Cleanup(func() { warpApiUrl, warpProbeDial = oldURL, oldDial })
+	return &patches
+}
+
+func warpTestKey(t *testing.T) *ecdsa.PrivateKey {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
+func TestWarpMasquePinProbeAdoptsMatchingCandidate(t *testing.T) {
+	pinned := warpTestKey(t)
+	other := warpTestKey(t)
+	matchAddr := warpProbeTestServer(t, pinned)
+	mismatchAddr := warpProbeTestServer(t, other)
+	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
+	// Default endpoint lands on the wrong shard; the enrolled
+	// shard address pins and is adopted on :443.
+	warpProbeDial = warpProbeDialTo(map[string]string{
+		"162.159.198.2": mismatchAddr,
+		"203.0.113.9":   matchAddr,
+		"*":             mismatchAddr,
+	})
+	result, err := registerWarpMasque(context.Background(), "entry-node")
+	if err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if result.Proxy["server"] != "203.0.113.9" || result.Proxy["port"] != 443 {
+		t.Fatalf("server/port = %v/%v, want pin-verified candidate on 443", result.Proxy["server"], result.Proxy["port"])
+	}
+}
+
+func TestWarpMasquePinMismatchReenrols(t *testing.T) {
+	wrongShard := warpTestKey(t)
+	reachable := warpTestKey(t)
+	addr := warpProbeTestServer(t, reachable)
+	patches := warpMasqueMockAPI(t, func(i int) *ecdsa.PrivateKey {
+		if i == 0 {
+			return wrongShard
+		}
+		return reachable
+	})
+	warpProbeDial = warpProbeDialTo(map[string]string{"*": addr})
+	result, err := registerWarpMasque(context.Background(), "entry-node")
+	if err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if *patches != 2 {
+		t.Fatalf("enrolments = %d, want 2 (mismatch then re-enrol)", *patches)
+	}
+	if result.Proxy["server"] != "162.159.198.2" || result.Proxy["port"] != 443 {
+		t.Fatalf("server/port = %v/%v", result.Proxy["server"], result.Proxy["port"])
+	}
+}
+
+func TestWarpMasquePinMismatchAllAttemptsFails(t *testing.T) {
+	wrongShard := warpTestKey(t)
+	reachable := warpTestKey(t)
+	addr := warpProbeTestServer(t, reachable)
+	patches := warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return wrongShard })
+	warpProbeDial = warpProbeDialTo(map[string]string{"*": addr})
+	_, err := registerWarpMasque(context.Background(), "entry-node")
+	if !errors.Is(err, errWarpPinMismatch) {
+		t.Fatalf("err = %v, want pin mismatch (dead credential must not persist)", err)
+	}
+	if *patches != warpMasqueMaxEnrolments {
+		t.Fatalf("enrolments = %d, want %d", *patches, warpMasqueMaxEnrolments)
+	}
+}
+
+func TestWarpMasquePinProbeInconclusiveKeepsDefault(t *testing.T) {
+	pinned := warpTestKey(t)
+	patches := warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
+	warpProbeDial = func(context.Context, string, string) (net.Conn, error) {
+		return nil, errors.New("entry not in running config")
+	}
+	result, err := registerWarpMasque(context.Background(), "entry-node")
+	if err != nil {
+		t.Fatalf("registerWarpMasque: %v", err)
+	}
+	if *patches != 1 {
+		t.Fatalf("enrolments = %d, want 1", *patches)
+	}
+	if result.Proxy["server"] != "162.159.198.2" || result.Proxy["port"] != 443 {
+		t.Fatalf("server/port = %v/%v, want default MASQUE endpoint", result.Proxy["server"], result.Proxy["port"])
+	}
+}
+
+func TestWarpMasqueCandidates(t *testing.T) {
+	got := warpMasqueCandidates("203.0.113.9")
+	want := []string{"162.159.198.2", "203.0.113.9", "162.159.198.1", "162.159.192.1"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("candidates = %v, want %v", got, want)
+	}
+	if got := warpMasqueCandidates("not-an-ip"); len(got) != 3 || got[0] != "162.159.198.2" {
+		t.Fatalf("candidates with garbage enrolled endpoint = %v", got)
+	}
+	if got := warpMasqueCandidates("162.159.198.2"); len(got) != 3 {
+		t.Fatalf("candidates not deduped: %v", got)
 	}
 }

@@ -60,6 +60,7 @@ type TailscaleStatus struct {
 	Account             string
 	SelfName            string
 	SelfDNSName         string
+	SelfKeyExpiry       string
 	SelfIPs             []string
 	MagicDNSSuffix      string
 	ExitNodes           []string
