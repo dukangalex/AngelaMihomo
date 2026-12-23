@@ -111,7 +111,7 @@ func TestRegisterWarpMasqueEnrolmentShape(t *testing.T) {
 		"server":  "162.159.198.2",
 		"port":    443,
 		"network": "h2",
-		"sni":     "consumer-masque.cloudflareclient.com",
+		"sni":     "www.cloudflare.com",
 		"mtu":     1280,
 		"udp":     true,
 		"ip":      "172.16.0.2",

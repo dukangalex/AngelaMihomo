@@ -39,7 +39,13 @@ const (
 	// the relay rides the entry's TCP stream, so it uses .2.
 	warpMasqueServer = "162.159.198.2"
 	warpMasquePort   = 443
-	warpMasqueSNI    = "consumer-masque.cloudflareclient.com"
+	// The pinned peer key, not the SNI, authenticates the endpoint
+	// (PrepareTlsConfig skips name verification), so the SNI can be
+	// a benign Cloudflare name. The consumer-masque name is a known
+	// WARP fingerprint: entry nodes that DPI it close the ws stream
+	// (ws closed 1000 on every relay dial, combined19 spare-device
+	// evidence), while www.cloudflare.com passes.
+	warpMasqueSNI    = "www.cloudflare.com"
 	// WarpRelayName is the relay node's display name; it carries the
 	// 中转 marker so the connections page shows the three-hop shape
 	// honestly instead of hiding the middle hop.

@@ -33,6 +33,7 @@ class WarpRelayStore {
   Map<String, dynamic>? _proxy;
   String? _id;
   String? _token;
+  String? _entry;
   bool _loaded = false;
   Future<void>? _loading;
   Future<Map<String, dynamic>?>? _ensuring;
@@ -62,6 +63,7 @@ class WarpRelayStore {
     _proxy = null;
     _id = null;
     _token = null;
+    _entry = null;
     _loaded = false;
     _loading = null;
     _ensuring = null;
@@ -97,6 +99,13 @@ class WarpRelayStore {
         if (_proxy!['server'] == 'engage.cloudflareclient.com') {
           _proxy!['server'] = '162.159.198.2';
         }
+        // The consumer-masque SNI is a WARP fingerprint entry nodes
+        // DPI-close; the pinned key authenticates the endpoint, so
+        // a benign Cloudflare SNI is equivalent (combined19).
+        if (_proxy!['sni'] == 'consumer-masque.cloudflareclient.com') {
+          _proxy!['sni'] = 'www.cloudflare.com';
+        }
+        _entry = decoded['entry']?.toString();
         _id = decoded['id']?.toString();
         _token = decoded['token']?.toString();
       }
@@ -141,7 +150,12 @@ class WarpRelayStore {
   ) async {
     if (!_loaded) await load();
     final held = _proxy;
-    if (held != null) return Map<String, dynamic>.of(held);
+    // The credential is bound to the entry it registered through:
+    // the pinned endpoint key is region-bound, so a different entry
+    // needs a fresh registration through that entry (combined19).
+    if (held != null && (entry == null || _entry == entry)) {
+      return Map<String, dynamic>.of(held);
+    }
     try {
       final res =
           await (register ?? ((via) => clashCore.registerWarpMasque(via: via)))(
@@ -158,6 +172,7 @@ class WarpRelayStore {
       _proxy = relay;
       _id = res['id']?.toString();
       _token = res['token']?.toString();
+      _entry = entry;
       lastError = null;
       _failureNotified = false;
       await _persist();
@@ -172,7 +187,7 @@ class WarpRelayStore {
   Future<void> _persist() async {
     try {
       final encrypted = await utils.encryptSecret(
-        jsonEncode({'proxy': _proxy, 'id': _id, 'token': _token}),
+        jsonEncode({'proxy': _proxy, 'id': _id, 'token': _token, 'entry': _entry}),
       );
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, encrypted);
