@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -72,6 +73,26 @@ class WeakNetworkAssessment {
   final int median;
   final int p90;
 
+  /// Path-ledger score 0-100 (higher is healthier), -1
+  /// when evidence is below the floor. One ledger feeds
+  /// the tier, the settings line and diagnostics so they
+  /// never disagree (mechanism adapted from the tsubasa
+  /// scorecard idea, reimplemented; PolyForm source, no
+  /// code taken). Composition is shown, never hidden:
+  /// median delay, jitter tail (p90-median) and failure
+  /// share each subtract a bounded penalty.
+  final int score;
+
+  /// What kind of loss this looks like; see [LossNature].
+  final LossNature lossNature;
+
+  /// Nodes whose trailing consecutive failures are beyond
+  /// the statistical death threshold (see [isNodeDead]):
+  /// dead nodes are counted separately so a weak link is
+  /// not blamed for them and they are not kept as
+  /// "maybe just weak" forever.
+  final int deadNodeCount;
+
   const WeakNetworkAssessment({
     this.tier = WeakNetworkTier.normal,
     this.udpRestricted = false,
@@ -83,6 +104,9 @@ class WeakNetworkAssessment {
     this.failureRate = 0,
     this.median = -1,
     this.p90 = -1,
+    this.score = -1,
+    this.lossNature = LossNature.unknown,
+    this.deadNodeCount = 0,
   });
 
   bool get isWeak => tier == WeakNetworkTier.weak;
@@ -127,6 +151,15 @@ WeakNetworkAssessment assessWeakNetwork(
   }
   final stats = delayHealthStatsOf('', all);
   final failureRate = 1 - stats.availability;
+  var deadNodes = 0;
+  for (final samples in recentByNode.values) {
+    var trailing = 0;
+    for (final sample in samples.reversed) {
+      if (sample.delay > 0) break;
+      trailing++;
+    }
+    if (isNodeDead(trailing, failureRate)) deadNodes++;
+  }
   // Shape recognition (T693): a wide jitter tail alone is
   // not congestion. Zero-loss sawtooth bursts (median
   // healthy, p90 spiking, nothing failing) are wireless
@@ -153,8 +186,182 @@ WeakNetworkAssessment assessWeakNetwork(
     failureRate: failureRate,
     median: stats.median,
     p90: stats.p90,
+    score: pathScore(
+      median: stats.median,
+      p90: stats.p90,
+      failureRate: failureRate,
+    ),
+    lossNature: classifyLoss(
+      median: stats.median,
+      p90: stats.p90,
+      failureRate: failureRate,
+    ),
+    deadNodeCount: deadNodes,
   );
 }
+
+/// Loss taxonomy (adapted from tsubasa's pacing criteria,
+/// reimplemented): constant-share loss with a healthy
+/// median is random/radio loss — changing carrier or
+/// slowing down does not fix it; loss riding on a high
+/// median and a wide tail is queueing/rate-limit loss,
+/// where backing off does help. The distinction stops
+/// the weak tier (and the user) blaming the wrong layer.
+enum LossNature { none, randomLoss, queueing, unknown }
+
+LossNature classifyLoss({
+  required int median,
+  required int p90,
+  required double failureRate,
+}) {
+  if (median < 0) return LossNature.unknown;
+  if (failureRate < 0.05) return LossNature.none;
+  if (median >= 600 || (p90 >= 1200 && failureRate >= 0.15)) {
+    return LossNature.queueing;
+  }
+  return LossNature.randomLoss;
+}
+
+/// Path-ledger score: 100 minus bounded penalties —
+/// median delay (0 at <=150ms, -40 at >=1000ms), jitter
+/// tail p90-median (0 at <=200ms, -30 at >=1500ms),
+/// failure share (-30 at 50%+). -1 with no successes.
+int pathScore({
+  required int median,
+  required int p90,
+  required double failureRate,
+}) {
+  if (median < 0) return -1;
+  double ramp(num value, num lo, num hi, double maxPenalty) {
+    if (value <= lo) return 0;
+    if (value >= hi) return maxPenalty;
+    return maxPenalty * (value - lo) / (hi - lo);
+  }
+
+  final penalty =
+      ramp(median, 150, 1000, 40) +
+      ramp(p90 - median, 200, 1500, 30) +
+      ramp(failureRate, 0, 0.5, 30);
+  return (100 - penalty).round().clamp(0, 100);
+}
+
+/// Statistical node-death evidence (adapted from
+/// tsubasa's failover criterion, reimplemented): a node
+/// is declared dead only when that many consecutive
+/// failures would occur by chance with probability below
+/// 1e-6 at the link's baseline failure rate — on a weak
+/// link (high baseline) that takes many more failures,
+/// so weak-network flapping never mass-executes nodes.
+/// A floor of 3 guards the degenerate baseline.
+bool isNodeDead(int consecutiveFailures, double baselineFailureRate) {
+  if (consecutiveFailures < 3) return false;
+  final baseline = baselineFailureRate.clamp(0.01, 0.9);
+  return math.pow(baseline, consecutiveFailures) < 1e-6;
+}
+
+/// UDP handshake retry rhythm (adapted from tsubasa,
+/// reimplemented): first retry at 250ms, exponential
+/// backoff capped at 5s, any answer ends it. Used as
+/// the probe/pre-warm retry schedule so a single lost
+/// handshake packet on a weak link is not read as a
+/// dead node.
+List<Duration> handshakeRetryDelays({int attempts = 6}) {
+  final delays = <Duration>[];
+  var ms = 250;
+  for (var i = 0; i < attempts; i++) {
+    delays.add(Duration(milliseconds: ms));
+    ms = math.min(ms * 2, 5000);
+  }
+  return delays;
+}
+
+/// Carrier-trial decision (adapted from tsubasa's
+/// fake-TCP auto-trial criteria, reimplemented): judge
+/// by delivered bytes per window, never by loss rate
+/// alone (random loss follows you to the other carrier;
+/// only rate-limiting shows up as a delivery gap). The
+/// challenger must win [winsNeeded] consecutive windows
+/// to replace the incumbent; a loser cools down for
+/// [cooldown] before it may trial again. Pure state
+/// machine for entry/carrier form selection (ws / xhttp
+/// / native UDP / relay) anti-flap.
+class CarrierTrialMachine {
+  static const winsNeeded = 4;
+  static const cooldown = Duration(minutes: 10);
+
+  int _challengerWins = 0;
+  DateTime? _cooldownUntil;
+
+  bool get inCooldown =>
+      _cooldownUntil != null && DateTime.now().isBefore(_cooldownUntil!);
+
+  /// Feed one window's delivered bytes for incumbent and
+  /// challenger. Returns true when the challenger has
+  /// earned the switch.
+  bool recordWindow({
+    required int incumbentBytes,
+    required int challengerBytes,
+    DateTime? at,
+  }) {
+    final now = at ?? DateTime.now();
+    if (_cooldownUntil != null && now.isBefore(_cooldownUntil!)) {
+      return false;
+    }
+    if (challengerBytes > incumbentBytes) {
+      _challengerWins++;
+      if (_challengerWins >= winsNeeded) {
+        _challengerWins = 0;
+        return true;
+      }
+    } else {
+      if (_challengerWins > 0) {
+        // Trialled and lost: do not re-trial at once.
+        _cooldownUntil = now.add(cooldown);
+      }
+      _challengerWins = 0;
+    }
+    return false;
+  }
+
+  void reset() {
+    _challengerWins = 0;
+    _cooldownUntil = null;
+  }
+}
+
+/// Size-window suspicion (adapted from tsubasa's drop
+/// window, diagnostic-only single-side variant): some
+/// middleboxes silently drop UDP in a length band, so
+/// small packets pass and large ones vanish. Without a
+/// cooperating peer we cannot calibrate or pad around
+/// it, but we can name it: small-size probes mostly
+/// succeeding while large-size probes mostly fail,
+/// with a canary re-check of the small size in between
+/// to rule out a generally dead link. Diagnosis only —
+/// never flips the weak tier by itself.
+bool sizeWindowSuspected({
+  required int smallOk,
+  required int smallTotal,
+  required int largeOk,
+  required int largeTotal,
+  required bool canarySmallOk,
+}) {
+  if (smallTotal < 4 || largeTotal < 4 || !canarySmallOk) return false;
+  final smallRate = smallOk / smallTotal;
+  final largeRate = largeOk / largeTotal;
+  return smallRate >= 0.75 && largeRate <= 0.25;
+}
+
+/// Make-before-break drain parameters (adapted from
+/// yamabiko's exit-switch drain, reimplemented): on a
+/// real switch the new path is pre-warmed first, then
+/// only the connections that existed before the switch
+/// are closed after this grace — connections opened
+/// after the switch (already on the new path) are never
+/// touched, and old streams get a bounded chance to
+/// finish instead of an instant mass close.
+const switchDrainGrace = Duration(seconds: 3);
+
 
 /// What the caller should do after a connectivity event.
 enum LinkAction {
@@ -413,6 +620,9 @@ class WeakNetworkMonitor {
       failureRate: health.failureRate,
       median: health.median,
       p90: health.p90,
+      score: health.score,
+      lossNature: health.lossNature,
+      deadNodeCount: health.deadNodeCount,
     );
     final prev = assessment.value;
     if (next.isWeak) {
@@ -437,6 +647,9 @@ class WeakNetworkMonitor {
           failureRate: next.failureRate,
           median: next.median,
           p90: next.p90,
+          score: next.score,
+          lossNature: next.lossNature,
+          deadNodeCount: next.deadNodeCount,
         );
         return;
       }

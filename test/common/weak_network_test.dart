@@ -303,4 +303,126 @@ void main() {
       m.onTierChanged = null;
     });
   });
+
+  group('tsubasa single-side mechanisms (combined21)', () {
+    test('path score: healthy high, weak low, unknown -1', () {
+      expect(pathScore(median: 80, p90: 150, failureRate: 0), 100);
+      expect(pathScore(median: -1, p90: -1, failureRate: 1), -1);
+      final weak = pathScore(median: 800, p90: 2000, failureRate: 0.4);
+      expect(weak, lessThan(40));
+      final mid = pathScore(median: 300, p90: 600, failureRate: 0.1);
+      expect(mid, inInclusiveRange(60, 90));
+    });
+
+    test('loss nature: random vs queueing vs none', () {
+      expect(
+        classifyLoss(median: 120, p90: 300, failureRate: 0.2),
+        LossNature.randomLoss,
+      );
+      expect(
+        classifyLoss(median: 900, p90: 2000, failureRate: 0.2),
+        LossNature.queueing,
+      );
+      expect(
+        classifyLoss(median: 120, p90: 300, failureRate: 0.01),
+        LossNature.none,
+      );
+      expect(
+        classifyLoss(median: -1, p90: -1, failureRate: 1),
+        LossNature.unknown,
+      );
+    });
+
+    test('node death needs statistical evidence; weak link '
+        'raises the bar', () {
+      // Healthy baseline 5%: 5 straight failures is death.
+      expect(isNodeDead(5, 0.05), isTrue);
+      expect(isNodeDead(2, 0.05), isFalse);
+      // Weak baseline 50%: same 5 failures prove nothing.
+      expect(isNodeDead(5, 0.5), isFalse);
+      expect(isNodeDead(25, 0.5), isTrue);
+    });
+
+    test('handshake retry rhythm 250ms backoff capped 5s', () {
+      final d = handshakeRetryDelays();
+      expect(d.first, const Duration(milliseconds: 250));
+      expect(d[1], const Duration(milliseconds: 500));
+      expect(d.last, const Duration(seconds: 5));
+    });
+
+    test('carrier trial: four delivered-byte wins to switch, '
+        'loser cools down', () {
+      final m = CarrierTrialMachine();
+      final t0 = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+      for (var i = 0; i < 3; i++) {
+        expect(
+          m.recordWindow(
+            incumbentBytes: 100,
+            challengerBytes: 200,
+            at: t0.add(Duration(seconds: i * 2)),
+          ),
+          isFalse,
+        );
+      }
+      expect(
+        m.recordWindow(
+          incumbentBytes: 100,
+          challengerBytes: 200,
+          at: t0.add(const Duration(seconds: 8)),
+        ),
+        isTrue,
+      );
+      // A trial that loses cools down for ten minutes.
+      final m2 = CarrierTrialMachine();
+      m2.recordWindow(incumbentBytes: 100, challengerBytes: 200, at: t0);
+      m2.recordWindow(
+        incumbentBytes: 300,
+        challengerBytes: 200,
+        at: t0.add(const Duration(seconds: 2)),
+      );
+      for (var i = 0; i < 4; i++) {
+        expect(
+          m2.recordWindow(
+            incumbentBytes: 100,
+            challengerBytes: 200,
+            at: t0.add(Duration(minutes: 1 + i)),
+          ),
+          isFalse,
+        );
+      }
+    });
+
+    test('size window suspicion needs canary + systematic split', () {
+      expect(
+        sizeWindowSuspected(
+          smallOk: 4,
+          smallTotal: 4,
+          largeOk: 0,
+          largeTotal: 4,
+          canarySmallOk: true,
+        ),
+        isTrue,
+      );
+      expect(
+        sizeWindowSuspected(
+          smallOk: 4,
+          smallTotal: 4,
+          largeOk: 0,
+          largeTotal: 4,
+          canarySmallOk: false,
+        ),
+        isFalse,
+      );
+      expect(
+        sizeWindowSuspected(
+          smallOk: 2,
+          smallTotal: 4,
+          largeOk: 0,
+          largeTotal: 4,
+          canarySmallOk: true,
+        ),
+        isFalse,
+      );
+    });
+  });
 }

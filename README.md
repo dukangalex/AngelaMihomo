@@ -158,7 +158,7 @@ dart setup.dart windows --arch amd64 --out app
 - **[Scamalytics](https://scamalytics.com)**：IP 风险检测功能的数据参考来源，该功能默认关闭，用户手动开启后按需查询。
 - **随包字体**：[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)（SIL OFL 1.1）、[Noto Sans SC](https://github.com/googlefonts/noto-cjk)（Google/Adobe，SIL OFL 1.1，随包为子集版）、[Twemoji](https://github.com/twitter/twemoji)（图形 © Twitter, Inc 与贡献者，CC BY 4.0；随包 COLR 字体为 Mozilla [twemoji-colr](https://github.com/mozilla/twemoji-colr) 构建，其代码 Apache-2.0）、Icons 图标字体（由 [IcoMoon](https://icomoon.io) 生成，© Keyamoon，CC BY 4.0）。许可全文与署名文件随包附于 `assets/fonts/licenses/`。链式入口/落地金色双排链图标几何源自 Twemoji ⛓️（U+26D3，CC BY 4.0），重染金色、无背景。
 
-启发与使用参考：[Zashboard](https://github.com/Zephyruso/zashboard)、[CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid)、[Sparkle](https://github.com/xishang0128/sparkle)、[SFA](https://github.com/SagerNet/sing-box-for-android)、[HUSI](https://github.com/xchacha20-poly1305/husi)、[V2rayN](https://github.com/2dust/v2rayN)、[Roamtty](https://roamtty.com/) 与 [mosh](https://mosh.org/)（弱网机制与产品表达启发，机制自研、未使用其代码）。
+启发与使用参考：[Zashboard](https://github.com/Zephyruso/zashboard)、[CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid)、[Sparkle](https://github.com/xishang0128/sparkle)、[SFA](https://github.com/SagerNet/sing-box-for-android)、[HUSI](https://github.com/xchacha20-poly1305/husi)、[V2rayN](https://github.com/2dust/v2rayN)、[Roamtty](https://roamtty.com/) 与 [mosh](https://mosh.org/)（弱网机制与产品表达启发，机制自研、未使用其代码）；[tsubasa / yamabiko](https://github.com/AFK-in-RL/tsubasa)（弱网单边机制启发：路径账本记分、丢包性质判据、判死统计、先建后断排空、载体试探判据、尺寸窗口诊断，机制自研重实现、未使用其代码）。
 
 ## 许可
 

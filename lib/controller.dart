@@ -363,15 +363,16 @@ class AppController {
   /// (adaptation-off) path, which already closed
   /// connections under its own condition.
   void onLinkSwitched({bool closeStale = true}) {
-    if (closeStale) {
-      unawaited(
-        clashCore.closeConnections().then<void>(
-          (_) {},
-          onError: (Object e) =>
-              commonPrint.debug('closeConnections on switch ignored: $e'),
-        ),
-      );
-    }
+    // Make-before-break (combined21, mechanism adapted
+    // from yamabiko's exit-switch drain): snapshot the
+    // pre-switch connections, flush DNS and pre-warm the
+    // landing node on the new path first, then close
+    // only the snapshotted connections after a short
+    // drain grace. Connections opened after the switch
+    // already ride the new path and are never touched;
+    // old streams get a bounded chance to finish instead
+    // of an instant mass close. Snapshot failure falls
+    // back to the legacy close-all.
     unawaited(
       clashCore.flushDnsCache().then<void>(
         (_) {},
@@ -380,6 +381,29 @@ class AppController {
       ),
     );
     _prewarmLandingNode();
+    if (!closeStale) return;
+    unawaited(() async {
+      List<String>? staleIds;
+      try {
+        staleIds = (await clashCore.getConnections())
+            .map((c) => c.id)
+            .toList();
+      } catch (e) {
+        commonPrint.debug('drain snapshot ignored: $e');
+      }
+      await Future<void>.delayed(switchDrainGrace);
+      try {
+        if (staleIds == null) {
+          await clashCore.closeConnections();
+        } else {
+          for (final id in staleIds) {
+            await clashCore.closeConnection(id);
+          }
+        }
+      } catch (e) {
+        commonPrint.debug('drain close ignored: $e');
+      }
+    }());
   }
 
   /// Brief outage on the same transport (tunnel, dead

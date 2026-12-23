@@ -327,9 +327,14 @@ class WeakNetworkItem extends ConsumerWidget {
           ),
           title: Text(l10n.weakNetwork),
           subtitle: Text(
-            assessment.udpRestricted && enabled
-                ? '$tierText\n${l10n.weakNetworkUdpRestricted}'
-                : tierText,
+            [
+              if (enabled && assessment.score >= 0)
+                '$tierText · ${assessment.score}/100'
+              else
+                tierText,
+              if (assessment.udpRestricted && enabled)
+                l10n.weakNetworkUdpRestricted,
+            ].join('\n'),
           ),
           delegate: SwitchDelegate(
             value: enabled,
