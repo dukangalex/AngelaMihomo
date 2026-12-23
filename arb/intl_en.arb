@@ -2250,12 +2250,15 @@
   "systemProxyRecovered": "A leftover system proxy from an abnormal exit was cleared",
   "configRollbackNotice": "The new configuration could not take effect, so the previous working configuration was kept",
   "storageUsage": "Storage usage",
-  "storageUsageDesc": "Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable",
+  "storageUsageDesc": "Sizes by category; caches clearable",
   "storageCatLogs": "Logs",
   "storageCatProfiles": "Profiles",
+  "storageCatProviders": "Provider files",
   "storageCatScripts": "Scripts",
   "storageCatIconCache": "Icon cache",
   "storageCatTemp": "Temp files",
   "storageCatGeo": "Geo data",
-  "clearCache": "Clear cache"
+  "clearCache": "Clear cache",
+  "storageCleared": "Freed {size}",
+  "storageClearing": "Clearing…"
 }

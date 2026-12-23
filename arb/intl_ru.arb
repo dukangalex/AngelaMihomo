@@ -2250,12 +2250,15 @@
   "systemProxyRecovered": "Остаток системного прокси после аварийного выхода очищен",
   "configRollbackNotice": "Новую конфигурацию применить не удалось, сохранена предыдущая рабочая",
   "storageUsage": "Состав хранилища",
-  "storageUsageDesc": "Размер журналов, geo-данных, кэша значков, профилей и временных файлов; кэш ограничен и очищаем",
+  "storageUsageDesc": "Размеры по категориям; кэш очищается",
   "storageCatLogs": "Журналы",
   "storageCatProfiles": "Профили",
+  "storageCatProviders": "Provider files",
   "storageCatScripts": "Скрипты",
   "storageCatIconCache": "Кэш значков",
   "storageCatTemp": "Временные файлы",
   "storageCatGeo": "Geo-данные",
-  "clearCache": "Очистить кэш"
+  "clearCache": "Очистить кэш",
+  "storageCleared": "Freed {size}",
+  "storageClearing": "Clearing…"
 }

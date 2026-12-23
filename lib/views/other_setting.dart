@@ -977,6 +977,7 @@ class StorageUsageItem extends StatelessWidget {
   String _label(String key) => switch (key) {
     'logs' => appLocalizations.storageCatLogs,
     'profiles' => appLocalizations.storageCatProfiles,
+    'providers' => appLocalizations.storageCatProviders,
     'scripts' => appLocalizations.storageCatScripts,
     'iconCache' => appLocalizations.storageCatIconCache,
     'temp' => appLocalizations.storageCatTemp,
@@ -999,38 +1000,89 @@ class StorageUsageItem extends StatelessWidget {
         // fallback giant red text style (spare-phone
         // screenshot, 2026-12-22).
         await globalState.showCommonDialog<void>(
-          child: Builder(
-            builder: (dialogContext) => CommonDialog(
-              title: appLocalizations.storageUsage,
-              actions: [
-                TextButton(
-                  onPressed: () async {
-                    await clearIconCaches();
-                    await pruneStorageCaches();
-                    if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
-                    }
-                  },
-                  child: Text(appLocalizations.clearCache),
-                ),
-              ],
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+          child: _StorageDialog(initial: categories, label: _label, fmt: _fmt),
+        );
+      },
+    );
+  }
+}
+
+class _StorageDialog extends StatefulWidget {
+  final List<StorageCategory> initial;
+  final String Function(String) label;
+  final String Function(int) fmt;
+  const _StorageDialog({
+    required this.initial,
+    required this.label,
+    required this.fmt,
+  });
+
+  @override
+  State<_StorageDialog> createState() => _StorageDialogState();
+}
+
+class _StorageDialogState extends State<_StorageDialog> {
+  late List<StorageCategory> _categories = widget.initial;
+  var _clearing = false;
+  String? _result;
+
+  int get _total => _categories.fold(0, (sum, c) => sum + c.bytes);
+
+  Future<void> _clear() async {
+    if (_clearing) return;
+    final before = _total;
+    setState(() {
+      _clearing = true;
+      _result = null;
+    });
+    await clearIconCaches();
+    await pruneStorageCaches();
+    final after = await storageAudit();
+    if (!mounted) return;
+    setState(() {
+      _categories = after;
+      _clearing = false;
+      _result = appLocalizations.storageCleared(
+        widget.fmt(before - _total > 0 ? before - _total : 0),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonDialog(
+      title: appLocalizations.storageUsage,
+      actions: [
+        TextButton(
+          onPressed: _clearing ? null : _clear,
+          child: Text(
+            _clearing
+                ? appLocalizations.storageClearing
+                : appLocalizations.clearCache,
+          ),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final c in _categories)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  for (final c in categories)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [Text(_label(c.key)), Text(_fmt(c.bytes))],
-                      ),
-                    ),
+                  Text(widget.label(c.key)),
+                  Text(widget.fmt(c.bytes)),
                 ],
               ),
             ),
-          ),
-        );
-      },
+          if (_result != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_result!),
+            ),
+        ],
+      ),
     );
   }
 }

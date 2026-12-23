@@ -295,58 +295,60 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m116(provider) => "Switch to ${provider}";
 
-  static String m117(error) =>
-      "Could not confirm these settings were applied to the current profile: ${error}";
+  static String m117(size) => "Freed ${size}";
 
   static String m118(error) =>
+      "Could not confirm these settings were applied to the current profile: ${error}";
+
+  static String m119(error) =>
       "Could not apply the Tailscale settings: ${error}";
 
-  static String m119(name) =>
+  static String m120(name) =>
       "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m120(name) =>
+  static String m121(name) =>
       "Exit ${name} selected, unverified: open any web page; this line shows \"Exit active\" once traffic is proven to ride the exit.";
 
-  static String m121(name) => "Empty = automatic (${name}). Leave it.";
+  static String m122(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m122(detail) => "Last connection attempt failed: ${detail}";
+  static String m123(detail) => "Last connection attempt failed: ${detail}";
 
-  static String m123(front) =>
+  static String m124(front) =>
       "Tailscale\'s own connection currently goes via: ${front}";
 
-  static String m124(error) => "Could not log out: ${error}";
+  static String m125(error) => "Could not log out: ${error}";
 
-  static String m125(suffix) => "MagicDNS names end with .${suffix}";
+  static String m126(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m126(count) => "Offline ${count}";
+  static String m127(count) => "Offline ${count}";
 
-  static String m127(count) => "Online ${count}";
+  static String m128(count) => "Online ${count}";
 
-  static String m128(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m129(ms) => "Direct - ${ms} ms";
+  static String m130(ms) => "Direct - ${ms} ms";
 
-  static String m130(ms) => "Via peer relay - ${ms} ms";
+  static String m131(ms) => "Via peer relay - ${ms} ms";
 
-  static String m131(ip) => "This device: ${ip}";
+  static String m132(ip) => "This device: ${ip}";
 
-  static String m132(count) => "${count} subnet routes";
-
-  static String m133(reason) =>
-      "The update download failed. Reason: ${reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.";
+  static String m133(count) => "${count} subnet routes";
 
   static String m134(reason) =>
+      "The update download failed. Reason: ${reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.";
+
+  static String m135(reason) =>
       "The installer could not be started. Reason: ${reason}. What to do: open the downloaded file yourself from the app cache folder, or download the package from the GitHub release page and install it manually.";
 
-  static String m135(success, failed) =>
+  static String m136(success, failed) =>
       "Update finished: ${success} succeeded, ${failed} failed";
 
-  static String m136(changed, verified, failed) =>
+  static String m137(changed, verified, failed) =>
       "Update finished: ${changed} updated, ${verified} verified up to date, ${failed} failed";
 
-  static String m137(label) => "${label} must be a URL";
+  static String m138(label) => "${label} must be a URL";
 
-  static String m138(count) =>
+  static String m139(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3800,11 +3802,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Icon cache"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Logs"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Profiles"),
+    "storageCatProviders": MessageLookupByLibrary.simpleMessage(
+      "Provider files",
+    ),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("Scripts"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("Temp files"),
+    "storageCleared": m117,
+    "storageClearing": MessageLookupByLibrary.simpleMessage("Clearing…"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("Storage usage"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
-      "Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable",
+      "Sizes by category; caches clearable",
     ),
     "storeFix": MessageLookupByLibrary.simpleMessage("Store Fix"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
@@ -3846,7 +3853,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "Settings application unconfirmed",
     ),
-    "systemExplicitApplyUnconfirmed": m117,
+    "systemExplicitApplyUnconfirmed": m118,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
@@ -3967,7 +3974,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Reach networks behind devices. Off by default.",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
-    "tailscaleApplyFailed": m118,
+    "tailscaleApplyFailed": m119,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
       "Alternative sign-in, rarely needed.",
@@ -4039,7 +4046,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default, device kept. Leave it.",
     ),
-    "tailscaleExitActiveDesc": m119,
+    "tailscaleExitActiveDesc": m120,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.",
     ),
@@ -4092,7 +4099,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers.",
     ),
-    "tailscaleExitUnverifiedDesc": m120,
+    "tailscaleExitUnverifiedDesc": m121,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "Automatic (proxy only, default proxy group)",
@@ -4213,7 +4220,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
     "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
-    "tailscaleHostnameDesc": m121,
+    "tailscaleHostnameDesc": m122,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
     ),
@@ -4223,12 +4230,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m122,
+    "tailscaleLastDialFailure": m123,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m123,
+    "tailscaleLoginFrontPath": m124,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -4269,16 +4276,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m124,
+    "tailscaleLogoutFailed": m125,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m125,
+    "tailscaleMagicDnsSuffix": m126,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m126,
-    "tailscaleOnlineCount": m127,
+    "tailscaleOfflineCount": m127,
+    "tailscaleOnlineCount": m128,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -4304,17 +4311,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m128,
-    "tailscalePingDirect": m129,
+    "tailscalePingDerp": m129,
+    "tailscalePingDirect": m130,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m130,
+    "tailscalePingPeerRelay": m131,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("Sign In Again"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "This signs this device out and starts a fresh browser sign-in. Use it when the saved sign-in no longer works (for example a revoked key).",
     ),
-    "tailscaleSelfIp": m131,
+    "tailscaleSelfIp": m132,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -4337,7 +4344,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m132,
+    "tailscaleSubnetRoutesCount": m133,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -4600,13 +4607,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
-    "updateDownloadFailedReason": m133,
+    "updateDownloadFailedReason": m134,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Downloading the update",
     ),
-    "updateInstallLaunchFailed": m134,
-    "updatePartialSummary": m135,
-    "updatePartialSummaryDetailed": m136,
+    "updateInstallLaunchFailed": m135,
+    "updatePartialSummary": m136,
+    "updatePartialSummaryDetailed": m137,
     "updatePaused": MessageLookupByLibrary.simpleMessage("Paused"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4631,7 +4638,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m137,
+    "urlTip": m138,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
@@ -4733,7 +4740,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
-    "years": m138,
+    "years": m139,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Zygisk DNS Enhancement",
     ),

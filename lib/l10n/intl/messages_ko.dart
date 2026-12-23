@@ -282,56 +282,58 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m116(provider) => "${provider}(으)로 전환";
 
-  static String m117(error) => "이 설정이 현재 프로필에 적용되었는지 확인할 수 없습니다: ${error}";
+  static String m117(size) => "Freed ${size}";
 
-  static String m118(error) =>
+  static String m118(error) => "이 설정이 현재 프로필에 적용되었는지 확인할 수 없습니다: ${error}";
+
+  static String m119(error) =>
       "Could not apply the Tailscale settings: ${error}";
 
-  static String m119(name) =>
+  static String m120(name) =>
       "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m120(name) =>
+  static String m121(name) =>
       "출구 ${name} 선택됨, 미검증: 아무 웹페이지나 열어 보세요. 출구를 거치는 것이 확인되면 여기에 \"출구 적용 중\"으로 표시됩니다.";
 
-  static String m121(name) => "Empty = automatic (${name}). Leave it.";
+  static String m122(name) => "Empty = automatic (${name}). Leave it.";
 
-  static String m122(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
+  static String m123(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
 
-  static String m123(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
+  static String m124(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
 
-  static String m124(error) => "Could not log out: ${error}";
+  static String m125(error) => "Could not log out: ${error}";
 
-  static String m125(suffix) => "MagicDNS names end with .${suffix}";
+  static String m126(suffix) => "MagicDNS names end with .${suffix}";
 
-  static String m126(count) => "Offline ${count}";
+  static String m127(count) => "Offline ${count}";
 
-  static String m127(count) => "Online ${count}";
+  static String m128(count) => "Online ${count}";
 
-  static String m128(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m129(ms) => "Direct - ${ms} ms";
+  static String m130(ms) => "Direct - ${ms} ms";
 
-  static String m130(ms) => "Via peer relay - ${ms} ms";
+  static String m131(ms) => "Via peer relay - ${ms} ms";
 
-  static String m131(ip) => "This device: ${ip}";
+  static String m132(ip) => "This device: ${ip}";
 
-  static String m132(count) => "${count} subnet routes";
-
-  static String m133(reason) =>
-      "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
+  static String m133(count) => "${count} subnet routes";
 
   static String m134(reason) =>
+      "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
+
+  static String m135(reason) =>
       "설치 프로그램을 시작할 수 없습니다. 이유: ${reason}. 해결 방법: 앱 캐시 폴더에서 다운로드한 파일을 직접 열거나, GitHub 릴리스 페이지에서 패키지를 다운로드해 수동으로 설치하세요.";
 
-  static String m135(success, failed) =>
+  static String m136(success, failed) =>
       "업데이트 완료: 성공 ${success}개, 실패 ${failed}개";
 
-  static String m136(changed, verified, failed) =>
+  static String m137(changed, verified, failed) =>
       "업데이트 완료: 업데이트 ${changed}개, 최신 확인 ${verified}개, 실패 ${failed}개";
 
-  static String m137(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m138(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m138(count) => "${Intl.plural(count, other: '년')}";
+  static String m139(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -3230,11 +3232,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("아이콘 캐시"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("로그"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("프로필"),
+    "storageCatProviders": MessageLookupByLibrary.simpleMessage(
+      "Provider files",
+    ),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("스크립트"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("임시 파일"),
+    "storageCleared": m117,
+    "storageClearing": MessageLookupByLibrary.simpleMessage("Clearing…"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("저장 공간 구성"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
-      "로그, geo 데이터, 아이콘 캐시, 프로필, 임시 파일별 크기. 캐시는 상한이 있고 지울 수 있음",
+      "항목별 용량, 캐시 삭제 가능",
     ),
     "storeFix": MessageLookupByLibrary.simpleMessage("스토어 복구"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
@@ -3270,7 +3277,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "설정 적용 미확인",
     ),
-    "systemExplicitApplyUnconfirmed": m117,
+    "systemExplicitApplyUnconfirmed": m118,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("광고 차단"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "기본적으로 꺼져 있습니다. Mihomo의 GEOSITE category-ads-all 카테고리로 광고 도메인을 거부합니다. 프로필에서 같은 카테고리의 광고 규칙만 교체하고, 관련 없는 규칙은 그대로 둡니다.",
@@ -3383,7 +3390,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Reach networks behind devices. Off by default.",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
-    "tailscaleApplyFailed": m118,
+    "tailscaleApplyFailed": m119,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
       "Alternative sign-in, rarely needed.",
@@ -3455,7 +3462,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default, device kept. Leave it.",
     ),
-    "tailscaleExitActiveDesc": m119,
+    "tailscaleExitActiveDesc": m120,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "출구가 적용되지 않았습니다: 출구를 거치는 연결이 계속 실패합니다. 프런트 프록시와 네트워크를 확인하거나, 없음을 선택해 프록시 라우팅으로 돌아가세요.",
     ),
@@ -3508,7 +3515,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "릴레이에 연결할 수 없어 출구가 적용되지 않았습니다: 프런트 프록시와 네트워크를 확인하세요(다른 프런트 노드나 네트워크 시도). 릴레이가 복구되면 자동으로 출구를 거칩니다.",
     ),
-    "tailscaleExitUnverifiedDesc": m120,
+    "tailscaleExitUnverifiedDesc": m121,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "자동(기본 프록시 그룹)",
@@ -3627,7 +3634,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("상태 경고"),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
     "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
-    "tailscaleHostnameDesc": m121,
+    "tailscaleHostnameDesc": m122,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
     ),
@@ -3637,12 +3644,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
-    "tailscaleLastDialFailure": m122,
+    "tailscaleLastDialFailure": m123,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "Could not get a login link. Check the network and try again, or copy the link into a browser.",
     ),
-    "tailscaleLoginFrontPath": m123,
+    "tailscaleLoginFrontPath": m124,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "Finish signing in in the browser and this page connects automatically. No auth key needed.",
     ),
@@ -3683,16 +3690,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "This device will leave the tailnet and you will need to sign in again to reconnect.",
     ),
-    "tailscaleLogoutFailed": m124,
+    "tailscaleLogoutFailed": m125,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
     ),
-    "tailscaleMagicDnsSuffix": m125,
+    "tailscaleMagicDnsSuffix": m126,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale is off. Turn it on in settings to join your tailnet.",
     ),
-    "tailscaleOfflineCount": m126,
-    "tailscaleOnlineCount": m127,
+    "tailscaleOfflineCount": m127,
+    "tailscaleOnlineCount": m128,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
@@ -3718,17 +3725,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
       "Needs login",
     ),
-    "tailscalePingDerp": m128,
-    "tailscalePingDirect": m129,
+    "tailscalePingDerp": m129,
+    "tailscalePingDirect": m130,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePingPeerRelay": m130,
+    "tailscalePingPeerRelay": m131,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("다시 로그인"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "이 기기를 로그아웃하고 브라우저로 새로 로그인합니다. 저장된 로그인이 더 이상 작동하지 않을 때(예: 키 취소) 사용하세요.",
     ),
-    "tailscaleSelfIp": m131,
+    "tailscaleSelfIp": m132,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
@@ -3751,7 +3758,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
     ),
-    "tailscaleSubnetRoutesCount": m132,
+    "tailscaleSubnetRoutesCount": m133,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
     ),
@@ -3984,11 +3991,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("제목 없음"),
     "unpin": MessageLookupByLibrary.simpleMessage("고정 해제"),
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
-    "updateDownloadFailedReason": m133,
+    "updateDownloadFailedReason": m134,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("업데이트 다운로드 중"),
-    "updateInstallLaunchFailed": m134,
-    "updatePartialSummary": m135,
-    "updatePartialSummaryDetailed": m136,
+    "updateInstallLaunchFailed": m135,
+    "updatePartialSummary": m136,
+    "updatePartialSummaryDetailed": m137,
     "updatePaused": MessageLookupByLibrary.simpleMessage("일시 정지됨"),
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -4011,7 +4018,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("업로드 속도"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m137,
+    "urlTip": m138,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
@@ -4099,7 +4106,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
-    "years": m138,
+    "years": m139,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 강화"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 DNS를 앱별로 나누고 리졸버 캐시를 분리합니다. 루트와 강화 모듈이 설치된 Zygisk Next(또는 Magisk 내장 Zygisk)가 필요합니다.",

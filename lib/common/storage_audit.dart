@@ -43,9 +43,15 @@ Future<List<StorageCategory>> storageAudit() async {
   final temp = await appPath.tempPath;
   Future<int> sub(String base, String name) =>
       _dirBytes(Directory(p.join(base, name)));
+  final profilesDir = Directory(p.join(home, 'profiles'));
+  final providersBytes = await sub(profilesDir.path, 'providers');
   final results = <StorageCategory>[
     StorageCategory('logs', await sub(home, 'logs')),
-    StorageCategory('profiles', await sub(home, 'profiles')),
+    // Profile yamls only; downloaded provider/rule files are
+    // their own line (2026-12-22: 66.9MB lumped here looked
+    // abnormal until split — it is provider cache).
+    StorageCategory('profiles', await _dirBytes(profilesDir) - providersBytes),
+    StorageCategory('providers', providersBytes),
     StorageCategory('scripts', await sub(home, 'scripts')),
     StorageCategory(
       'iconCache',

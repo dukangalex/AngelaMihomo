@@ -274,53 +274,55 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m116(provider) => "切換到 ${provider}";
 
-  static String m117(error) => "无法确认设置已应用到当前配置：${error}";
+  static String m117(size) => "已釋放 ${size}";
 
-  static String m118(error) => "Tailscale 设置未能生效：${error}";
+  static String m118(error) => "无法确认设置已应用到当前配置：${error}";
 
-  static String m119(name) =>
+  static String m119(error) => "Tailscale 设置未能生效：${error}";
+
+  static String m120(name) =>
       "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m120(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
+  static String m121(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
 
-  static String m121(name) => "留空自动（${name}），不用动。";
+  static String m122(name) => "留空自动（${name}），不用动。";
 
-  static String m122(detail) => "最近一次連線嘗試失敗：${detail}";
+  static String m123(detail) => "最近一次連線嘗試失敗：${detail}";
 
-  static String m123(front) => "Tailscale 自身連線目前經：${front}";
+  static String m124(front) => "Tailscale 自身連線目前經：${front}";
 
-  static String m124(error) => "Could not log out: ${error}";
+  static String m125(error) => "Could not log out: ${error}";
 
-  static String m125(suffix) => "MagicDNS 名稱後綴：.${suffix}";
+  static String m126(suffix) => "MagicDNS 名稱後綴：.${suffix}";
 
-  static String m126(count) => "Offline ${count}";
+  static String m127(count) => "Offline ${count}";
 
-  static String m127(count) => "Online ${count}";
+  static String m128(count) => "Online ${count}";
 
-  static String m128(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m129(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m129(ms) => "Direct - ${ms} ms";
+  static String m130(ms) => "Direct - ${ms} ms";
 
-  static String m130(ms) => "Via peer relay - ${ms} ms";
+  static String m131(ms) => "Via peer relay - ${ms} ms";
 
-  static String m131(ip) => "本機位址：${ip}";
+  static String m132(ip) => "本機位址：${ip}";
 
-  static String m132(count) => "${count} subnet routes";
-
-  static String m133(reason) =>
-      "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
+  static String m133(count) => "${count} subnet routes";
 
   static String m134(reason) =>
+      "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
+
+  static String m135(reason) =>
       "安裝程式未能啟動。原因：${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
-  static String m135(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
+  static String m136(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
 
-  static String m136(changed, verified, failed) =>
+  static String m137(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m137(label) => "${label}必須為 URL";
+  static String m138(label) => "${label}必須為 URL";
 
-  static String m138(count) => "${Intl.plural(count, other: '年')}";
+  static String m139(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2915,12 +2917,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("圖示快取"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("日誌"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("訂閱檔案"),
+    "storageCatProviders": MessageLookupByLibrary.simpleMessage("訂閱資源檔案"),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("腳本"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("暫存檔案"),
+    "storageCleared": m117,
+    "storageClearing": MessageLookupByLibrary.simpleMessage("清理中…"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("儲存構成"),
-    "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
-      "日誌、geo 資料、圖示快取、訂閱檔案與暫存檔逐項體積；快取封頂可清",
-    ),
+    "storageUsageDesc": MessageLookupByLibrary.simpleMessage("逐項體積，快取可清"),
     "storeFix": MessageLookupByLibrary.simpleMessage("商店修復"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
       "修復 Google Play 商店下載異常",
@@ -2951,7 +2954,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "设置应用状态待确认",
     ),
-    "systemExplicitApplyUnconfirmed": m117,
+    "systemExplicitApplyUnconfirmed": m118,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("广告拦截"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "默认关闭。按 Mihomo 的 GEOSITE category-ads-all 分类阻断广告域名；仅替换配置中同类广告规则，其它规则保留。",
@@ -3060,7 +3063,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "访问设备背后的局域网，默认关。",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("進階"),
-    "tailscaleApplyFailed": m118,
+    "tailscaleApplyFailed": m119,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage("备选登录，一般不用。"),
     "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
@@ -3118,7 +3121,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "默认关，保留设备，不用动。",
     ),
-    "tailscaleExitActiveDesc": m119,
+    "tailscaleExitActiveDesc": m120,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。",
     ),
@@ -3165,7 +3168,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "中繼不可達，出口未生效：請檢查前置代理與網路（換一個前置節點或網路後再看），中繼恢復後會自動經出口出去。",
     ),
-    "tailscaleExitUnverifiedDesc": m120,
+    "tailscaleExitUnverifiedDesc": m121,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "自動（只走代理，預設代理群組）",
@@ -3276,7 +3279,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("健康警告"),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("裝置名"),
     "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("自動"),
-    "tailscaleHostnameDesc": m121,
+    "tailscaleHostnameDesc": m122,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
       "已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。",
     ),
@@ -3286,12 +3289,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "设备名只能用字母、数字和连字符，且不能以连字符开头或结尾。",
     ),
-    "tailscaleLastDialFailure": m122,
+    "tailscaleLastDialFailure": m123,
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登入"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
       "沒拿到登入連結，請檢查網絡後重試；也可以複製連結到瀏覽器開啟。",
     ),
-    "tailscaleLoginFrontPath": m123,
+    "tailscaleLoginFrontPath": m124,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
       "在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。",
     ),
@@ -3322,16 +3325,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "登出後本機將離開 tailnet，需要重新登入才能連上。",
     ),
-    "tailscaleLogoutFailed": m124,
+    "tailscaleLogoutFailed": m125,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
       "你是用認證金鑰登入的非臨時裝置：登出後該金鑰將失效。",
     ),
-    "tailscaleMagicDnsSuffix": m125,
+    "tailscaleMagicDnsSuffix": m126,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
       "Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。",
     ),
-    "tailscaleOfflineCount": m126,
-    "tailscaleOnlineCount": m127,
+    "tailscaleOfflineCount": m127,
+    "tailscaleOnlineCount": m128,
     "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("位址"),
     "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("域名"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("金鑰到期"),
@@ -3345,17 +3348,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("未啟動"),
     "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("等待批准"),
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登入"),
-    "tailscalePingDerp": m128,
-    "tailscalePingDirect": m129,
+    "tailscalePingDerp": m129,
+    "tailscalePingDirect": m130,
     "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping 失敗"),
-    "tailscalePingPeerRelay": m130,
+    "tailscalePingPeerRelay": m131,
     "tailscalePinging": MessageLookupByLibrary.simpleMessage("正在 Ping…"),
     "tailscaleReceived": MessageLookupByLibrary.simpleMessage("接收"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("重新登入"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "將登出目前登入並重新走瀏覽器登入。儲存的登入已失效（例如密鑰被撤銷）時用它。",
     ),
-    "tailscaleSelfIp": m131,
+    "tailscaleSelfIp": m132,
     "tailscaleSent": MessageLookupByLibrary.simpleMessage("傳送"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("狀態"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("立即檢查"),
@@ -3374,7 +3377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "未能确认连接（超时）。请检查网络与 auth key 后再查一次。",
     ),
-    "tailscaleSubnetRoutesCount": m132,
+    "tailscaleSubnetRoutesCount": m133,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
       "TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。",
     ),
@@ -3573,11 +3576,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m133,
+    "updateDownloadFailedReason": m134,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
-    "updateInstallLaunchFailed": m134,
-    "updatePartialSummary": m135,
-    "updatePartialSummaryDetailed": m136,
+    "updateInstallLaunchFailed": m135,
+    "updatePartialSummary": m136,
+    "updatePartialSummaryDetailed": m137,
     "updatePaused": MessageLookupByLibrary.simpleMessage("已暫停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3600,7 +3603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m137,
+    "urlTip": m138,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -3676,7 +3679,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m138,
+    "years": m139,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",

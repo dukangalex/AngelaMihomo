@@ -19358,10 +19358,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable`
+  /// `Sizes by category; caches clearable`
   String get storageUsageDesc {
     return Intl.message(
-      'Logs, geo data, icon cache, profiles and temp files by size; caches are capped and clearable',
+      'Sizes by category; caches clearable',
       name: 'storageUsageDesc',
       desc: '',
       args: [],
@@ -19378,6 +19378,16 @@ class AppLocalizations {
     return Intl.message(
       'Profiles',
       name: 'storageCatProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Provider files`
+  String get storageCatProviders {
+    return Intl.message(
+      'Provider files',
+      name: 'storageCatProviders',
       desc: '',
       args: [],
     );
@@ -19421,6 +19431,26 @@ class AppLocalizations {
   /// `Clear cache`
   String get clearCache {
     return Intl.message('Clear cache', name: 'clearCache', desc: '', args: []);
+  }
+
+  /// `Freed {size}`
+  String storageCleared(Object size) {
+    return Intl.message(
+      'Freed $size',
+      name: 'storageCleared',
+      desc: '',
+      args: [size],
+    );
+  }
+
+  /// `Clearing…`
+  String get storageClearing {
+    return Intl.message(
+      'Clearing…',
+      name: 'storageClearing',
+      desc: '',
+      args: [],
+    );
   }
 }
 

@@ -2250,12 +2250,15 @@
   "systemProxyRecovered": "پروکسی سیستمِ باقی‌مانده از خروج غیرعادی پاک شد",
   "configRollbackNotice": "پیکربندی تازه اعمال نشد، پس پیکربندی کاری پیشین نگه داشته شد",
   "storageUsage": "ترکیب ذخیره‌سازی",
-  "storageUsageDesc": "حجم لاگ‌ها، داده geo، کش نمادها، پروفایل‌ها و فایل‌های موقت؛ کش سقف دارد و قابل پاک‌سازی است",
+  "storageUsageDesc": "Sizes by category; caches clearable",
   "storageCatLogs": "لاگ‌ها",
   "storageCatProfiles": "پروفایل‌ها",
+  "storageCatProviders": "Provider files",
   "storageCatScripts": "اسکریپت‌ها",
   "storageCatIconCache": "کش نمادها",
   "storageCatTemp": "فایل‌های موقت",
   "storageCatGeo": "داده geo",
-  "clearCache": "پاک‌سازی کش"
+  "clearCache": "پاک‌سازی کش",
+  "storageCleared": "Freed {size}",
+  "storageClearing": "Clearing…"
 }

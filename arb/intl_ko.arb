@@ -2250,12 +2250,15 @@
   "systemProxyRecovered": "비정상 종료로 남은 시스템 프록시를 해제했습니다",
   "configRollbackNotice": "새 설정을 적용하지 못해 이전의 동작하는 설정을 유지했습니다",
   "storageUsage": "저장 공간 구성",
-  "storageUsageDesc": "로그, geo 데이터, 아이콘 캐시, 프로필, 임시 파일별 크기. 캐시는 상한이 있고 지울 수 있음",
+  "storageUsageDesc": "항목별 용량, 캐시 삭제 가능",
   "storageCatLogs": "로그",
   "storageCatProfiles": "프로필",
+  "storageCatProviders": "Provider files",
   "storageCatScripts": "스크립트",
   "storageCatIconCache": "아이콘 캐시",
   "storageCatTemp": "임시 파일",
   "storageCatGeo": "Geo 데이터",
-  "clearCache": "캐시 지우기"
+  "clearCache": "캐시 지우기",
+  "storageCleared": "Freed {size}",
+  "storageClearing": "Clearing…"
 }
