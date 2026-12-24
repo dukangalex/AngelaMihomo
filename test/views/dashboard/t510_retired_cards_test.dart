@@ -87,11 +87,12 @@ void main() {
     // way the add-panel preview test does.
     await AppLocalizations.load(const Locale('en'));
     final entries = orderedToolboxEntries(const []);
-    // T558 appended the converter hub after these three:
-    // 14 entries, the three still sit right after the ten.
-    expect(entries.length, 14);
-    expect(entries[13].id, 'converter');
-    final moved = entries.sublist(10, 13);
+    // T558 appended the converter hub after these three;
+    // add-rule + rule-matching joined the tools (2026-12-24):
+    // 16 entries, the three sit after the twelve tools.
+    expect(entries.length, 16);
+    expect(entries[15].id, 'converter');
+    final moved = entries.sublist(12, 15);
     expect(moved.map((e) => e.id), [
       'providersInfo',
       'fcmStatus',
@@ -105,7 +106,7 @@ void main() {
     expect(moved[2].description, appLocalizations.openDashboard);
     // The ten tools keep their places ahead of them.
     expect(entries.first.id, 'speedTest');
-    expect(entries[9].id, 'trafficStats');
+    expect(entries[11].id, 'trafficStats');
   });
 
   Future<ProviderContainer> pumpToolbox(WidgetTester tester) async {

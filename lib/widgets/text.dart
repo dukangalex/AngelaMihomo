@@ -371,6 +371,7 @@ class EmojiText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
   final TextAlign? textAlign;
+  final bool? softWrap;
 
   static final _emojiRegex = emojiRegex();
   static final _emojiFontStyle = TextStyle(
@@ -387,6 +388,7 @@ class EmojiText extends StatelessWidget {
     this.overflow,
     this.style,
     this.textAlign,
+    this.softWrap,
   });
 
   static List<({int end, bool emoji})> _segmentsOf(String text) {
@@ -468,6 +470,7 @@ class EmojiText extends StatelessWidget {
         ),
         textAlign: textAlign ?? TextAlign.start,
         maxLines: maxLines,
+        softWrap: softWrap,
         overflow: overflow ?? TextOverflow.clip,
       ),
     );

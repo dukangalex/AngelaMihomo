@@ -263,22 +263,32 @@ class ProxyCard extends StatelessWidget {
   }
 
   Widget _buildProxyNameText(BuildContext context, {bool isSelected = false}) {
-    // Full-display rule: the node name wraps whole, never
-    // ellipsised; two lines stay the minimum seat so cards
-    // keep their rhythm, longer names grow the card.
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: measure.bodyMediumHeight * 2),
-      child: TooltipText(
-        text: EmojiText(
-          // T374: the card renders the node name itself, so it
-          // takes the one shared flag-collapse (T362) too — a
-          // name repeating its leading flag segment shows one
-          // flag here as on the pill and the connection rows.
-          collapseRepeatedLeadingFlag(proxy.name),
-          // #015: the selected row's name takes weight; unselected
-          // rows stay at the regular weight.
-          style: context.textTheme.bodyMedium?.copyWith(
-            fontWeight: isSelected ? FontWeight.w600 : null,
+    // Full-display rule: the node name wraps whole and
+    // shrinks to fit its fixed two-line seat (the list's
+    // fixed item extent cannot grow per card), never
+    // ellipsised.
+    return SizedBox(
+      height: measure.bodyMediumHeight * 2,
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: TooltipText(
+              text: EmojiText(
+                // T374: the card renders the node name itself, so it
+                // takes the one shared flag-collapse (T362) too — a
+                // name repeating its leading flag segment shows one
+                // flag here as on the pill and the connection rows.
+                collapseRepeatedLeadingFlag(proxy.name),
+                // #015: the selected row's name takes weight; unselected
+                // rows stay at the regular weight.
+                style: context.textTheme.bodyMedium?.copyWith(
+                  fontWeight: isSelected ? FontWeight.w600 : null,
+                ),
+              ),
+            ),
           ),
         ),
       ),

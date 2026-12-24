@@ -4622,11 +4622,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("Tonal Spot"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("Max 5 rules allowed"),
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Add your own routing rule to the current profile, all on one page",
+      "Add your own routing rule, all on one page",
     ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("Clear history"),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
-      "See which rule a domain or IP hits and which exit it takes",
+      "Which rule a domain hits, and its exit",
     ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "Measure download, upload and latency",

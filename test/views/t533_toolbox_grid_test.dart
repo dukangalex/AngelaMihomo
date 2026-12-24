@@ -218,7 +218,7 @@ Finder _tiles() => find.descendant(
 void _assertTileTextsFit(WidgetTester tester) {
   final tiles = tester.widgetList(_tiles()).toList();
   // T558: the converter hub is the fourteenth tool.
-  expect(tiles.length, 14, reason: 'all fourteen tools are on the page');
+  expect(tiles.length, 16, reason: 'all sixteen tools are on the page');
   for (final tile in tiles) {
     final texts = tester.widgetList<Text>(
       find.descendant(of: find.byWidget(tile), matching: find.byType(Text)),
@@ -292,7 +292,7 @@ void main() {
       _assertOneScreen(tester);
       // Titles and short summaries, in the shipped order.
       final entries = orderedToolboxEntries(const []);
-      expect(entries.length, 14);
+      expect(entries.length, 16);
       final tiles = tester.widgetList(_tiles()).toList();
       for (var i = 0; i < entries.length; i++) {
         final texts = tester

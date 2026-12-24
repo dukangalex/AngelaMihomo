@@ -124,8 +124,9 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       _pendingScrollToTop = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTop());
     }
-    final added = _groupsWithRows(widget)
-        .difference(_groupsWithRows(oldWidget));
+    final added = _groupsWithRows(
+      widget,
+    ).difference(_groupsWithRows(oldWidget));
     if (added.length != 1 || !TickerMode.valuesOf(context).enabled) return;
     _expandingGroup = added.first;
     _expandController.forward(from: 0);
@@ -549,13 +550,20 @@ class _GroupHeader extends ConsumerWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: TooltipText(
-                          text: EmojiText(
-                            // Full-display rule: the group name
-                            // wraps whole beside the node count,
-                            // never ellipsised; the header grows.
-                            group.name,
-                            style: textTheme.titleMedium,
+                        // Full-display rule: the group name
+                        // shrinks to fit its fixed header seat
+                        // beside the node count, never
+                        // ellipsised.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: TooltipText(
+                            text: EmojiText(
+                              group.name,
+                              style: textTheme.titleMedium,
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
                         ),
                       ),
