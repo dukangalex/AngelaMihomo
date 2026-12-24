@@ -1678,14 +1678,13 @@ func TestSystemExplicitKeepsBuiltinLoopbackProtection(t *testing.T) {
 	// exception and is kept verbatim.
 	// T633: built-in intranet direct sits after the leading safety
 	// block, ahead of the loopback direct rule.
-	want := []string{
+	want := append([]string{
 		safety,
 		"DOMAIN-SUFFIX,ts.net,DIRECT",
 		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
 		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
-		"IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
-		"MATCH,REJECT",
-	}
+	}, tailscaleProcessDirectRules...)
+	want = append(want, "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve", "MATCH,REJECT")
 	if !reflect.DeepEqual(raw.Rule, want) {
 		t.Fatalf("rules = %#v, want %#v", raw.Rule, want)
 	}

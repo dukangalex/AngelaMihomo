@@ -174,15 +174,16 @@ func TestDirectRulesRetargeted(t *testing.T) {
 	}
 	// T633: built-in intranet direct heads the assembled list; the
 	// retarget expectations below cover the profile's own rules.
-	if len(raw.Rule) != len(want)+len(intranetDirectRules) {
+	head := append(append([]string{}, intranetDirectRules...), tailscaleProcessDirectRules...)
+	if len(raw.Rule) != len(want)+len(head) {
 		t.Fatalf("rule count changed: got %d rules %v", len(raw.Rule), raw.Rule)
 	}
-	for i, rule := range intranetDirectRules {
+	for i, rule := range head {
 		if raw.Rule[i] != rule {
 			t.Fatalf("intranet head rule %d = %q, want %q", i, raw.Rule[i], rule)
 		}
 	}
-	raw.Rule = raw.Rule[len(intranetDirectRules):]
+	raw.Rule = raw.Rule[len(head):]
 	original := []string{
 		"DOMAIN-SUFFIX,example.com,DIRECT", "DOMAIN-SUFFIX,example.cn,DIRECT",
 		"DOMAIN-SUFFIX,internal.lan,DIRECT", "GEOSITE,geolocation-cn,DIRECT",
