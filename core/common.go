@@ -1180,6 +1180,11 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		ensureTailscaleExitDriver()
 		log.Infoln("[APP] tailscale entry applied (outbound present: %t)", tailscaleOutboundPresent())
 	}
+	// Node health scope follows the applied profile; the smart
+	// ranking reads this captured proxy map (never the live
+	// tunnel getter, T124).
+	setHealthProfile(params.ProfilePath)
+	captureSmartProxies(tunnel.Proxies())
 	log.Infoln(
 		"[APP] setup config: prepare %s (reused: %t), apply %s (reason: %s)",
 		applyStart.Sub(prepareStart).Round(time.Millisecond),

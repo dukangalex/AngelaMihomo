@@ -145,6 +145,11 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 			}
 		}
 
+		if pick := u.smartPick(proxies); pick != nil {
+			u.fastNode = pick
+			return pick, nil
+		}
+
 		fast := proxies[0]
 		minDelay := fast.LastDelayForTestUrl(u.testUrl)
 		fastNotExist := true

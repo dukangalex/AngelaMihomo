@@ -203,6 +203,11 @@ CoreState coreState(Ref ref) {
   final currentProfile = ref.watch(currentProfileProvider);
   final onlyStatisticsProxy = ref.watch(appSettingProvider).onlyStatisticsProxy;
   final trafficStatsProps = ref.watch(trafficStatsSettingProvider);
+  final delayHistory = ref.watch(delayHistoryEnabledProvider);
+  final smartTakeover = ref.watch(smartTakeoverEnabledProvider);
+  final smartNetwork = ref.watch(smartNetworkEnabledProvider);
+  final smartSensitivity = ref.watch(smartSensitivityProvider);
+  final localNetwork = ref.watch(localNetworkProvider);
   return CoreState(
     vpnProps: vpnProps.copyWith(bypassPrivateRoute: bypassPrivateRoute),
     onlyStatisticsProxy: onlyStatisticsProxy,
@@ -214,6 +219,15 @@ CoreState coreState(Ref ref) {
       tailscaleEnabled: _tailscaleEnabled(ref),
     ),
     trafficStats: TrafficStatsOptions.fromProps(trafficStatsProps),
+    delayHistory: delayHistory,
+    smartPick: delayHistory && smartTakeover,
+    smartNetwork: delayHistory && smartNetwork,
+    smartSensitivity: smartSensitivity,
+    networkKey: NetworkMatcher.hashedNetworkKey(
+      gateway: localNetwork?.gateway ?? '',
+      interfaceName: localNetwork?.interfaceName ?? '',
+      ip: localNetwork?.ip ?? '',
+    ),
   );
 }
 
@@ -830,8 +844,9 @@ class SortedGroupProxies extends _$SortedGroupProxies {
   @override
   List<Proxy>? build(String query, String groupName) {
     final group = ref.watch(
-      filterGroupsStateProvider(query)
-          .select((state) => state.value.getGroup(groupName)),
+      filterGroupsStateProvider(
+        query,
+      ).select((state) => state.value.getGroup(groupName)),
     );
     if (group == null) return _lastSorted = const [];
     final proxies = group.all;

@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 class NetworkMatcher {
   static const _gatewayPrefix = 'gateway:';
   static final _octetRegExp = RegExp(r'^\d{1,3}$');
@@ -105,6 +109,24 @@ class NetworkMatcher {
 
   static String networkKey(Iterable<String> ips) {
     return (ips.toSet().toList()..sort()).join(',');
+  }
+
+  /// Opaque per-network identity for health-history separation:
+  /// gateway + interface + the local /24, hashed so no LAN
+  /// identifier is stored or shown. Empty when nothing is known.
+  static String hashedNetworkKey({
+    required String gateway,
+    required String interfaceName,
+    required String ip,
+  }) {
+    final subnet = ip.contains('.') ? ip.split('.').take(3).join('.') : ip;
+    final raw = [
+      gateway.trim(),
+      interfaceName.trim(),
+      subnet.trim(),
+    ].where((part) => part.isNotEmpty).join('|');
+    if (raw.isEmpty) return '';
+    return sha256.convert(utf8.encode(raw)).toString().substring(0, 16);
   }
 
   static bool _isValidAddressRule(String rule) {

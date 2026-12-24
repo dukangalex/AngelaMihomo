@@ -1361,3 +1361,161 @@ abstract class _$DelayHistoryEnabled extends $Notifier<bool> {
     return element.handleCreate(ref, build);
   }
 }
+
+@ProviderFor(SmartTakeoverEnabled)
+final smartTakeoverEnabledProvider = SmartTakeoverEnabledProvider._();
+
+final class SmartTakeoverEnabledProvider
+    extends $NotifierProvider<SmartTakeoverEnabled, bool> {
+  SmartTakeoverEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'smartTakeoverEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$smartTakeoverEnabledHash();
+
+  @$internal
+  @override
+  SmartTakeoverEnabled create() => SmartTakeoverEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$smartTakeoverEnabledHash() =>
+    r'a83a852c1e57f420c9d5d5f187a71f1524485877';
+
+abstract class _$SmartTakeoverEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(SmartNetworkEnabled)
+final smartNetworkEnabledProvider = SmartNetworkEnabledProvider._();
+
+final class SmartNetworkEnabledProvider
+    extends $NotifierProvider<SmartNetworkEnabled, bool> {
+  SmartNetworkEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'smartNetworkEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$smartNetworkEnabledHash();
+
+  @$internal
+  @override
+  SmartNetworkEnabled create() => SmartNetworkEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$smartNetworkEnabledHash() =>
+    r'76f1f129dfd465b1e0b07da8c38d1368b6f1e7d6';
+
+abstract class _$SmartNetworkEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(SmartSensitivity)
+final smartSensitivityProvider = SmartSensitivityProvider._();
+
+final class SmartSensitivityProvider
+    extends $NotifierProvider<SmartSensitivity, String> {
+  SmartSensitivityProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'smartSensitivityProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$smartSensitivityHash();
+
+  @$internal
+  @override
+  SmartSensitivity create() => SmartSensitivity();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$smartSensitivityHash() => r'59af41153414e8818bee439ad0f93041a271153f';
+
+abstract class _$SmartSensitivity extends $Notifier<String> {
+  String build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String, String>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String, String>,
+              String,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

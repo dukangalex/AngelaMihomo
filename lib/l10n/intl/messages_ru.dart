@@ -1977,7 +1977,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Анимация задержки",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "Что: 7-дневная запись ваших тестов задержки, сведённая по узлам в оценку здоровья, доступность и медианную задержку. Нажмите узел, чтобы увидеть график. Для оценки нужно минимум 3 теста. Записи хранятся только на устройстве и никуда не отправляются. В деталях также оценка A–F, где потеряны баллы, p90 и стабильность, а также доступность текущего выхода; пропускная способность измеряется только ручным тестом.",
+      "Что: 7-дневная запись ваших тестов задержки, сведённая по узлам в оценку здоровья, доступность и медианную задержку. Нажмите узел, чтобы увидеть график. Для оценки нужно минимум 3 теста. Записи хранятся только на устройстве и никуда не отправляются. В деталях также оценка A–F, где потеряны баллы, p90 и стабильность, а также доступность текущего выхода; пропускная способность измеряется только ручным тестом. Умное переключение (по умолчанию выкл.) позволяет автогруппам выбирать по здоровью с чувствительностью ленивая/сбалансированная/активная; разделение по сетям хранит домашний Wi-Fi и мобильные данные отдельно.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "История здоровья",
@@ -4025,6 +4025,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("Умная задержка"),
     "smartDelayLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "Запуск после успешного подключения к сети",
+    ),
+    "smartNetwork": MessageLookupByLibrary.simpleMessage(
+      "Отдельная история для каждой сети",
+    ),
+    "smartNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "Домашний Wi-Fi и мобильные данные хранят свою историю",
+    ),
+    "smartSensitivity": MessageLookupByLibrary.simpleMessage(
+      "Чувствительность переключения",
+    ),
+    "smartSensitivityActive": MessageLookupByLibrary.simpleMessage("Активная"),
+    "smartSensitivityActiveDesc": MessageLookupByLibrary.simpleMessage(
+      "Менять раньше при появлении лучшего узла",
+    ),
+    "smartSensitivityBalanced": MessageLookupByLibrary.simpleMessage(
+      "Сбалансированная",
+    ),
+    "smartSensitivityBalancedDesc": MessageLookupByLibrary.simpleMessage(
+      "Рекомендуется для большинства сетей",
+    ),
+    "smartSensitivityLazy": MessageLookupByLibrary.simpleMessage("Ленивая"),
+    "smartSensitivityLazyDesc": MessageLookupByLibrary.simpleMessage(
+      "Менять редко, только когда явно лучше",
+    ),
+    "smartTakeover": MessageLookupByLibrary.simpleMessage("Умное переключение"),
+    "smartTakeoverDesc": MessageLookupByLibrary.simpleMessage(
+      "Автогруппы выбирают по здоровью за 7 дней, а не по одному тесту",
     ),
     "sniffHost": MessageLookupByLibrary.simpleMessage("Хост сниффинга"),
     "sniffer": MessageLookupByLibrary.simpleMessage("Сниффер"),

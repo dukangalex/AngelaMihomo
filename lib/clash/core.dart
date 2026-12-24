@@ -406,6 +406,14 @@ class ClashCore {
     return await clashInterface.closeConnections();
   }
 
+  Future<bool> clearDelayHistory() async {
+    try {
+      return await clashInterface.clearDelayHistory();
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> closeGroupConnections(String groupName) async {
     await clashInterface.closeGroupConnections(groupName);
   }

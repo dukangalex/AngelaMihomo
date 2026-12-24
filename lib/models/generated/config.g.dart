@@ -843,6 +843,9 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   testInterval: (json['testInterval'] as num?)?.toInt(),
   testTolerance: (json['testTolerance'] as num?)?.toInt(),
   delayHistoryEnabled: json['delayHistoryEnabled'] as bool? ?? false,
+  smartTakeoverEnabled: json['smartTakeoverEnabled'] as bool? ?? false,
+  smartNetworkEnabled: json['smartNetworkEnabled'] as bool? ?? true,
+  smartSensitivity: json['smartSensitivity'] as String? ?? 'balanced',
   weakNetworkEnabled: json['weakNetworkEnabled'] as bool? ?? true,
 );
 
@@ -872,5 +875,8 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'testInterval': instance.testInterval,
   'testTolerance': instance.testTolerance,
   'delayHistoryEnabled': instance.delayHistoryEnabled,
+  'smartTakeoverEnabled': instance.smartTakeoverEnabled,
+  'smartNetworkEnabled': instance.smartNetworkEnabled,
+  'smartSensitivity': instance.smartSensitivity,
   'weakNetworkEnabled': instance.weakNetworkEnabled,
 };

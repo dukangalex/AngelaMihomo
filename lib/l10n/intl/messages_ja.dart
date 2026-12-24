@@ -1637,7 +1637,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "遅延アニメーション",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "内容：自分の遅延テスト結果を7日間保持し、ノードごとに健全性スコア・可用率・中央値遅延に集計します。ノードをタップすると推移が見られます。スコアには3回以上のテストが必要です。記録は端末内のみで、アップロードされません。詳細には A–F グレード、減点内訳、p90 と安定性、現在の出口の到達性も表示されます。スループットは手動速度テストのみです。",
+      "内容：自分の遅延テスト結果を7日間保持し、ノードごとに健全性スコア・可用率・中央値遅延に集計します。ノードをタップすると推移が見られます。スコアには3回以上のテストが必要です。記録は端末内のみで、アップロードされません。詳細には A–F グレード、減点内訳、p90 と安定性、現在の出口の到達性も表示されます。スループットは手動速度テストのみです。 スマート切替（既定オフ）を有効にすると自動グループが健全度で選択し、感度は鈍感/バランス/敏感の3段階。ネットワーク別分離では自宅Wi-Fiとモバイルの記録が分かれます。",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("履歴の健全性"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -3269,6 +3269,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("遅延起動"),
     "smartDelayLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "ネットワーク接続完了後に起動",
+    ),
+    "smartNetwork": MessageLookupByLibrary.simpleMessage("ネットワーク別に履歴を分離"),
+    "smartNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "自宅Wi-Fiとモバイル通信で記録を分ける",
+    ),
+    "smartSensitivity": MessageLookupByLibrary.simpleMessage("切替感度"),
+    "smartSensitivityActive": MessageLookupByLibrary.simpleMessage("敏感"),
+    "smartSensitivityActiveDesc": MessageLookupByLibrary.simpleMessage(
+      "より良いノードがあれば早く切替",
+    ),
+    "smartSensitivityBalanced": MessageLookupByLibrary.simpleMessage("バランス"),
+    "smartSensitivityBalancedDesc": MessageLookupByLibrary.simpleMessage(
+      "ほとんどのネットワークに推奨",
+    ),
+    "smartSensitivityLazy": MessageLookupByLibrary.simpleMessage("鈍感"),
+    "smartSensitivityLazyDesc": MessageLookupByLibrary.simpleMessage(
+      "めったに切り替えず、明確に良いときだけ",
+    ),
+    "smartTakeover": MessageLookupByLibrary.simpleMessage("スマート切替"),
+    "smartTakeoverDesc": MessageLookupByLibrary.simpleMessage(
+      "自動グループが単発最速でなく7日間の健全度で選択",
     ),
     "sniffHost": MessageLookupByLibrary.simpleMessage("スニッフィングしたホスト"),
     "sniffer": MessageLookupByLibrary.simpleMessage("スニッファー"),

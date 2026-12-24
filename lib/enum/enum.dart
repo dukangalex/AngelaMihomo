@@ -343,6 +343,9 @@ enum ActionMethod {
   cancelIperfClient,
   startLocalPing,
   cancelLocalPing,
+  getDelayHealth,
+  getDelayHealthUsage,
+  clearDelayHistory,
 
   ///Android,
   setState,

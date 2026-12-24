@@ -15,6 +15,18 @@ upstream commit noted in its place.
 
 ## Entries
 
+### SmartPick hook in URLTest.fast (2026-12-24, chain.36)
+
+Health-based smart takeover: `adapter/outboundgroup/patch_smartpick.go`
+adds a `SmartPick` hook variable consulted by `URLTest.fast()`
+(after the manual-selection check, before fastest-alive) plus
+`URLTest.ResetPick()`. The hook itself lives outside the
+vendored tree (`core/smart_pick.go`, `core/health_store.go`);
+nil hook or nil return keeps stock kernel choice. Re-sync:
+re-apply the hook file and the three-line consult in
+`urltest.go` unless upstream grows an equivalent member-choice
+hook.
+
 ### QUIC InitialPacketSize 1200 on TUIC/Hysteria/Hysteria2/ShadowQUIC (2026-12-24, T699)
 
 Some campus middleboxes drop 1280-byte QUIC Initial packets

@@ -1901,7 +1901,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Delay Animation",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit\'s reachability; throughput is only measured by the manual speed test.",
+      "What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit\'s reachability; throughput is only measured by the manual speed test. Smart takeover (off by default) lets auto groups pick by this health score with a lazy/balanced/active sensitivity; per-network separation keeps home Wi-Fi and mobile records apart.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "History Health",
@@ -3821,6 +3821,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("Smart Delay"),
     "smartDelayLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "Launch after network connected",
+    ),
+    "smartNetwork": MessageLookupByLibrary.simpleMessage(
+      "Separate history per network",
+    ),
+    "smartNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "Home Wi-Fi and mobile data keep their own health records",
+    ),
+    "smartSensitivity": MessageLookupByLibrary.simpleMessage(
+      "Switch sensitivity",
+    ),
+    "smartSensitivityActive": MessageLookupByLibrary.simpleMessage("Active"),
+    "smartSensitivityActiveDesc": MessageLookupByLibrary.simpleMessage(
+      "Switch sooner when a better node appears",
+    ),
+    "smartSensitivityBalanced": MessageLookupByLibrary.simpleMessage(
+      "Balanced",
+    ),
+    "smartSensitivityBalancedDesc": MessageLookupByLibrary.simpleMessage(
+      "Recommended for most networks",
+    ),
+    "smartSensitivityLazy": MessageLookupByLibrary.simpleMessage("Lazy"),
+    "smartSensitivityLazyDesc": MessageLookupByLibrary.simpleMessage(
+      "Switch rarely; only when clearly better",
+    ),
+    "smartTakeover": MessageLookupByLibrary.simpleMessage("Smart takeover"),
+    "smartTakeoverDesc": MessageLookupByLibrary.simpleMessage(
+      "Auto groups pick by 7-day health, not just the fastest test",
     ),
     "sniffHost": MessageLookupByLibrary.simpleMessage("Sniffed Host"),
     "sniffer": MessageLookupByLibrary.simpleMessage("Sniffer"),

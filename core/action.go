@@ -451,6 +451,21 @@ func handleAction(action *Action, result ActionResult) {
 	case clearRequestsMethod:
 		result.success(handleClearRequests())
 		return
+	case getDelayHealthMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handleGetDelayHealth(data))
+		return
+	case getDelayHealthUsageMethod:
+		result.success(handleGetDelayHealthUsage())
+		return
+	case clearDelayHistoryMethod:
+		clearHealthStore()
+		clearSmartPick()
+		result.success(true)
+		return
 	case getLogsMethod:
 		result.success(handleGetLogs())
 		return

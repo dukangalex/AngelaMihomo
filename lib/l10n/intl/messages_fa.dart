@@ -1906,7 +1906,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "انیمیشن تأخیر",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "چیست: رکورد ۷روزهٔ تست‌های تأخیر خودتان که برای هر گره به امتیاز سلامت، دسترس‌پذیری و تأخیر میانه خلاصه می‌شود. روی گره بزنید تا روندش را ببینید. امتیاز دست‌کم ۳ تست می‌خواهد. رکوردها فقط روی دستگاه می‌مانند و هرگز بارگذاری نمی‌شوند. جزئیات درجهٔ A تا F، محل کسر امتیاز، p90 و پایداری و دسترس‌پذیری خروجی فعلی را هم نشان می‌دهد؛ گذردهی فقط با تست سرعت دستی سنجیده می‌شود.",
+      "چیست: رکورد ۷روزهٔ تست‌های تأخیر خودتان که برای هر گره به امتیاز سلامت، دسترس‌پذیری و تأخیر میانه خلاصه می‌شود. روی گره بزنید تا روندش را ببینید. امتیاز دست‌کم ۳ تست می‌خواهد. رکوردها فقط روی دستگاه می‌مانند و هرگز بارگذاری نمی‌شوند. جزئیات درجهٔ A تا F، محل کسر امتیاز، p90 و پایداری و دسترس‌پذیری خروجی فعلی را هم نشان می‌دهد؛ گذردهی فقط با تست سرعت دستی سنجیده می‌شود. تحویل هوشمند (پیش‌فرض خاموش) به گروه‌های خودکار اجازه می‌دهد بر اساس سلامت با حساسیت تنبل/متعادل/فعال انتخاب کنند؛ جداسازی شبکه‌ای وای‌فای خانه و داده همراه را جدا نگه می‌دارد.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "سلامت تاریخچه",
@@ -3862,6 +3862,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("شروع با تاخیر"),
     "smartDelayLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "اجرا تنها پس از اتصال موفق شبکه",
+    ),
+    "smartNetwork": MessageLookupByLibrary.simpleMessage(
+      "جداسازی تاریخچه بر اساس شبکه",
+    ),
+    "smartNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "وای‌فای خانه و داده همراه تاریخچه جدا دارند",
+    ),
+    "smartSensitivity": MessageLookupByLibrary.simpleMessage("حساسیت تغییر"),
+    "smartSensitivityActive": MessageLookupByLibrary.simpleMessage("فعال"),
+    "smartSensitivityActiveDesc": MessageLookupByLibrary.simpleMessage(
+      "با ظاهر شدن گره بهتر زودتر تغییر کن",
+    ),
+    "smartSensitivityBalanced": MessageLookupByLibrary.simpleMessage("متعادل"),
+    "smartSensitivityBalancedDesc": MessageLookupByLibrary.simpleMessage(
+      "برای بیشتر شبکه‌ها توصیه می‌شود",
+    ),
+    "smartSensitivityLazy": MessageLookupByLibrary.simpleMessage("تنبل"),
+    "smartSensitivityLazyDesc": MessageLookupByLibrary.simpleMessage(
+      "به‌ندرت تغییر، فقط وقتی آشکارا بهتر است",
+    ),
+    "smartTakeover": MessageLookupByLibrary.simpleMessage("تحویل هوشمند"),
+    "smartTakeoverDesc": MessageLookupByLibrary.simpleMessage(
+      "گروه‌های خودکار بر اساس سلامت ۷ روزه انتخاب می‌کنند",
     ),
     "sniffHost": MessageLookupByLibrary.simpleMessage("هاست شنودشده"),
     "sniffer": MessageLookupByLibrary.simpleMessage("اسنیفر (Sniffer)"),

@@ -1647,7 +1647,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "지연 애니메이션",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "내용: 내 지연 테스트 결과를 7일간 보관해 노드별 건강 점수·가용률·중앙값 지연으로 요약합니다. 노드를 누르면 추이를 볼 수 있습니다. 점수에는 최소 3회 테스트가 필요합니다. 기록은 기기 안에만 있으며 업로드되지 않습니다.상세에는 A–F 등급, 감점 내역, p90과 안정성, 현재 출구 도달성도 표시됩니다. 처리량은 수동 속도 테스트에서만 측정합니다.",
+      "내용: 내 지연 테스트 결과를 7일간 보관해 노드별 건강 점수·가용률·중앙값 지연으로 요약합니다. 노드를 누르면 추이를 볼 수 있습니다. 점수에는 최소 3회 테스트가 필요합니다. 기록은 기기 안에만 있으며 업로드되지 않습니다.상세에는 A–F 등급, 감점 내역, p90과 안정성, 현재 출구 도달성도 표시됩니다. 처리량은 수동 속도 테스트에서만 측정합니다. 스마트 인수(기본 꺼짐)를 켜면 자동 그룹이 건강도로 선택하고 민감도는 둔감/균형/민감 3단계입니다. 네트워크별 분리는 집 Wi-Fi와 모바일 기록을 나눕니다.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("기록 건강도"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -3261,6 +3261,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("지연 시작"),
     "smartDelayLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "네트워크 연결 완료 후 시작",
+    ),
+    "smartNetwork": MessageLookupByLibrary.simpleMessage("네트워크별 기록 분리"),
+    "smartNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "집 Wi-Fi와 모바일 데이터 기록을 따로 유지",
+    ),
+    "smartSensitivity": MessageLookupByLibrary.simpleMessage("전환 민감도"),
+    "smartSensitivityActive": MessageLookupByLibrary.simpleMessage("민감"),
+    "smartSensitivityActiveDesc": MessageLookupByLibrary.simpleMessage(
+      "더 좋은 노드가 있으면 빨리 전환",
+    ),
+    "smartSensitivityBalanced": MessageLookupByLibrary.simpleMessage("균형"),
+    "smartSensitivityBalancedDesc": MessageLookupByLibrary.simpleMessage(
+      "대부분의 네트워크에 권장",
+    ),
+    "smartSensitivityLazy": MessageLookupByLibrary.simpleMessage("둔감"),
+    "smartSensitivityLazyDesc": MessageLookupByLibrary.simpleMessage(
+      "거의 바꾸지 않고 확실히 좋을 때만",
+    ),
+    "smartTakeover": MessageLookupByLibrary.simpleMessage("스마트 인수"),
+    "smartTakeoverDesc": MessageLookupByLibrary.simpleMessage(
+      "자동 그룹이 단발 최속이 아닌 7일 건강도로 선택",
     ),
     "sniffHost": MessageLookupByLibrary.simpleMessage("스니핑 호스트"),
     "sniffer": MessageLookupByLibrary.simpleMessage("스니퍼"),

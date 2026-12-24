@@ -1341,6 +1341,13 @@ func handleSetState(params string) {
 		state.CurrentState.TrafficStats,
 		state.CurrentState.CurrentProfileName,
 	)
+	configureHealthStore(state.CurrentState.DelayHistory)
+	configureSmartSensitivity(state.CurrentState.SmartSensitivity)
+	configureSmartNetwork(
+		state.CurrentState.DelayHistory && state.CurrentState.SmartNetwork,
+		state.CurrentState.NetworkKey,
+	)
+	configureSmartPick(state.CurrentState.DelayHistory && state.CurrentState.SmartPick)
 }
 
 func configSnippet(rawCfg *config.RawConfig) map[string]any {
@@ -1743,6 +1750,7 @@ func init() {
 			value = int32(delay)
 		}
 		pushDelay(Delay{Url: url, Name: name, Value: value})
+		recordHealthSample(url, name, delay)
 	}
 	statistic.DefaultRequestNotify = func(c statistic.Tracker) {
 		info := c.Info()

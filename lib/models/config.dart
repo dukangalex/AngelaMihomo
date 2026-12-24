@@ -890,6 +890,13 @@ abstract class Config with _$Config {
     // Historical node health recording, off by default; the
     // switch lives on the health page (delay_history.dart).
     @Default(false) bool delayHistoryEnabled,
+    // Smart takeover (Bettbox v1.20.5 mechanism): health-based
+    // member choice for auto groups. Off by default; needs
+    // recording on. Sensitivity: lazy/balanced/active.
+    // Per-network history separation on by default.
+    @Default(false) bool smartTakeoverEnabled,
+    @Default(true) bool smartNetworkEnabled,
+    @Default('balanced') String smartSensitivity,
     // Weak-link adaptation: on by default; when the physical
     // link is weak (metro/tunnel/handover stretches), switch
     // handling and core probing adapt so traffic stays smooth
@@ -1179,6 +1186,9 @@ abstract class Config with _$Config {
     final rawTestInterval = json['testInterval'];
     final rawTestTolerance = json['testTolerance'];
     final rawDelayHistory = json['delayHistoryEnabled'];
+    final rawSmartTakeover = json['smartTakeoverEnabled'];
+    final rawSmartNetwork = json['smartNetworkEnabled'];
+    final rawSmartSensitivity = json['smartSensitivity'];
     final rawWeakNetwork = json['weakNetworkEnabled'];
     final rawExclude = json['nodeExcludeFilter'];
     if (rawExclude != null && rawExclude is! String) {
@@ -1260,6 +1270,13 @@ abstract class Config with _$Config {
       testInterval: rawTestInterval is num ? rawTestInterval.toInt() : null,
       testTolerance: rawTestTolerance is num ? rawTestTolerance.toInt() : null,
       delayHistoryEnabled: rawDelayHistory is bool ? rawDelayHistory : false,
+      smartTakeoverEnabled: rawSmartTakeover is bool ? rawSmartTakeover : false,
+      smartNetworkEnabled: rawSmartNetwork is bool ? rawSmartNetwork : true,
+      smartSensitivity:
+          rawSmartSensitivity is String &&
+              const {'lazy', 'balanced', 'active'}.contains(rawSmartSensitivity)
+          ? rawSmartSensitivity
+          : 'balanced',
       weakNetworkEnabled: rawWeakNetwork is bool ? rawWeakNetwork : true,
     );
   }

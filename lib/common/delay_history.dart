@@ -62,20 +62,41 @@ class DelayHealthStats {
 
   /// 0..100, or -1 when there are too few samples to judge
   /// (fewer than [DelayHistoryStore.minScoreSamples]).
-  /// Availability dominates (60%), then typical latency (25%:
-  /// 100 ms or faster scores full, 1000 ms scores zero), then
-  /// stability (15%: a p90 more than 300 ms above the median
-  /// scores zero).
+  /// Same formula family as the core health score (aligned
+  /// with the upstream mechanism): time-decayed availability
+  /// squared, minus a stability penalty from swing and spike
+  /// rate, shrunk toward a 60-point prior with 3 pseudo-tests
+  /// so a handful of samples cannot claim perfection.
+  double get _weightedAvailability {
+    if (samples.isEmpty) return 0;
+    final newest = samples.last.time;
+    var okWeight = 0.0;
+    var totalWeight = 0.0;
+    for (final s in samples) {
+      final ageHours = (newest - s.time) / 3600.0;
+      final weight = math.pow(0.5, ageHours / 12).toDouble();
+      totalWeight += weight;
+      if (s.ok) okWeight += weight;
+    }
+    return totalWeight == 0 ? 0 : okWeight / totalWeight;
+  }
+
+  double get _penalty {
+    if (median < 0 || okCount == 0) return 1;
+    final swingPart = (swing / math.max(median, 150)).clamp(0.0, 1.0);
+    final spikeLimit = math.max(2 * median, median + 100);
+    final spikes = samples.where((s) => s.ok && s.delay > spikeLimit).length;
+    final spikePart = ((spikes / okCount) / 0.2).clamp(0.0, 1.0);
+    final confidence = math.min(1.0, okCount / 20);
+    return (swingPart + spikePart) * confidence;
+  }
+
   int get score {
     if (total < DelayHistoryStore.minScoreSamples) return -1;
-    final avail = availability * 60;
-    final latency = median < 0
-        ? 0.0
-        : (1 - ((median - 100) / 900)).clamp(0.0, 1.0) * 25;
-    final stability = swing < 0
-        ? 0.0
-        : (1 - (swing / 300)).clamp(0.0, 1.0) * 15;
-    return (avail + latency + stability).round().clamp(0, 100);
+    final avail = _weightedAvailability;
+    final raw = 100 * avail * avail * (1 - 0.2 * _penalty);
+    final shrunk = (raw * total + 60 * 3) / (total + 3);
+    return shrunk.round().clamp(0, 100);
   }
 
   DateTime? get lastTime => samples.isEmpty
@@ -109,17 +130,23 @@ class DelayHealthStats {
   /// 100 - score. Empty when unscored.
   List<HealthDeduction> get deductions {
     if (score < 0) return const [];
-    final availLost = (1 - availability) * 60;
-    final latencyLost = median < 0
-        ? 25.0
-        : (1 - (1 - ((median - 100) / 900)).clamp(0.0, 1.0)) * 25;
-    final stabilityLost = swing < 0
-        ? 15.0
-        : (1 - (1 - (swing / 300)).clamp(0.0, 1.0)) * 15;
+    // Split the lost points by cause in the score formula:
+    // availability (squared term), stability (penalty term),
+    // and the prior-shrink remainder shown as latency/sample
+    // confidence. Parts are normalised to sum to 100 - score.
+    final avail = _weightedAvailability;
+    final availLost = (1 - avail * avail) * 100;
+    final stabilityLost = 100 * avail * avail * 0.2 * _penalty;
+    final totalLost = (100 - score).toDouble();
+    final known = availLost + stabilityLost;
+    final scale = known > 0 ? math.min(1.0, totalLost / known) : 0.0;
+    final availPart = availLost * scale;
+    final stabilityPart = stabilityLost * scale;
+    final rest = math.max(0.0, totalLost - availPart - stabilityPart);
     return [
-      HealthDeduction(HealthDimension.availability, availLost),
-      HealthDeduction(HealthDimension.latency, latencyLost),
-      HealthDeduction(HealthDimension.stability, stabilityLost),
+      HealthDeduction(HealthDimension.availability, availPart),
+      HealthDeduction(HealthDimension.latency, rest),
+      HealthDeduction(HealthDimension.stability, stabilityPart),
     ];
   }
 

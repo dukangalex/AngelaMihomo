@@ -1500,7 +1500,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideDelayAnimationTitle": MessageLookupByLibrary.simpleMessage("延遲動畫"),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "是什麼：把你自己的測速結果留 7 天，按節點彙總成健康分、可用率和中位延遲，點節點看走勢。健康分至少要 3 次測速；可用率權重最高，其次典型速度，再次穩定性。記錄只存在本機，永不上傳。詳情還顯示 A–F 等級、扣分明細、p90 與穩定性，以及目前出口可達性；吞吐只在手動測速時測。",
+      "是什麼：把你自己的測速結果留 7 天，按節點彙總成健康分、可用率和中位延遲，點節點看走勢。健康分至少要 3 次測速；可用率權重最高，其次典型速度，再次穩定性。記錄只存在本機，永不上傳。詳情還顯示 A–F 等級、扣分明細、p90 與穩定性，以及目前出口可達性；吞吐只在手動測速時測。智能接管（預設關）開啟後，自動優選按健康分選節點，靈敏度分遲鈍/均衡/靈敏三檔；按網路分開記錄時，家裡 Wi-Fi 與行動數據各記各的。",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("歷史健康度"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -2930,6 +2930,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartDelayLaunch": MessageLookupByLibrary.simpleMessage("智慧延遲"),
     "smartDelayLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "仅在網路成功連線以後啟動",
+    ),
+    "smartNetwork": MessageLookupByLibrary.simpleMessage("按網路分開記錄"),
+    "smartNetworkDesc": MessageLookupByLibrary.simpleMessage(
+      "家裡 Wi-Fi 和行動數據各記各的健康度",
+    ),
+    "smartSensitivity": MessageLookupByLibrary.simpleMessage("切換靈敏度"),
+    "smartSensitivityActive": MessageLookupByLibrary.simpleMessage("靈敏"),
+    "smartSensitivityActiveDesc": MessageLookupByLibrary.simpleMessage(
+      "有更好節點就盡快換",
+    ),
+    "smartSensitivityBalanced": MessageLookupByLibrary.simpleMessage("均衡"),
+    "smartSensitivityBalancedDesc": MessageLookupByLibrary.simpleMessage(
+      "適合大多數網路，推薦",
+    ),
+    "smartSensitivityLazy": MessageLookupByLibrary.simpleMessage("遲鈍"),
+    "smartSensitivityLazyDesc": MessageLookupByLibrary.simpleMessage(
+      "很少換，只有明顯更好才換",
+    ),
+    "smartTakeover": MessageLookupByLibrary.simpleMessage("智能接管"),
+    "smartTakeoverDesc": MessageLookupByLibrary.simpleMessage(
+      "自動優選按 7 天健康度選節點，不只看單次最快",
     ),
     "sniffHost": MessageLookupByLibrary.simpleMessage("嗅探網域"),
     "sniffer": MessageLookupByLibrary.simpleMessage("Sniffer"),

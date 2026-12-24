@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/l10n/l10n.dart' show AppLocalizations;
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/models/models.dart' show MediaUnlockStatus;
 import 'package:angelamihomo/providers/providers.dart';
@@ -10,14 +12,28 @@ import 'package:material_ui/material_ui.dart';
 
 import 'proxies_guide.dart';
 
-/// Historical node health page. Absorbed from upstream
-/// Bettbox v1.20.5's delay-stability feature (GPL-3.0, same
-/// licence — credit in the guide chapter); the samples are
-/// recorded Dart-side from the app's own delay-test results
-/// (see delay_history.dart), so no kernel change is needed.
-/// Recording is off by default and its switch lives here.
-/// Smart takeover (auto-switching by health) is deliberately
-/// not part of this batch, so no such switch is shown.
+String _sensitivityLabel(AppLocalizations l10n, String value) {
+  return switch (value) {
+    'lazy' => l10n.smartSensitivityLazy,
+    'active' => l10n.smartSensitivityActive,
+    _ => l10n.smartSensitivityBalanced,
+  };
+}
+
+String _sensitivityDesc(AppLocalizations l10n, String value) {
+  return switch (value) {
+    'lazy' => l10n.smartSensitivityLazyDesc,
+    'active' => l10n.smartSensitivityActiveDesc,
+    _ => l10n.smartSensitivityBalancedDesc,
+  };
+}
+
+/// Historical node health page: 7-day delay history, health
+/// score, smart takeover of auto groups and switch
+/// sensitivity. Recording is off by default and its switch
+/// lives here; takeover and per-network separation need
+/// recording on. Samples are recorded in the core from every
+/// delay test; this page's list reads the local Dart store.
 Future<void> showDelayHealth(BuildContext context) {
   return showExtend(
     context,
@@ -82,6 +98,8 @@ class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
     );
     if (res != true) return;
     await DelayHistoryStore.instance.clear();
+    await clashCore.clearDelayHistory();
+    await clashCore.clearDelayHistory();
     AppHaptics.success();
     await _load();
   }
@@ -116,6 +134,57 @@ class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
                       await _load();
                     }
                   },
+                ),
+              ),
+              ListItem.switchItem(
+                leading: const Icon(Icons.psychology_outlined),
+                title: Text(l10n.smartTakeover),
+                subtitle: Text(l10n.smartTakeoverDesc),
+                delegate: SwitchDelegate(
+                  value: enabled && ref.watch(smartTakeoverEnabledProvider),
+                  onChanged: enabled
+                      ? (value) {
+                          AppHaptics.toggle();
+                          ref
+                                  .read(smartTakeoverEnabledProvider.notifier)
+                                  .value =
+                              value;
+                        }
+                      : null,
+                ),
+              ),
+              ListItem.switchItem(
+                leading: const Icon(Icons.wifi_outlined),
+                title: Text(l10n.smartNetwork),
+                subtitle: Text(l10n.smartNetworkDesc),
+                delegate: SwitchDelegate(
+                  value: enabled && ref.watch(smartNetworkEnabledProvider),
+                  onChanged: enabled
+                      ? (value) {
+                          AppHaptics.toggle();
+                          ref.read(smartNetworkEnabledProvider.notifier).value =
+                              value;
+                        }
+                      : null,
+                ),
+              ),
+              ListItem.options(
+                leading: const Icon(Icons.tune_outlined),
+                title: Text(l10n.smartSensitivity),
+                subtitle: Text(
+                  _sensitivityLabel(l10n, ref.watch(smartSensitivityProvider)),
+                ),
+                delegate: OptionsDelegate<String>(
+                  value: ref.watch(smartSensitivityProvider),
+                  options: const ['lazy', 'balanced', 'active'],
+                  textBuilder: (value) => _sensitivityLabel(l10n, value),
+                  subtitleBuilder: (value) => _sensitivityDesc(l10n, value),
+                  onChanged: (value) {
+                    if (value == null || !enabled) return;
+                    AppHaptics.toggle();
+                    ref.read(smartSensitivityProvider.notifier).value = value;
+                  },
+                  title: l10n.smartSensitivity,
                 ),
               ),
               ListItem(

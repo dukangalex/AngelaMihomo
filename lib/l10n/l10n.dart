@@ -18403,6 +18403,116 @@ class AppLocalizations {
     );
   }
 
+  /// `Smart takeover`
+  String get smartTakeover {
+    return Intl.message(
+      'Smart takeover',
+      name: 'smartTakeover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto groups pick by 7-day health, not just the fastest test`
+  String get smartTakeoverDesc {
+    return Intl.message(
+      'Auto groups pick by 7-day health, not just the fastest test',
+      name: 'smartTakeoverDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Separate history per network`
+  String get smartNetwork {
+    return Intl.message(
+      'Separate history per network',
+      name: 'smartNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Home Wi-Fi and mobile data keep their own health records`
+  String get smartNetworkDesc {
+    return Intl.message(
+      'Home Wi-Fi and mobile data keep their own health records',
+      name: 'smartNetworkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch sensitivity`
+  String get smartSensitivity {
+    return Intl.message(
+      'Switch sensitivity',
+      name: 'smartSensitivity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lazy`
+  String get smartSensitivityLazy {
+    return Intl.message(
+      'Lazy',
+      name: 'smartSensitivityLazy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch rarely; only when clearly better`
+  String get smartSensitivityLazyDesc {
+    return Intl.message(
+      'Switch rarely; only when clearly better',
+      name: 'smartSensitivityLazyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Balanced`
+  String get smartSensitivityBalanced {
+    return Intl.message(
+      'Balanced',
+      name: 'smartSensitivityBalanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recommended for most networks`
+  String get smartSensitivityBalancedDesc {
+    return Intl.message(
+      'Recommended for most networks',
+      name: 'smartSensitivityBalancedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active`
+  String get smartSensitivityActive {
+    return Intl.message(
+      'Active',
+      name: 'smartSensitivityActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch sooner when a better node appears`
+  String get smartSensitivityActiveDesc {
+    return Intl.message(
+      'Switch sooner when a better node appears',
+      name: 'smartSensitivityActiveDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Recording is off`
   String get delayHistoryOff {
     return Intl.message(
@@ -18683,10 +18793,10 @@ class AppLocalizations {
     );
   }
 
-  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit's reachability; throughput is only measured by the manual speed test.`
+  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit's reachability; throughput is only measured by the manual speed test. Smart takeover (off by default) lets auto groups pick by this health score with a lazy/balanced/active sensitivity; per-network separation keeps home Wi-Fi and mobile records apart.`
   String get guideHistoryHealthBody {
     return Intl.message(
-      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit\'s reachability; throughput is only measured by the manual speed test.',
+      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit\'s reachability; throughput is only measured by the manual speed test. Smart takeover (off by default) lets auto groups pick by this health score with a lazy/balanced/active sensitivity; per-network separation keeps home Wi-Fi and mobile records apart.',
       name: 'guideHistoryHealthBody',
       desc: '',
       args: [],

@@ -923,6 +923,15 @@ class GlobalState {
         ),
       ),
       trafficStats: TrafficStatsOptions.fromProps(config.trafficStatsProps),
+      delayHistory: config.delayHistoryEnabled,
+      smartPick: config.delayHistoryEnabled && config.smartTakeoverEnabled,
+      smartNetwork: config.delayHistoryEnabled && config.smartNetworkEnabled,
+      smartSensitivity: config.smartSensitivity,
+      networkKey: NetworkMatcher.hashedNetworkKey(
+        gateway: appState.localNetwork?.gateway ?? '',
+        interfaceName: appState.localNetwork?.interfaceName ?? '',
+        ip: appState.localNetwork?.ip ?? '',
+      ),
     );
   }
 

@@ -535,3 +535,49 @@ class DelayHistoryEnabled extends _$DelayHistoryEnabled
     );
   }
 }
+
+@riverpod
+class SmartTakeoverEnabled extends _$SmartTakeoverEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.smartTakeoverEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(
+      smartTakeoverEnabled: value,
+    );
+  }
+}
+
+@riverpod
+class SmartNetworkEnabled extends _$SmartNetworkEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.smartNetworkEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(
+      smartNetworkEnabled: value,
+    );
+  }
+}
+
+@riverpod
+class SmartSensitivity extends _$SmartSensitivity
+    with AutoDisposeNotifierMixin {
+  @override
+  String build() {
+    return globalState.config.smartSensitivity;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(smartSensitivity: value);
+  }
+}
