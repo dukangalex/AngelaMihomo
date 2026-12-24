@@ -87,9 +87,9 @@ func applyWeakNetwork(raw *config.RawConfig, params *PatchParams) {
 	// DNS budget follows the tier in both directions so leaving
 	// the weak tier (or switching profiles) restores 5 s.
 	if params.WeakNetwork {
-		resolver.DefaultDNSTimeout = weakNetworkDnsTimeout
+		resolver.SetDNSTimeout(weakNetworkDnsTimeout)
 	} else {
-		resolver.DefaultDNSTimeout = defaultDnsTimeout
+		resolver.SetDNSTimeout(defaultDnsTimeout)
 	}
 	if !params.WeakNetwork && !params.WeakUdpRestricted {
 		return

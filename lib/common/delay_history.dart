@@ -194,18 +194,26 @@ class ReachabilitySummary {
 }
 
 /// Sort key for the proxies "by health" order, larger first:
-/// scored nodes (health score, then availability, then sample
-/// count) ahead of unscored-but-sampled nodes (availability,
-/// then count), ahead of nodes with no history at all (0,
-/// keeping their original relative order).
+/// scored nodes (health score, then faster median, then
+/// availability, then sample count) ahead of
+/// unscored-but-sampled nodes (availability, then count),
+/// ahead of nodes with no history at all (0, keeping their
+/// original relative order). The score itself is
+/// latency-blind (availability/stability, like the core
+/// score), so the median must break ties here — otherwise a
+/// stable 900 ms node sorts level with a stable 100 ms one.
+/// Bands: score step 10,000,000 > latency part (<=8,000,000)
+/// + tail (<=1,000,999), so a higher score always wins.
 int healthSortValueOf(DelayHealthStats? stats) {
   if (stats == null || stats.total == 0) return 0;
   final availPermille = (stats.availability * 1000).round();
   final count = stats.total > 9999 ? 9999 : stats.total;
-  final tail = availPermille * 10000 + count;
   final score = stats.score;
-  if (score < 0) return 1000000000 + tail;
-  return 2000000000 + score * 20000000 + tail;
+  if (score < 0) return 1000000000 + availPermille * 10000 + count;
+  final median = stats.median < 0 ? 2000 : stats.median.clamp(0, 2000);
+  final latencyPart = (2000 - median) * 4000;
+  final tail = availPermille * 1000 + (count > 999 ? 999 : count);
+  return 2000000000 + score * 10000000 + latencyPart + tail;
 }
 
 DelayHealthStats delayHealthStatsOf(String name, List<DelaySample> samples) {

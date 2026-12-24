@@ -61,14 +61,25 @@ void main() {
       expect(stats.stabilityScore, inInclusiveRange(0, 100));
     });
 
-    test('perfect node grades A with near-zero deductions', () {
+    test('perfect node grades A; only the prior shrink deducts', () {
+      // Bettbox-aligned formula: score shrinks toward a
+      // 60-point prior (3 pseudo-tests), so 10 perfect
+      // samples score 91, not 100 — a handful of samples
+      // cannot claim perfection. Availability and stability
+      // deduct ~0; the remainder is the shrink itself.
       final stats = delayHealthStatsOf('n', [
         for (var i = 0; i < 10; i++) DelaySample(i, 80),
       ]);
       expect(stats.grade, 'A');
+      expect(stats.score, 91);
+      final byDimension = {
+        for (final d in stats.deductions) d.dimension: d.points,
+      };
+      expect(byDimension[HealthDimension.availability], lessThan(0.05));
+      expect(byDimension[HealthDimension.stability], lessThan(0.05));
       expect(
         stats.deductions.fold<double>(0, (s, d) => s + d.points),
-        lessThan(1),
+        closeTo(100 - stats.score, 0.01),
       );
     });
   });

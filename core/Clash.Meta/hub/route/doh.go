@@ -47,7 +47,7 @@ func dohHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), resolver.DefaultDNSTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), resolver.DNSTimeout())
 	defer cancel()
 
 	dnsData, err = resolver.RelayDnsPacket(ctx, dnsData, dnsData)

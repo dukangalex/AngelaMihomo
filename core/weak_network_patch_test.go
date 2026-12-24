@@ -34,7 +34,7 @@ rules:
 		t.Fatalf("group %s not found", name)
 		return nil
 	}
-	defer func() { resolver.DefaultDNSTimeout = 5 * time.Second }()
+	defer func() { resolver.SetDNSTimeout(5 * time.Second) }()
 
 	// Normal network: nothing changes, DNS budget stays 5 s.
 	raw := parsePatchProfile(t, profile)
@@ -51,8 +51,8 @@ rules:
 	if _, ok := auto["max-failed-times"]; ok {
 		t.Errorf("normal auto gained max-failed-times %v", auto["max-failed-times"])
 	}
-	if resolver.DefaultDNSTimeout != 5*time.Second {
-		t.Errorf("normal DNS timeout = %v, want 5s", resolver.DefaultDNSTimeout)
+	if resolver.DNSTimeout() != 5*time.Second {
+		t.Errorf("normal DNS timeout = %v, want 5s", resolver.DNSTimeout())
 	}
 
 	// Weak + UDP restricted: floors widen, DNS 3 s, UDP types
@@ -88,8 +88,8 @@ rules:
 	if _, ok := pick["timeout"]; ok {
 		t.Errorf("select group gained timeout %v", pick["timeout"])
 	}
-	if resolver.DefaultDNSTimeout != 8*time.Second {
-		t.Errorf("weak DNS timeout = %v, want 8s", resolver.DefaultDNSTimeout)
+	if resolver.DNSTimeout() != 8*time.Second {
+		t.Errorf("weak DNS timeout = %v, want 8s", resolver.DNSTimeout())
 	}
 
 	// Manual tolerance / timeout stand even on a weak network.

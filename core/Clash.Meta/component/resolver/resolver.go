@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/common/utils"
@@ -33,10 +34,29 @@ var (
 
 	// DefaultHosts aim to resolve hosts
 	DefaultHosts = NewHosts(trie.New[HostValue]())
-
-	// DefaultDNSTimeout defined the default dns request timeout
-	DefaultDNSTimeout = time.Second * 5
 )
+
+// defaultDNSTimeout is the default DNS request timeout. It is
+// retuned at config-apply time (weak-network tier) while DNS
+// goroutines from the previous config may still be reading it,
+// so access goes through the atomic getter/setter below — a
+// plain var raced under the race detector (PR #336 regression,
+// 2026-12-24).
+var defaultDNSTimeout atomic.Int64
+
+func init() {
+	defaultDNSTimeout.Store(int64(5 * time.Second))
+}
+
+// DNSTimeout returns the current default DNS request timeout.
+func DNSTimeout() time.Duration {
+	return time.Duration(defaultDNSTimeout.Load())
+}
+
+// SetDNSTimeout retunes the default DNS request timeout.
+func SetDNSTimeout(d time.Duration) {
+	defaultDNSTimeout.Store(int64(d))
+}
 
 var (
 	ErrIPNotFound   = errors.New("couldn't find ip")

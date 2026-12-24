@@ -96,7 +96,7 @@ func (r *Resolver) LookupIP(ctx context.Context, host string) (ips []netip.Addr,
 		// AAAA-only (or A-filtered) host into a bare
 		// "couldn't find ip" even though AAAA was on its way.
 		// The exchange itself is bounded by
-		// resolver.DefaultDNSTimeout and ctx.
+		// resolver.DNSTimeout() and ctx.
 		ipv6s, open := <-ch
 		if !open || len(ipv6s) == 0 {
 			return nil, resolver.ErrIPNotFound
@@ -170,7 +170,7 @@ func (r *Resolver) ExchangeContext(ctx context.Context, m *D.Msg) (msg *D.Msg, e
 	defer func() {
 		if continueFetch || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			go func() {
-				ctx, cancel := context.WithTimeout(context.Background(), resolver.DefaultDNSTimeout)
+				ctx, cancel := context.WithTimeout(context.Background(), resolver.DNSTimeout())
 				defer cancel()
 				_, _ = r.exchangeWithoutCache(ctx, m) // ignore result, just for putMsgToCache
 			}()
@@ -202,7 +202,7 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 	retryNum := 0
 	retryMax := 3
 	fn := func() (result *D.Msg, err error) {
-		ctx, cancel := context.WithTimeout(context.Background(), resolver.DefaultDNSTimeout) // reset timeout in singleflight
+		ctx, cancel := context.WithTimeout(context.Background(), resolver.DNSTimeout()) // reset timeout in singleflight
 		defer cancel()
 		cache := false
 

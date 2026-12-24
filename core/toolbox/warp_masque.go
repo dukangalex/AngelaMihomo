@@ -415,6 +415,14 @@ func probeWarpMasquePin(ctx context.Context, via string, enrolment *warpMasqueEn
 func probeWarpCandidates(ctx context.Context, via string, candidates []string, sni string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey, firstMatchWins bool) (string, bool) {
 	probeCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// Capture the dial seam once, here: on an early match this
+	// function returns while slower probe goroutines are still
+	// unwinding under the cancelled context, and those goroutines
+	// must not read the package var after the caller (or a test's
+	// cleanup restoring the seam) has moved on — that read/write
+	// pair raced under the race detector (PR #336 regression,
+	// 2026-12-24).
+	dial := warpProbeDial
 	results := make(chan warpProbeResult, len(candidates))
 	sem := make(chan struct{}, warpProbeConcurrency)
 	for _, candidate := range candidates {
@@ -426,7 +434,7 @@ func probeWarpCandidates(ctx context.Context, via string, candidates []string, s
 				return
 			}
 			defer func() { <-sem }()
-			matched, definitive := probeWarpCandidate(probeCtx, via, candidate, sni, cert, peerPublicKey)
+			matched, definitive := probeWarpCandidate(probeCtx, dial, via, candidate, sni, cert, peerPublicKey)
 			results <- warpProbeResult{candidate: candidate, matched: matched, definitive: definitive}
 		}(candidate)
 	}
@@ -491,10 +499,10 @@ func warpPresentedClass(leaf *x509.Certificate) string {
 	return "rerouted"
 }
 
-func probeWarpCandidate(ctx context.Context, via, server, sni string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey) (bool, bool) {
+func probeWarpCandidate(ctx context.Context, dial func(context.Context, string, string) (net.Conn, error), via, server, sni string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey) (bool, bool) {
 	probeCtx, cancel := context.WithTimeout(ctx, warpProbeDialTimeout)
 	defer cancel()
-	conn, err := warpProbeDial(probeCtx, via, net.JoinHostPort(server, "443"))
+	conn, err := dial(probeCtx, via, net.JoinHostPort(server, "443"))
 	if err != nil {
 		return false, false
 	}

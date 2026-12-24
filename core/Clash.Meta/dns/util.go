@@ -434,7 +434,7 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 		}
 	}
 	if len(m.Question) == 0 || !isIPRequest(m.Question[0]) {
-		fast, fctx := picker.WithTimeout[*D.Msg](ctx, resolver.DefaultDNSTimeout)
+		fast, fctx := picker.WithTimeout[*D.Msg](ctx, resolver.DNSTimeout())
 		defer fast.Close()
 		for _, client := range clients {
 			client := client
@@ -463,7 +463,7 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 	// IP request: race for the first non-empty answer. An empty
 	// success is remembered as the fallback, never the winner
 	// while siblings are still in flight (grace-bounded).
-	rctx, cancel := context.WithTimeout(ctx, resolver.DefaultDNSTimeout)
+	rctx, cancel := context.WithTimeout(ctx, resolver.DNSTimeout())
 	defer cancel()
 	type exchangeResult struct {
 		msg *D.Msg
