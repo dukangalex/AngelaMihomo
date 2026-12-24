@@ -19,7 +19,6 @@ import 'clash/core.dart';
 import 'clash/lib.dart';
 import 'common/common.dart';
 import 'common/external_control.dart';
-import 'common/network_matcher.dart';
 import 'models/models.dart';
 
 ReceivePort? _serviceReceiverPort;
