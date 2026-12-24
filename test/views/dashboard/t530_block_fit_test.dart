@@ -420,17 +420,15 @@ void main() {
       }
 
       // 1 — hero (three-row start card, 2026-12-19):
-      // status and duration share row 1's line, the
-      // hint under the status, no label seats.
+      // duration under the status (2026-12-24),
+      // the hint below that, no label seats.
       final valueRect = tester.getRect(find.text('已连接'));
       final durationRect = tester.getRect(find.text('00:00:24'));
       expect(
-        valueRect.top < durationRect.bottom &&
-            durationRect.top < valueRect.bottom,
-        isTrue,
-        reason: 'status and duration share the row 1 line',
+        durationRect.top,
+        greaterThanOrEqualTo(valueRect.bottom - 0.5),
+        reason: 'duration seats under the status',
       );
-      expect(valueRect.right, lessThanOrEqualTo(durationRect.left + 0.5));
       expect(find.text('连接状态'), findsNothing);
       expect(find.text('连接时长'), findsNothing);
       _expectFullyShown(tester, '已连接');
