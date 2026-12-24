@@ -6274,6 +6274,11 @@ extension _PieceContentBlocks on _PieceContent {
               ink.title,
               weight: FontWeight.w700,
               figure: true,
+              // Same full-display floor as the
+              // compact seat (2026-12-24 audit):
+              // long-locale dates shrink whole,
+              // never clip.
+              minDesign: 7.5,
             ),
           ),
           SizedBox(height: u(wide ? 18 : 8)),
@@ -6489,7 +6494,12 @@ extension _PieceContentBlocks on _PieceContent {
             // the narrow info column — it may reduce
             // below the micro-label floor rather
             // than clip against the orb grid.
-            minDesign: 9,
+            // 2026-12-24 pre-release audit: Russian
+            // and Korean date ranges still clipped
+            // at the 9 floor on phone widths
+            // (71.2 natural vs 67.9 slot at 360);
+            // 7.5 keeps every locale whole.
+            minDesign: 7.5,
           ),
         ),
       ],
@@ -6649,6 +6659,7 @@ extension _PieceContentBlocks on _PieceContent {
                 ink.title,
                 weight: FontWeight.w700,
                 figure: true,
+                minDesign: 7.5,
               ),
             ),
           ),

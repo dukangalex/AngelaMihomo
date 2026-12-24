@@ -295,19 +295,24 @@ const _monthAbbrEn = [
   'Dec',
 ];
 
-const _monthGenitiveRu = [
-  'января',
-  'февраля',
-  'марта',
-  'апреля',
+// Russian month abbreviations, matching the English
+// 'Nov 22' brevity: the full genitive forms
+// ('22 ноября - 21 декабря') clipped in the theme
+// card's date capsule at phone widths even at the
+// shrink floor (2026-12-24 pre-release audit).
+const _monthAbbrRu = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
   'мая',
-  'июня',
-  'июля',
-  'августа',
-  'сентября',
-  'октября',
-  'ноября',
-  'декабря',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
 ];
 
 /// One date of a sign's span in [locale]'s convention, hand-rolled so
@@ -320,7 +325,7 @@ String _zodiacDate(int month, int day, Locale locale) {
     case 'ko':
       return '$month월 $day일';
     case 'ru':
-      return '$day ${_monthGenitiveRu[month - 1]}';
+      return '$day ${_monthAbbrRu[month - 1]}';
     default:
       return '${_monthAbbrEn[month - 1]} $day';
   }
