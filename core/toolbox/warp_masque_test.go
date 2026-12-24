@@ -122,7 +122,7 @@ func TestRegisterWarpMasqueEnrolmentShape(t *testing.T) {
 		"server":  "162.159.198.2",
 		"port":    443,
 		"network": "h2",
-		"sni":     "www.cloudflare.com",
+		"sni":     "masque.cloudflareclient.com",
 		"mtu":     1280,
 		"udp":     true,
 		"ip":      "172.16.0.2",
@@ -297,18 +297,15 @@ func TestWarpMasquePinProbeAdoptsMatchingCandidate(t *testing.T) {
 	matchAddr := warpProbeTestServer(t, pinned)
 	mismatchAddr := warpProbeTestServer(t, other)
 	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
-	// Default endpoint lands on the wrong shard; the enrolled
-	// shard address pins and is adopted on :443.
 	warpProbeDial = warpProbeDialTo(map[string]string{
-		"162.159.198.2": mismatchAddr,
-		"203.0.113.9":   matchAddr,
+		"162.159.198.2": matchAddr,
 		"*":             mismatchAddr,
 	})
 	result, err := registerWarpMasque(context.Background(), "entry-node")
 	if err != nil {
 		t.Fatalf("registerWarpMasque: %v", err)
 	}
-	if result.Proxy["server"] != "203.0.113.9" || result.Proxy["port"] != 443 {
+	if result.Proxy["server"] != "162.159.198.2" || result.Proxy["port"] != 443 {
 		t.Fatalf("server/port = %v/%v, want pin-verified candidate on 443", result.Proxy["server"], result.Proxy["port"])
 	}
 	if !result.PinVerified {
@@ -376,16 +373,10 @@ func TestWarpMasquePinProbeInconclusiveKeepsDefault(t *testing.T) {
 }
 
 func TestWarpMasqueCandidates(t *testing.T) {
-	got := warpMasquePrimaryCandidates("203.0.113.9")
-	want := []string{"162.159.198.2", "203.0.113.9", "162.159.198.1", "162.159.192.1", "2606:4700:103::2"}
+	got := warpMasquePrimaryCandidates()
+	want := []string{"162.159.198.2"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
-		t.Fatalf("primary candidates = %v, want %v", got, want)
-	}
-	if got := warpMasquePrimaryCandidates("not-an-ip"); len(got) != 4 || got[0] != "162.159.198.2" {
-		t.Fatalf("primary candidates with garbage enrolled endpoint = %v", got)
-	}
-	if got := warpMasquePrimaryCandidates("162.159.198.2"); len(got) != 4 {
-		t.Fatalf("primary candidates not deduped: %v", got)
+		t.Fatalf("primary candidates = %v, want %v (pin-matching non-h2 endpoints must never be adopted)", got, want)
 	}
 	sampled := warpMasqueSampledCandidates()
 	if len(sampled) != 18 {
@@ -396,7 +387,7 @@ func TestWarpMasqueCandidates(t *testing.T) {
 			t.Fatalf("sampled candidate %q outside 162.159.198.0/24", candidate)
 		}
 		if candidate == "162.159.198.1" || candidate == "162.159.198.2" {
-			t.Fatalf("sampled candidate %q duplicates a primary", candidate)
+			t.Fatalf("sampled candidate %q duplicates a primary or the h3 endpoint", candidate)
 		}
 	}
 }
@@ -424,22 +415,25 @@ func TestWarpMasquePinProbeAdoptsSampledCandidate(t *testing.T) {
 	}
 }
 
-func TestWarpMasquePinProbeAdoptsIPv6Candidate(t *testing.T) {
+// Pin-matching addresses that do not serve h2 CONNECT-IP
+// (h3 endpoint, WireGuard anycast, enrolled shard, IPv6
+// endpoint — all 400/EOF on the 2026-12-23 desktop rig) must
+// never be adopted, even when they are the only pin matches.
+func TestWarpMasquePinProbeNeverAdoptsNonH2Candidates(t *testing.T) {
 	pinned := warpTestKey(t)
 	other := warpTestKey(t)
 	matchAddr := warpProbeTestServer(t, pinned)
 	mismatchAddr := warpProbeTestServer(t, other)
 	warpMasqueMockAPI(t, func(int) *ecdsa.PrivateKey { return pinned })
 	warpProbeDial = warpProbeDialTo(map[string]string{
+		"162.159.198.1":    matchAddr,
+		"162.159.192.1":    matchAddr,
+		"203.0.113.9":      matchAddr,
 		"2606:4700:103::2": matchAddr,
 		"*":                mismatchAddr,
 	})
-	result, err := registerWarpMasque(context.Background(), "entry-node")
-	if err != nil {
-		t.Fatalf("registerWarpMasque: %v", err)
-	}
-	if result.Proxy["server"] != "2606:4700:103::2" || !result.PinVerified {
-		t.Fatalf("server = %v pinVerified = %v, want IPv6 candidate adopted verified", result.Proxy["server"], result.PinVerified)
+	if _, err := registerWarpMasque(context.Background(), "entry-node"); err == nil {
+		t.Fatal("registerWarpMasque succeeded by adopting a non-h2 endpoint; the relay would 400 on every dial")
 	}
 }
 

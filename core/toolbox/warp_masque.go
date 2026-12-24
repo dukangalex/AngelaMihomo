@@ -44,13 +44,30 @@ const (
 	// the relay rides the entry's TCP stream, so it uses .2.
 	warpMasqueServer = "162.159.198.2"
 	warpMasquePort   = 443
-	// The pinned peer key, not the SNI, authenticates the endpoint
-	// (PrepareTlsConfig skips name verification), so the SNI can be
-	// a benign Cloudflare name. The consumer-masque name is a known
-	// WARP fingerprint: entry nodes that DPI it close the ws stream
-	// (ws closed 1000 on every relay dial, combined19 spare-device
-	// evidence), while www.cloudflare.com passes.
-	warpMasqueSNI = "www.cloudflare.com"
+	// The pinned peer key authenticates the endpoint
+	// (PrepareTlsConfig skips name verification), but the SNI
+	// still decides WHERE the dial lands when the entry is a
+	// Cloudflare-Workers front: the edge routes by SNI to the
+	// matching zone, so www.cloudflare.com presented the www
+	// zone certificate and consumer-masque presented the
+	// *.cloudflareclient.com zone certificate — never the
+	// MASQUE door — and the pin mismatched on every dial
+	// (combined23 local simulation through a real CF front,
+	// 2026-12-23: door SPKI eb591b36… direct, www zone cert
+	// with www SNI, cloudflareclient zone cert with consumer
+	// SNI, handshake failure with no SNI). Only the door
+	// certificate's own SAN, masque.cloudflareclient.com,
+	// lands on the door through a CF front. Through a
+	// non-CF ws entry the same name is DPI-closed and no SNI
+	// reaches the door, so the probe tries both shapes and
+	// the winning (endpoint, SNI) pair is what the relay
+	// dials with — path memory, not one fixed SNI.
+	warpMasqueSNI = "masque.cloudflareclient.com"
+	// warpMasqueNoSNI is the explicit no-SNI sentinel written
+	// into the relay proxy map; the masque outbound maps it
+	// to an empty ServerName (an empty sni field would fall
+	// back to the consumer-masque default instead).
+	warpMasqueNoSNI = "-"
 	// WarpRelayName is the relay node's display name; it carries the
 	// 中转 marker so the connections page shows the three-hop shape
 	// honestly instead of hiding the middle hop.
@@ -60,9 +77,9 @@ const (
 // warpMasqueEnrolment is one registered relay credential plus the
 // material the pin probe needs. enrolledEndpointIP is the peer
 // endpoint enrolment returned — a WireGuard anycast address
-// (…:2408), never a MASQUE dial target by itself (combined21
-// Bug 2); it only hints which shard issued the pinned key, so the
-// probe may try it on :443 and adopt it solely if the pin matches.
+// (…:2408), never a MASQUE dial target (combined21 Bug 2; the
+// probe no longer tries it on :443 either — it pin-matches but
+// answers h2 CONNECT-IP with 400, 2026-12-23 rig evidence).
 type warpMasqueEnrolment struct {
 	result             *warpResult
 	privateKey         *ecdsa.PrivateKey
@@ -122,10 +139,11 @@ func registerWarpMasque(ctx context.Context, via string) (*warpResult, error) {
 			log.Warnln("[Chain] WARP translation relay registration via %s failed: %s", warpViaLabel(route), warpErrClass(err))
 			continue
 		}
-		server, outcome := probeWarpMasquePin(ctx, route, enrolment)
+		server, sni, outcome := probeWarpMasquePin(ctx, route, enrolment)
 		switch outcome {
 		case warpPinOK:
 			enrolment.result.Proxy["server"] = server
+			enrolment.result.Proxy["sni"] = sni
 			enrolment.result.Proxy["port"] = warpMasquePort
 			enrolment.result.PinVerified = true
 			log.Infoln("[Chain] WARP translation relay registered via %s, endpoint pin verified through entry (attempt %d)", warpViaLabel(route), attempt)
@@ -262,26 +280,18 @@ const (
 	warpPinInconclusive
 )
 
-// warpMasquePrimaryCandidates lists the endpoints the pin probe
-// tries first, in preference order: the known h2 endpoint, then
-// the enrolment shard's own address on :443, then the sibling
-// anycast addresses the 2026-12-23 simulation also exercised,
-// then the IPv6 MASQUE endpoint (combined22: a ws entry whose
-// egress lands on a different v4 shard may still reach the
-// pinned shard over v6; the probe through the entry decides,
-// so listing it is harmless when the entry cannot carry v6).
-// A candidate is adopted only when its presented key equals
-// the pin, so listing an address that turns out not to serve
-// MASQUE h2 is harmless — its key simply will not match.
-func warpMasquePrimaryCandidates(enrolledEndpointIP string) []string {
-	candidates := []string{warpMasqueServer}
-	if ip := strings.TrimSpace(enrolledEndpointIP); ip != "" {
-		if _, err := netip.ParseAddr(ip); err == nil {
-			candidates = append(candidates, ip)
-		}
-	}
-	candidates = append(candidates, "162.159.198.1", "162.159.192.1", "2606:4700:103::2")
-	return dedupeWarpCandidates(candidates)
+// warpMasquePrimaryCandidates is the known h2 endpoint only.
+// The pin probe must never adopt an address that pin-matches
+// but does not serve CONNECT-IP over h2: desktop-rig evidence
+// (2026-12-23) showed 162.159.198.1 (the h3 endpoint),
+// 162.159.192.1 and the enrolment-returned WireGuard address
+// all present the pinned key yet answer every h2 CONNECT-IP
+// with 400, and the IPv6 endpoint EOFs — adopting any of them
+// hands out a relay that can never dial. The sampled /24
+// neighbours below are the same anycast pool as .2 and do
+// serve h2, so they stay as the shard-hunting fallback.
+func warpMasquePrimaryCandidates() []string {
+	return []string{warpMasqueServer}
 }
 
 // warpMasqueSampledCandidates spreads a bounded sample across
@@ -350,32 +360,51 @@ type warpProbeResult struct {
 // persisted. Primary candidates are probed first (preference
 // order decides among matches); only when none matches does
 // the bounded 162.159.198.0/24 sample run, first match wins.
-func probeWarpMasquePin(ctx context.Context, via string, enrolment *warpMasqueEnrolment) (string, warpPinOutcome) {
+// warpMasqueSNIVariants is the probe's SNI order: the door
+// SAN first (the only shape that lands on the door through a
+// CF front), then explicit no-SNI (the shape that reaches the
+// door through a DPI-ing ws entry). www/consumer names are
+// never probed: through a CF front they are rerouted to zone
+// certificates by construction, and through other entries
+// they are fingerprint-closed — neither can pin.
+var warpMasqueSNIVariants = []string{warpMasqueSNI, warpMasqueNoSNI}
+
+func probeWarpMasquePin(ctx context.Context, via string, enrolment *warpMasqueEnrolment) (string, string, warpPinOutcome) {
 	cert, err := warpProbeClientCert(enrolment.privateKey)
 	if err != nil {
-		return "", warpPinInconclusive
+		return "", "", warpPinInconclusive
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, warpProbeBudget)
 	defer cancel()
-	primary := warpMasquePrimaryCandidates(enrolment.enrolledEndpointIP)
-	server, definitive := probeWarpCandidates(probeCtx, via, primary, cert, enrolment.peerPublicKey, false)
-	if server != "" {
-		return server, warpPinOK
-	}
-	// No primary matched. Sample the /24 within the same budget:
-	// it rescues both the wrong-shard case (definitive mismatch
-	// on the primaries) and address-specific blocking of the
-	// primary addresses (inconclusive primaries, reachable
-	// neighbour). Bounded concurrency keeps the cost capped.
+	primary := warpMasquePrimaryCandidates()
 	sampled := warpMasqueSampledCandidates()
-	server, sampledDefinitive := probeWarpCandidates(probeCtx, via, sampled, cert, enrolment.peerPublicKey, true)
-	if server != "" {
-		return server, warpPinOK
+	definitive := false
+	// Primary endpoints under each SNI shape first, then the
+	// bounded /24 sample under each shape, all inside the one
+	// budget. The first (endpoint, SNI) pair that pins wins
+	// and is remembered in the relay proxy map.
+	for _, round := range []struct {
+		candidates     []string
+		firstMatchWins bool
+	}{
+		{primary, false},
+		{sampled, true},
+	} {
+		for _, sni := range warpMasqueSNIVariants {
+			server, roundDefinitive := probeWarpCandidates(probeCtx, via, round.candidates, sni, cert, enrolment.peerPublicKey, round.firstMatchWins)
+			if server != "" {
+				return server, sni, warpPinOK
+			}
+			definitive = definitive || roundDefinitive
+			if probeCtx.Err() != nil {
+				break
+			}
+		}
 	}
-	if definitive || sampledDefinitive {
-		return "", warpPinMismatch
+	if definitive {
+		return "", "", warpPinMismatch
 	}
-	return "", warpPinInconclusive
+	return "", "", warpPinInconclusive
 }
 
 // probeWarpCandidates dials candidates with bounded concurrency.
@@ -383,7 +412,7 @@ func probeWarpMasquePin(ctx context.Context, via string, enrolment *warpMasqueEn
 // earliest candidate in list order that matched is returned;
 // with true the first match cancels the rest. The second return
 // reports whether any candidate definitively pin-mismatched.
-func probeWarpCandidates(ctx context.Context, via string, candidates []string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey, firstMatchWins bool) (string, bool) {
+func probeWarpCandidates(ctx context.Context, via string, candidates []string, sni string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey, firstMatchWins bool) (string, bool) {
 	probeCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	results := make(chan warpProbeResult, len(candidates))
@@ -397,7 +426,7 @@ func probeWarpCandidates(ctx context.Context, via string, candidates []string, c
 				return
 			}
 			defer func() { <-sem }()
-			matched, definitive := probeWarpCandidate(probeCtx, via, candidate, cert, peerPublicKey)
+			matched, definitive := probeWarpCandidate(probeCtx, via, candidate, sni, cert, peerPublicKey)
 			results <- warpProbeResult{candidate: candidate, matched: matched, definitive: definitive}
 		}(candidate)
 	}
@@ -443,7 +472,26 @@ func probeWarpCandidates(ctx context.Context, via string, candidates []string, c
 // skipped, any-match is as strong as leaf-match: presenting
 // the pinned key anywhere in the chain requires its private
 // key to complete the handshake.
-func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey) (bool, bool) {
+// warpPresentedClass classifies a presented leaf for pin
+// diagnostics: the door's own certificate (SAN
+// masque.cloudflareclient.com) with a different key is a
+// shard/key mismatch; any other certificate means the dial
+// was rerouted by SNI/edge routing and re-enrolling cannot
+// fix it — only the SNI shape can. Counts only, never the
+// certificate contents, reach the log.
+func warpPresentedClass(leaf *x509.Certificate) string {
+	if leaf == nil {
+		return "none"
+	}
+	for _, name := range leaf.DNSNames {
+		if name == warpMasqueSNI {
+			return "door"
+		}
+	}
+	return "rerouted"
+}
+
+func probeWarpCandidate(ctx context.Context, via, server, sni string, cert tls.Certificate, peerPublicKey *ecdsa.PublicKey) (bool, bool) {
 	probeCtx, cancel := context.WithTimeout(ctx, warpProbeDialTimeout)
 	defer cancel()
 	conn, err := warpProbeDial(probeCtx, via, net.JoinHostPort(server, "443"))
@@ -453,15 +501,23 @@ func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certif
 	defer func() { _ = conn.Close() }()
 	presentedAny := false
 	presentedMatch := false
+	presentedClass := "none"
+	serverName := sni
+	if sni == warpMasqueNoSNI {
+		serverName = ""
+	}
 	tlsConfig := &tls.Config{
 		Certificates:       []tls.Certificate{cert},
-		ServerName:         warpMasqueSNI,
+		ServerName:         serverName,
 		NextProtos:         []string{"h2"},
 		InsecureSkipVerify: true, // the pin below is the authentication
 		VerifyPeerCertificate: func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-			for _, raw := range rawCerts {
+			for i, raw := range rawCerts {
 				presentedAny = true
 				if presented, err := x509.ParseCertificate(raw); err == nil {
+					if i == 0 {
+						presentedClass = warpPresentedClass(presented)
+					}
 					if key, ok := presented.PublicKey.(*ecdsa.PublicKey); ok && key.Equal(peerPublicKey) {
 						presentedMatch = true
 					}
@@ -475,6 +531,9 @@ func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certif
 		// The endpoint may abort after seeing our client
 		// certificate; presented certificates still decide.
 		if presentedAny {
+			if !presentedMatch {
+				log.Debugln("[Chain] WARP relay pin probe %s sni-shape=%s presented=%s (no pin match)", server, warpSNIShape(sni), presentedClass)
+			}
 			return presentedMatch, true
 		}
 		return false, false
@@ -483,12 +542,24 @@ func probeWarpCandidate(ctx context.Context, via, server string, cert tls.Certif
 	if !presentedAny {
 		return false, false
 	}
+	if !presentedMatch {
+		log.Debugln("[Chain] WARP relay pin probe %s sni-shape=%s presented=%s (no pin match)", server, warpSNIShape(sni), presentedClass)
+	}
 	return presentedMatch, true
 }
 
 // warpProbeClientCert self-signs the enrolled key the way the
 // masque outbound does (transport/masque.GenerateCert), so the
 // probe presents the same client identity as the real relay.
+// warpSNIShape names an SNI variant for logs without
+// printing anything entry-specific.
+func warpSNIShape(sni string) string {
+	if sni == warpMasqueNoSNI {
+		return "none"
+	}
+	return "door-san"
+}
+
 func warpProbeClientCert(privateKey *ecdsa.PrivateKey) (tls.Certificate, error) {
 	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
 		SerialNumber: big.NewInt(0),

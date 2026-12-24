@@ -2056,6 +2056,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage(
       "فعالسازی حداکثر نرخ نوسازی",
     ),
+    "historyEntries": MessageLookupByLibrary.simpleMessage(
+      "تاریخچه گزارش/درخواست",
+    ),
     "historyHealth": MessageLookupByLibrary.simpleMessage("سلامت تاریخچه"),
     "hitCount": m37,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage("کدری پنل"),
@@ -2434,6 +2437,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("فهرست"),
     "listen": MessageLookupByLibrary.simpleMessage("شنود"),
+    "liveConnections": MessageLookupByLibrary.simpleMessage("اتصال‌های فعال"),
     "liveHeap": MessageLookupByLibrary.simpleMessage("هیپ زنده"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "بارگذاری ناموفق بود. دوباره تلاش کنید.",
@@ -3265,6 +3269,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage(
       "تنظیم پورت گوش به زنگ Clash",
     ),
+    "proxyProviderNodes": MessageLookupByLibrary.simpleMessage(
+      "گره‌های ارائه‌دهنده",
+    ),
     "proxyProviders": MessageLookupByLibrary.simpleMessage(
       "ارائه‌دهندگان پروکسی",
     ),
@@ -3583,6 +3590,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleName": MessageLookupByLibrary.simpleMessage("نام قانون"),
     "rulePreviewBody": m109,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("پیش‌نمایش قاعده"),
+    "ruleProviderEntries": MessageLookupByLibrary.simpleMessage(
+      "ورودی‌های قانون",
+    ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage(
       "ارائه‌دهندگان قوانین",
     ),

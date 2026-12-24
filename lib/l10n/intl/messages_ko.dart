@@ -1769,6 +1769,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage(
       "최대 주사율 지원 활성화",
     ),
+    "historyEntries": MessageLookupByLibrary.simpleMessage("로그/요청 기록"),
     "historyHealth": MessageLookupByLibrary.simpleMessage("기록 건강도"),
     "hitCount": m37,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage("패널 불투명도"),
@@ -2087,6 +2088,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("목록"),
     "listen": MessageLookupByLibrary.simpleMessage("수신"),
+    "liveConnections": MessageLookupByLibrary.simpleMessage("활성 연결"),
     "liveHeap": MessageLookupByLibrary.simpleMessage("라이브 힙"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "불러오지 못했습니다. 다시 시도해 주세요.",
@@ -2786,6 +2788,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "proxyPort": MessageLookupByLibrary.simpleMessage("프록시 포트"),
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage("Clash 수신 포트 설정"),
+    "proxyProviderNodes": MessageLookupByLibrary.simpleMessage("공급자 노드"),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("프록시 프로바이더"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage("프록시 세트"),
     "proxyTraffic": MessageLookupByLibrary.simpleMessage("프록시 트래픽"),
@@ -3022,6 +3025,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleName": MessageLookupByLibrary.simpleMessage("규칙 이름"),
     "rulePreviewBody": m109,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("규칙 미리보기"),
+    "ruleProviderEntries": MessageLookupByLibrary.simpleMessage("규칙 항목"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("규칙 프로바이더"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("규칙 세트"),
     "ruleRejectConsequence": MessageLookupByLibrary.simpleMessage(

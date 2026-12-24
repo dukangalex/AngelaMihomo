@@ -642,13 +642,19 @@ func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
 	// Classical rule-provider payloads can carry GEOSITE /
 	// GEOIP / IPASN leaves behind a plain RULE-SET rule.
 	// Domain/ipcidr strategies have no DumpPayload and cannot
-	// contain geo leaves. DumpPayload copies only the slice
-	// header array; this runs on config apply / force-GC /
+	// contain geo leaves. DumpPayload materialises the retained
+	// payload lines; this runs on config apply / force-GC /
 	// status-dialog paths, never per connection.
 	if !allUsed() {
 		for _, prov := range tunnel.RuleProviders() {
 			if prov == nil {
 				continue
+			}
+			if strat, ok := prov.Strategy().(interface{ PayloadOverflow() bool }); ok && strat.PayloadOverflow() {
+				// The payload was dropped for size, so geo leaves
+				// cannot be ruled out: keep all geo data resident.
+				hasMMDB, hasSite, hasASN = true, true, true
+				return
 			}
 			strat, ok := prov.Strategy().(interface{ DumpPayload() []string })
 			if !ok {
@@ -1103,7 +1109,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// so this adds no extra retention (same as the skip path).
 	maybeRunRustRuleShadow(currentRawConfig, currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
-	closeStaleWireGuardOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
+	closeStaleStatefulOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	resetGroupShapes()
 	resetDelayState()
 	selectedMap := params.SelectedMap

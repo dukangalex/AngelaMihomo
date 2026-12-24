@@ -492,6 +492,11 @@ _CoreStatus _$CoreStatusFromJson(Map<String, dynamic> json) => _CoreStatus(
   proxyGroups: (json['proxy-groups'] as num?)?.toInt() ?? 0,
   ruleProviders: (json['rule-providers'] as num?)?.toInt() ?? 0,
   proxyProviders: (json['proxy-providers'] as num?)?.toInt() ?? 0,
+  ruleProviderEntries: (json['rule-provider-entries'] as num?)?.toInt() ?? 0,
+  proxyProviderProxies: (json['proxy-provider-proxies'] as num?)?.toInt() ?? 0,
+  connections: (json['connections'] as num?)?.toInt() ?? 0,
+  logHistory: (json['log-history'] as num?)?.toInt() ?? 0,
+  requestHistory: (json['request-history'] as num?)?.toInt() ?? 0,
   geodataUse: json['geodata-use'] as String? ?? 'None',
   version: json['version'] as String? ?? '',
 );
@@ -513,6 +518,11 @@ Map<String, dynamic> _$CoreStatusToJson(_CoreStatus instance) =>
       'proxy-groups': instance.proxyGroups,
       'rule-providers': instance.ruleProviders,
       'proxy-providers': instance.proxyProviders,
+      'rule-provider-entries': instance.ruleProviderEntries,
+      'proxy-provider-proxies': instance.proxyProviderProxies,
+      'connections': instance.connections,
+      'log-history': instance.logHistory,
+      'request-history': instance.requestHistory,
       'geodata-use': instance.geodataUse,
       'version': instance.version,
     };

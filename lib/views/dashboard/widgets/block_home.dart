@@ -2442,10 +2442,12 @@ class _BlockInk {
   });
 
   /// A design size in logical pixels, font scale
-  /// applied, with the 11-unit floor (at the
-  /// reference width that is 11dp — the fusion
-  /// spec's body-text floor).
-  double fs(double design) => math.max(design * fontScale, 11.0) * scale;
+  /// applied, with the 12.5-unit floor (at the
+  /// reference width that is 12.5dp — the app-wide
+  /// micro-label floor, StarRailType.microLabelSize;
+  /// raised from 11 in the 2026-12-23 small-print
+  /// sweep so home labels stop bypassing it).
+  double fs(double design) => math.max(design * fontScale, 12.5) * scale;
 
   Color get title => labelColor ?? palette.title;
   Color get aux => labelColor ?? palette.aux;
@@ -2579,7 +2581,7 @@ class _BlockSwitch extends StatelessWidget {
 /// One-line text that only ever shrinks to fit
 /// (never truncates): the subscription name's rule
 /// from the design spec — fit by reduction, floor
-/// at the 11-unit body minimum.
+/// at the 12.5-unit micro-label minimum.
 class _FitText extends StatelessWidget {
   final String value;
   final TextStyle style;
@@ -3943,7 +3945,13 @@ class _PieceContent extends StatelessWidget {
     return _FitText(
       value: value,
       style: height == null ? style : style.copyWith(height: height),
-      minFontSize: ink.fs(design) * 0.35,
+      // Shrink-to-fit stops at the micro-label floor:
+      // a long name may reduce toward 12.5 design units
+      // but never paints below them (2026-12-23 sweep).
+      minFontSize: math.min(
+        ink.fs(design),
+        math.max(12.5 * ink.scale, ink.fs(design) * 0.72),
+      ),
       textAlign: align,
       emojiAware: emoji,
       sensitive: sensitive,
@@ -4229,7 +4237,7 @@ class _PieceContent extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: u(3)),
-                  _fit(data.powerHint, 10.5, ink.off),
+                  _fit(data.powerHint, 12.5, ink.off),
                 ],
               ),
             ),
@@ -4807,9 +4815,9 @@ class _PieceContent extends StatelessWidget {
           children: [
             Icon(Icons.public, size: u(17), color: palette.accent),
             SizedBox(width: u(8)),
-            _fit(data.groupLabel, 12, ink.aux, weight: FontWeight.w500),
+            _fit(data.groupLabel, 12.5, ink.aux, weight: FontWeight.w500),
             SizedBox(width: u(5)),
-            _fit('·', 12, ink.off, weight: FontWeight.w700),
+            _fit('·', 12.5, ink.off, weight: FontWeight.w700),
             SizedBox(width: u(5)),
             Expanded(
               child: _fit(
@@ -4843,31 +4851,20 @@ class _PieceContent extends StatelessWidget {
   /// T605 batch 5 (item 3): a data tile's footnote,
   /// seated at the label row's right end — the label
   /// never wraps (flex-none), the footnote never
-  /// wraps (nowrap, shrink ladder 9 -> 8.5 -> 8 with
-  /// the floor at 8, then the shrink-to-fit net
-  /// tightens spacing inside the tile's own reserved
-  /// line). It can never cross the tile seam: the
-  /// tile's inner width bounds the row, and the
-  /// ladder's floor plus _FitText's measure guarantee
-  /// the painted width fits the slot.
+  /// wraps. Small-print sweep (2026-12-23): the old
+  /// 9 -> 8 ladder is retired; the footnote rides the
+  /// 12.5 micro-label floor like every other label,
+  /// and _FitText's measure guarantee keeps the
+  /// painted width inside the tile's reserved line.
   Widget _footnote(String text) {
     if (text.isEmpty) return const SizedBox.shrink();
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerRight,
-      child: _FitText(
-        value: text,
-        style: ink.style(9, ink.off),
-        // The ladder's floor sits BELOW the ink
-        // system's 11px legibility floor for this one
-        // element: at the floor the base size and the
-        // floor coincide and the ladder could never
-        // engage, so the sealed 9 -> 8.5 -> 8 ladder
-        // is expressed as a shrink allowance under
-        // the rendered size instead.
-        minFontSize: ink.fs(9) * 0.72,
-        textAlign: TextAlign.end,
-      ),
+    // No FittedBox: it would scale the painted text
+    // back under the 12.5 floor in a narrow slot.
+    return _FitText(
+      value: text,
+      style: ink.style(12.5, ink.off),
+      minFontSize: ink.fs(12.5),
+      textAlign: TextAlign.end,
     );
   }
 
@@ -4913,7 +4910,7 @@ class _PieceContent extends StatelessWidget {
     }
     return _fit(
       label,
-      12,
+      12.5,
       ink.title,
       weight: FontWeight.w600,
       align: TextAlign.center,
@@ -4971,7 +4968,7 @@ class _PieceContent extends StatelessWidget {
               child: Center(
                 child: footnote.isEmpty
                     ? const SizedBox.shrink()
-                    : _fit(footnote, 9.5, ink.off, align: TextAlign.center),
+                    : _fit(footnote, 12.5, ink.off, align: TextAlign.center),
               ),
             ),
           ],
@@ -5030,10 +5027,10 @@ class _PieceContent extends StatelessWidget {
             ),
             SizedBox(height: u(2)),
             SizedBox(
-              height: u(15),
+              height: u(18),
               child: footnote.isEmpty
                   ? const SizedBox.shrink()
-                  : _fit(footnote, 11, ink.off),
+                  : _fit(footnote, 12.5, ink.off),
             ),
           ],
         ),
@@ -5577,9 +5574,9 @@ class _PieceContent extends StatelessWidget {
           children: [
             Icon(Icons.bolt_outlined, size: u(20), color: palette.accent),
             SizedBox(width: u(8)),
-            _fit(data.speedTestLabel, 12, ink.aux, weight: FontWeight.w500),
+            _fit(data.speedTestLabel, 12.5, ink.aux, weight: FontWeight.w500),
             SizedBox(width: u(5)),
-            _fit('·', 12, ink.off, weight: FontWeight.w700),
+            _fit('·', 12.5, ink.off, weight: FontWeight.w700),
             SizedBox(width: u(5)),
             Expanded(
               child: _fit(
@@ -5923,7 +5920,7 @@ extension _PieceContentBlocks on _PieceContent {
                 SizedBox(width: u(4)),
                 Text(
                   '${zodiacGuardianSignName(data.activeZodiac, locale)} · ${zodiacDateRangeLabel(data.activeZodiac, locale)}',
-                  style: ink.style(9, ink.off, letterSpacing: 0.9),
+                  style: ink.style(12.5, ink.off, letterSpacing: 0.9),
                 ),
               ],
             ),
@@ -6864,12 +6861,12 @@ extension _PieceContentBlocks on _PieceContent {
                 SizedBox(width: u(6)),
               ],
               if (data.subscriptionBadge != null) ...[
-                _fit('·', 11, ink.off, weight: FontWeight.w700),
+                _fit('·', 12.5, ink.off, weight: FontWeight.w700),
                 SizedBox(width: u(6)),
                 _subBadge(data.subscriptionBadge!, 9.5),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 10.5, ink.off, weight: FontWeight.w500),
+              _fit(data.updatedLabel, 12.5, ink.off, weight: FontWeight.w500),
               SizedBox(width: u(5)),
               Flexible(
                 child: _liveFit(

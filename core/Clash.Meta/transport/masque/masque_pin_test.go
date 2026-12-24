@@ -59,3 +59,27 @@ func TestPrepareTlsConfigPinRule(t *testing.T) {
 		}
 	}
 }
+
+// The anycast door intermittently 400s a well-formed plain
+// CONNECT (2026-12-23 desktop rig: ~1 in 4 dials, fresh
+// connection succeeds); only that and PROTOCOL_ERROR retry.
+func TestIsRetryableH2ConnectError(t *testing.T) {
+	for _, tc := range []struct {
+		msg  string
+		want bool
+	}{
+		{"connect-ip: server responded with 400", true},
+		{"stream error: stream ID 1; PROTOCOL_ERROR; received from peer", true},
+		{"connect-ip: server responded with 403", false},
+		{"x509: no valid chains built", false},
+		{"tls: access denied", false},
+	} {
+		if got := isRetryableH2ConnectError(errString(tc.msg)); got != tc.want {
+			t.Errorf("isRetryableH2ConnectError(%q) = %v, want %v", tc.msg, got, tc.want)
+		}
+	}
+}
+
+type errString string
+
+func (e errString) Error() string { return string(e) }

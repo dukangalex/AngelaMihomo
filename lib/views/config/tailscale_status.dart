@@ -1299,7 +1299,7 @@ class TailscaleExitNodeRow extends StatelessWidget {
             MaskedText(
               description,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontSize: 13,
+                fontSize: 14,
                 color: alarming
                     ? tailscalePhaseColor(context, TailscalePhase.needsLogin)
                     : zodiacSubtitleColor(

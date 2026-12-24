@@ -657,7 +657,7 @@ class _HomePageState extends State<HomePage>
                                 color: isSelected
                                     ? context.colorScheme.onSecondaryContainer
                                     : context.colorScheme.onSurfaceVariant,
-                                fontSize: 12,
+                                fontSize: 12.5,
                               ),
                             ),
                           ],

@@ -1,12 +1,20 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"runtime/pprof"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
 )
 
@@ -71,6 +79,17 @@ import (
 // next to the GC work the heap already does. When the
 // live set itself exceeds target the governor still
 // stays out (alloc-bound case in the tests).
+//
+// Combined23 (2026-12-23): a real-device reading hit 269MB
+// with a ~250MB live set and no heap profile existed to name
+// the owner, so the governor now captures bounded conviction
+// evidence itself: when HeapAlloc clears 96MiB it forces one
+// GC, logs the top in-use allocators (function names and
+// sizes only — never hosts, paths, node names or payloads)
+// as a [MEM] heap-top line, and rotates a full pprof under
+// <home>/memory/ keeping the newest two. At most one capture
+// per 10 minutes; the profile stays on-device for export with
+// the black-box log.
 //
 // Combined21 (2026-12-23): a 52-connection reading hit
 // 93.69MB. The synthetic probe in hub.go's GC comment
@@ -145,6 +164,13 @@ const (
 	// the scavenger return rides the same pass.
 	memReclaimGarbageOverTarget = 2 << 20
 	memGovernorTickInterval     = 30 * time.Second
+	// Heap-evidence capture: alloc at/above this is far enough
+	// past the 65MiB target that naming the allocator owner is
+	// worth one forced GC + profile write.
+	memHeapCaptureAllocFloor = 96 << 20
+	memHeapCaptureInterval   = 10 * time.Minute
+	memHeapCaptureTopN       = 12
+	memHeapCaptureKeepFiles  = 2
 )
 
 func shouldReclaimMemory(s memSplit) bool {
@@ -186,6 +212,161 @@ func logMemSplit(tag string, s memSplit) {
 		s.goroutines, s.numGC, s.gcCPUPermille)
 }
 
+type heapTopEntry struct {
+	function string
+	bytes    uint64
+}
+
+// parseHeapTop extracts (function, in-use bytes) pairs from the
+// legacy text heap profile (pprof debug=1). That format prints
+// one allocation record ("84: 88080384 [84: 88080384] @ ...")
+// followed by its stack frames ("#\t0x...\tmain.alloc+0x4d\t
+// /path/file.go:11"); the first frame is the allocating
+// function. Records are aggregated by that function. Only the
+// function name and size survive — file paths and line numbers
+// from the profile are deliberately dropped before logging.
+func parseHeapTop(text string, limit int) []heapTopEntry {
+	byFunction := make(map[string]uint64)
+	var pending uint64
+	var havePending bool
+	for _, line := range strings.Split(text, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 5 && strings.HasSuffix(fields[0], ":") && fields[2] != "" && fields[2][0] == '[' {
+			size, err := strconv.ParseUint(fields[1], 10, 64)
+			pending, havePending = size, err == nil && size > 0
+			continue
+		}
+		if !havePending {
+			continue
+		}
+		if len(fields) < 3 || fields[0] != "#" {
+			continue
+		}
+		fn := fields[2]
+		if i := strings.Index(fn, "+"); i >= 0 {
+			fn = fn[:i]
+		}
+		if strings.Contains(fn, ".") {
+			byFunction[fn] += pending
+		}
+		pending, havePending = 0, false
+	}
+	entries := make([]heapTopEntry, 0, len(byFunction))
+	for fn, size := range byFunction {
+		entries = append(entries, heapTopEntry{function: fn, bytes: size})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].bytes != entries[j].bytes {
+			return entries[i].bytes > entries[j].bytes
+		}
+		return entries[i].function < entries[j].function
+	})
+	if limit > 0 && len(entries) > limit {
+		entries = entries[:limit]
+	}
+	return entries
+}
+
+var (
+	memHeapCaptureMu   sync.Mutex
+	memHeapCaptureLast time.Time
+)
+
+// maybeCaptureHeapEvidence records one bounded heap profile
+// when the live set is far past target. It returns whether a
+// capture ran. The forced GC first means the profile names
+// reachable owners, not uncollected garbage.
+func maybeCaptureHeapEvidence(s memSplit, now time.Time) bool {
+	if s.alloc < memHeapCaptureAllocFloor {
+		return false
+	}
+	memHeapCaptureMu.Lock()
+	defer memHeapCaptureMu.Unlock()
+	if !memHeapCaptureLast.IsZero() && now.Sub(memHeapCaptureLast) < memHeapCaptureInterval {
+		return false
+	}
+	memHeapCaptureLast = now
+
+	runtime.GC()
+	after := readMemSplit()
+
+	var textBuf bytes.Buffer
+	_ = pprof.Lookup("heap").WriteTo(&textBuf, 1)
+	top := parseHeapTop(textBuf.String(), memHeapCaptureTopN)
+	parts := make([]string, 0, len(top))
+	for _, e := range top {
+		parts = append(parts, fmt.Sprintf("%s=%.1fMiB", e.function, float64(e.bytes)/1048576))
+	}
+
+	fileName := writeHeapProfileFile(now)
+	log.Warnln("[MEM] heap-top alloc=%.1fMiB reading=%.1fMiB goroutines=%d file=%s top=%s",
+		float64(after.alloc)/1048576, float64(after.reading)/1048576,
+		after.goroutines, fileName, strings.Join(parts, ";"))
+	return true
+}
+
+// writeHeapProfileFile writes the binary heap profile under
+// <home>/memory/ (0600, dir 0700) and rotates to the newest
+// memHeapCaptureKeepFiles. It returns only the base name for
+// the log line — never a full path — or "none" on failure.
+func writeHeapProfileFile(now time.Time) string {
+	home := constant.Path.HomeDir()
+	if home == "" {
+		return "none"
+	}
+	dir := filepath.Join(home, "memory")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "none"
+	}
+	name := "heap-" + now.UTC().Format("20060102-150405") + ".pprof"
+	path := filepath.Join(dir, name)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return "none"
+	}
+	writeErr := pprof.Lookup("heap").WriteTo(f, 0)
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(path)
+		return "none"
+	}
+	rotateHeapProfileFiles(dir)
+	return name
+}
+
+func rotateHeapProfileFiles(dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	type candidate struct {
+		name string
+		mod  time.Time
+	}
+	var files []candidate
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasPrefix(e.Name(), "heap-") || !strings.HasSuffix(e.Name(), ".pprof") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		files = append(files, candidate{name: e.Name(), mod: info.ModTime()})
+	}
+	sort.Slice(files, func(i, j int) bool {
+		if !files[i].mod.Equal(files[j].mod) {
+			return files[i].mod.After(files[j].mod)
+		}
+		return files[i].name > files[j].name
+	})
+	for i, f := range files {
+		if i >= memHeapCaptureKeepFiles {
+			_ = os.Remove(filepath.Join(dir, f.name))
+		}
+	}
+}
+
 // memGovernorTick is one governor pass. It never runs while
 // the listener is stopped (the stop path already reclaims)
 // and never forces a GC unless the retained idle share
@@ -196,6 +377,10 @@ func memGovernorTick() {
 	}
 	before := readMemSplit()
 	logMemSplit("tick", before)
+	if maybeCaptureHeapEvidence(before, time.Now()) {
+		before = readMemSplit()
+		logMemSplit("post-heap-capture", before)
+	}
 	if !shouldReclaimMemory(before) {
 		return
 	}

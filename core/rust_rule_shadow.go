@@ -294,10 +294,18 @@ type providerSnapshot struct {
 
 // Snapshot caps: beyond these the transient JSON + Rust copy
 // costs more memory than the hot path can justify on device;
-// whole-set fallback to Go, logged with the numbers.
+// whole-set fallback to Go, logged with the numbers. The caps
+// are sized against the core ≤65MiB target: a snapshot is
+// materialised as Go payload lines, then JSON, then a Rust
+// copy, so the byte cap alone must stay well under the whole
+// core budget. 24MiB of payload lines still covers realistic
+// referenced rule sets (the synthetic 210k-entry profile is
+// ~5MiB); larger sets keep working on the Go engine whole-set
+// instead of spiking the live set past target on every apply
+// and provider update.
 const (
-	maxProviderLines = 2_000_000
-	maxProviderBytes = 96 << 20
+	maxProviderLines = 750_000
+	maxProviderBytes = 24 << 20
 )
 
 // referencedProviders extracts RULE-SET provider names from rule
@@ -398,6 +406,9 @@ func exportProvidersFor(lineSets [][]string, cfg *config.Config) (*providerSnaps
 			return nil, fmt.Sprintf("rule-provider %q unknown behavior", name)
 		}
 		var lines []string
+		if strat, ok := prov.Strategy().(interface{ PayloadOverflow() bool }); ok && strat.PayloadOverflow() {
+			return nil, fmt.Sprintf("rule-provider %q payload snapshot overflow", name)
+		}
 		switch strat := prov.Strategy().(type) {
 		case interface{ DumpPayload() []string }:
 			lines = strat.DumpPayload()
@@ -1241,6 +1252,26 @@ func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEng
 // when no engine was ever installed (the previous silent
 // case); transient hand-offs log Info only if an engine was
 // actually running.
+// resetRustShadowState drops every resident Rust artefact on
+// core shutdown (combined23 memory bound): hot/fake engines,
+// the pending probe job and the retained raw/parsed config
+// pair the provider-update re-probe reads. Without this a
+// shutdown/restart cycle kept a full config + rule-set copy
+// (provider snapshot scale) pinned indefinitely, and the
+// next init inherited it. The generation bump also cancels
+// any probe still sleeping in its idle window.
+func resetRustShadowState() {
+	shadowGen.Add(1)
+	shadowMu.Lock()
+	shadowPending = nil
+	lastRawCfg = nil
+	lastCfg = nil
+	shadowMu.Unlock()
+	shadowLastKey.Store("")
+	clearRustHot("config changed")
+	clearRustFakeIP("fake-ip-filter not in rule mode")
+}
+
 func clearRustHot(reason string) {
 	old := rustHot.Swap(nil)
 	if old != nil {

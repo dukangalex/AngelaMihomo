@@ -544,7 +544,7 @@ class _CapsuleFace extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   style: TextStyle(
-                    fontSize: large ? 12.5 : 10.5,
+                    fontSize: 12.5,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     color: selected ? ink : idle,
                   ),

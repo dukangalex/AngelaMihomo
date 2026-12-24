@@ -251,7 +251,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.labelMedium,
+      subtitleStyle: context.textTheme.bodyMedium,
       circularTrailing: true,
       child: SectionContainer(
         title: title,
@@ -282,7 +282,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.labelMedium,
+      subtitleStyle: context.textTheme.bodyMedium,
       circularTrailing: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +345,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.labelMedium,
+      subtitleStyle: context.textTheme.bodyMedium,
       circularTrailing: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),

@@ -2135,6 +2135,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage(
       "Максимальная частота обновления экрана",
     ),
+    "historyEntries": MessageLookupByLibrary.simpleMessage(
+      "История логов/запросов",
+    ),
     "historyHealth": MessageLookupByLibrary.simpleMessage("История здоровья"),
     "hitCount": m37,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage(
@@ -2545,6 +2548,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("Список"),
     "listen": MessageLookupByLibrary.simpleMessage("Прослушивание"),
+    "liveConnections": MessageLookupByLibrary.simpleMessage(
+      "Активные соединения",
+    ),
     "liveHeap": MessageLookupByLibrary.simpleMessage("Живая куча"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить. Попробуйте ещё раз.",
@@ -3406,6 +3412,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage(
       "Установить порт прослушивания Clash",
     ),
+    "proxyProviderNodes": MessageLookupByLibrary.simpleMessage(
+      "Узлы провайдеров",
+    ),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("Провайдеры прокси"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage(
       "Наборы прокси",
@@ -3729,6 +3738,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulePreviewBody": m109,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage(
       "Предпросмотр правила",
+    ),
+    "ruleProviderEntries": MessageLookupByLibrary.simpleMessage(
+      "Записи правил",
     ),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Провайдеры правил"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("Наборы правил"),

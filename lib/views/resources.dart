@@ -208,15 +208,13 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
             },
       child: Text(
         label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: isCurrent
-            ? null
-            : TextStyle(
-                color: context.colorScheme.onSurfaceVariant.withValues(
-                  alpha: 0.5,
-                ),
-              ),
+        // Full display (2026-12-23): tab labels wrap at full
+        // size instead of ellipsising.
+        style: context.textTheme.titleMedium?.copyWith(
+          color: isCurrent
+              ? null
+              : context.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+        ),
       ),
     );
   }

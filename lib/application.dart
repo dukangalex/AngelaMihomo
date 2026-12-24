@@ -241,7 +241,7 @@ class ApplicationState extends ConsumerState<Application>
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        textStyle: TextStyle(color: colorScheme.onInverseSurface, fontSize: 13),
+        textStyle: TextStyle(color: colorScheme.onInverseSurface, fontSize: 14),
       ),
     );
     // T334 batch 1: the app text theme takes the star-rail type

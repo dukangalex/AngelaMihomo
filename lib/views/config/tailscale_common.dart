@@ -487,7 +487,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12.5,
                             height: 1.15,
                             fontWeight: FontWeight.w700,
                             color: dotColor,
@@ -498,7 +498,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12.5,
                             height: 1.15,
                             fontWeight: FontWeight.w600,
                             color: dotColor,

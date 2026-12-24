@@ -1826,7 +1826,7 @@ class _MessageDetailState extends State<_MessageDetail> {
                 padding: EdgeInsets.zero,
                 foregroundColor: colorScheme.onSurfaceVariant,
                 textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1881,7 +1881,7 @@ class _MessageDetailState extends State<_MessageDetail> {
                         widget.detail,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.45,
                         ),
                       ),

@@ -455,24 +455,24 @@ abstract final class StarRailType {
     height: 24 / 16,
   );
   static const bodyMd = TextStyle(
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
-    height: 20 / 14,
+    height: 21 / 15,
   );
   static const labelSm = TextStyle(
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: FontWeight.w700,
-    letterSpacing: 0.6, // 0.05em at 12px
+    letterSpacing: 0.65, // 0.05em at 13px
   );
 
-  /// The dense micro-label size (T549 E2): the 11px
-  /// the status dialog, the profile badges, the unlock
-  /// rows and the download button already render their
-  /// smallest labels and readouts at. It is a size, not
+  /// The dense micro-label size (T549 E2, raised in the
+  /// 2026-12-23 small-print sweep): the floor every
+  /// status-dialog, profile-badge, unlock-row and
+  /// download-button label/readout renders at. It is a size, not
   /// a theme slot — the fifteen slots keep their T523
   /// values — pinned here so those faces read the one
   /// source instead of scattering the literal.
-  static const double microLabelSize = 11.0;
+  static const double microLabelSize = 12.5;
   static const readout = TextStyle(
     fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],
@@ -521,10 +521,10 @@ abstract final class StarRailType {
     height: 36 / 28,
   );
   static const titleMd = TextStyle(fontSize: 16, fontWeight: FontWeight.w500);
-  static const titleSm = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
-  static const bodySm = TextStyle(fontSize: 13);
-  static const labelLg = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
-  static const labelMd = TextStyle(fontSize: 13);
+  static const titleSm = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
+  static const bodySm = TextStyle(fontSize: 14);
+  static const labelLg = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
+  static const labelMd = TextStyle(fontSize: 14);
 }
 
 /// Applies the token type scale onto [base]. Since T523 the scale

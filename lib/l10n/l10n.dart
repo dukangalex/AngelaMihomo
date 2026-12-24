@@ -8304,6 +8304,46 @@ class AppLocalizations {
     return Intl.message('GEO Load', name: 'geodataUse', desc: '', args: []);
   }
 
+  /// `Rule Entries`
+  String get ruleProviderEntries {
+    return Intl.message(
+      'Rule Entries',
+      name: 'ruleProviderEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Provider Nodes`
+  String get proxyProviderNodes {
+    return Intl.message(
+      'Provider Nodes',
+      name: 'proxyProviderNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Live Connections`
+  String get liveConnections {
+    return Intl.message(
+      'Live Connections',
+      name: 'liveConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log / Request History`
+  String get historyEntries {
+    return Intl.message(
+      'Log / Request History',
+      name: 'historyEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count}`
   String itemsCount(Object count) {
     return Intl.message('$count', name: 'itemsCount', desc: '', args: [count]);

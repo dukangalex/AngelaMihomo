@@ -341,6 +341,11 @@ abstract class CoreStatus with _$CoreStatus {
     @JsonKey(name: 'proxy-groups') @Default(0) int proxyGroups,
     @JsonKey(name: 'rule-providers') @Default(0) int ruleProviders,
     @JsonKey(name: 'proxy-providers') @Default(0) int proxyProviders,
+    @JsonKey(name: 'rule-provider-entries') @Default(0) int ruleProviderEntries,
+    @JsonKey(name: 'proxy-provider-proxies') @Default(0) int proxyProviderProxies,
+    @Default(0) int connections,
+    @JsonKey(name: 'log-history') @Default(0) int logHistory,
+    @JsonKey(name: 'request-history') @Default(0) int requestHistory,
     @JsonKey(name: 'geodata-use') @Default('None') String geodataUse,
     @Default('') String version,
   }) = _CoreStatus;

@@ -86,7 +86,7 @@ func (f *fakeSweepProvider) RegisterHealthCheckTask(string, utils.IntRanges[uint
 
 // --- unit tests ----------------------------------------------------------
 
-func TestCloseStaleWireGuardOutbounds(t *testing.T) {
+func TestCloseStaleStatefulOutbounds(t *testing.T) {
 	wgGone := &fakeSweepProxy{name: "warp-gone", typ: cProxy.WireGuard}
 	wgKept := &fakeSweepProxy{name: "warp-kept", typ: cProxy.WireGuard}
 	wgReplacedOld := &fakeSweepProxy{name: "warp-replaced", typ: cProxy.WireGuard}
@@ -95,13 +95,21 @@ func TestCloseStaleWireGuardOutbounds(t *testing.T) {
 	wgProviderGone := &fakeSweepProxy{name: "warp-prov-gone", typ: cProxy.WireGuard}
 	wgProviderKept := &fakeSweepProxy{name: "warp-prov-kept", typ: cProxy.WireGuard}
 	wgDup := &fakeSweepProxy{name: "warp-dup", typ: cProxy.WireGuard}
+	masqueGone := &fakeSweepProxy{name: "masque-gone", typ: cProxy.Masque}
+	tailscaleGone := &fakeSweepProxy{name: "tailscale-gone", typ: cProxy.Tailscale}
+	hy2Gone := &fakeSweepProxy{name: "hy2-gone", typ: cProxy.Hysteria2}
+	anytlsKept := &fakeSweepProxy{name: "anytls-kept", typ: cProxy.AnyTLS}
 
 	oldProxies := map[string]cProxy.Proxy{
-		"warp-gone":     wgGone,
-		"warp-kept":     wgKept,
-		"warp-replaced": wgReplacedOld,
-		"ss-gone":       ssGone,
-		"warp-dup":      wgDup,
+		"warp-gone":      wgGone,
+		"warp-kept":      wgKept,
+		"warp-replaced":  wgReplacedOld,
+		"ss-gone":        ssGone,
+		"warp-dup":       wgDup,
+		"masque-gone":    masqueGone,
+		"tailscale-gone": tailscaleGone,
+		"hy2-gone":       hy2Gone,
+		"anytls-kept":    anytlsKept,
 	}
 	oldProviders := map[string]cp.ProxyProvider{
 		"old-provider": &fakeSweepProvider{name: "old-provider", proxies: []cProxy.Proxy{wgProviderGone, wgProviderKept, wgDup}},
@@ -109,12 +117,13 @@ func TestCloseStaleWireGuardOutbounds(t *testing.T) {
 	newProxies := map[string]cProxy.Proxy{
 		"warp-kept":     wgKept,
 		"warp-replaced": wgReplacedNew,
+		"anytls-kept":   anytlsKept,
 	}
 	newProviders := map[string]cp.ProxyProvider{
 		"new-provider": &fakeSweepProvider{name: "new-provider", proxies: []cProxy.Proxy{wgProviderKept}},
 	}
 
-	closeStaleWireGuardOutbounds(oldProxies, oldProviders, newProxies, newProviders)
+	closeStaleStatefulOutbounds(oldProxies, oldProviders, newProxies, newProviders)
 
 	cases := []struct {
 		name string
@@ -125,10 +134,14 @@ func TestCloseStaleWireGuardOutbounds(t *testing.T) {
 		{"wg kept as same object is not closed", wgKept, 0},
 		{"wg replaced by new object under same name is closed", wgReplacedOld, 1},
 		{"replacement object itself is untouched", wgReplacedNew, 0},
-		{"non-wg removed outbound is not closed", ssGone, 0},
+		{"stateless removed outbound is not closed by this sweep", ssGone, 0},
 		{"provider wg removed is closed", wgProviderGone, 1},
 		{"provider wg kept as same object is not closed", wgProviderKept, 0},
 		{"wg present in both old map and old provider closes exactly once", wgDup, 1},
+		{"masque removed from map is closed", masqueGone, 1},
+		{"tailscale removed from map is closed", tailscaleGone, 1},
+		{"hysteria2 removed from map is closed", hy2Gone, 1},
+		{"stateful kept as same object is not closed", anytlsKept, 0},
 	}
 	for _, c := range cases {
 		if got := c.p.closed.Load(); got != c.want {

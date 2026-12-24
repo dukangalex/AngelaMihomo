@@ -250,11 +250,19 @@ class WarpRelayStore {
           _proxy!['server'] = '162.159.198.2';
           _proxy!['port'] = 443;
         }
-        // The consumer-masque SNI is a WARP fingerprint entry nodes
-        // DPI-close; the pinned key authenticates the endpoint, so
-        // a benign Cloudflare SNI is equivalent (combined19).
-        if (_proxy!['sni'] == 'consumer-masque.cloudflareclient.com') {
-          _proxy!['sni'] = 'www.cloudflare.com';
+        // SNI shape migration (combined23): through a
+        // Cloudflare front the edge routes by SNI, so both the
+        // consumer-masque and www names land on zone
+        // certificates and the pin can never match; only the
+        // door certificate's own SAN reaches the MASQUE door.
+        // Stored credentials carrying either old name migrate
+        // in place. The explicit no-SNI sentinel '-' (the
+        // probe's winning shape through DPI-ing entries) and
+        // the door SAN itself stay untouched.
+        final storedSni = _proxy!['sni'];
+        if (storedSni == 'consumer-masque.cloudflareclient.com' ||
+            storedSni == 'www.cloudflare.com') {
+          _proxy!['sni'] = 'masque.cloudflareclient.com';
         }
         _entry = decoded['entry']?.toString();
         _entryFingerprint = decoded['entry-fingerprint']?.toString();

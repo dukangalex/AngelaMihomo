@@ -587,7 +587,7 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
             height: 1.5,
             fontFeatures: const [FontFeature.tabularFigures()],
           )
-        : (textTheme.bodySmall ?? const TextStyle(fontSize: 12)).toJetBrainsMono
+        : (textTheme.bodySmall ?? const TextStyle(fontSize: 14)).toJetBrainsMono
               .copyWith(
                 height: 1.5,
                 letterSpacing: 0,

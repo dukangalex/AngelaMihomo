@@ -136,19 +136,48 @@ func closeIdleOutbound(p cProxy.Proxy) {
 	}
 }
 
-// closeStaleWireGuardOutbounds closes WireGuard outbounds that a config
-// reload replaced. tunnel.UpdateProxies only swaps the lookup maps, and
-// closeIdleOutbounds only reaches IdleCloser adapters; WireGuard implements
-// neither, so a replaced WG outbound kept its device alive forever — after
-// a profile switch removed its dialer-proxy name it retried once per second
-// and spammed error logs/toasts (T461).
+// isStatefulOutboundType reports whether an adapter owns a
+// long-lived client/device/session whose buffers and goroutines
+// must be released deterministically when a config reload
+// replaces it. These adapters otherwise depend on the
+// autoCloseProxyAdapter finalizer, which cannot run while a
+// long connection, health-check slice, group cache or other
+// root still references the replaced wrapper; repeated applies
+// can therefore stack whole devices/netstacks/QUIC sessions.
+// Stateless adapters (ss/vmess/vless/trojan and friends) keep
+// the existing idle-close/finalizer path so live connections
+// through a merely re-parsed node are not cut by this sweep.
+func isStatefulOutboundType(t cProxy.AdapterType) bool {
+	switch t {
+	case cProxy.Hysteria, cProxy.Hysteria2, cProxy.WireGuard,
+		cProxy.Tuic, cProxy.Ssh, cProxy.Mieru, cProxy.AnyTLS,
+		cProxy.Sudoku, cProxy.Masque, cProxy.TrustTunnel,
+		cProxy.ShadowQuic, cProxy.OpenVPN, cProxy.Tailscale,
+		cProxy.ZeroTier, cProxy.EasyTier:
+		return true
+	default:
+		return false
+	}
+}
+
+// closeStaleStatefulOutbounds closes stateful outbounds that a
+// config reload replaced. tunnel.UpdateProxies only swaps the
+// lookup maps, and closeIdleOutbounds only reaches IdleCloser
+// adapters; WireGuard was the first proven case (a replaced WG
+// outbound kept its device alive and retried once per second,
+// T461), but MASQUE/Tailscale/QUIC-family adapters have the
+// same finalizer-only lifecycle and much larger resident state.
 //
-// A WG outbound counts as replaced when its name is absent from the new
-// maps, or when the new maps hold a different object under the same name.
-// The identity check is the guard against preparedSetup reuse: when a
-// reload reuses the previously parsed config, old and new entries are the
-// same objects and must stay untouched.
-func closeStaleWireGuardOutbounds(oldProxies map[string]cProxy.Proxy, oldProviders map[string]cp.ProxyProvider, newProxies map[string]cProxy.Proxy, newProviders map[string]cp.ProxyProvider) {
+// An outbound counts as replaced when its name is absent from
+// the new maps, or when the new maps hold a different object
+// under the same name. The identity check is the guard against
+// preparedSetup reuse: when a reload reuses the previously
+// parsed config, old and new entries are the same objects and
+// must stay untouched. Tailscale's own refcount makes closing
+// a replaced wrapper safe when the backend was reused by the
+// new config (refs only drop to zero for a truly retired
+// identity).
+func closeStaleStatefulOutbounds(oldProxies map[string]cProxy.Proxy, oldProviders map[string]cp.ProxyProvider, newProxies map[string]cProxy.Proxy, newProviders map[string]cp.ProxyProvider) {
 	live := make(map[string][]cProxy.Proxy)
 	for name, p := range newProxies {
 		live[name] = append(live[name], p)
@@ -161,7 +190,7 @@ func closeStaleWireGuardOutbounds(oldProxies map[string]cProxy.Proxy, oldProvide
 
 	closed := make(map[cProxy.Proxy]struct{})
 	closeOne := func(p cProxy.Proxy) {
-		if p == nil || p.Type() != cProxy.WireGuard {
+		if p == nil || !isStatefulOutboundType(p.Type()) {
 			return
 		}
 		for _, np := range live[p.Name()] {

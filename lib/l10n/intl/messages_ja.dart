@@ -1761,6 +1761,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage(
       "最高リフレッシュレートを有効化",
     ),
+    "historyEntries": MessageLookupByLibrary.simpleMessage("ログ/リクエスト履歴"),
     "historyHealth": MessageLookupByLibrary.simpleMessage("履歴の健全性"),
     "hitCount": m37,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage("パネルの不透明度"),
@@ -2087,6 +2088,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("リスト"),
     "listen": MessageLookupByLibrary.simpleMessage("リスニング"),
+    "liveConnections": MessageLookupByLibrary.simpleMessage("アクティブ接続"),
     "liveHeap": MessageLookupByLibrary.simpleMessage("ライブヒープ"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "読み込みに失敗しました。もう一度お試しください。",
@@ -2788,6 +2790,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyNameserverDesc": MessageLookupByLibrary.simpleMessage("ノードのドメイン解決"),
     "proxyPort": MessageLookupByLibrary.simpleMessage("プロキシポート"),
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage("Clashのリスニングポート設定"),
+    "proxyProviderNodes": MessageLookupByLibrary.simpleMessage("プロバイダノード"),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("プロキシプロバイダー"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage("プロキシセット"),
     "proxyTraffic": MessageLookupByLibrary.simpleMessage("プロキシトラフィック"),
@@ -3030,6 +3033,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleName": MessageLookupByLibrary.simpleMessage("ルール名"),
     "rulePreviewBody": m109,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("ルールのプレビュー"),
+    "ruleProviderEntries": MessageLookupByLibrary.simpleMessage("ルール項目"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("ルールプロバイダー"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("ルールセット"),
     "ruleRejectConsequence": MessageLookupByLibrary.simpleMessage(

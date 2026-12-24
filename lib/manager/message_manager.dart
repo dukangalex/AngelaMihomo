@@ -570,7 +570,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                         ?.copyWith(
                                           color: colorScheme.onSurface,
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 14,
                                         ),
                                   ),
                                   if (entry.detail != null)
@@ -598,7 +597,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                       colorScheme.surfaceContainerHighest,
                                   textStyle: context.textTheme.labelLarge
                                       ?.copyWith(
-                                        fontSize: 13,
                                         fontWeight: FontWeight.w700,
                                       ),
                                   shape: RoundedRectangleBorder(
@@ -679,7 +677,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                 padding: EdgeInsets.zero,
                 foregroundColor: colorScheme.onSurfaceVariant,
                 textStyle: context.textTheme.labelMedium?.copyWith(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -739,7 +737,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                         detail,
                         style: context.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.45,
                         ),
                       ),
@@ -865,7 +863,7 @@ class _CountdownWidgetState extends State<_CountdownWidget>
                 Text(
                   '$currentSecond',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                     color: primaryColor,
                   ),

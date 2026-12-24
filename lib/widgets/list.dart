@@ -221,7 +221,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : delegate = const Delegate();
 
@@ -238,7 +238,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : onTap = null;
 
@@ -255,7 +255,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : onTap = null;
 
@@ -272,7 +272,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : onTap = null;
 
@@ -289,7 +289,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : onTap = null;
 
@@ -305,7 +305,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : trailing = null,
        onTap = null;
@@ -323,7 +323,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : onTap = null;
 
@@ -339,7 +339,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     this.titleTextStyle,
     this.subtitleTextStyle,
     this.shape,
-    this.subtitleWrap = false,
+    this.subtitleWrap = true,
     this.tileTitleAlignment = ListTileTitleAlignment.center,
   }) : leading = null,
        onTap = null;
@@ -357,7 +357,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         titleTextStyle ??
         styleScope?.titleStyle ??
         context.textTheme.bodyLarge?.copyWith(
-          fontSize: 15,
+          fontSize: 16,
           fontWeight: FontWeight.w500,
         );
     // T218 (the user's call, as corrected): the small print is
@@ -368,7 +368,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         subtitleTextStyle ??
         styleScope?.subtitleStyle ??
         context.textTheme.bodyMedium?.copyWith(
-          fontSize: 13,
+          fontSize: 15,
           color: zodiacSubtitleColor(
             context.colorScheme,
             context.zodiac?.variant,
@@ -447,7 +447,15 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         Expanded(
           child: Row(
             children: [
-              Flexible(child: oneLine(title, effectiveTitleStyle)),
+              // Titles wrap at full size too: one-line shrink
+              // made long names unreadable (2026-12-23
+              // small-print sweep); full display wins.
+              Flexible(
+                child: DefaultTextStyle.merge(
+                  style: effectiveTitleStyle,
+                  child: privacyMaskedWidget(title),
+                ),
+              ),
               ?infoButton,
             ],
           ),

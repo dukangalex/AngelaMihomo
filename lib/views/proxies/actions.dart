@@ -482,7 +482,6 @@ PopupMenuItemData _buildGroupItem(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyMedium?.copyWith(
-                      fontSize: 14,
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),

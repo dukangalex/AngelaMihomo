@@ -1616,6 +1616,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage(
       "啟用裝置最高重新整理率支援",
     ),
+    "historyEntries": MessageLookupByLibrary.simpleMessage("日誌/請求歷史"),
     "historyHealth": MessageLookupByLibrary.simpleMessage("歷史健康度"),
     "hitCount": m37,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage("版面透明度"),
@@ -1896,6 +1897,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "linkOpenFailed": MessageLookupByLibrary.simpleMessage("連結打不開，可複製後到瀏覽器打開。"),
     "list": MessageLookupByLibrary.simpleMessage("清單"),
     "listen": MessageLookupByLibrary.simpleMessage("監聽"),
+    "liveConnections": MessageLookupByLibrary.simpleMessage("活躍連接"),
     "liveHeap": MessageLookupByLibrary.simpleMessage("活集堆"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage("載入失敗，請重試。"),
     "loadingTimedOut": MessageLookupByLibrary.simpleMessage("載入逾時，請檢查連線後重試。"),
@@ -2523,6 +2525,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyNameserverDesc": MessageLookupByLibrary.simpleMessage("用於解析代理節點的網域"),
     "proxyPort": MessageLookupByLibrary.simpleMessage("代理連接埠"),
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage("設定 Clash 監聽埠"),
+    "proxyProviderNodes": MessageLookupByLibrary.simpleMessage("代理集節點"),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("代理提供者"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage("代理集"),
     "proxyTraffic": MessageLookupByLibrary.simpleMessage("代理流量"),
@@ -2737,6 +2740,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleName": MessageLookupByLibrary.simpleMessage("規則名稱"),
     "rulePreviewBody": m109,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("預覽規則"),
+    "ruleProviderEntries": MessageLookupByLibrary.simpleMessage("規則條目"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("規則提供者"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage("規則集"),
     "ruleRejectConsequence": MessageLookupByLibrary.simpleMessage(

@@ -548,6 +548,30 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
           label: appLocalizations.proxyProvidersCount,
           value: proxyProvidersText,
         ),
+      if ((status?.ruleProviderEntries ?? 0) > 0)
+        _MetricItem(
+          icon: Icons.list_alt_rounded,
+          label: appLocalizations.ruleProviderEntries,
+          value: _formatCount(status!.ruleProviderEntries),
+        ),
+      if ((status?.proxyProviderProxies ?? 0) > 0)
+        _MetricItem(
+          icon: Icons.hub_rounded,
+          label: appLocalizations.proxyProviderNodes,
+          value: _formatCount(status!.proxyProviderProxies),
+        ),
+      _MetricItem(
+        icon: Icons.cable_rounded,
+        label: appLocalizations.liveConnections,
+        value: status != null ? _formatCount(status.connections) : '-',
+      ),
+      _MetricItem(
+        icon: Icons.history_rounded,
+        label: appLocalizations.historyEntries,
+        value: status != null
+            ? '${_formatCount(status.logHistory)} / ${_formatCount(status.requestHistory)}'
+            : '-',
+      ),
       _MetricItem(
         icon: Icons.travel_explore_rounded,
         color: context.colorScheme.secondary,

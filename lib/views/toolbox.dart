@@ -399,15 +399,18 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
     return CommonCard(
       type: CommonCardType.filled,
       onPressed: () => entry.open(context),
-      padding: const EdgeInsets.all(12),
+      // Small-print sweep: vertical padding/icon/gap
+      // give back 10dp so the 14pt summary (12.5 floor)
+      // still fits two lines at the 1.4 text clamp.
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 32,
+                height: 32,
                 decoration: ShapeDecoration(
                   color: entry.color.withValues(alpha: 0.15),
                   shape: RoundedSuperellipseBorder(
@@ -429,12 +432,12 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Expanded(
             child: _TileSummary(
               value: entry.shortDescription,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 14,
                 height: 1.3,
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -633,7 +636,10 @@ class _TileTitle extends StatelessWidget {
 
   const _TileTitle({required this.value, required this.style});
 
-  static const double _floor = 11;
+  // Painted-size floor: 12.5dp on screen whatever the
+  // ambient text scaler (at 1.4 the design floor is
+  // 12.5/1.4 — the painted glyphs are still 12.5).
+  static double _floorFor(TextScaler scaler) => 12.5 / scaler.scale(1);
 
   @override
   Widget build(BuildContext context) {
@@ -643,6 +649,7 @@ class _TileTitle extends StatelessWidget {
         if (constraints.maxWidth.isFinite) {
           final effective = DefaultTextStyle.of(context).style.merge(style);
           final scaler = MediaQuery.textScalerOf(context);
+          final floor = _floorFor(scaler);
           final direction = Directionality.of(context);
           // One line first: shrink until the unwrapped
           // line fits the slot. Only a title still too
@@ -661,8 +668,8 @@ class _TileTitle extends StatelessWidget {
           }
 
           var guard = 0;
-          while (!fitsOneLine(size) && size > _floor && guard < 12) {
-            size = math.max(_floor, size * 0.94);
+          while (!fitsOneLine(size) && size > floor && guard < 12) {
+            size = math.max(floor, size * 0.94);
             guard++;
           }
         }
@@ -690,7 +697,9 @@ class _TileSummary extends StatelessWidget {
 
   const _TileSummary({required this.value, required this.style});
 
-  static const double _floor = 9.5;
+  // Painted-size floor, as _TileTitle: 12.5dp on
+  // screen at any ambient text scaler.
+  static double _floorFor(TextScaler scaler) => 12.5 / scaler.scale(1);
 
   @override
   Widget build(BuildContext context) {
@@ -700,6 +709,7 @@ class _TileSummary extends StatelessWidget {
         if (constraints.maxWidth.isFinite && constraints.maxHeight.isFinite) {
           final effective = DefaultTextStyle.of(context).style.merge(style);
           final scaler = MediaQuery.textScalerOf(context);
+          final floor = _floorFor(scaler);
           final direction = Directionality.of(context);
           bool fits(double candidate) {
             final painter = TextPainter(
@@ -716,7 +726,7 @@ class _TileSummary extends StatelessWidget {
           }
 
           var guard = 0;
-          while (!fits(size) && size > _floor && guard < 8) {
+          while (!fits(size) && size > floor && guard < 8) {
             // Wrapped height falls roughly linearly with
             // the font size; step by the height ratio,
             // re-measured each round.
@@ -733,7 +743,7 @@ class _TileSummary extends StatelessWidget {
                 painter.computeLineMetrics().length.clamp(1, 99);
             final allowed = lineHeight * 2;
             final ratio = allowed / painter.height;
-            size = math.max(_floor, size * math.min(ratio, 0.92) * 0.98);
+            size = math.max(floor, size * math.min(ratio, 0.92) * 0.98);
             guard++;
           }
         }

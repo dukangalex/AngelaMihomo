@@ -2055,6 +2055,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage(
       "Enable max refresh rate",
     ),
+    "historyEntries": MessageLookupByLibrary.simpleMessage(
+      "Log / Request History",
+    ),
     "historyHealth": MessageLookupByLibrary.simpleMessage("History Health"),
     "hitCount": m37,
     "homeBandOpacity": MessageLookupByLibrary.simpleMessage("Panel Opacity"),
@@ -2429,6 +2432,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "listen": MessageLookupByLibrary.simpleMessage("Listen"),
+    "liveConnections": MessageLookupByLibrary.simpleMessage("Live Connections"),
     "liveHeap": MessageLookupByLibrary.simpleMessage("Live Heap"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t load. Please try again.",
@@ -3244,6 +3248,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage(
       "Set the Clash listening port",
     ),
+    "proxyProviderNodes": MessageLookupByLibrary.simpleMessage(
+      "Provider Nodes",
+    ),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("Proxy Providers"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage(
       "Proxy Providers",
@@ -3548,6 +3555,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleName": MessageLookupByLibrary.simpleMessage("Rule Name"),
     "rulePreviewBody": m109,
     "rulePreviewTitle": MessageLookupByLibrary.simpleMessage("Preview rule"),
+    "ruleProviderEntries": MessageLookupByLibrary.simpleMessage("Rule Entries"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Rule Providers"),
     "ruleProvidersCount": MessageLookupByLibrary.simpleMessage(
       "Rule Providers",

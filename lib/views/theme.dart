@@ -378,10 +378,10 @@ class _ZodiacRingPicker extends StatelessWidget {
         Offset(math.cos(angle), math.sin(angle)) *
             (zodiacRingRadius(size) - 20);
     return Positioned(
-      left: center.dx - 40,
-      top: center.dy - 9,
-      width: 80,
-      height: 18,
+      left: center.dx - 44,
+      top: center.dy - 10,
+      width: 88,
+      height: 20,
       child: IgnorePointer(
         // Full-display audit: long locale sign names
         // shrink to the slot instead of ellipsising.
@@ -393,7 +393,7 @@ class _ZodiacRingPicker extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12.5,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected ? tokens.textPrimary : tokens.textSecondary,
             ),

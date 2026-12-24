@@ -206,7 +206,7 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
     final navColor =
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
 
-    const itemTextStyle = TextStyle(fontSize: 11, fontWeight: FontWeight.w500);
+    const itemTextStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500);
 
     final count = widget.navigationItems.length;
     final localizedLabels = [
@@ -358,7 +358,7 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
           child: LayoutBuilder(
             builder: (context, constraints) {
               _barWidth = constraints.maxWidth;
-              const barHeight = 60.0;
+              const barHeight = 64.0;
 
               return RepaintBoundary(
                 child: SizedBox(

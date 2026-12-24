@@ -232,7 +232,7 @@ class _StarPoint extends StatelessWidget {
               Text(
                 '${entry.delay} ms',
                 style: context.textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
+                  fontSize: 12.5,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   color: context.colorScheme.onSurfaceVariant,
                 ),

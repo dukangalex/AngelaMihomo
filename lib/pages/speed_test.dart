@@ -2755,7 +2755,7 @@ class _OutboundGroupCard extends ConsumerWidget {
         return Stack(
           children: [
             Container(
-              height: 56,
+              height: 64,
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
@@ -3024,15 +3024,10 @@ class _OutboundProxyCard extends StatelessWidget {
                               maxLines: 2,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
-                                // T523 exception: this caption rides
-                                // inside the fixed 56px chip whose
-                                // geometry (two-line name + one-line
-                                // caption row) is sized around this
-                                // value; 11pt wraps the caption and
-                                // overflows the chip. Kept as a
-                                // designed micro-label, like the
-                                // artwork lettering exceptions.
-                                fontSize: 10.5,
+                                // Small-print sweep: the caption
+                                // rides the micro-label floor; the
+                                // chip grew to 64px to hold it.
+                                fontSize: StarRailType.microLabelSize,
                               ),
                             ),
                           ),

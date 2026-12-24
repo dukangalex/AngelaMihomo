@@ -685,7 +685,7 @@ class _TrendChartState extends State<_TrendChart> {
                   upColor: globalState.theme.darken3PrimaryContainer,
                   downColor: globalState.theme.darken2SecondaryContainer,
                   trackColor: colorScheme.onSurface.withValues(alpha: 0.05),
-                  labelStyle: muted ?? const TextStyle(fontSize: 11),
+                  labelStyle: muted ?? const TextStyle(fontSize: 12.5),
                   labels: [
                     for (final (index, point) in series.indexed)
                       _showLabel(index) ? _axisLabel(point) : '',

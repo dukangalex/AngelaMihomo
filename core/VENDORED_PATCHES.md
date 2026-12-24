@@ -15,6 +15,32 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Memory live-set bounds: MASQUE h2 idle close + classical payload blob (2026-12-23)
+
+Real-device evidence was a 269MB reading with an approximately
+250MB live set and no heap profile naming the owner. Two
+vendored-tree retention paths are bounded here. In
+`adapter/outbound/masque.go`, `Masque.Close()` now calls
+`h2Transport.CloseIdleConnections()` before closing the tun
+device: the h2 transport's `DialTLSContext` closure references
+the outbound, so its idle pool could root a replaced MASQUE
+node and its TLS buffers after the owning config was gone. In
+`rules/provider/classical_strategy.go`, accepted classical
+payload lines are retained as one `[]byte` blob plus `uint32`
+offsets instead of a `[]string`; `DumpPayload()` materialises
+the verbatim lines only for snapshot consumers, `FinishInsert()`
+trims append slack, and exceeding the uint32 offset capacity
+drops the retained payload and returns nil rather than wrapping
+an offset or exporting a partial set; `PayloadOverflow()`
+distinguishes that from an empty set so snapshot/geo consumers
+fall back conservatively (parsed-rule matching is unaffected). Tests:
+`rules/provider/classical_strategy_test.go`; MASQUE close is
+covered by the bridge stale-stateful-outbound sweep tests and
+the env-gated long memory churn regression outside the vendored
+tree. Re-sync: re-apply unless upstream closes MASQUE h2 idle
+connections on `Close()` and stores classical payloads without
+per-line string headers.
+
 ### Internal DIRECT storm gate + purpose labels + family fallback (2026-12-20)
 
 Device evidence: 2613 core-internal "mihomo --> DIRECT" i/o

@@ -195,6 +195,16 @@ func handleShutdown() bool {
 	geodata.ClearGeoIPCache()
 	handleClearRequests()
 	handleClearLogs()
+	// Memory bound (combined23): shutdown must release the
+	// resident configuration and Rust artefacts too, not just
+	// listeners/geo/history. A retained raw+parsed config
+	// pair is a full rule/provider copy; across the
+	// profile-switch/restart cycles the real-device log
+	// shows (16 restarts in one hour) each retained copy
+	// stacks. The next setup rebuilds from the profile.
+	resetRustShadowState()
+	currentConfig = nil
+	currentRawConfig = nil
 	isStreamingRequests.Store(false)
 	isStreamingLogs.Store(false)
 	if logSubscriber != nil {
@@ -1234,6 +1244,36 @@ func handleGetCoreStatus(fn func(value string)) {
 			ruleProvidersCount = len(tunnel.RuleProviders())
 		}
 
+		// Memory composition (combined23): GEO/external
+		// resources join the breakdown as entry counts —
+		// the resident scale behind the heap — alongside
+		// live connections and the bounded histories, so a
+		// heap step can be attributed instead of guessed.
+		var ruleProviderEntries int
+		for _, rp := range tunnel.RuleProviders() {
+			if rp != nil {
+				ruleProviderEntries += rp.Count()
+			}
+		}
+		var proxyProviderProxies int
+		for name, pr := range tunnel.Providers() {
+			if pr == nil || name == "default" || pr.VehicleType() == cp.Compatible {
+				continue
+			}
+			proxyProviderProxies += len(pr.Proxies())
+		}
+		connectionCount := 0
+		statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+			connectionCount++
+			return true
+		})
+		logHistoryLock.RLock()
+		logHistoryCount := len(logHistory)
+		logHistoryLock.RUnlock()
+		requestHistoryLock.RLock()
+		requestHistoryCount := len(requestHistory)
+		requestHistoryLock.RUnlock()
+
 		hasMMDB, hasSite, hasASN := checkActiveGeoUsage()
 
 		var geodatas []string
@@ -1275,6 +1315,11 @@ func handleGetCoreStatus(fn func(value string)) {
 			"proxy-groups":    proxyGroupsCount,
 			"rule-providers":  ruleProvidersCount,
 			"proxy-providers": proxyProvidersCount,
+			"rule-provider-entries":  ruleProviderEntries,
+			"proxy-provider-proxies": proxyProviderProxies,
+			"connections":            connectionCount,
+			"log-history":            logHistoryCount,
+			"request-history":        requestHistoryCount,
 			"geodata-use":     geodataUse,
 			"version":         constant.Version,
 		}
