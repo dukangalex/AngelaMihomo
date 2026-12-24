@@ -7,7 +7,7 @@ part 'generated/traffic_stats.g.dart';
 
 const defaultTrafficStatsProps = TrafficStatsProps();
 
-const trafficStatsRetentionOptions = [7, 14, 30];
+const trafficStatsRetentionOptions = [7, 14, 30, 90, 180, 365];
 
 @freezed
 abstract class TrafficStatsProps with _$TrafficStatsProps {
