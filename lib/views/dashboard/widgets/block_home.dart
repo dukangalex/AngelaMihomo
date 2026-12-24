@@ -4362,7 +4362,11 @@ class _PieceContent extends StatelessWidget {
               // seat instead of floating in it; the
               // duration figure steps up with them
               // (no labels — the established form).
-              _powerWell(148, 72),
+              // Start-button scheme A (user-approved
+              // sample 2026-12-24): diameter and glyph
+              // grow 50% (148 -> 222, 72 -> 108), the
+              // row layout otherwise unchanged.
+              _powerWell(222, 108),
               SizedBox(width: u(36)),
               Expanded(
                 child: Column(
@@ -4405,8 +4409,12 @@ class _PieceContent extends StatelessWidget {
     // the power well steps with the seat height
     // (phone ~64, reflows ~106), the status and the
     // duration share the line at matching weight.
+    // Start-button scheme A (user-approved sample
+    // 2026-12-24): diameter grows 50% (52 -> 78,
+    // 56 -> 84), glyph keeps its 0.52 ratio, the
+    // row layout otherwise unchanged.
     final tall = size.height >= 90;
-    final well = tall ? 56.0 : 52.0;
+    final well = tall ? 84.0 : 78.0;
     return _net(
       Padding(
         padding: EdgeInsets.symmetric(horizontal: u(18)),
