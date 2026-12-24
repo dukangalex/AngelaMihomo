@@ -284,7 +284,12 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             StarRailRadius.pill,
                           ),
                           child: BackdropFilter(
-                            filter: glassFilter(sigma: 36, saturation: 1.7),
+                            filter: glassFilter(
+                              sigma: 16,
+                              saturation: 1.5,
+                              contrast: 1.06,
+                              lift: 0.05,
+                            ),
                             child: DecoratedBox(
                               // Translucent zodiac tint
                               // (combined22: near-clear,
@@ -433,6 +438,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                         const SizedBox(width: 6),
                                         Text(
                                           selected.label.localizedName,
+                                          key: const Key('capsule-mini-label'),
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
@@ -541,6 +547,7 @@ class _CapsuleFace extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
+                  key: Key('capsule-face-label-$label'),
                   maxLines: 1,
                   softWrap: false,
                   style: TextStyle(

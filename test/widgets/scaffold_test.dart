@@ -96,16 +96,11 @@ void main() {
       tester.getTopLeft(find.byType(ListView)).dy,
       CommonScaffoldState.topBarHeight,
     );
-    expect(find.byType(BackdropFilter), findsWidgets);
-    // The top bar's backdrop blur must stay clipped to the
-    // bar's rect; unclipped it blurs the whole screen.
-    expect(
-      find.ancestor(
-        of: find.byType(BackdropFilter),
-        matching: find.byType(ClipRect),
-      ),
-      findsWidgets,
-    );
+    // Telegram-iOS eyebrow report batch 1 (2026-12-23):
+    // the eyebrow carries no whole-bar ground and no
+    // backdrop blur at all — only the edge fade, the
+    // glass button discs and the title.
+    expect(find.byType(BackdropFilter), findsNothing);
     expect(_overlay(), findsNothing);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));
@@ -326,7 +321,7 @@ void main() {
     expect(find.text('b'), findsOneWidget);
   });
 
-  testWidgets('眉页整体透感下缘渐隐，按钮圆形玻璃', (tester) async {
+  testWidgets('眉页无整条底：边缘渐隐加按钮圆形玻璃', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
       _buildApp(
@@ -338,19 +333,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Ground gradient dissolves at the lower edge.
+    // Batch 1 (2026-12-23): no whole-bar ground — only
+    // the top edge fade dissolving into the page.
     final grounds = tester
         .widgetList<DecoratedBox>(find.byType(DecoratedBox))
         .map((w) => w.decoration)
         .whereType<BoxDecoration>()
         .map((d) => d.gradient)
         .whereType<LinearGradient>()
-        .where((g) => g.stops?.length == 3)
+        .where((g) => g.stops?.length == 2)
         .toList();
     expect(grounds, hasLength(1));
-    expect(grounds.single.stops, [0.0, 0.50, 1.0]);
-    expect(grounds.single.colors.first.a, closeTo(0.34, 0.001));
-    expect(grounds.single.colors[1].a, closeTo(0.14, 0.001));
+    expect(grounds.single.stops, [0.0, 0.65]);
+    expect(grounds.single.colors.first.a, closeTo(0.16, 0.001));
     expect(grounds.single.colors.last.a, 0.0);
     // Action button seats in a 44dp circular glass disc
     // and still taps through.
@@ -372,7 +367,7 @@ void main() {
     expect(style.shape!.resolve(<WidgetState>{}), isA<CircleBorder>());
     expect(
       style.backgroundColor!.resolve(<WidgetState>{})!.a,
-      closeTo(0.05, 0.001),
+      closeTo(0.10, 0.001),
     );
     expect(style.side!.resolve(<WidgetState>{}), isNotNull);
     await tester.tap(button);

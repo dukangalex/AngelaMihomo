@@ -319,36 +319,34 @@ class CommonScaffoldState extends State<CommonScaffold> {
   /// Circular glass button diameter in the eyebrow bar.
   static const double topBarButtonSize = 44;
 
-  Widget _frostedTopBarGround(BuildContext context) {
+  /// Telegram-iOS eyebrow report, first batch
+  /// (2026-12-23): the eyebrow carries no whole-bar
+  /// ground at all — translucency comes from nothing
+  /// standing in the way, not from a more transparent
+  /// slab. What remains is a whisper of zodiac tint at
+  /// the very top dissolving into the page (the scroll
+  /// edge fade below the bar does the readability work),
+  /// the glass button discs, and the title. The strip
+  /// is pointer-transparent, so the bar's blank area
+  /// never intercepts touches. Palette and the in-flow
+  /// seat stay exactly as combined21/22 left them; the
+  /// status inset is still counted once.
+  Widget _topBarEdgeFade(BuildContext context) {
     final colorScheme = context.colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final navColor =
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
-    // ClipRect is load-bearing: an unclipped BackdropFilter
-    // blurs everything painted beneath it on the whole
-    // screen, not just the bar's own rect (the pill form's
-    // ClipRRect used to provide this clip).
-    return ClipRect(
-      child: BackdropFilter(
-        // Combined22 (user: 眉页导航不够透，参考视频
-        // 的近乎全透磨砂）: stronger blur, far lighter
-        // zodiac ground, and the dissolve starts at the
-        // bar's midline so the lower half is already
-        // mostly page. Palette, in-flow seat and every
-        // behaviour stay as combined21 left them.
-        filter: glassFilter(sigma: 32, saturation: 1.65),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                navColor.withValues(alpha: dark ? 0.34 : 0.30),
-                navColor.withValues(alpha: dark ? 0.14 : 0.12),
-                navColor.withValues(alpha: 0.0),
-              ],
-              stops: const [0.0, 0.50, 1.0],
-            ),
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              navColor.withValues(alpha: dark ? 0.16 : 0.14),
+              navColor.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.65],
           ),
         ),
       ),
@@ -375,10 +373,10 @@ class CommonScaffoldState extends State<CommonScaffold> {
           // with the ground; the hairline rim steps up
           // a touch so the circle still reads as glass.
           backgroundColor: WidgetStatePropertyAll(
-            ink.withValues(alpha: dark ? 0.05 : 0.04),
+            ink.withValues(alpha: dark ? 0.10 : 0.08),
           ),
           side: WidgetStatePropertyAll(
-            BorderSide(color: rim.withValues(alpha: dark ? 0.20 : 0.28)),
+            BorderSide(color: rim.withValues(alpha: dark ? 0.28 : 0.34)),
           ),
           shape: const WidgetStatePropertyAll(CircleBorder()),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -407,7 +405,7 @@ class CommonScaffoldState extends State<CommonScaffold> {
                   return Stack(
                     fit: StackFit.expand,
                     children: [
-                      _frostedTopBarGround(context),
+                      _topBarEdgeFade(context),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: topBarMargin,

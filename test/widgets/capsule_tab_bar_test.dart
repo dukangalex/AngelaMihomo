@@ -60,16 +60,14 @@ void main() {
   }
 
   // The bar renders each face's name twice in the
-  // tree — once in the full row (10.5px) and once in
-  // the minimised pill (12.5px) — with opacities
-  // cross-fading between them; the finders separate
-  // the two layers by font size.
-  Finder itemLabel(String name) => find.byWidgetPredicate(
-    (w) => w is Text && w.data == name && w.style?.fontSize == 10.5,
-  );
-  Finder pillLabel(String name) => find.byWidgetPredicate(
-    (w) => w is Text && w.data == name && w.style?.fontSize == 12.5,
-  );
+  // tree — once in the full row and once in the
+  // minimised pill — with opacities cross-fading
+  // between them. Since the 12.5 small-print floor
+  // both layers share one font size, so the finders
+  // separate them by key.
+  Finder itemLabel(String name) =>
+      find.byKey(Key('capsule-face-label-$name'));
+  Finder pillLabel(String name) => find.byKey(const Key('capsule-mini-label'));
 
   testWidgets('all six face names are visible at once', (tester) async {
     await pumpBar(tester, currentIndex: 0, onTap: (_) {});

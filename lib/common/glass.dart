@@ -43,18 +43,58 @@ List<double> glassSaturationMatrix(double s) {
   ];
 }
 
+/// Saturation + contrast + shadow lift in one matrix
+/// (Telegram-iOS eyebrow report, first batch, 2026-12-23:
+/// the colour matrix is what keeps frost clear instead of
+/// muddy — diagonal gain for contrast, cross-channel
+/// subtraction against saturation collapse, and a small
+/// constant lift so dark content still reads bright
+/// through the glass). [lift] is in 0..1 colour units.
+List<double> glassColorMatrix({
+  double saturation = 1.35,
+  double contrast = 1.0,
+  double lift = 0.0,
+}) {
+  final sat = glassSaturationMatrix(saturation);
+  final offset = lift * 255 + (1 - contrast) * 127.5;
+  return <double>[
+    for (var row = 0; row < 3; row++) ...[
+      sat[row * 5] * contrast,
+      sat[row * 5 + 1] * contrast,
+      sat[row * 5 + 2] * contrast,
+      0,
+      offset,
+    ],
+    0, 0, 0, 1, 0,
+  ];
+}
+
 /// The shared glass filter: blur composed over the
-/// saturation lift (the saturation applies to the
-/// sampled backdrop before it is blurred, matching the
-/// calibrated sample pipeline).
-ImageFilter glassFilter({double sigma = 13, double saturation = 1.35}) {
+/// colour matrix (the matrix applies to the sampled
+/// backdrop before it is blurred, matching the
+/// calibrated sample pipeline). Sigma stays small and
+/// fixed — translucency comes from having nothing in
+/// the way, not from blurring harder (report batch 1);
+/// never animate sigma.
+ImageFilter glassFilter({
+  double sigma = 13,
+  double saturation = 1.35,
+  double contrast = 1.0,
+  double lift = 0.0,
+}) {
   return ImageFilter.compose(
     outer: ImageFilter.blur(
       sigmaX: sigma,
       sigmaY: sigma,
       tileMode: TileMode.clamp,
     ),
-    inner: ColorFilter.matrix(glassSaturationMatrix(saturation)),
+    inner: ColorFilter.matrix(
+      glassColorMatrix(
+        saturation: saturation,
+        contrast: contrast,
+        lift: lift,
+      ),
+    ),
   );
 }
 
@@ -99,4 +139,135 @@ class GlassSurface extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The one glass component (report batch 1): a single
+/// live backdrop sample at fixed small sigma with the
+/// saturation/contrast/lift matrix, a baked foreground
+/// (tint gradient + hairline rim, no realtime shadow),
+/// and a bypass press highlight. The highlight listens
+/// through a translucent [Listener] — it never joins
+/// the gesture arena, so scrolling and taps underneath
+/// are neither cancelled nor delayed — and paints an
+/// [IgnorePointer] radial glow at the touch point with
+/// a small lift. Eyebrow, dock and sheets all seat
+/// here; per-surface BackdropFilter assembly is retired.
+/// A screen carries at most two of these (eyebrow
+/// capsules share the bar's seat, the dock is the
+/// second); list cards never blur per card.
+class XiheGlass extends StatefulWidget {
+  final Widget child;
+  final BorderRadius borderRadius;
+  final Color tint;
+  final Color? borderColor;
+  final double sigma;
+  final bool pressHighlight;
+
+  const XiheGlass({
+    super.key,
+    required this.child,
+    required this.borderRadius,
+    required this.tint,
+    this.borderColor,
+    this.sigma = 13,
+    this.pressHighlight = true,
+  });
+
+  @override
+  State<XiheGlass> createState() => _XiheGlassState();
+}
+
+class _XiheGlassState extends State<XiheGlass> {
+  Offset? _pressAt;
+
+  void _setPress(Offset? at) {
+    if (_pressAt == at) return;
+    setState(() => _pressAt = at);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pressAt = _pressAt;
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: widget.pressHighlight
+          ? (event) => _setPress(event.localPosition)
+          : null,
+      onPointerMove: widget.pressHighlight
+          ? (event) => _setPress(event.localPosition)
+          : null,
+      onPointerUp: widget.pressHighlight ? (_) => _setPress(null) : null,
+      onPointerCancel: widget.pressHighlight ? (_) => _setPress(null) : null,
+      child: AnimatedScale(
+        scale: pressAt == null ? 1.0 : 1.02,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        child: ClipRRect(
+          borderRadius: widget.borderRadius,
+          child: BackdropFilter(
+            filter: glassFilter(
+              sigma: widget.sigma,
+              saturation: 1.5,
+              contrast: 1.06,
+              lift: 0.05,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: widget.borderRadius,
+                border: widget.borderColor == null
+                    ? null
+                    : Border.all(color: widget.borderColor!, width: 1),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    widget.tint,
+                    widget.tint.withValues(alpha: widget.tint.a * 0.55),
+                  ],
+                ),
+              ),
+              child: Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  widget.child,
+                  if (pressAt != null)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _PressGlowPainter(
+                            center: pressAt,
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PressGlowPainter extends CustomPainter {
+  final Offset center;
+  final Color color;
+
+  const _PressGlowPainter({required this.center, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.longestSide * 0.75;
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [color, color.withValues(alpha: 0)],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  @override
+  bool shouldRepaint(_PressGlowPainter old) =>
+      old.center != center || old.color != color;
 }

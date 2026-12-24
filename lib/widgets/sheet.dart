@@ -630,7 +630,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
               // one source like every other glass face;
               // this sheet keeps its own sigma for its
               // area, as glass.dart's contract allows.
-              filter: glassFilter(sigma: 18),
+              filter: glassFilter(sigma: 13, saturation: 1.5, contrast: 1.06, lift: 0.05),
               child: Container(color: backgroundColor),
             ),
           ),
