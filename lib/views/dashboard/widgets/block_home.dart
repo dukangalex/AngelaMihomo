@@ -4340,10 +4340,10 @@ class _PieceContent extends StatelessWidget {
   Widget _hero() {
     final statusColor = data.statusLit ? palette.valueColor : ink.title;
     // Three-row start card, row 1 (user ruling
-    // 2026-12-19): the power mark, then the status
-    // and the duration on ONE line — status at the
-    // left with the hint under it, clock + duration
-    // at the right. The old stacked status-over-
+    // 2026-12-19): status at the left with the duration
+    // under it and the hint below that, the
+    // enlarged power mark after the words at
+    // the right (user ruling 2026-12-24). The old stacked status-over-
     // duration column (and, on the phone, the right-
     // hand control cabin it made room for) is gone;
     // the outbound mode and the switch pair take
@@ -4366,8 +4366,6 @@ class _PieceContent extends StatelessWidget {
               // sample 2026-12-24): diameter and glyph
               // grow 50% (148 -> 222, 72 -> 108), the
               // row layout otherwise unchanged.
-              _powerWell(222, 108),
-              SizedBox(width: u(36)),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -4388,17 +4386,23 @@ class _PieceContent extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: u(10)),
+                    Row(
+                      children: [
+                        ink.iconWidget(Icons.schedule, 40, ink.aux),
+                        SizedBox(width: u(14)),
+                        SizedBox(width: u(282), child: _durationFit(66)),
+                      ],
+                    ),
+                    SizedBox(height: u(10)),
                     _fit(data.powerHint, 30, ink.off),
                   ],
                 ),
               ),
-              SizedBox(width: u(24)),
-              ink.iconWidget(Icons.schedule, 40, ink.aux),
-              SizedBox(width: u(14)),
-              SizedBox(
-                width: u(282),
-                child: _durationFit(66, align: TextAlign.end),
-              ),
+              SizedBox(width: u(36)),
+              // User ruling 2026-12-24: the start
+              // button sits after the status words,
+              // the duration under the status.
+              _powerWell(222, 108),
             ],
           ),
         ),
@@ -4407,8 +4411,8 @@ class _PieceContent extends StatelessWidget {
     }
     // Phone / duo / trio row 1 at their proportions:
     // the power well steps with the seat height
-    // (phone ~64, reflows ~106), the status and the
-    // duration share the line at matching weight.
+    // (phone ~64, reflows ~106), the status with the duration
+    // under it at matching weight.
     // Start-button scheme A (user-approved sample
     // 2026-12-24): diameter grows 50% (52 -> 78,
     // 56 -> 84), glyph keeps its 0.52 ratio, the
@@ -4420,8 +4424,6 @@ class _PieceContent extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: u(18)),
         child: Row(
           children: [
-            _powerWell(well, well * 0.52),
-            SizedBox(width: u(12)),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -4442,17 +4444,26 @@ class _PieceContent extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: u(3)),
+                  Row(
+                    children: [
+                      ink.iconWidget(Icons.schedule, 15, ink.aux),
+                      SizedBox(width: u(5)),
+                      SizedBox(
+                        width: u(tall ? 120 : 128),
+                        child: _durationFit(tall ? 24 : 26),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: u(3)),
                   _fit(data.powerHint, 12.5, ink.off),
                 ],
               ),
             ),
-            SizedBox(width: u(8)),
-            ink.iconWidget(Icons.schedule, 15, ink.aux),
-            SizedBox(width: u(5)),
-            SizedBox(
-              width: u(tall ? 120 : 128),
-              child: _durationFit(tall ? 24 : 26, align: TextAlign.end),
-            ),
+            SizedBox(width: u(12)),
+            // User ruling 2026-12-24: the start
+            // button sits after the status words,
+            // the duration under the status.
+            _powerWell(well, well * 0.52),
           ],
         ),
       ),
@@ -7087,9 +7098,7 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(
-                desktop ? 54 : 30,
-              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
+              size: u(desktop ? 54 : 30), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
