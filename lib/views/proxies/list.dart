@@ -551,16 +551,11 @@ class _GroupHeader extends ConsumerWidget {
                       Flexible(
                         child: TooltipText(
                           text: EmojiText(
-                            // T514: the header height is fixed,
-                            // so the group name ellipsizes on this
-                            // row — the node count beside it always
-                            // stays on the same line and is never
-                            // truncated itself. (T492's wrap-in-full
-                            // let long names burst the fixed height.)
+                            // Full-display rule: the group name
+                            // wraps whole beside the node count,
+                            // never ellipsised; the header grows.
                             group.name,
                             style: textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),

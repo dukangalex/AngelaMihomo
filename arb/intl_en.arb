@@ -1200,6 +1200,8 @@
   "dnsQuery": "DNS Lookup",
   "dnsQueryDesc": "Find which IP a domain really resolves to and compare DNS servers to spot pollution",
   "dnsQueryDescShort": "Resolve a domain and compare DNS",
+  "toolAddRuleDesc": "Add your own routing rule to the current profile, all on one page",
+  "toolRuleMatchDesc": "See which rule a domain or IP hits and which exit it takes",
   "dnsQueryHint": "Domain",
   "dnsQuerySystem": "System DNS",
   "dnsQueryServer": "DNS Server",

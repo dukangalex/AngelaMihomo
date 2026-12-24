@@ -1200,6 +1200,8 @@
   "dnsQuery": "DNS 検索",
   "dnsQueryDesc": "ドメインが実際にどの IP に解決されるかを確認。DNS ごとに比べて汚染もチェックできます",
   "dnsQueryDescShort": "ドメインを解決しDNS結果を比較",
+  "toolAddRuleDesc": "現在のプロファイルに自分のルーティングルールを1ページで追加",
+  "toolRuleMatchDesc": "ドメインや IP がどのルールに一致し、どの出口を通るか確認",
   "dnsQueryHint": "ドメイン",
   "dnsQuerySystem": "システム DNS",
   "dnsQueryServer": "DNS サーバー",

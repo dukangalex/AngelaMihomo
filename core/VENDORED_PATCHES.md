@@ -15,6 +15,27 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Re-sync to v1.19.36 (2026-12-24)
+
+Vendored tree moved from v1.19.35 (af0c8cd6) to v1.19.36
+(d3dadabf). Method: three-way merge of every locally modified file
+(base v1.19.35, ours, upstream v1.19.36); locally added files kept,
+locally deleted upstream files stay deleted, upstream deletions
+(adapter/outbound/vless_xhttp_window_test.go) accepted. Only
+go.mod/go.sum conflicted: upstream dependency bumps taken
+(mieru v3.41.0, sing v0.5.11, sing-mux v0.3.14, sevenzip
+v1.6.6-alpha.1, ssh v0.1.1, tfo-go, wazero, lz4 v4.1.30, xz
+v0.5.17, new naiveproxy-go/yq), T654 floors kept where higher
+(gobwas/ws v1.6.0, fsnotify, cbor, mdlayher/socket,
+go-proxyproto, safchain/ethtool), metacubex/tailscale and
+tailscale-wireguard-go stay removed in favour of the project
+tailscale fork. All entries below re-applied unchanged; none was
+fixed upstream in v1.19.36 (overlap files tailscale.go,
+tailscale_stub.go, constant/adapters.go, constant/features/tags.go,
+constant/metadata.go, dns/doh.go, docs/config.yaml, main.go merged
+cleanly, including upstream advertise-tags and the Naive adapter
+type).
+
 ### SmartPick hook in URLTest.fast (2026-12-24, chain.36)
 
 Health-based smart takeover: `adapter/outboundgroup/patch_smartpick.go`

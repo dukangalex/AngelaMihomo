@@ -4654,8 +4654,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "tooManyRules": MessageLookupByLibrary.simpleMessage(
       "حداکثر ۵ قانون مجاز است",
     ),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "قانون مسیریابی خودتان را در یک صفحه به پروفایل فعلی اضافه کنید",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage(
       "پاک کردن تاریخچه",
+    ),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "ببینید دامنه یا IP با کدام قانون مطابقت دارد و از کدام خروجی می‌رود",
     ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "سنجش سرعت دانلود، آپلود و تأخیر",

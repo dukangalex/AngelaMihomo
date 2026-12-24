@@ -1200,6 +1200,8 @@
   "dnsQuery": "DNS 查詢",
   "dnsQueryDesc": "查一個域名真正連到哪個 IP，可對比不同 DNS 的結果，看有沒有被污染",
   "dnsQueryDescShort": "查域名解析，對比 DNS 結果",
+  "toolAddRuleDesc": "給目前訂閱加一條自己的分流規則，一頁填完",
+  "toolRuleMatchDesc": "查一個域名或 IP 會命中哪條規則、走哪個出口",
   "dnsQueryHint": "輸入網域",
   "dnsQuerySystem": "系統 DNS",
   "dnsQueryServer": "DNS 伺服器",

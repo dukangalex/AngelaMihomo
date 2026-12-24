@@ -3584,7 +3584,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("切換"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("調性點綴"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("最多允許 5 個規則"),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "給目前訂閱加一條自己的分流規則，一頁填完",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("清空歷史"),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "查一個域名或 IP 會命中哪條規則、走哪個出口",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("測量下載、上傳速度與網路延遲"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("網路診斷調試與實用工具"),

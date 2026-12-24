@@ -7,6 +7,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/views/fcm_status.dart';
+import 'package:angelamihomo/views/profiles/override_profile.dart';
 import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -230,6 +231,37 @@ List<_ToolItem> _buildTools() {
       description: appLocalizations.dnsQueryDesc,
       shortDescription: appLocalizations.dnsQueryDescShort,
       open: (context) => push(context, const DnsQueryPage()),
+    ),
+    // User 2026-12-23 (「圈里的搞丢了」): add-rule and
+    // rule-matching belong in the toolbox beside DNS query
+    // and MRS lookup. Both reuse the existing surfaces —
+    // the current profile's override page (its one-page
+    // rule editor) and route trace (its rule-matching
+    // section) — no second implementation.
+    _ToolItem(
+      id: 'addRule',
+      icon: Icons.rule_rounded,
+      color: const Color(0xFF00897B),
+      title: appLocalizations.addRule,
+      description: appLocalizations.toolAddRuleDesc,
+      shortDescription: appLocalizations.toolAddRuleDesc,
+      open: (context) {
+        final profileId = globalState.config.currentProfileId;
+        if (profileId == null || profileId.isEmpty) {
+          globalState.showNotifier(appLocalizations.nullProfileDesc);
+          return;
+        }
+        push(context, OverrideProfileView(profileId: profileId));
+      },
+    ),
+    _ToolItem(
+      id: 'ruleMatch',
+      icon: Icons.alt_route_rounded,
+      color: const Color(0xFF6A1B9A),
+      title: appLocalizations.routeTraceRules,
+      description: appLocalizations.toolRuleMatchDesc,
+      shortDescription: appLocalizations.toolRuleMatchDesc,
+      open: (context) => push(context, const RouteTracePage()),
     ),
     _ToolItem(
       id: 'natTest',

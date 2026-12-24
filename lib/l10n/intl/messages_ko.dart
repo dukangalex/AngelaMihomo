@@ -4001,7 +4001,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("전환"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("토널 스팟"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("규칙은 최대 5개까지 허용됩니다"),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "현재 프로필에 나만의 라우팅 규칙을 한 페이지에서 추가",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("기록 지우기"),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "도메인이나 IP가 어떤 규칙에 걸리고 어떤 출구로 나가는지 확인",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "다운로드·업로드 속도와 지연 측정",
     ),

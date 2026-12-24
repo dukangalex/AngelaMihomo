@@ -4845,8 +4845,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("Переключить"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("Тональный акцент"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("Максимум 5 правил"),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "Добавьте своё правило маршрутизации в текущий профиль на одной странице",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage(
       "Очистить историю",
+    ),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "Узнайте, под какое правило попадает домен или IP и через какой выход идёт",
     ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "Скорость загрузки, отдачи и задержка",

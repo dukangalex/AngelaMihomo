@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
   <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
-  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35"><img src="https://img.shields.io/badge/Mihomo%20%E5%86%85%E6%A0%B8-v1.19.35-blueviolet?style=flat-square" alt="Mihomo 内核 v1.19.35" /></a>
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36"><img src="https://img.shields.io/badge/Mihomo%20%E5%86%85%E6%A0%B8-v1.19.36-blueviolet?style=flat-square" alt="Mihomo 内核 v1.19.36" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-发布频道-blue?style=flat-square&logo=telegram" alt="Telegram 频道" /></a>
@@ -36,10 +36,10 @@
 - **托管模式**：为配置开启托管模式后，内置脚本自动生成代理组与规则；默认不开启，按配置自愿启用，脚本内容可自定义。
 - **十二星座主题**：星辰大海主题家族现保留十二星座一个系列，十二套主题共用一套设计语言，只保留深色版，无浅色变体；默认射手座 · 靛夜飞箭；首页数值与 VPN、系统代理开关的颜色随当前主题变化。
 - **数据自有化**：运行时数据全部由本项目自有数据仓 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) 分发，源头只取官方发布，每份带 SHA-256 清单与 Ed25519 签名，App 每日自动更新。
-- **工具箱**：14 个工具（网速测试、路由追踪、IP 全能查、MRS 速查、DNS 查询、NAT 检测、本地 Ping、iPerf3 工具、Age 加解密、流量统计、INFO、FCM、在线面板、订阅转换）收进一屏两列网格，可拖拽排序。
+- **工具箱**：16 个工具（网速测试、路由追踪、IP 全能查、MRS 速查、DNS 查询、添加规则、规则匹配、NAT 检测、本地 Ping、iPerf3 工具、Age 加解密、流量统计、INFO、FCM、在线面板、订阅转换）收进一屏两列网格，可拖拽排序。
 - **独立包名**：Android 包名为 `app.angelamihomo`，可与其他同类客户端并存安装，互不影响。
 
-- **chain.36 正式版**：Tailscale 组网（官方 1.106.7 自有化、默认关、直连优先、每项指引）、Rust 规则匹配全平台默认替代（探针零不一致才热决策、回退日志明示）、十二星座深色主题、温暖毛玻璃无边框无阴影、桌面手机式底栏与自适应全显、启动卡三排（启动键放大新排版：状态与时间左列、启动键在文字右侧）、四方块启动标与顶栏 2×2 格子图标、添加规则一页全显（类别、子类型、说明、内容、目标、标志与确认同页显示）、健康度/进阶设置/健康排序、GEO 每日同步、本地转换全形式单节点与 WireGuard `.conf`、信息节点不落组、隐私扫描干净。下载以 Releases 页面置顶的正式版为准。
+- **chain.36 试用版**（内核 Mihomo v1.19.36，验收后发正式版）：Tailscale 组网（官方 1.106.7 自有化、默认关、直连优先、每项指引）、Rust 规则匹配全平台默认替代（探针零不一致才热决策、回退日志明示）、十二星座深色主题、温暖毛玻璃无边框无阴影、桌面手机式底栏与自适应全显、启动卡三排（启动键放大新排版：状态与时间左列、启动键在文字右侧）、四方块启动标与顶栏 2×2 格子图标、添加规则一页全显（类别、子类型、说明、内容、目标、标志与确认同页显示）、健康度/进阶设置/健康排序、GEO 每日同步、本地转换全形式单节点与 WireGuard `.conf`、信息节点不落组、隐私扫描干净。下载以 Releases 页面置顶版本为准。
 - **代理页只留列表（行为变更）**：取消标签样式，手机与桌面统一列表；旧配置的标签样式自动迁移为列表，其余设置保留。
 - 🔴 **不支持：Cloudflare 自建类前置 + WireGuard/IPv6 落地**。Cloudflare 自建类入口不转发 UDP，握手过不去，链式页以红字明示「不支持」并停止自动重试；请换机场/原生 UDP 入口，或让 Cloudflare 前置配 TCP 落地。
 

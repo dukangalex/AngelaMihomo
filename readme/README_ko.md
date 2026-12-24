@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
   <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
-  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.35-blueviolet?style=flat-square" alt="Mihomo core v1.19.35" /></a>
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.36-blueviolet?style=flat-square" alt="Mihomo core v1.19.36" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram" alt="Telegram channel" /></a>
@@ -29,6 +29,8 @@
 * **시스템 명시적 유출 방지: WebRTC 차단, 중국 공용 DNS 직접 연결, 광고 차단 등 명시적 규칙을 체인 정책과 통합하여 기본으로 적용합니다.**
 * **독립 패키지 ID: Android application id는 `app.angelamihomo`로 다른 클라이언트와 함께 설치할 수 있습니다. chain.26에서 ID가 변경되어, 기존 사용자는 구 앱에서 설정을 내보낸 뒤 새 앱으로 가져와야 합니다(최초 1회).**
 * **코어 및 데이터 정합: 내장 Mihomo 코어는 공식 릴리스를 따르고, 모든 런타임 데이터는 프로젝트 자체 데이터 저장소 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo)에서 배포됩니다 — 공식 출처만 사용하고, 각 파일마다 해시 목록과 서명을 갖추며, 앱이 매일 자동 업데이트합니다.**
+
+- **chain.36(시험 빌드, Mihomo v1.19.36 커널)**: 내장 Tailscale(기본 꺼짐), 전 플랫폼 Rust 규칙 매칭 기본 적용, 열두 별자리 다크 테마, 데스크톱 하단 바, 한 페이지 규칙 추가, 노드 건강도(기록은 직접 켜야 함). 정식 릴리스는 시험 빌드 검수 후 나옵니다.
 
 ## 다운로드
 

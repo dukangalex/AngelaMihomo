@@ -151,8 +151,8 @@ func bundleEntryBaseNames(bundlePath string) *bundleEntryNames {
 		// until the bundle identity changes again.
 		return newBundleEntryNames(nil)
 	}
-	names := make([]string, 0, len(reader.File))
-	for _, file := range reader.File {
+	names := make([]string, 0, len(reader.Files()))
+	for _, file := range reader.Files() {
 		names = append(names, path.Base(filepath.ToSlash(file.Name)))
 	}
 	_ = reader.Close()
@@ -537,7 +537,7 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	extracted := 0
 	restored := 0
 	adopted := 0
-	for _, file := range reader.File {
+	for _, file := range reader.Files() {
 		paths, isWanted := wanted[path.Clean(filepath.ToSlash(file.Name))]
 		if !isWanted {
 			continue

@@ -8,9 +8,10 @@ import 'package:path/path.dart' as p;
 import 'path.dart';
 import 'print.dart';
 
-/// Historical node health, absorbed from upstream Bettbox
-/// v1.20.5's delay-stability feature (GPL-3.0, same licence;
-/// see the credit note in the health page guide). Upstream
+/// Historical node health, mechanism absorbed from the
+/// upstream client's delay-stability feature (GPL-3.0, same
+/// licence; credits live in the project README only, never
+/// in the app). Upstream
 /// keeps the samples in the core (bbolt, 7 days); here the
 /// same job is done Dart-side from the delay-test results the
 /// app already receives, so the kernel and its dial paths are

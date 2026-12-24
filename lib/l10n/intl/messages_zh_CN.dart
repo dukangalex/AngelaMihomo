@@ -3571,7 +3571,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("切换"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("调性点缀"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("最多允许 5 个规则"),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "给当前订阅加一条自己的分流规则，一页填完",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("清空历史"),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "查一个域名或 IP 会命中哪条规则、走哪个出口",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("测量下载、上传速度与网络延迟"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("网络诊断调试与实用工具"),

@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
   <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
-  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.35-blueviolet?style=flat-square" alt="Mihomo core v1.19.35" /></a>
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.36-blueviolet?style=flat-square" alt="Mihomo core v1.19.36" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram" alt="Telegram channel" /></a>
@@ -29,6 +29,8 @@
 * **Системная защита от утечек: блокировка WebRTC, прямой доступ к публичным DNS Китая, блокировка рекламы и другие явные правила, объединённые с политикой цепочки.**
 * **Независимый идентификатор пакета: Android application id `app.angelamihomo`, установка рядом с другими клиентами. В chain.26 идентификатор изменён: пользователям старых версий нужно один раз экспортировать конфигурацию в старом приложении и импортировать в новом.**
 * **Ядро и данные: ядро соответствует официальным релизам Mihomo. Все данные времени выполнения распространяются из собственного репозитория данных проекта [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) — только официальные источники, каждый файл снабжён хеш-манифестом и подписью, приложение обновляет их ежедневно.**
+
+- **chain.36 (пробная сборка, ядро Mihomo v1.19.36)**: встроенный Tailscale (выключен по умолчанию), Rust-сопоставление правил по умолчанию на всех платформах, двенадцать тёмных тем созвездий, нижняя панель на рабочем столе, добавление правила на одной странице, здоровье узлов (запись включается вручную). Официальный релиз — после приёмки пробной сборки.
 
 ## Загрузки
 

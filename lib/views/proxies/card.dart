@@ -263,11 +263,11 @@ class ProxyCard extends StatelessWidget {
   }
 
   Widget _buildProxyNameText(BuildContext context, {bool isSelected = false}) {
-    // T492: every card type gives the node name two lines — the
-    // min card no longer clips it to one ellipsized line.
-    final maxLines = 2;
-    return SizedBox(
-      height: measure.bodyMediumHeight * maxLines,
+    // Full-display rule: the node name wraps whole, never
+    // ellipsised; two lines stay the minimum seat so cards
+    // keep their rhythm, longer names grow the card.
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: measure.bodyMediumHeight * 2),
       child: TooltipText(
         text: EmojiText(
           // T374: the card renders the node name itself, so it
@@ -275,8 +275,6 @@ class ProxyCard extends StatelessWidget {
           // name repeating its leading flag segment shows one
           // flag here as on the pill and the connection rows.
           collapseRepeatedLeadingFlag(proxy.name),
-          maxLines: maxLines,
-          overflow: TextOverflow.ellipsis,
           // #015: the selected row's name takes weight; unselected
           // rows stay at the regular weight.
           style: context.textTheme.bodyMedium?.copyWith(

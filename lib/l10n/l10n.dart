@@ -10284,6 +10284,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Add your own routing rule to the current profile, all on one page`
+  String get toolAddRuleDesc {
+    return Intl.message(
+      'Add your own routing rule to the current profile, all on one page',
+      name: 'toolAddRuleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `See which rule a domain or IP hits and which exit it takes`
+  String get toolRuleMatchDesc {
+    return Intl.message(
+      'See which rule a domain or IP hits and which exit it takes',
+      name: 'toolRuleMatchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Domain`
   String get dnsQueryHint {
     return Intl.message('Domain', name: 'dnsQueryHint', desc: '', args: []);

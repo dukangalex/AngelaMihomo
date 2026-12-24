@@ -4012,7 +4012,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("切替"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("トーナルスポット"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("ルールは最大5つまでです"),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "現在のプロファイルに自分のルーティングルールを1ページで追加",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("履歴を消去"),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "ドメインや IP がどのルールに一致し、どの出口を通るか確認",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "ダウンロード・アップロード速度と遅延を測定",
     ),
