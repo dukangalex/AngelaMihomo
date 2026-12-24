@@ -4315,8 +4315,9 @@ class _PieceContent extends StatelessWidget {
   /// from the palette's value colour so it follows
   /// the constellation theme.
   Widget _powerWell(double diameterDesign, double glyphDesign) {
-    // Weak-network tier feeds the mark's flash, the
-    // same signal (and cadence) as the tray icon.
+    // Only a severe weak assessment feeds the mark's
+    // flash (flashWorthy, not the adaptation tier),
+    // the same signal (and cadence) as the tray icon.
     return ValueListenableBuilder<WeakNetworkAssessment>(
       valueListenable: WeakNetworkMonitor.instance.assessment,
       builder: (_, assessment, _) => PowerButtonWell(
@@ -4327,7 +4328,7 @@ class _PieceContent extends StatelessWidget {
             (data.statusLit
                 ? PowerButtonState.connected
                 : PowerButtonState.idle),
-        weakNetwork: assessment.isWeak,
+        weakNetwork: assessment.flashWorthy,
         accent: palette.valueColor,
         fill: palette.backFill.withValues(alpha: 0.35),
         stroke: const Color(0x00000000),
@@ -7067,7 +7068,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 54 : 30), // helm glyph fills most of its round button (2026-12-15 enlarged)
+              size: u(
+                desktop ? 54 : 30,
+              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),

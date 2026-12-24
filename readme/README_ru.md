@@ -55,6 +55,9 @@
 * **[Bettbox](https://github.com/appshubcc/Bettbox)** — проект, от которого происходит эта кодовая база; спасибо appshubcc и всем участникам.
 * **[FlClash](https://github.com/chen08209/FlClash)** — исток линии разработки.
 * **[Mihomo](https://github.com/MetaCubeX/mihomo)** — ядро.
+* **[DB-IP](https://db-ip.com)** — источник городских IP-геоданных и данных ASN (City Lite / ASN Lite — IP Geolocation by DB-IP, используется по лицензии CC BY 4.0); распространяется через собственный репозиторий данных проекта, после загрузки приложение выполняет все запросы локально.
+
+Полный список благодарностей — в [основном README](../README.md).
 
 ## Лицензия
 

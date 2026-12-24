@@ -77,15 +77,15 @@ void main() {
       final size = tester.getSize(find.byType(PowerButtonWell));
       expect(size, const Size(84, 84));
       // The mark spans the well: ring at the rim,
-      // squares grid at 68% inside it (the retired
-      // cross mark's seat, proportion kept).
+      // squares grid at 56% inside it (shrunk
+      // 2026-12-24: the squares read too big).
       final mark = tester.getSize(
         find.byWidgetPredicate(
           (w) => w is CustomPaint && w.painter is StartSquaresPainter,
         ),
       );
       expect(mark.width, closeTo(84, 0.01));
-      expect(StartSquaresPainter.gridRatio, 0.68);
+      expect(StartSquaresPainter.gridRatio, 0.56);
       expect(StartSquaresPainter.ringRatio, 0.045);
       expect(find.byIcon(Icons.power_settings_new), findsNothing);
       final painter = painterOf(tester);

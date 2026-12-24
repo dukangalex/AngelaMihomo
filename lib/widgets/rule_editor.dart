@@ -3,15 +3,19 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'sliding_segmented.dart';
 import 'text.dart';
 
-/// Shared rule editor (Bettbox form, user video 2026-12-23):
-/// category tabs 域名/IP/进程/其他， subtype chips, a plain
-/// description of the selected type, the content field and
-/// a target field opening a full-screen single-select list.
-/// Used by both the connection-detail entry and the
-/// override page so the two never drift. Only the form is
-/// borrowed — colours and logic stay 星辰大海/existing.
+/// Shared rule editor (Bettbox form, user video 2026-12-23;
+/// one-page sheet, user screenshots 2026-12-24): category
+/// segmented row 域名/IP/进程/其他， compact subtype chips,
+/// a plain description of the selected type, the content
+/// field, a target field opening a full-screen
+/// single-select list, the 源 IP / 不解析 IP flags and the
+/// confirm action — all visible on one page, no scrolling
+/// at phone size. Used by both the connection-detail entry
+/// and the override page so the two never drift. Only the
+/// form is borrowed — colours and logic stay 星辰大海/existing.
 class RuleEditorController extends ChangeNotifier {
   RuleAction _action;
   final RuleContentStore contents;
@@ -163,6 +167,51 @@ String ruleActionDesc(RuleAction action) {
     RuleAction.NOT => l10n.ruleDescNot,
     RuleAction.SUB_RULE => l10n.ruleDescSubRule,
     RuleAction.MATCH => l10n.ruleDescMatch,
+  };
+}
+
+/// Short plain-words label per rule type for the subtype
+/// chips (Bettbox form): IP 段 / IP 后缀 / 源 IP 段 …, so
+/// every subtype of a category fits a few compact rows
+/// instead of the raw IP-CIDR6/SRC-IP-SUFFIX spellings
+/// pushing the target field off the page. The raw type
+/// name still leads the description line below the chips.
+String ruleActionLabel(RuleAction action) {
+  final l10n = appLocalizations;
+  return switch (action) {
+    RuleAction.DOMAIN => l10n.ruleTypeDomain,
+    RuleAction.DOMAIN_SUFFIX => l10n.ruleTypeDomainSuffix,
+    RuleAction.DOMAIN_KEYWORD => l10n.ruleTypeDomainKeyword,
+    RuleAction.DOMAIN_REGEX => l10n.ruleTypeDomainRegex,
+    RuleAction.GEOSITE => l10n.ruleTypeGeosite,
+    RuleAction.IP_CIDR => l10n.ruleTypeIpCidr,
+    RuleAction.IP_CIDR6 => l10n.ruleTypeIpCidr6,
+    RuleAction.IP_SUFFIX => l10n.ruleTypeIpSuffix,
+    RuleAction.IP_ASN => l10n.ruleTypeIpAsn,
+    RuleAction.GEOIP => l10n.ruleTypeGeoip,
+    RuleAction.SRC_GEOIP => l10n.ruleTypeSrcGeoip,
+    RuleAction.SRC_IP_ASN => l10n.ruleTypeSrcIpAsn,
+    RuleAction.SRC_IP_CIDR => l10n.ruleTypeSrcIpCidr,
+    RuleAction.SRC_IP_SUFFIX => l10n.ruleTypeSrcIpSuffix,
+    RuleAction.DST_PORT => l10n.ruleTypeDstPort,
+    RuleAction.SRC_PORT => l10n.ruleTypeSrcPort,
+    RuleAction.IN_PORT => l10n.ruleTypeInPort,
+    RuleAction.IN_TYPE => l10n.ruleTypeInType,
+    RuleAction.IN_USER => l10n.ruleTypeInUser,
+    RuleAction.IN_NAME => l10n.ruleTypeInName,
+    RuleAction.PROCESS_PATH => l10n.ruleTypeProcessPath,
+    RuleAction.PROCESS_PATH_REGEX => l10n.ruleTypeProcessPathRegex,
+    RuleAction.PROCESS_NAME => l10n.ruleTypeProcessName,
+    RuleAction.PROCESS_NAME_REGEX => l10n.ruleTypeProcessNameRegex,
+    RuleAction.UID => l10n.ruleTypeUid,
+    RuleAction.NETWORK => l10n.ruleTypeNetwork,
+    RuleAction.DSCP => l10n.ruleTypeDscp,
+    RuleAction.RULE_SET => l10n.ruleTypeRuleSet,
+    RuleAction.AND => l10n.ruleTypeAnd,
+    RuleAction.OR => l10n.ruleTypeOr,
+    RuleAction.NOT => l10n.ruleTypeNot,
+    RuleAction.SUB_RULE => l10n.ruleTypeSubRule,
+    RuleAction.MATCH => l10n.ruleTypeMatch,
   };
 }
 
@@ -367,7 +416,8 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
         isEmpty: value.isEmpty,
         decoration: InputDecoration(
           labelText: label,
-          suffixIcon: const Icon(Icons.arrow_drop_down),
+          suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+          contentPadding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
         ),
         // Full wrap: a long group name is shown whole.
         child: MaskedText(value, style: context.textTheme.bodyLarge),
@@ -375,11 +425,53 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
     );
   }
 
-  Widget _flag(String label, bool value, ValueChanged<bool> onChanged) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: value,
-      onSelected: onChanged,
+  /// Compact pill chip (subtype / flag): no checkmark icon
+  /// eating width, 40 high, selected = secondary container
+  /// with an outline so the state reads at a glance.
+  Widget _pill({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final scheme = context.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: selected
+                ? scheme.secondaryContainer
+                : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(20),
+            border: selected
+                ? Border.all(color: scheme.primary, width: 1.2)
+                : null,
+          ),
+          // widthFactor keeps the pill at its intrinsic
+          // width inside the Wrap (a plain centred
+          // Container would stretch to the full row).
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontSize: 14.5,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                color: selected
+                    ? scheme.onSecondaryContainer
+                    : scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -388,42 +480,61 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
     final l10n = appLocalizations;
     final action = _c.action;
     final descStyle = context.textTheme.bodySmall?.copyWith(
-      fontSize: 12.5,
-      height: 1.45,
+      fontSize: 13,
+      height: 1.4,
       color: context.colorScheme.onSurfaceVariant,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
+        // 分类：一行四等分分段，永不换行。
+        SlidingSegmentedControl(
+          height: 44,
+          selectedIndex: RuleCategory.values.indexOf(_category),
+          onChanged: (index) => _selectCategory(RuleCategory.values[index]),
+          segments: [
             for (final category in RuleCategory.values)
-              ChoiceChip(
-                label: Text(_categoryLabel(category)),
-                selected: _category == category,
-                onSelected: (_) => _selectCategory(category),
-              ),
+              SlidingSegment(label: _categoryLabel(category)),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        // 子类型：短标签紧凑 pill，IP 九项三行内全显。
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final subtype in ruleActionsOf(_category))
-              ChoiceChip(
-                label: Text(subtype.value),
+              _pill(
+                label: ruleActionLabel(subtype),
                 selected: action == subtype,
-                onSelected: (_) => _c.setAction(subtype),
+                onTap: () => _c.setAction(subtype),
               ),
           ],
         ),
         const SizedBox(height: 10),
-        Text(ruleActionDesc(action), style: descStyle),
-        const SizedBox(height: 16),
+        // 说明：ⓘ + 原始类型名 · 白话说明，全文换行。
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(
+                Icons.info_outline,
+                size: 16,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${action.value} · ${ruleActionDesc(action)}',
+                style: descStyle,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         if (action == RuleAction.RULE_SET)
           _pickerField(
             label: l10n.ruleProviders,
@@ -446,6 +557,7 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
             onChanged: _c.setContent,
             decoration: InputDecoration(
               labelText: l10n.content,
+              contentPadding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               suffixIcon:
                   widget.onPickPackage != null &&
                       action == RuleAction.PROCESS_NAME
@@ -456,7 +568,7 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
                   : null,
             ),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         if (action == RuleAction.SUB_RULE)
           _pickerField(
             label: l10n.subRule,
@@ -485,16 +597,20 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
             },
           ),
         if (action.hasParams) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              _flag(l10n.sourceIp, _c.src, (value) => _c.setFlags(src: value)),
-              _flag(
-                l10n.noResolve,
-                _c.noResolve,
-                (value) => _c.setFlags(noResolve: value),
+              _pill(
+                label: l10n.sourceIp,
+                selected: _c.src,
+                onTap: () => _c.setFlags(src: !_c.src),
+              ),
+              _pill(
+                label: l10n.noResolve,
+                selected: _c.noResolve,
+                onTap: () => _c.setFlags(noResolve: !_c.noResolve),
               ),
             ],
           ),
@@ -507,6 +623,131 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// One-page host for the rule editor (Bettbox sheet form,
+/// user screenshots 2026-12-24): on a phone a full-width
+/// bottom sheet, on a wide window a centred 560-wide
+/// dialog — either way 分类 / 子类型 / 说明 / 内容 / 目标 /
+/// 源 IP / 不解析 IP / 确定 are all on the page at once.
+/// The confirm row is pinned below the form, so it stays
+/// visible even when the keyboard or a short window makes
+/// the form itself scroll. The previous narrow AlertDialog
+/// (width − 96, raw subtype spellings) pushed the target
+/// field below the fold — that is the bug this replaces.
+class RuleEditorSheet extends StatelessWidget {
+  final String title;
+  final Widget? titleTrailing;
+  final Widget child;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  const RuleEditorSheet({
+    super.key,
+    required this.title,
+    this.titleTrailing,
+    required this.child,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final viewInsets = MediaQuery.viewInsetsOf(context);
+    final isSheet = size.width < 600;
+    final scheme = context.colorScheme;
+    final radius = isSheet
+        ? const BorderRadius.vertical(top: Radius.circular(28))
+        : BorderRadius.circular(28);
+    return Align(
+      alignment: isSheet ? Alignment.bottomCenter : Alignment.center,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: viewInsets.bottom),
+        child: Material(
+          color: scheme.surfaceContainerLow,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isSheet ? size.width : 560,
+              maxHeight: size.height * 0.92 - viewInsets.bottom,
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isSheet)
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(top: 10),
+                        decoration: BoxDecoration(
+                          color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, isSheet ? 10 : 20, 12, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            textAlign: isSheet
+                                ? TextAlign.center
+                                : TextAlign.start,
+                            style: context.textTheme.titleLarge?.copyWith(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        ?titleTrailing,
+                      ],
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                      child: child,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: onCancel,
+                          child: Text(appLocalizations.cancel),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: onConfirm,
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 12,
+                            ),
+                          ),
+                          child: Text(appLocalizations.confirm),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

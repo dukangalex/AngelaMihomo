@@ -39,7 +39,9 @@
 - **工具箱**：14 个工具（网速测试、路由追踪、IP 全能查、MRS 速查、DNS 查询、NAT 检测、本地 Ping、iPerf3 工具、Age 加解密、流量统计、INFO、FCM、在线面板、订阅转换）收进一屏两列网格，可拖拽排序。
 - **独立包名**：Android 包名为 `app.angelamihomo`，可与其他同类客户端并存安装，互不影响。
 
-- **chain.36 试用版（验收中，未正式发布）**：Tailscale 组网（官方 1.106.7 自有化、默认关、直连优先、每项指引）、Rust 规则匹配全平台默认替代（探针零不一致才热决策、回退日志明示）、十二星座深色主题、温暖毛玻璃无边框无阴影、桌面手机式底栏与自适应全显、启动卡三排、健康度/进阶设置/健康排序、GEO 每日同步、本地转换全形式单节点与 WireGuard `.conf`、信息节点不落组、隐私扫描干净。正式发布以 Releases 页面置顶版本为准。
+- **chain.36 正式版**：Tailscale 组网（官方 1.106.7 自有化、默认关、直连优先、每项指引）、Rust 规则匹配全平台默认替代（探针零不一致才热决策、回退日志明示）、十二星座深色主题、温暖毛玻璃无边框无阴影、桌面手机式底栏与自适应全显、启动卡三排、四方块启动标与顶栏 2×2 格子图标、添加规则一页全显（类别、子类型、说明、内容、目标、标志与确认同页显示）、健康度/进阶设置/健康排序、GEO 每日同步、本地转换全形式单节点与 WireGuard `.conf`、信息节点不落组、隐私扫描干净。下载以 Releases 页面置顶的正式版为准。
+- **代理页只留列表（行为变更）**：取消标签样式，手机与桌面统一列表；旧配置的标签样式自动迁移为列表，其余设置保留。
+- 🔴 **不支持：Cloudflare 自建类前置 + WireGuard/IPv6 落地**。Cloudflare 自建类入口不转发 UDP，握手过不去，链式页以红字明示「不支持」并停止自动重试；请换机场/原生 UDP 入口，或让 Cloudflare 前置配 TCP 落地。
 
 完整特性与项目原则见 [主 README](../README.md)。
 
@@ -79,6 +81,7 @@
 - **[Bettbox](https://github.com/appshubcc/Bettbox)**：本项目代码谱系的源头，感谢 appshubcc 与所有贡献者。
 - **[FlClash](https://github.com/chen08209/FlClash)**：谱系起源。
 - **[Mihomo](https://github.com/MetaCubeX/mihomo)**：核心引擎。
+- **[DB-IP](https://db-ip.com)**：城市级 IP 地理与 ASN 数据来源（City Lite / ASN Lite，IP Geolocation by DB-IP，按 CC BY 4.0 使用），经本项目自有数据仓分发，App 拉取后全本地查询。
 
 完整致谢名单见 [主 README](../README.md)。
 

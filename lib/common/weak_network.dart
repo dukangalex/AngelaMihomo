@@ -110,6 +110,26 @@ class WeakNetworkAssessment {
   });
 
   bool get isWeak => tier == WeakNetworkTier.weak;
+
+  /// Severe enough to blink the start-card / tray mark
+  /// (2026-12-24: the mark flashed constantly on a
+  /// healthy link). The weak tier is an adaptation
+  /// signal — it retunes probing on suspicion — but a
+  /// blinking icon is an alarm, and the delay samples
+  /// behind the tier come from testing the whole node
+  /// pool, far and dead nodes included, so ordinary
+  /// pool composition (a quarter failing, a 600ms
+  /// median across continents) read as "network bad"
+  /// for as long as the samples stayed in the window.
+  /// Flashing now needs evidence the link itself is
+  /// failing now: most tests failing, a median delay
+  /// no usable path shows, or physical-link weakness
+  /// corroborated by weak delay aggregates. A purely
+  /// physical tier (switches, a brief outage already
+  /// recovered) adapts silently and never blinks.
+  bool get flashWorthy =>
+      isWeak &&
+      (failureRate >= 0.55 || median >= 1600 || (physicalWeak && healthWeak));
 }
 
 /// Node types whose transport is UDP-only; on a UDP-restricted
@@ -146,7 +166,10 @@ WeakNetworkAssessment assessWeakNetwork(
       tcpOkNodes++;
     }
   }
-  if (all.length < 8 || nodes < 3) {
+  // Evidence floor (2026-12-24, raised with the
+  // thresholds below): a handful of samples from a
+  // few nodes is node evidence, not link evidence.
+  if (all.length < 12 || nodes < 4) {
     return WeakNetworkAssessment(sampleCount: all.length, nodeCount: nodes);
   }
   final stats = delayHealthStatsOf('', all);
@@ -170,10 +193,18 @@ WeakNetworkAssessment assessWeakNetwork(
   // radio bursts mostly delay them. The monitor's
   // two-normal-batch exit hysteresis covers the upward
   // side: a real weak tier is not dropped by one burst.
-  final jitterTail = stats.p90 >= 1200 && stats.swing >= 500;
-  final sawtooth = jitterTail && failureRate < 0.05 && stats.median < 600;
+  // Thresholds raised 2026-12-24 after the start-card
+  // mark flashed constantly on a healthy link: the
+  // samples aggregate the whole tested pool, where a
+  // quarter of nodes failing and a 600ms median are
+  // ordinary composition (far regions, dead entries),
+  // not a weak physical link. A metro/tunnel link
+  // blows well past these; a healthy pool no longer
+  // trips them.
+  final jitterTail = stats.p90 >= 1800 && stats.swing >= 800;
+  final sawtooth = jitterTail && failureRate < 0.05 && stats.median < 1000;
   final weak =
-      failureRate >= 0.25 || stats.median >= 600 || (jitterTail && !sawtooth);
+      failureRate >= 0.40 || stats.median >= 1000 || (jitterTail && !sawtooth);
   return WeakNetworkAssessment(
     tier: weak ? WeakNetworkTier.weak : WeakNetworkTier.normal,
     healthWeak: weak,
@@ -362,7 +393,6 @@ bool sizeWindowSuspected({
 /// finish instead of an instant mass close.
 const switchDrainGrace = Duration(seconds: 3);
 
-
 /// What the caller should do after a connectivity event.
 enum LinkAction {
   /// Nothing: same link, duplicate event, or first sighting.
@@ -425,7 +455,10 @@ class LinkSwitchMachine {
   /// Physical weakness holds this long after the last
   /// outage / repeated-switch evidence, so the weak-tier
   /// parameters do not flap with every station stop.
-  static const physicalHold = Duration(minutes: 10);
+  /// Three minutes, not ten (2026-12-24): a ten-minute
+  /// hold kept the tier — and the flashing mark — on
+  /// long after an ordinary switch had settled.
+  static const physicalHold = Duration(minutes: 3);
 
   Set<String>? _transports; // null = never seen; empty = outage
   Set<String> _beforeOutage = const {};
@@ -502,7 +535,7 @@ class LinkSwitchMachine {
       return true;
     }
     _switchHistory.removeWhere((t) => now.difference(t) >= physicalHold);
-    return _switchHistory.length >= 2;
+    return _switchHistory.length >= flapSwitchCount;
   }
 
   /// When physical weakness will expire if nothing new
@@ -541,7 +574,11 @@ class WeakNetworkMonitor {
 
   static final WeakNetworkMonitor instance = WeakNetworkMonitor._();
 
-  static const window = Duration(minutes: 30);
+  // Ten minutes, not thirty (2026-12-24): stale pool
+  // samples held the weak tier (and the flashing
+  // mark) long after the link recovered; auto-group
+  // probing refreshes evidence well inside this.
+  static const window = Duration(minutes: 10);
   static const maxSamplesPerNode = 60;
 
   final ValueNotifier<WeakNetworkAssessment> assessment = ValueNotifier(

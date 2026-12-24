@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart' show CommonCardType, RuleAction;
 import 'package:angelamihomo/models/models.dart';
@@ -52,17 +50,6 @@ class ChainDiagnosisCard extends ConsumerWidget {
     };
   }
 
-  static String _consequenceOf(TrackerInfo info, String target) {
-    final l10n = appLocalizations;
-    if (target == 'DIRECT') {
-      return targetIsDomesticOrLocal(info)
-          ? l10n.ruleDirectConsequence
-          : l10n.ruleDirectForeignWarning;
-    }
-    if (target == 'REJECT') return l10n.ruleRejectConsequence;
-    return l10n.ruleGroupConsequence;
-  }
-
   /// Shared by the diagnosis card's button and the connection
   /// detail's restored toolbox row (user 2026-12-23): one
   /// edit/confirm/write path, two entrances. The editor is
@@ -110,147 +97,80 @@ class ChainDiagnosisCard extends ConsumerWidget {
           initialAction == RuleAction.IP_CIDR ||
           initialAction == RuleAction.IP_CIDR6,
     );
+    // One-page sheet (Bettbox form, user 2026-12-24):
+    // 分类/子类型/说明/内容/目标/源 IP/不解析 IP/确定 all
+    // visible at once; the old narrow AlertDialog plus
+    // consequence/preview blocks pushed the target below
+    // the fold. Foreign-DIRECT still warns and needs a
+    // second confirmation on confirm, below.
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Row(
-          children: [
-            Expanded(child: Text(appLocalizations.addRule)),
-            IconButton(
-              icon: const Icon(Icons.info_outline, size: 20),
-              tooltip: appLocalizations.rulePreviewTitle,
-              onPressed: () => showDialog<void>(
-                context: dialogContext,
-                builder: (infoContext) => AlertDialog(
-                  title: Text(appLocalizations.rulePreviewTitle),
-                  content: SingleChildScrollView(
-                    child: Text(
-                      appLocalizations.guideRuleTargetsBody,
-                      style: Theme.of(
-                        infoContext,
-                      ).textTheme.bodyMedium?.copyWith(height: 1.5),
-                    ),
-                  ),
-                  actions: [
-                    FilledButton(
-                      onPressed: () => Navigator.pop(infoContext),
-                      child: Text(appLocalizations.confirm),
-                    ),
-                  ],
+      builder: (dialogContext) => RuleEditorSheet(
+        title: appLocalizations.addRule,
+        titleTrailing: IconButton(
+          icon: const Icon(Icons.info_outline, size: 20),
+          tooltip: appLocalizations.rulePreviewTitle,
+          onPressed: () => showDialog<void>(
+            context: dialogContext,
+            builder: (infoContext) => AlertDialog(
+              title: Text(appLocalizations.rulePreviewTitle),
+              content: SingleChildScrollView(
+                child: Text(
+                  appLocalizations.guideRuleTargetsBody,
+                  style: Theme.of(
+                    infoContext,
+                  ).textTheme.bodyMedium?.copyWith(height: 1.5),
                 ),
               ),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: math.min(
-            520.0,
-            math.max(240.0, MediaQuery.sizeOf(dialogContext).width - 96),
-          ),
-          child: SingleChildScrollView(
-            child: ListenableBuilder(
-              listenable: editor,
-              builder: (context, _) {
-                final parsed = editor.parsedRule;
-                final warning = ruleNeedsDirectWarning(
-                  trackerInfo,
-                  editor.target,
-                );
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RuleEditorForm(
-                      controller: editor,
-                      targets: targets,
-                      ruleProviders: ruleProviders,
-                      subRules: subRules,
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          warning
-                              ? Icons.warning_amber_outlined
-                              : Icons.info_outline,
-                          size: 18,
-                          color: warning
-                              ? context.colorScheme.error
-                              : context.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _consequenceOf(trackerInfo, editor.target),
-                            style: context.textTheme.bodySmall?.copyWith(
-                              fontSize: 12.5,
-                              height: 1.45,
-                              color: warning
-                                  ? context.colorScheme.error
-                                  : context.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (parsed != null) ...[
-                      const SizedBox(height: 14),
-                      MaskedText(
-                        appLocalizations.rulePreviewBody(parsed.value),
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              },
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.pop(infoContext),
+                  child: Text(appLocalizations.confirm),
+                ),
+              ],
             ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(appLocalizations.cancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (!editor.validate()) return;
-              // Foreign DIRECT: plain-words warning +
-              // second confirmation before any write.
-              if (ruleNeedsDirectWarning(trackerInfo, editor.target)) {
-                final again = await showDialog<bool>(
-                  context: dialogContext,
-                  builder: (warnContext) => AlertDialog(
-                    title: Text(appLocalizations.ruleDirectWarningTitle),
-                    content: Text(
-                      appLocalizations.ruleDirectForeignWarning,
-                      style: Theme.of(
-                        warnContext,
-                      ).textTheme.bodyMedium?.copyWith(height: 1.5),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(warnContext, false),
-                        child: Text(appLocalizations.cancel),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(warnContext, true),
-                        child: Text(appLocalizations.ruleDirectConfirmAction),
-                      ),
-                    ],
+        onCancel: () => Navigator.pop(dialogContext, false),
+        onConfirm: () async {
+          if (!editor.validate()) return;
+          // Foreign DIRECT: plain-words warning +
+          // second confirmation before any write.
+          if (ruleNeedsDirectWarning(trackerInfo, editor.target)) {
+            final again = await showDialog<bool>(
+              context: dialogContext,
+              builder: (warnContext) => AlertDialog(
+                title: Text(appLocalizations.ruleDirectWarningTitle),
+                content: Text(
+                  appLocalizations.ruleDirectForeignWarning,
+                  style: Theme.of(
+                    warnContext,
+                  ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(warnContext, false),
+                    child: Text(appLocalizations.cancel),
                   ),
-                );
-                if (again != true) return;
-              }
-              if (dialogContext.mounted) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: Text(appLocalizations.confirm),
-          ),
-        ],
+                  FilledButton(
+                    onPressed: () => Navigator.pop(warnContext, true),
+                    child: Text(appLocalizations.ruleDirectConfirmAction),
+                  ),
+                ],
+              ),
+            );
+            if (again != true) return;
+          }
+          if (dialogContext.mounted) {
+            Navigator.pop(dialogContext, true);
+          }
+        },
+        child: RuleEditorForm(
+          controller: editor,
+          targets: targets,
+          ruleProviders: ruleProviders,
+          subRules: subRules,
+        ),
       ),
     );
     if (confirmed != true) return;

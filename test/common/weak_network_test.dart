@@ -28,7 +28,7 @@ void main() {
         'c': samples([150, 160, 140, 170]),
         'd': samples([90, 95, 105, 115]),
       }, {});
-      // 3/15 failures = 20% < 25%, median low.
+      // 3/15 failures = 20% < 40%, median low.
       expect(a.isWeak, isFalse);
     });
 
@@ -37,18 +37,41 @@ void main() {
         'a': samples([-1, -1, 300]),
         'b': samples([-1, 400, -1]),
         'c': samples([500, -1, -1]),
+        'd': samples([-1, -1, 350]),
       }, {});
       expect(a.isWeak, isTrue);
-      expect(a.failureRate, greaterThan(0.25));
+      expect(a.failureRate, greaterThan(0.40));
+      // Most tests failing is severe: the mark flashes.
+      expect(a.flashWorthy, isTrue);
     });
 
-    test('high median delay is weak', () {
+    test('ordinary pool composition is not weak (2026-12-24)', () {
+      // A quarter of the pool failing and a ~700ms
+      // median across far regions is a normal airport
+      // subscription on a healthy link; it used to flip
+      // the tier and flash the start-card mark for as
+      // long as the samples stayed in the window.
       final a = assessWeakNetwork({
-        'a': samples([700, 800, 750]),
-        'b': samples([650, 900, 720]),
-        'c': samples([680, 710, 760]),
+        'a': samples([-1, 700, 720]),
+        'b': samples([650, -1, 800]),
+        'c': samples([680, 710, -1]),
+        'd': samples([750, 690, 730]),
+      }, {});
+      expect(a.isWeak, isFalse);
+      expect(a.flashWorthy, isFalse);
+    });
+
+    test('high median delay is weak but does not flash', () {
+      final a = assessWeakNetwork({
+        'a': samples([1100, 1200, 1150]),
+        'b': samples([1050, 1300, 1120]),
+        'c': samples([1080, 1110, 1160]),
+        'd': samples([1090, 1140, 1180]),
       }, {});
       expect(a.isWeak, isTrue);
+      // Adaptation tier only: nothing is failing and
+      // the median is usable, so no blinking alarm.
+      expect(a.flashWorthy, isFalse);
     });
 
     test('zero-loss sawtooth jitter is not weak (T693)', () {
@@ -57,9 +80,10 @@ void main() {
       // worse; flipping the weak tier here would retune
       // probing and bounce the landing node for no gain.
       final a = assessWeakNetwork({
-        'a': samples([100, 120, 1800]),
-        'b': samples([110, 130, 2000]),
-        'c': samples([90, 140, 1600]),
+        'a': samples([100, 120, 2400]),
+        'b': samples([110, 130, 2600]),
+        'c': samples([90, 140, 2200]),
+        'd': samples([105, 125, 2300]),
       }, {});
       expect(a.isWeak, isFalse);
       expect(a.sawtoothJitter, isTrue);
@@ -68,19 +92,24 @@ void main() {
 
     test('jitter tail with loss is congestion, still weak', () {
       final a = assessWeakNetwork({
-        'a': samples([100, 120, 1800, -1]),
-        'b': samples([110, 130, 2000, -1]),
-        'c': samples([90, 140, 1600, 150]),
+        'a': samples([100, 120, 2400, -1]),
+        'b': samples([110, 130, 2600, -1]),
+        'c': samples([90, 140, 2200, 150]),
+        'd': samples([105, 125, 2300, -1]),
       }, {});
       expect(a.isWeak, isTrue);
       expect(a.sawtoothJitter, isFalse);
+      // Jitter with some loss adapts silently; the
+      // mark does not flash without severe evidence.
+      expect(a.flashWorthy, isFalse);
     });
 
     test('sawtooth shape with a bad median is still weak', () {
       final a = assessWeakNetwork({
-        'a': samples([700, 720, 2400]),
-        'b': samples([680, 710, 2600]),
-        'c': samples([690, 730, 2200]),
+        'a': samples([1100, 1120, 2400]),
+        'b': samples([1080, 1110, 2600]),
+        'c': samples([1090, 1130, 2200]),
+        'd': samples([1105, 1125, 2300]),
       }, {});
       expect(a.isWeak, isTrue);
       expect(a.sawtoothJitter, isFalse);
@@ -140,7 +169,7 @@ void main() {
 
     void feedWeak(DateTime at) {
       final m = WeakNetworkMonitor.instance;
-      for (final name in ['a', 'b', 'c']) {
+      for (final name in ['a', 'b', 'c', 'd']) {
         for (final d in [-1, -1, 400]) {
           m.record(name, d, at: at);
         }
@@ -178,10 +207,11 @@ void main() {
       final t0 = DateTime.fromMillisecondsSinceEpoch(1700000000000);
       feedWeak(t0);
       expect(m.current.isWeak, isTrue);
-      // 31 minutes later one fresh sample prunes the old ones;
-      // evidence drops below the floor and counts as normal.
-      m.record('a', 100, at: t0.add(const Duration(minutes: 31)));
-      m.record('b', 100, at: t0.add(const Duration(minutes: 31)));
+      // 11 minutes later one fresh sample prunes the old ones
+      // (ten-minute window); evidence drops below the floor
+      // and counts as normal.
+      m.record('a', 100, at: t0.add(const Duration(minutes: 11)));
+      m.record('b', 100, at: t0.add(const Duration(minutes: 11)));
       expect(m.current.isWeak, isFalse);
     });
   });
@@ -246,7 +276,7 @@ void main() {
       m.onEvent(['none'], at(10));
       m.onEvent(['mobile'], at(30));
       expect(m.physicalWeak(at(30)), isTrue);
-      expect(m.physicalWeak(at(30 + 11 * 60)), isFalse);
+      expect(m.physicalWeak(at(30 + 4 * 60)), isFalse);
     });
 
     test('metro ride simulation: zero destructive actions across '
@@ -269,8 +299,9 @@ void main() {
       }
       expect(destructive, 0);
       expect(blips, 8);
-      // Eleven quiet minutes after the last tunnel: normal.
-      expect(m.physicalWeak(at(8 * 150 + 20 + 11 * 60)), isFalse);
+      // Four quiet minutes after the last tunnel: normal
+      // (three-minute hold, shortened 2026-12-24).
+      expect(m.physicalWeak(at(8 * 150 + 20 + 4 * 60)), isFalse);
     });
   });
 
@@ -293,11 +324,14 @@ void main() {
       expect(m.current.isWeak, isTrue);
       expect(m.current.physicalWeak, isTrue);
       expect(m.current.healthWeak, isFalse);
+      // Purely physical tier adapts silently: the mark
+      // must not flash for a brief outage alone.
+      expect(m.current.flashWorthy, isFalse);
       m.recordLinkEvent(['mobile'], at: t0.add(const Duration(seconds: 50)));
       expect(m.current.isWeak, isTrue);
       // After the hold, one reassessment exits (physical
       // hold is its own hysteresis).
-      m.record('a', 100, at: t0.add(const Duration(minutes: 12)));
+      m.record('a', 100, at: t0.add(const Duration(minutes: 4)));
       expect(m.current.isWeak, isFalse);
       expect(transitions, 2);
       m.onTierChanged = null;

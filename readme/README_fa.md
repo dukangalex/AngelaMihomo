@@ -55,6 +55,9 @@
 * **[Bettbox](https://github.com/appshubcc/Bettbox)** — پروژه‌ای که این کدبیس از آن سرچشمه گرفته است؛ سپاس از appshubcc و همهٔ مشارکت‌کنندگان.
 * **[FlClash](https://github.com/chen08209/FlClash)** — سرچشمهٔ تبار.
 * **[Mihomo](https://github.com/MetaCubeX/mihomo)** — موتور هسته.
+* **[DB-IP](https://db-ip.com)** — منبع دادهٔ موقعیت جغرافیایی شهری و ASN (City Lite / ASN Lite — IP Geolocation by DB-IP، تحت مجوز CC BY 4.0)؛ از مخزن دادهٔ خود پروژه توزیع می‌شود و برنامه پس از دریافت، همهٔ جستجوها را به‌صورت محلی انجام می‌دهد.
+
+فهرست کامل سپاسگزاری در [README اصلی](../README.md) آمده است.
 
 ## مجوز
 

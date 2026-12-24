@@ -38,8 +38,9 @@ abstract final class StartSquaresMark {
 /// square): an outer ring at the rim and a 2x2 grid
 /// of rounded squares centred inside it. Proportions
 /// keep the retired cross mark's optical seat — the
-/// grid spans 68% of the diameter (the old mark's
-/// size inside the well's ring), the ring stroke is
+/// grid spans 56% of the diameter (2026-12-24: the
+/// squares read too big inside the ring at 68%),
+/// the ring stroke is
 /// the well ring's old 4.5% — so the icon weighs the
 /// same on the card, only the glyph changed.
 /// [colors] are the four square colours clockwise
@@ -48,10 +49,10 @@ abstract final class StartSquaresMark {
 /// sequential hop.
 class StartSquaresPainter extends CustomPainter {
   /// Grid extent as a fraction of the diameter.
-  static const gridRatio = 0.68;
+  static const gridRatio = 0.56;
 
   /// Gap between squares, fraction of the diameter.
-  static const gapRatio = 0.07;
+  static const gapRatio = 0.06;
 
   /// Outer-ring stroke, fraction of the diameter.
   static const ringRatio = 0.045;
@@ -136,12 +137,13 @@ class PowerButtonWell extends StatefulWidget {
 
   /// Kept for call-site compatibility; the mark now
   /// spans the well itself (ring at the rim, squares
-  /// at the old mark's 68% seat inside it).
+  /// at a 56% seat inside it).
   final double glyphSize;
   final PowerButtonState state;
 
-  /// Weak-network tier is active (the same signal
-  /// the tray icon flashes on); only flashes while
+  /// Severe weak-network assessment (flashWorthy —
+  /// the same signal the tray icon flashes on, not
+  /// the plain adaptation tier); only flashes while
   /// [state] is connected.
   final bool weakNetwork;
 

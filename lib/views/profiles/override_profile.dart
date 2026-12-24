@@ -856,16 +856,17 @@ class _AddRuleDialogState extends State<AddRuleDialog> {
         if (!context.mounted) return;
         Navigator.of(context).pop();
       },
-      child: CommonDialog(
+      // One-page sheet, same host as the connection entry
+      // (Bettbox form, user 2026-12-24).
+      child: RuleEditorSheet(
         title: widget.rule != null
             ? appLocalizations.edit
             : appLocalizations.addRule,
-        actions: [
-          TextButton(
-            onPressed: _handleSubmit,
-            child: Text(appLocalizations.confirm),
-          ),
-        ],
+        onCancel: () async {
+          await context.dismissKeyboard();
+          if (context.mounted) Navigator.of(context).pop();
+        },
+        onConfirm: _handleSubmit,
         child: RuleEditorForm(
           controller: _editor,
           targets: _targets,

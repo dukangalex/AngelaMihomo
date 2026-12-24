@@ -42,7 +42,7 @@ class Tray {
   bool get _shouldFlash =>
       !system.isAndroid &&
       _iconIsStart &&
-      WeakNetworkMonitor.instance.current.isWeak;
+      WeakNetworkMonitor.instance.current.flashWorthy;
 
   void _syncFlash() {
     if (_shouldFlash) {

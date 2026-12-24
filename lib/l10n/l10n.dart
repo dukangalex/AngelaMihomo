@@ -19673,6 +19673,256 @@ class AppLocalizations {
     );
   }
 
+  /// `Domain`
+  String get ruleTypeDomain {
+    return Intl.message('Domain', name: 'ruleTypeDomain', desc: '', args: []);
+  }
+
+  /// `Suffix`
+  String get ruleTypeDomainSuffix {
+    return Intl.message(
+      'Suffix',
+      name: 'ruleTypeDomainSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keyword`
+  String get ruleTypeDomainKeyword {
+    return Intl.message(
+      'Keyword',
+      name: 'ruleTypeDomainKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Regex`
+  String get ruleTypeDomainRegex {
+    return Intl.message(
+      'Regex',
+      name: 'ruleTypeDomainRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `GeoSite`
+  String get ruleTypeGeosite {
+    return Intl.message('GeoSite', name: 'ruleTypeGeosite', desc: '', args: []);
+  }
+
+  /// `IP Range`
+  String get ruleTypeIpCidr {
+    return Intl.message('IP Range', name: 'ruleTypeIpCidr', desc: '', args: []);
+  }
+
+  /// `IPv6 Range`
+  String get ruleTypeIpCidr6 {
+    return Intl.message(
+      'IPv6 Range',
+      name: 'ruleTypeIpCidr6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP Suffix`
+  String get ruleTypeIpSuffix {
+    return Intl.message(
+      'IP Suffix',
+      name: 'ruleTypeIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP ASN`
+  String get ruleTypeIpAsn {
+    return Intl.message('IP ASN', name: 'ruleTypeIpAsn', desc: '', args: []);
+  }
+
+  /// `GeoIP`
+  String get ruleTypeGeoip {
+    return Intl.message('GeoIP', name: 'ruleTypeGeoip', desc: '', args: []);
+  }
+
+  /// `Src GeoIP`
+  String get ruleTypeSrcGeoip {
+    return Intl.message(
+      'Src GeoIP',
+      name: 'ruleTypeSrcGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src IP ASN`
+  String get ruleTypeSrcIpAsn {
+    return Intl.message(
+      'Src IP ASN',
+      name: 'ruleTypeSrcIpAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src IP Range`
+  String get ruleTypeSrcIpCidr {
+    return Intl.message(
+      'Src IP Range',
+      name: 'ruleTypeSrcIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src IP Suffix`
+  String get ruleTypeSrcIpSuffix {
+    return Intl.message(
+      'Src IP Suffix',
+      name: 'ruleTypeSrcIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dst Port`
+  String get ruleTypeDstPort {
+    return Intl.message(
+      'Dst Port',
+      name: 'ruleTypeDstPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src Port`
+  String get ruleTypeSrcPort {
+    return Intl.message(
+      'Src Port',
+      name: 'ruleTypeSrcPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In Port`
+  String get ruleTypeInPort {
+    return Intl.message('In Port', name: 'ruleTypeInPort', desc: '', args: []);
+  }
+
+  /// `In Type`
+  String get ruleTypeInType {
+    return Intl.message('In Type', name: 'ruleTypeInType', desc: '', args: []);
+  }
+
+  /// `In User`
+  String get ruleTypeInUser {
+    return Intl.message('In User', name: 'ruleTypeInUser', desc: '', args: []);
+  }
+
+  /// `In Name`
+  String get ruleTypeInName {
+    return Intl.message('In Name', name: 'ruleTypeInName', desc: '', args: []);
+  }
+
+  /// `Process Path`
+  String get ruleTypeProcessPath {
+    return Intl.message(
+      'Process Path',
+      name: 'ruleTypeProcessPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Path Regex`
+  String get ruleTypeProcessPathRegex {
+    return Intl.message(
+      'Path Regex',
+      name: 'ruleTypeProcessPathRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process Name`
+  String get ruleTypeProcessName {
+    return Intl.message(
+      'Process Name',
+      name: 'ruleTypeProcessName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name Regex`
+  String get ruleTypeProcessNameRegex {
+    return Intl.message(
+      'Name Regex',
+      name: 'ruleTypeProcessNameRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `UID`
+  String get ruleTypeUid {
+    return Intl.message('UID', name: 'ruleTypeUid', desc: '', args: []);
+  }
+
+  /// `Network`
+  String get ruleTypeNetwork {
+    return Intl.message('Network', name: 'ruleTypeNetwork', desc: '', args: []);
+  }
+
+  /// `DSCP`
+  String get ruleTypeDscp {
+    return Intl.message('DSCP', name: 'ruleTypeDscp', desc: '', args: []);
+  }
+
+  /// `Rule Set`
+  String get ruleTypeRuleSet {
+    return Intl.message(
+      'Rule Set',
+      name: 'ruleTypeRuleSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `AND`
+  String get ruleTypeAnd {
+    return Intl.message('AND', name: 'ruleTypeAnd', desc: '', args: []);
+  }
+
+  /// `OR`
+  String get ruleTypeOr {
+    return Intl.message('OR', name: 'ruleTypeOr', desc: '', args: []);
+  }
+
+  /// `NOT`
+  String get ruleTypeNot {
+    return Intl.message('NOT', name: 'ruleTypeNot', desc: '', args: []);
+  }
+
+  /// `Sub Rule`
+  String get ruleTypeSubRule {
+    return Intl.message(
+      'Sub Rule',
+      name: 'ruleTypeSubRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Match`
+  String get ruleTypeMatch {
+    return Intl.message('Match', name: 'ruleTypeMatch', desc: '', args: []);
+  }
+
   /// `Coexistence check`
   String get coexistenceTitle {
     return Intl.message(

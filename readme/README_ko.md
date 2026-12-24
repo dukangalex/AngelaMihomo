@@ -55,6 +55,9 @@
 * **[Bettbox](https://github.com/appshubcc/Bettbox)** — 이 코드베이스의 원류가 된 프로젝트. appshubcc와 모든 기여자에게 감사합니다.
 * **[FlClash](https://github.com/chen08209/FlClash)** — 계보의 기원.
 * **[Mihomo](https://github.com/MetaCubeX/mihomo)** — 코어 엔진.
+* **[DB-IP](https://db-ip.com)** — 도시 단위 IP 위치 및 ASN 데이터 출처(City Lite / ASN Lite — IP Geolocation by DB-IP, CC BY 4.0 사용). 프로젝트 자체 데이터 저장소에서 배포되며, 앱은 내려받은 뒤 모든 조회를 로컬에서 수행합니다.
+
+전체 감사의 글 목록은 [메인 README](../README.md)를 참조하세요.
 
 ## 라이선스
 
