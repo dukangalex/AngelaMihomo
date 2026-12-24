@@ -51,13 +51,13 @@ class ChainDiagnosisCard extends ConsumerWidget {
     };
   }
 
-  String _targetLabel(String option) => switch (option) {
+  static String _targetLabel(String option) => switch (option) {
     'DIRECT' => appLocalizations.ruleTargetDirect,
     'REJECT' => appLocalizations.ruleTargetReject,
     _ => option,
   };
 
-  String _consequenceOf(RuleProposal? proposal) {
+  static String _consequenceOf(RuleProposal? proposal) {
     final l10n = appLocalizations;
     if (proposal == null) return '';
     if (proposal.direct) {
@@ -69,7 +69,14 @@ class ChainDiagnosisCard extends ConsumerWidget {
     return l10n.ruleGroupConsequence;
   }
 
-  Future<void> _addRule(BuildContext context, WidgetRef ref) async {
+  /// Shared by the diagnosis card's button and the connection
+  /// detail's restored toolbox row (user 2026-12-23): one
+  /// preview/confirm/write path, two entrances.
+  static Future<void> addRule(
+    BuildContext context,
+    WidgetRef ref,
+    TrackerInfo trackerInfo,
+  ) async {
     final groups = ref.read(groupsProvider);
     final profile = ref.read(currentProfileProvider);
     if (profile == null) return;
@@ -307,7 +314,7 @@ class ChainDiagnosisCard extends ConsumerWidget {
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton.tonalIcon(
-              onPressed: () => _addRule(context, ref),
+              onPressed: () => addRule(context, ref, trackerInfo),
               icon: const Icon(Icons.add_road_outlined, size: 18),
               label: Text(l10n.addRuleFromConnection),
             ),

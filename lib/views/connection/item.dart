@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -604,6 +605,72 @@ class TrackerInfoDetailView extends ConsumerWidget {
     );
   }
 
+
+  /// Connection-detail toolbox row, restored on the user's
+  /// ruling (2026-12-23) after T377 deleted it: add-rule,
+  /// rule matching (route trace), DNS lookup and MRS lookup,
+  /// each prefilled with this connection's target so the
+  /// user never retypes it in the hub toolbox. DNS only
+  /// makes sense for a domain target.
+  Widget? _buildToolbox(BuildContext context, WidgetRef ref, TrackerInfo info) {
+    final metadata = info.metadata;
+    final host = metadata.host.trim();
+    final sniff = metadata.sniffHost.trim();
+    final target = host.isNotEmpty
+        ? host
+        : sniff.isNotEmpty
+        ? sniff
+        : metadata.destinationIP.trim();
+    if (target.isEmpty) return null;
+    final isDomain = !_isIpAddress(target);
+    void open(Widget page) => BaseNavigator.push(context, page);
+    Widget chip(IconData icon, String label, VoidCallback onPressed) =>
+        CommonChip(
+          avatar: Icon(icon, size: 16, color: context.colorScheme.primary),
+          label: label,
+          onPressed: onPressed,
+        );
+    return ListItem(
+      title: _LeadingWrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(appLocalizations.toolbox),
+          ),
+          chip(
+            Icons.add_road_outlined,
+            appLocalizations.addRule,
+            () => ChainDiagnosisCard.addRule(context, ref, info),
+          ),
+          chip(
+            Icons.route_rounded,
+            appLocalizations.routeTraceRules,
+            () => open(
+              RouteTracePage(
+                initialTarget: target,
+                initialNetwork: metadata.network,
+                initialPort: int.tryParse(metadata.destinationPort),
+              ),
+            ),
+          ),
+          if (isDomain)
+            chip(
+              Icons.dns_rounded,
+              appLocalizations.dnsQuery,
+              () => open(DnsQueryPage(initialDomain: target)),
+            ),
+          chip(
+            Icons.manage_search_rounded,
+            appLocalizations.mrsLookup,
+            () => open(MrsLookupPage(initialQuery: target)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildIpItem(
     BuildContext context, {
     required String title,
@@ -869,10 +936,7 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 desc: info.metadata.remoteDestination,
               ),
       if (info.chains.isNotEmpty) _buildChains(info),
-      // T377 (unique-entry rule): the detail's toolbox chip row
-      // (route trace / DNS / MRS / IP lookup prefilled with this
-      // connection's target) is deleted — those tools' one entry
-      // is the hub star grid, where the target is typed in.
+      ?_buildToolbox(context, ref, info),
     ];
     return SelectionArea(
       child: ScrollEdgeRise(
