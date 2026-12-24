@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/foreground_gate.dart';
-import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/common.dart';
 import 'package:angelamihomo/models/profile.dart';
 import 'package:angelamihomo/models/widget.dart';
@@ -21,7 +20,6 @@ import 'advanced_settings.dart';
 import 'common.dart';
 import 'delay_health.dart';
 import 'setting.dart';
-import 'tab.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
   const ProxiesView({super.key});
@@ -32,10 +30,8 @@ class ProxiesView extends ConsumerStatefulWidget {
 
 class _ProxiesViewState extends ConsumerState<ProxiesView>
     with WidgetsBindingObserver {
-  final GlobalKey<ProxiesTabViewState> _proxiesTabKey = GlobalKey();
   final GlobalKey<ProxiesListViewState> _proxiesListKey = GlobalKey();
   bool _hasProviders = false;
-  bool _isTab = false;
 
   // T305: automatic delay freshness. The proxies page is where delay
   // numbers are read, so arriving here (or returning to the app with
@@ -144,14 +140,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
           );
         },
       ),
-      if (_isTab)
-        IconButton(
-          onPressed: () {
-            _proxiesTabKey.currentState?.scrollToGroupSelected();
-          },
-          tooltip: appLocalizations.locate,
-          icon: const Icon(Icons.adjust, weight: 1),
-        ),
       if (hasCustom)
         IconButton(
           onPressed: _handleCustomOptions,
@@ -221,21 +209,20 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
               label: appLocalizations.historyHealth,
               onPressed: () => showDelayHealth(context),
             ),
-            if (!_isTab)
-              PopupMenuItemData(
-                icon: autoStickyHeader
-                    ? Icons.check_circle_rounded
-                    : Icons.circle_outlined,
-                label: appLocalizations.autoStickyHeader,
-                onPressed: () {
-                  ref
-                      .read(proxiesStyleSettingProvider.notifier)
-                      .updateState(
-                        (state) =>
-                            state.copyWith(autoStickyHeader: !autoStickyHeader),
-                      );
-                },
-              ),
+            PopupMenuItemData(
+              icon: autoStickyHeader
+                  ? Icons.check_circle_rounded
+                  : Icons.circle_outlined,
+              label: appLocalizations.autoStickyHeader,
+              onPressed: () {
+                ref
+                    .read(proxiesStyleSettingProvider.notifier)
+                    .updateState(
+                      (state) =>
+                          state.copyWith(autoStickyHeader: !autoStickyHeader),
+                    );
+              },
+            ),
             PopupMenuItemData(
               icon: showHiddenItems
                   ? Icons.check_circle_rounded
@@ -270,30 +257,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
         ),
       ),
     ];
-  }
-
-  Widget? _buildFAB() {
-    if (!_isTab || globalState.isAndroidTV) return null;
-    return Consumer(
-      builder: (_, ref, _) {
-        final currentGroupName = ref.watch(
-          proxiesTabControllerStateProvider.select((state) => state.b),
-        );
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: FloatingBottomBarScope.has(context)
-                ? getFloatingBottomBarFABReserveHeight(context)
-                : 0,
-          ),
-          child: DelayTestButton(
-            groupName: currentGroupName ?? '',
-            onClick: () async {
-              await _proxiesTabKey.currentState?.delayTestCurrentGroup();
-            },
-          ),
-        );
-      },
-    );
   }
 
   void _collapseAllGroups() {
@@ -342,43 +305,23 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
         });
       }
     }, fireImmediately: true);
-    ref.listenManual(
-      proxiesStyleSettingProvider.select(
-        (state) => state.type == ProxiesType.tab,
-      ),
-      (prev, next) {
-        if (prev != next) {
-          setState(() {
-            _isTab = next;
-          });
-        }
-      },
-      fireImmediately: true,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final (proxiesType, autoStickyHeader) = ref.watch(
-      proxiesStyleSettingProvider.select(
-        (state) => (state.type, state.autoStickyHeader),
-      ),
+    final autoStickyHeader = ref.watch(
+      proxiesStyleSettingProvider.select((state) => state.autoStickyHeader),
     );
     final hasGroups = ref.watch(
       groupsProvider.select((state) => state.isNotEmpty),
     );
     ref.watch(appSettingProvider.select((state) => state.locale));
     return CommonScaffold(
-      floatingActionButton: _buildFAB(),
       actions: _buildActions(),
       title: appLocalizations.proxies,
-      scrollEdgeFade: proxiesType == ProxiesType.list && !autoStickyHeader,
-      onAppBarDoubleTap: proxiesType == ProxiesType.list
-          ? _collapseAllGroups
-          : null,
-      appBarDoubleTapHint: proxiesType == ProxiesType.list
-          ? appLocalizations.gestureHintCollapseGroups
-          : null,
+      scrollEdgeFade: !autoStickyHeader,
+      onAppBarDoubleTap: _collapseAllGroups,
+      appBarDoubleTapHint: appLocalizations.gestureHintCollapseGroups,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: Column(
         children: [
@@ -395,10 +338,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
                   label: Text(appLocalizations.addProfile),
                 ),
               ),
-              true => switch (proxiesType) {
-                ProxiesType.tab => ProxiesTabView(key: _proxiesTabKey),
-                ProxiesType.list => ProxiesListView(key: _proxiesListKey),
-              },
+              true => ProxiesListView(key: _proxiesListKey),
             },
           ),
         ],

@@ -621,13 +621,31 @@ abstract class VpnProps with _$VpnProps {
   }
 }
 
+/// Stored bypass domains, distinguishing "never set" from
+/// "deliberately cleared": a missing/null field (fresh install,
+/// old backup without the key) seeds [defaultBypassDomain],
+/// while an explicitly stored empty list is the user's own
+/// clear and is respected verbatim — the page then offers a
+/// restore-defaults action instead of refilling silently.
+/// Entries are trimmed, blanks and the legacy bare '::1' are
+/// dropped, and duplicates collapse (a duplicate would also
+/// collide as a list key and blank the page). A non-empty
+/// stored list that cleans down to nothing is corruption, not
+/// a deliberate clear (that stores []), so it reseeds defaults.
 List<String> bypassDomainSafeFromJson(List<dynamic>? bypassDomain) {
+  if (bypassDomain == null) return defaultBypassDomain;
   try {
-    return bypassDomain
-            ?.map((e) => e.toString())
-            .where((e) => e != '::1')
-            .toList() ??
-        defaultBypassDomain;
+    final seen = <String>{};
+    final cleaned = <String>[];
+    for (final entry in bypassDomain) {
+      final value = entry.toString().trim();
+      if (value.isEmpty || value == '::1') continue;
+      if (seen.add(value.toLowerCase())) cleaned.add(value);
+    }
+    if (cleaned.isEmpty && bypassDomain.isNotEmpty) {
+      return defaultBypassDomain;
+    }
+    return cleaned;
   } catch (_) {
     return defaultBypassDomain;
   }
@@ -666,7 +684,6 @@ extension NetworkPropsExt on NetworkProps {
 @freezed
 abstract class ProxiesStyle with _$ProxiesStyle {
   const factory ProxiesStyle({
-    @Default(ProxiesType.tab) ProxiesType type,
     @Default(ProxiesSortType.none) ProxiesSortType sortType,
     @Default(ProxiesLayout.standard) ProxiesLayout layout,
     @Default(ProxiesIconStyle.none) ProxiesIconStyle iconStyle,
@@ -683,6 +700,11 @@ abstract class ProxiesStyle with _$ProxiesStyle {
     @Default(false) bool hasCustomizedStyle,
   }) = _ProxiesStyle;
 
+  // List-only proxies page: the style type field is
+  // gone, so a stored 'type' ('tab' or 'list' from
+  // older versions) is ignored on decode — tab-style
+  // configs migrate to the list silently and every
+  // other style field is preserved as saved.
   factory ProxiesStyle.fromJson(Map<String, Object?>? json) =>
       json == null ? defaultProxiesStyle : _$ProxiesStyleFromJson(json);
 }

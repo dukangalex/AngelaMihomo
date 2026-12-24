@@ -260,17 +260,18 @@ Future<GlobalKey> _pumpDesktop(
 /// The subscription piece's content rect, found among
 /// the panel's piece contents by its design seat
 /// (desktop grid 2026-12-20 polish: right column
-/// left 1135, width 1107 in the 2242 design space
+/// left 1182, width 1154 in the 2336 design space
+/// (Combined24: design width 2242 -> 2336)
 /// at gapScale 1 — start card first, left).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
-  final s = panel.width / 2242;
+  final s = panel.width / 2336;
   final pieces = find.byWidgetPredicate(
     (w) => w.runtimeType.toString() == '_PieceContent',
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - panel.left - 1135 * s).abs() < 2 &&
-        (r.width - 1107 * s).abs() < 2) {
+    if ((r.left - panel.left - 1182 * s).abs() < 2 &&
+        (r.width - 1154 * s).abs() < 2) {
       return r;
     }
   }
@@ -297,13 +298,13 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
-      final s = panel.width / 2242;
+      final s = panel.width / 2336;
       // T649 (pinned geometry updated to the 7:5
       // grid; the behavioural point — a no-usage
       // subscription never leaves a hollow block —
       // is unchanged): the subscription zone is the
       // left column's seat in the ONE chain card
-      // (1284x360 of the 2242x1470 panel) in both
+      // (1284x360 of the wide panel) in both
       // forms; the no-usage form simply omits the
       // metering rows, and the rates ride in the flow
       // directly under the name instead of being
@@ -341,7 +342,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
-      final s = panel.width / 2242;
+      final s = panel.width / 2336;
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
@@ -382,13 +383,13 @@ void main() {
         expect(tester.takeException(), isNull);
 
         final panel = tester.getRect(find.byType(BlockHomePanel));
-        final s = panel.width / 2242;
+        final s = panel.width / 2336;
         // Three-row start card (2026-12-19) on the
         // desktop grid (2026-12-20 polish): hero
-        // seats left, 1107x224; status and duration
+        // seats left, 1154x224; status and duration
         // share row 1's line, the hint under the
         // status, no label seats.
-        final hero = Rect.fromLTWH(panel.left, panel.top, 1107 * s, 224 * s);
+        final hero = Rect.fromLTWH(panel.left, panel.top, 1154 * s, 224 * s);
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
         final hint = tester.getRect(find.text('长按重启核心'));

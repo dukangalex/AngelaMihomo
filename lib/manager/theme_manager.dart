@@ -21,6 +21,13 @@ class ThemeManager extends ConsumerStatefulWidget {
 
 class _ThemeManagerState extends ConsumerState<ThemeManager> {
   ThemeData? _theme;
+
+  /// Status-bar icon brightness hysteresis (report batch
+  /// 2, mobile only — this path is Android-gated below):
+  /// icons flip only across the outer luminance band, so
+  /// a backdrop tone hovering mid-band cannot flicker
+  /// the status bar.
+  final _statusBarHysteresis = StatusBarHysteresis();
   double? _textScaleFactor;
 
   void _syncThemeMetrics(double textScaleFactor) {
@@ -40,10 +47,16 @@ class _ThemeManagerState extends ConsumerState<ThemeManager> {
     }
     return Consumer(
       builder: (context, ref, _) {
-        final brightness = ref.watch(currentBrightnessProvider);
-        final iconBrightness = brightness == Brightness.light
-            ? Brightness.dark
-            : Brightness.light;
+        // Watch brightness so a theme flip rebuilds here;
+        // the icon decision itself feeds the actual
+        // backdrop tone (theme surface, which the zodiac
+        // base matches) through the hysteresis band — a
+        // mid-band surface keeps the previous decision
+        // instead of flickering.
+        ref.watch(currentBrightnessProvider);
+        final iconBrightness = _statusBarHysteresis.update(
+          Theme.of(context).colorScheme.surface.computeLuminance(),
+        );
         final style = SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: iconBrightness,

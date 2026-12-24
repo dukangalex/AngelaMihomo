@@ -129,7 +129,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             tooltip: appLocalizations.more,
             icon: ValueListenableBuilder<bool>(
               valueListenable: _menuOpenNotifier,
-              builder: (_, isOpen, _) => _MenuDots(isOpen: isOpen),
+              builder: (_, isOpen, _) => _HeaderShortcutIcon(isOpen: isOpen),
             ),
           );
           return button;
@@ -457,10 +457,15 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                         ? contentWidth
                         : dashboardMaxGridWidth,
                     child: SingleChildScrollView(
+                      // Combined24: side padding 16 -> 12
+                      // (dashboardHorizontalPadding) — the
+                      // modules' share of the window grows
+                      // a restrained step on every surface;
+                      // top/bottom accounts unchanged.
                       padding: EdgeInsets.fromLTRB(
-                        16,
+                        dashboardHorizontalPadding,
                         16 + rise + topReserve,
-                        16,
+                        dashboardHorizontalPadding,
                         bottomPadding,
                       ),
                       child: Column(
@@ -709,15 +714,15 @@ class _PreviewMark extends StatelessWidget {
   }
 }
 
-class _MenuDots extends ConsumerWidget {
+class _HeaderShortcutIcon extends ConsumerWidget {
   final bool isOpen;
 
-  const _MenuDots({required this.isOpen});
+  const _HeaderShortcutIcon({required this.isOpen});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isStart = ref.watch(runTimeProvider.select((value) => value != null));
-    return MenuDotsIcon(
+    return ShortcutGridIcon(
       isOpen: isOpen,
       accent: isStart ? context.colorScheme.primary : null,
     );

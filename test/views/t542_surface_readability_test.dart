@@ -122,7 +122,7 @@ void _seedGlobalState(Brightness brightness, {Size size = const Size(400, 900)})
         unfoldSet: {'默认代理'},
       ),
     ],
-    proxiesStyle: defaultProxiesStyle.copyWith(type: ProxiesType.list),
+    proxiesStyle: defaultProxiesStyle,
   );
 }
 

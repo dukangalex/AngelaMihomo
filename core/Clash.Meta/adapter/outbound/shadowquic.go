@@ -134,6 +134,10 @@ func NewShadowQuic(option ShadowQuicOption) (*ShadowQuic, error) {
 	}
 
 	quicConfig := &quic.Config{
+		// T699: explicit 1200 (the QUIC minimum) — some campus
+		// middleboxes drop 1280-byte Initial packets (Bettbox
+		// issue #766); PMTU discovery still grows past it.
+		InitialPacketSize:              1200,
 		Versions:                       quicVersions,
 		InitialStreamReceiveWindow:     uint64(option.ReceiveWindowConn),
 		MaxStreamReceiveWindow:         uint64(option.ReceiveWindowConn),

@@ -133,8 +133,10 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
   int _probeSerial = 0;
   bool _testing = false;
   List<SpeedTestRecord> _records = [];
-  List<(double, double)> _downloadPoints = const [];
-  List<(double, double)> _uploadPoints = const [];
+  final _downloadSeries = SpeedTestPoints();
+  final _uploadSeries = SpeedTestPoints();
+  List<(double, double)> get _downloadPoints => _downloadSeries.points;
+  List<(double, double)> get _uploadPoints => _uploadSeries.points;
 
   @override
   void initState() {
@@ -304,13 +306,9 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       );
       final point = (state.progress, state.speed);
       if (state.phase == SpeedTestPhase.download) {
-        if (_downloadPoints.isEmpty || _downloadPoints.last != point) {
-          _downloadPoints = [..._downloadPoints, point];
-        }
+        _downloadSeries.add(point);
       } else if (state.phase == SpeedTestPhase.upload) {
-        if (_uploadPoints.isEmpty || _uploadPoints.last != point) {
-          _uploadPoints = [..._uploadPoints, point];
-        }
+        _uploadSeries.add(point);
       }
     });
     _syncSpinner(state);
@@ -367,8 +365,8 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       _testing = true;
       _probing = false;
       _state = initial;
-      _downloadPoints = const [];
-      _uploadPoints = const [];
+      _downloadSeries.clear();
+      _uploadSeries.clear();
     });
     _syncSpinner(initial);
     final result = await clashCore.startSpeedTest(

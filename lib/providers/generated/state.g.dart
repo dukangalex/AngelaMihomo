@@ -228,7 +228,7 @@ final class CoreStateProvider
   }
 }
 
-String _$coreStateHash() => r'97dec0fcbbc5308c5821deb2d04a3d668615b8bb';
+String _$coreStateHash() => r'5c248936be2882dad102cdda51c6264f4195ddfd';
 
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
@@ -269,7 +269,7 @@ final class UpdateParamsProvider
   }
 }
 
-String _$updateParamsHash() => r'44fa3a5887774d11e92ae185a523f165a2d39bf5';
+String _$updateParamsHash() => r'746b53b3d6e5c3362ba0ed1eb7189dca5af42595';
 
 @ProviderFor(proxyState)
 final proxyStateProvider = ProxyStateProvider._();
@@ -310,7 +310,7 @@ final class ProxyStateProvider
   }
 }
 
-String _$proxyStateHash() => r'c854ca2b6bdbf095b7db3ee01ec1591e9bda9247';
+String _$proxyStateHash() => r'411c347666dee225a785d50e0a80dc37d1303e8a';
 
 @ProviderFor(trayState)
 final trayStateProvider = TrayStateProvider._();
@@ -476,54 +476,6 @@ final class DashboardStateProvider
 }
 
 String _$dashboardStateHash() => r'2739cc7ce8c3553f593f31fc75be58da117c485a';
-
-@ProviderFor(proxiesActionsState)
-final proxiesActionsStateProvider = ProxiesActionsStateProvider._();
-
-final class ProxiesActionsStateProvider
-    extends
-        $FunctionalProvider<
-          ProxiesActionsState,
-          ProxiesActionsState,
-          ProxiesActionsState
-        >
-    with $Provider<ProxiesActionsState> {
-  ProxiesActionsStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'proxiesActionsStateProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$proxiesActionsStateHash();
-
-  @$internal
-  @override
-  $ProviderElement<ProxiesActionsState> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  ProxiesActionsState create(Ref ref) {
-    return proxiesActionsState(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ProxiesActionsState value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ProxiesActionsState>(value),
-    );
-  }
-}
-
-String _$proxiesActionsStateHash() =>
-    r'84f8a94706233ff5d4b8a456291a4e66c1381c62';
 
 @ProviderFor(startButtonSelectorState)
 final startButtonSelectorStateProvider = StartButtonSelectorStateProvider._();
@@ -831,7 +783,7 @@ final class SortedGroupProxiesProvider
 }
 
 String _$sortedGroupProxiesHash() =>
-    r'6708c9c92734ffb9d5191c74dd580bc67b604a77';
+    r'67f5d1d2a77a7cccf31e32394d8229e84359c99c';
 
 final class SortedGroupProxiesFamily extends $Family
     with
@@ -937,7 +889,7 @@ final class SortedGroupsStateProvider
   }
 }
 
-String _$sortedGroupsStateHash() => r'6f5bd90c6d11ff2d647b70127a76b7e6d5303d1e';
+String _$sortedGroupsStateHash() => r'67eecde376ef3d3cab9737c2d4f13e2403a1adb1';
 
 final class SortedGroupsStateFamily extends $Family
     with $FunctionalFamilyOverride<GroupsState, String> {
@@ -1006,107 +958,6 @@ final class ProxiesListStateProvider
 }
 
 String _$proxiesListStateHash() => r'8246b3165aa0f3a7cd199d42b9c1c1bb54330e1a';
-
-@ProviderFor(proxiesTabState)
-final proxiesTabStateProvider = ProxiesTabStateProvider._();
-
-final class ProxiesTabStateProvider
-    extends
-        $FunctionalProvider<ProxiesTabState, ProxiesTabState, ProxiesTabState>
-    with $Provider<ProxiesTabState> {
-  ProxiesTabStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'proxiesTabStateProvider',
-        isAutoDispose: true,
-        dependencies: <ProviderOrFamily>[queryProvider],
-        $allTransitiveDependencies: <ProviderOrFamily>[
-          ProxiesTabStateProvider.$allTransitiveDependencies0,
-        ],
-      );
-
-  static final $allTransitiveDependencies0 = queryProvider;
-
-  @override
-  String debugGetCreateSourceHash() => _$proxiesTabStateHash();
-
-  @$internal
-  @override
-  $ProviderElement<ProxiesTabState> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  ProxiesTabState create(Ref ref) {
-    return proxiesTabState(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ProxiesTabState value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ProxiesTabState>(value),
-    );
-  }
-}
-
-String _$proxiesTabStateHash() => r'4b6d355c2892208f67bc843ead7687a5816c18e3';
-
-@ProviderFor(proxiesTabControllerState)
-final proxiesTabControllerStateProvider = ProxiesTabControllerStateProvider._();
-
-final class ProxiesTabControllerStateProvider
-    extends
-        $FunctionalProvider<
-          VM2<List<String>, String?>,
-          VM2<List<String>, String?>,
-          VM2<List<String>, String?>
-        >
-    with $Provider<VM2<List<String>, String?>> {
-  ProxiesTabControllerStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'proxiesTabControllerStateProvider',
-        isAutoDispose: true,
-        dependencies: <ProviderOrFamily>[proxiesTabStateProvider],
-        $allTransitiveDependencies: <ProviderOrFamily>[
-          ProxiesTabControllerStateProvider.$allTransitiveDependencies0,
-          ProxiesTabControllerStateProvider.$allTransitiveDependencies1,
-        ],
-      );
-
-  static final $allTransitiveDependencies0 = proxiesTabStateProvider;
-  static final $allTransitiveDependencies1 =
-      ProxiesTabStateProvider.$allTransitiveDependencies0;
-
-  @override
-  String debugGetCreateSourceHash() => _$proxiesTabControllerStateHash();
-
-  @$internal
-  @override
-  $ProviderElement<VM2<List<String>, String?>> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  VM2<List<String>, String?> create(Ref ref) {
-    return proxiesTabControllerState(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(VM2<List<String>, String?> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<VM2<List<String>, String?>>(value),
-    );
-  }
-}
-
-String _$proxiesTabControllerStateHash() =>
-    r'696c680f6aebe856752c31ce3d961753aaad75ca';
 
 @ProviderFor(proxyGroupSelectorState)
 final proxyGroupSelectorStateProvider = ProxyGroupSelectorStateFamily._();
@@ -2630,7 +2481,7 @@ final class CurrentBrightnessProvider
   }
 }
 
-String _$currentBrightnessHash() => r'ab56c47af4fcae773c8f9f81c91800c1e1890b70';
+String _$currentBrightnessHash() => r'a871c31434313d4a6319d82d9b105d430136c728';
 
 @ProviderFor(systemDnsTakeover)
 final systemDnsTakeoverProvider = SystemDnsTakeoverProvider._();

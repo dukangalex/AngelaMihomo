@@ -766,64 +766,57 @@ class AddRuleDialog extends StatefulWidget {
   State<AddRuleDialog> createState() => _AddRuleDialogState();
 }
 
+/// Add/edit one override rule through the shared category
+/// editor (Bettbox form, user video 2026-12-23): type
+/// switching keeps each type's own text, a new rule defaults
+/// to 默认代理 (never GLOBAL, never just the first group),
+/// and the target list matches the connection entry —
+/// DIRECT/REJECT plus every group, GLOBAL last.
 class _AddRuleDialogState extends State<AddRuleDialog> {
-  late RuleAction _ruleAction;
-  late final List<RuleAction> _ruleActions = [
-    if (system.isAndroid) RuleAction.PROCESS_NAME,
-    ...RuleAction.values.where(
-      (item) => !system.isAndroid || item != RuleAction.PROCESS_NAME,
-    ),
-  ];
-  final _ruleTargetController = TextEditingController();
-  final _contentController = TextEditingController();
-  final _ruleProviderController = TextEditingController();
-  final _subRuleController = TextEditingController();
-  bool _noResolve = false;
-  bool _src = false;
-  List<String> _targetItems = [];
-  List<String> _ruleProviderItems = [];
-  List<String> _subRuleItems = [];
-  final _formKey = GlobalKey<FormState>();
+  late RuleEditorController _editor;
+  late List<String> _targets;
+  late List<String> _ruleProviders;
+  late List<String> _subRules;
 
   @override
   void initState() {
-    _initState();
     super.initState();
+    _initState();
   }
 
   void _initState() {
-    _targetItems = [
-      ...widget.snippet.proxyGroups
-          .map((item) => item.name)
-          .where((name) => name != 'GLOBAL'),
-      ...RuleTarget.values.map((item) => item.name),
+    final groupNames = [
+      for (final group in widget.snippet.proxyGroups) group.name,
     ];
-    _ruleProviderItems = [
-      ...widget.snippet.ruleProvider.map((item) => item.name),
+    _targets = ruleTargetOptions(groupNames);
+    _ruleProviders = [
+      for (final item in widget.snippet.ruleProvider) item.name,
     ];
-    _subRuleItems = [...widget.snippet.subRules.map((item) => item.name)];
+    _subRules = [for (final item in widget.snippet.subRules) item.name];
     final currentRule = widget.rule;
     if (currentRule != null) {
-      final parsedRule = ParsedRule.parseString(currentRule.value);
-      _ruleAction = parsedRule.ruleAction;
-      _contentController.text = parsedRule.content ?? '';
-      _ruleTargetController.text = parsedRule.ruleTarget ?? '';
-      _ruleProviderController.text = parsedRule.ruleProvider ?? '';
-      _subRuleController.text = parsedRule.subRule ?? '';
-      _noResolve = parsedRule.noResolve;
-      _src = parsedRule.src;
+      final parsed = ParsedRule.parseString(currentRule.value);
+      _editor = RuleEditorController(
+        action: parsed.ruleAction,
+        initialContents: {
+          if (parsed.content != null) parsed.ruleAction: parsed.content!,
+        },
+        target: (parsed.ruleTarget?.isNotEmpty ?? false)
+            ? parsed.ruleTarget!
+            : defaultOverrideRuleTarget(groupNames),
+        ruleProvider: parsed.ruleProvider ?? '',
+        subRule: parsed.subRule ?? '',
+        noResolve: parsed.noResolve,
+        src: parsed.src,
+      );
       return;
     }
-    _ruleAction = _ruleActions.first;
-    if (_targetItems.isNotEmpty) {
-      _ruleTargetController.text = _targetItems.first;
-    }
-    if (_ruleProviderItems.isNotEmpty) {
-      _ruleProviderController.text = _ruleProviderItems.first;
-    }
-    if (_subRuleItems.isNotEmpty) {
-      _subRuleController.text = _subRuleItems.first;
-    }
+    _editor = RuleEditorController(
+      action: system.isAndroid ? RuleAction.PROCESS_NAME : RuleAction.DOMAIN,
+      target: defaultOverrideRuleTarget(groupNames),
+      ruleProvider: _ruleProviders.isEmpty ? '' : _ruleProviders.first,
+      subRule: _subRules.isEmpty ? '' : _subRules.first,
+    );
   }
 
   @override
@@ -834,116 +827,23 @@ class _AddRuleDialogState extends State<AddRuleDialog> {
     }
   }
 
-  @override
-  void dispose() {
-    _ruleTargetController.dispose();
-    _contentController.dispose();
-    _ruleProviderController.dispose();
-    _subRuleController.dispose();
-    super.dispose();
-  }
-
   Future<void> _handleSubmit() async {
-    final res = _formKey.currentState?.validate();
-    if (res == false) {
-      return;
-    }
-    final parsedRule = ParsedRule(
-      ruleAction: _ruleAction,
-      content: _contentController.text,
-      ruleProvider: _ruleProviderController.text,
-      ruleTarget: _ruleTargetController.text,
-      subRule: _subRuleController.text,
-      noResolve: _noResolve,
-      src: _src,
-    );
+    if (!_editor.validate()) return;
+    final parsed = _editor.parsedRule;
+    if (parsed == null) return;
     final targetRule = widget.rule;
     final rule = targetRule != null
-        ? targetRule.copyWith(value: parsedRule.value)
-        : Rule.value(parsedRule.value);
+        ? targetRule.copyWith(value: parsed.value)
+        : Rule.value(parsed.value);
     await context.dismissKeyboard();
     if (!mounted) return;
     Navigator.of(context).pop(rule);
   }
 
-  Future<void> _pick({
-    required String title,
-    required List<String> options,
-    required TextEditingController controller,
-  }) async {
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    final selected = await globalState.showAdaptiveSheet<String>(
-      child: OptionsDialog<String>(
-        title: title,
-        options: options,
-        textBuilder: (item) => item,
-        value: controller.text,
-      ),
-    );
-    if (selected == null || !mounted) return;
-    setState(() {
-      controller.text = selected;
-    });
-  }
-
   Future<void> _pickPackage() async {
     final selected = await showPackagePicker(context);
     if (selected == null || !mounted) return;
-    setState(() {
-      _contentController.text = selected;
-    });
-  }
-
-  Future<void> _pickRuleAction() async {
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    final selected = await globalState.showAdaptiveSheet<RuleAction>(
-      child: OptionsDialog<RuleAction>(
-        title: appLocalizations.ruleName,
-        options: _ruleActions,
-        textBuilder: (item) => item.value,
-        value: _ruleAction,
-      ),
-    );
-    if (selected == null || !mounted) return;
-    setState(() {
-      _ruleAction = selected;
-    });
-  }
-
-  Widget _buildPicker({
-    required String label,
-    required List<String> options,
-    required TextEditingController controller,
-  }) {
-    return FormField<String>(
-      validator: (_) {
-        if (controller.text.isEmpty) {
-          return appLocalizations.emptyTip(label);
-        }
-        return null;
-      },
-      builder: (field) => _PickerField(
-        label: label,
-        value: controller.text,
-        errorText: field.errorText,
-        onTap: () =>
-            _pick(title: label, options: options, controller: controller),
-      ),
-    );
-  }
-
-  Widget _buildFlag(String label, bool value, ValueChanged<bool> onChanged) {
-    return CommonCard(
-      radius: 12,
-      isSelected: value,
-      onPressed: () => onChanged(!value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Text(label, style: context.textTheme.bodyMedium),
-      ),
-    );
+    _editor.setContent(selected);
   }
 
   @override
@@ -966,120 +866,12 @@ class _AddRuleDialogState extends State<AddRuleDialog> {
             child: Text(appLocalizations.confirm),
           ),
         ],
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
-            children: [
-              _PickerField(
-                label: appLocalizations.ruleName,
-                value: _ruleAction.value,
-                onTap: _pickRuleAction,
-              ),
-              if (_ruleAction == RuleAction.RULE_SET)
-                _buildPicker(
-                  label: appLocalizations.ruleProviders,
-                  options: _ruleProviderItems,
-                  controller: _ruleProviderController,
-                )
-              else if (_ruleAction != RuleAction.MATCH)
-                TextFormField(
-                  controller: _contentController,
-                  maxLines: 1,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: appLocalizations.content,
-                    suffixIcon:
-                        system.isAndroid &&
-                            _ruleAction == RuleAction.PROCESS_NAME
-                        ? IconButton(
-                            icon: const Icon(Icons.add),
-                            onPressed: _pickPackage,
-                          )
-                        : null,
-                  ),
-                  validator: (_) {
-                    if (_contentController.text.isEmpty) {
-                      return appLocalizations.emptyTip(
-                        appLocalizations.content,
-                      );
-                    }
-                    return null;
-                  },
-                ),
-              if (_ruleAction == RuleAction.SUB_RULE)
-                _buildPicker(
-                  label: appLocalizations.subRule,
-                  options: _subRuleItems,
-                  controller: _subRuleController,
-                )
-              else
-                _buildPicker(
-                  label: appLocalizations.ruleTarget,
-                  options: _targetItems,
-                  controller: _ruleTargetController,
-                ),
-              if (_ruleAction.hasParams)
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _buildFlag(
-                      appLocalizations.sourceIp,
-                      _src,
-                      (value) => setState(() => _src = value),
-                    ),
-                    _buildFlag(
-                      appLocalizations.noResolve,
-                      _noResolve,
-                      (value) => setState(() => _noResolve = value),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PickerField extends StatelessWidget {
-  final String label;
-  final String value;
-  final String? errorText;
-  final VoidCallback onTap;
-
-  const _PickerField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.errorText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: InputDecorator(
-        isEmpty: value.isEmpty,
-        decoration: InputDecoration(
-          labelText: label,
-          errorText: errorText,
-          suffixIcon: const Icon(Icons.arrow_drop_down),
-        ),
-        // T492: the field keeps its single line, but the full
-        // value is a long-press away instead of a silent cut.
-        child: TooltipText(
-          text: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.bodyLarge,
-          ),
+        child: RuleEditorForm(
+          controller: _editor,
+          targets: _targets,
+          ruleProviders: _ruleProviders,
+          subRules: _subRules,
+          onPickPackage: system.isAndroid ? _pickPackage : null,
         ),
       ),
     );

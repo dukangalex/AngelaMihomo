@@ -290,7 +290,9 @@ void main() {
                         children: [
                           const SizedBox(height: 4),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: dashboardHorizontalPadding,
+                            ),
                             child: Stack(
                               children: [
                                 BlockHomePanel(data: _fixture(taps)),
@@ -445,7 +447,9 @@ void main() {
             body: MediaQuery(
               data: MediaQueryData(disableAnimations: disableAnimations),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                              horizontal: dashboardHorizontalPadding,
+                            ),
                 child: BlockHomePanel(data: data),
               ),
             ),
@@ -575,15 +579,17 @@ void main() {
     // name is too wide to share its row with the
     // rates) the name takes its own full row.
     // T608: the phone card widened (375 -> 387), so
-    // the name zone is 351 design units (~324 px at
-    // the bench scale); the bound moves with it.
+    // the name zone is 351 design units; Combined24
+    // widened it again (card 395, bench padding
+    // 16 -> 12), so the zone is 359 units at the
+    // 387/411 bench scale; the bound moves with it.
     final size = tester.getSize(name);
-    expect(size.width, lessThanOrEqualTo(351 * 379 / 411 + 0.5));
+    expect(size.width, lessThanOrEqualTo(359 * 387 / 411 + 0.5));
     final widget = tester.widget<Text>(name);
     // The ladder's top rung is the 20-unit design
     // size; the rendered size never exceeds it, and
     // the name never ellipsizes.
-    expect(widget.style!.fontSize!, lessThanOrEqualTo(20 * 379 / 411 + 0.01));
+    expect(widget.style!.fontSize!, lessThanOrEqualTo(20 * 387 / 411 + 0.01));
     expect(widget.overflow, isNot(TextOverflow.ellipsis));
     expect(tester.takeException(), isNull);
   });

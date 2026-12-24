@@ -48,7 +48,16 @@ class LocalConverterService {
     // of CPU a multi-thousand-node subscription costs —
     // runs on a background isolate so conversion never
     // blocks the UI thread.
-    final gathered = await converter.gather(items);
+    final ConverterGathered gathered;
+    try {
+      gathered = await converter.gather(items);
+    } finally {
+      // Gather populated the region memo on this (UI) isolate;
+      // the build isolate has its own. Release the names here
+      // instead of pinning the last subscription's node names
+      // for the session.
+      clearConverterCaches();
+    }
     final result = await Isolate.run(
       () => buildFromGathered(
         gathered,

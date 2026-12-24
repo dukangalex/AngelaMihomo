@@ -118,9 +118,19 @@ void main() {
     );
     expect(frostDecoration.border, isNotNull, reason: 'hairline rim');
     expect(frostDecoration.boxShadow, isNull);
-    // The selected face carries the ellipse highlight
-    // gradient — no shadow (lightness ruling); an idle
-    // face carries neither.
+    // The ellipse highlight is the travelling lens
+    // behind the faces (report batch 2) — gradient +
+    // hairline, no shadow (lightness ruling); faces
+    // themselves stay transparent so the lens reads
+    // through while travelling.
+    final lens = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((d) => d.decoration)
+        .whereType<BoxDecoration>()
+        .where((d) => d.gradient != null && d.border != null)
+        .toList();
+    expect(lens.length, greaterThanOrEqualTo(2), reason: 'frost + lens');
+    expect(lens.every((d) => d.boxShadow == null), isTrue);
     BoxDecoration faceDecoration(String name) => tester
         .widgetList<Container>(
           find.ancestor(of: itemLabel(name), matching: find.byType(Container)),
@@ -129,9 +139,8 @@ void main() {
         .whereType<BoxDecoration>()
         .first;
     final selected = faceDecoration(PageLabel.dashboard.localizedName);
-    expect(selected.gradient, isNotNull, reason: 'ellipse highlight');
-    expect(selected.border, isNotNull);
-    expect(selected.boxShadow, isNull);
+    expect(selected.color, Colors.transparent);
+    expect(selected.gradient, isNull);
     final idle = faceDecoration(PageLabel.proxies.localizedName);
     expect(idle.color, Colors.transparent);
     expect(idle.gradient, isNull);
@@ -357,5 +366,32 @@ void main() {
     await tester.drag(find.text('r20'), const Offset(0, 600));
     await tester.pump();
     expect(scope().minimized, isFalse);
+  });
+
+  testWidgets('lens spring: travels, stretches, settles on target face', (
+    tester,
+  ) async {
+    await pumpBar(tester, currentIndex: 0, onTap: (_) {});
+    double lensLeft() =>
+        tester.getTopLeft(find.byKey(const Key('capsule-lens'))).dx;
+
+    final startLeft = lensLeft();
+    await pumpBar(tester, currentIndex: 5, onTap: (_) {});
+    await tester.pump(const Duration(milliseconds: 90));
+    final midLeft = lensLeft();
+    expect(midLeft, greaterThan(startLeft), reason: 'lens travelling');
+    final midTransform = tester
+        .widgetList<Transform>(find.byType(Transform))
+        .where((t) => t.transform.getMaxScaleOnAxis() > 1.01)
+        .toList();
+    expect(midTransform, isNotEmpty, reason: 'stretch while travelling');
+    await tester.pumpAndSettle();
+    final endLeft = lensLeft();
+    expect(endLeft, greaterThan(midLeft));
+    // Settled lens seats over the last face.
+    final lastFace = tester.getTopLeft(
+      itemLabel(PageLabel.palace.localizedName),
+    );
+    expect((endLeft - lastFace.dx).abs(), lessThan(80));
   });
 }

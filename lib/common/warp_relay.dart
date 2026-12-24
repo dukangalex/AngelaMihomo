@@ -130,6 +130,23 @@ class WarpRelayStore {
 
   bool _failureNotified = false;
 
+  /// Fingerprint of the entry whose registration last failed.
+  /// While it stands, [ensureRelay] for the same entry returns
+  /// null without re-registering, re-logging or re-notifying:
+  /// a Cloudflare self-built front can never close the relay
+  /// loop, and periodic applies retrying it only storm the
+  /// log and the toasts (user定版 2026-12-23: after a failure,
+  /// state unsupported plainly and stop periodic retries).
+  /// The latch is per entry fingerprint, so changing the entry
+  /// tries at once; a deliberate chain-page action clears it
+  /// via [requestManualRetry]; a success clears it too.
+  String? _failedFingerprint;
+
+  /// Entry fingerprints already given their one unsupported
+  /// notice this session (definite Cloudflare self-built front
+  /// + WireGuard exit; see ChainForm.unsupportedCfWg).
+  final Set<String> _unsupportedNotified = {};
+
   bool get hasCredential => _proxy != null;
 
   /// Whether a registration failure still needs its one user-facing
@@ -139,6 +156,22 @@ class WarpRelayStore {
     if (lastError == null || _failureNotified) return false;
     _failureNotified = true;
     return true;
+  }
+
+  /// Whether the unsupported combination for [fingerprint]
+  /// still needs its one user-facing notice. The chain page
+  /// keeps the permanent red notice; this gates only the
+  /// apply-time toast/log so they fire once, not per apply.
+  bool consumeUnsupportedNotice(String fingerprint) =>
+      _unsupportedNotified.add(fingerprint);
+
+  /// A deliberate user action on the chain page (toggling the
+  /// chain, changing a selection, tapping the failure notice)
+  /// may retry registration once. Periodic applies never call
+  /// this, so they cannot restart a failure storm.
+  void requestManualRetry() {
+    _failedFingerprint = null;
+    _failureNotified = false;
   }
 
   @visibleForTesting
@@ -155,6 +188,8 @@ class WarpRelayStore {
     _ensuring = null;
     lastError = null;
     _failureNotified = false;
+    _failedFingerprint = null;
+    _unsupportedNotified.clear();
   }
 
   /// Runtime pin-failure feedback (combined22): the core log
@@ -186,6 +221,10 @@ class WarpRelayStore {
         'WARP relay endpoint pin mismatch at runtime; '
         'credential discarded, re-registering through the entry';
     _failureNotified = false;
+    // The re-registration this invalidation asks for is the
+    // one recovery attempt; if it fails, the failure latch
+    // stops further periodic retries.
+    _failedFingerprint = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_key);
@@ -333,6 +372,15 @@ class WarpRelayStore {
                 : _entryFingerprint == fingerprint))) {
       return Map<String, dynamic>.of(held);
     }
+    // Failure latch: this exact entry already failed once.
+    // Return the recorded failure silently — no registration
+    // attempt, no log line, no toast — until the entry
+    // changes or the user deliberately retries from the
+    // chain page (requestManualRetry).
+    if (_failedFingerprint != null &&
+        _failedFingerprint == (fingerprint ?? '')) {
+      return null;
+    }
     try {
       final res =
           await (register ?? ((via) => clashCore.registerWarpMasque(via: via)))(
@@ -359,6 +407,7 @@ class WarpRelayStore {
       _pinVerified = res['pin-verified'] == true;
       lastError = null;
       _failureNotified = false;
+      _failedFingerprint = null;
       if (_pinVerified) {
         await _persist();
       } else {
@@ -370,6 +419,9 @@ class WarpRelayStore {
       return Map<String, dynamic>.of(relay);
     } on Object catch (e) {
       lastError = e.toString();
+      // Latch this entry: no periodic re-registration, and
+      // this is the one log line for the failure episode.
+      _failedFingerprint = fingerprint ?? '';
       debugPrint('[APP] WARP relay registration failed: $e');
       return null;
     }

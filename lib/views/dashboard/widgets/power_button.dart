@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:angelamihomo/common/motion.dart';
@@ -10,117 +11,122 @@ import 'package:material_ui/material_ui.dart';
 /// that call reports it did not reach the target.
 enum PowerButtonState { idle, starting, connected, stopping, failed }
 
-/// The four-colour cross mark (the app's true mark,
-/// assets/images/icon.png): blue / green / orange /
-/// red clockwise from the top-left, white gaps,
-/// black cross. Colours are sampled from that
-/// file; the shape is the round petal form the
-/// user ruled on 2026-12-16 (see
-/// [FourColorCrossPainter]).
-abstract final class FourColorCrossMark {
+/// The start-card mark's colours (2026-12-23 user
+/// ruling, replacing the four-colour cross): four
+/// rounded squares inside an outer ring, read in
+/// the tray icon's three-state language — disabled
+/// white, enabled in the mark's own colours (blue /
+/// green / red / orange clockwise from the
+/// top-left, sampled from the app icon), and a
+/// weak network flashing enabled/white. The ring
+/// carries the constellation accent while enabled,
+/// white while disabled.
+abstract final class StartSquaresMark {
   static const colors = <Color>[
     Color(0xFF3476C2), // top-left, blue
     Color(0xFF58B059), // top-right, green
     Color(0xFFCD3740), // bottom-right, red
     Color(0xFFF29C39), // bottom-left, orange
   ];
-  static const gap = Color(0xFFFFFFFF);
-  static const cross = Color(0xFF000000);
 
-  /// Monochrome resting face: all four blocks the
-  /// same pale tone, a step darker than the white
-  /// gap so the cross intervals stay readable.
-  static const pale = Color(0xFFD8DBE2);
-  static const paleDim = Color(0xFFC4C9D4);
+  /// Disabled / flash-phase face: plain white, the
+  /// tray's white icon in the same seat.
+  static const white = Color(0xFFFFFFFF);
 }
 
-/// Paints the four-colour cross mark filling [size]
-/// (a square) in the group-avatar form (user ruling
-/// 2026-12-17, two-image comparison: the sector disc
-/// was "不一样"): four rounded quadrant blocks, each
-/// rounded on its own corners, separated by a thick
-/// black cross with a white interval between block
-/// and cross, on a white rounded-square backing —
-/// the mark as the avatar shows it, not sectors of a
-/// circle. [colors] are the four block colours
-/// clockwise from the top-left; [lifts] (0..1 each)
-/// nudge a block diagonally outward — the starting
-/// state's sequential hop, clipped to the backing.
-class FourColorCrossPainter extends CustomPainter {
+/// Paints the start-card mark filling [size] (a
+/// square): an outer ring at the rim and a 2x2 grid
+/// of rounded squares centred inside it. Proportions
+/// keep the retired cross mark's optical seat — the
+/// grid spans 68% of the diameter (the old mark's
+/// size inside the well's ring), the ring stroke is
+/// the well ring's old 4.5% — so the icon weighs the
+/// same on the card, only the glyph changed.
+/// [colors] are the four square colours clockwise
+/// from the top-left; [lifts] (0..1 each) nudge a
+/// square diagonally outward — the starting state's
+/// sequential hop.
+class StartSquaresPainter extends CustomPainter {
+  /// Grid extent as a fraction of the diameter.
+  static const gridRatio = 0.68;
+
+  /// Gap between squares, fraction of the diameter.
+  static const gapRatio = 0.07;
+
+  /// Outer-ring stroke, fraction of the diameter.
+  static const ringRatio = 0.045;
+
   final List<Color> colors;
   final List<double> lifts;
+  final Color ringColor;
 
-  const FourColorCrossPainter({required this.colors, required this.lifts});
+  const StartSquaresPainter({
+    required this.colors,
+    required this.lifts,
+    required this.ringColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
-    final origin = Offset((size.width - s) / 2, (size.height - s) / 2);
-    final bounds = Rect.fromLTWH(origin.dx, origin.dy, s, s);
-    // Circular outer form (user ruling 2026-12-17 "做成圆的"):
-    // the whole mark is clipped to a circle like the group
-    // avatar; blocks and thick black cross unchanged.
-    final backing = RRect.fromRectAndRadius(bounds, Radius.circular(s / 2));
-    canvas.save();
-    canvas.clipRRect(backing);
-    // White backing: the interval around the blocks.
-    canvas.drawRRect(backing, Paint()..color = FourColorCrossMark.gap);
-    // Thick black cross, full width/height.
-    final bar = s * 0.085;
-    final crossPaint = Paint()..color = FourColorCrossMark.cross;
-    canvas.drawRect(
-      Rect.fromLTWH(origin.dx + (s - bar) / 2, origin.dy, bar, s),
-      crossPaint,
+    final center = size.center(Offset.zero);
+    // Outer ring at the rim.
+    final stroke = s * ringRatio;
+    canvas.drawCircle(
+      center,
+      (s - stroke) / 2,
+      Paint()
+        ..color = ringColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke,
     );
-    canvas.drawRect(
-      Rect.fromLTWH(origin.dx, origin.dy + (s - bar) / 2, s, bar),
-      crossPaint,
-    );
-    // Four rounded blocks. Each quadrant leaves a white
-    // interval beside the cross and a hairline at the
-    // outer edge so its own rounded corners read.
-    final white = s * 0.038;
-    final edge = s * 0.012;
-    final block = (s - bar) / 2 - white - edge;
-    final radius = Radius.circular(s * 0.055);
+    // Four rounded squares, clockwise from top-left.
+    final gap = s * gapRatio;
+    final cell = (s * gridRatio - gap) / 2;
+    final corner = Radius.circular(cell * 0.22);
+    final origin = center - Offset(cell + gap / 2, cell + gap / 2);
     const dirs = [Offset(-1, -1), Offset(1, -1), Offset(1, 1), Offset(-1, 1)];
     for (var i = 0; i < 4; i++) {
       final lift = lifts[i].clamp(0.0, 1.0);
       final shift = dirs[i] * (s * 0.018 * lift);
-      final left = dirs[i].dx < 0
-          ? origin.dx + edge
-          : origin.dx + s - edge - block;
-      final top = dirs[i].dy < 0
-          ? origin.dy + edge
-          : origin.dy + s - edge - block;
-      final rect = Rect.fromLTWH(left + shift.dx, top + shift.dy, block, block);
+      final left = origin.dx + (dirs[i].dx < 0 ? 0 : cell + gap);
+      final top = origin.dy + (dirs[i].dy < 0 ? 0 : cell + gap);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, radius),
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(left + shift.dx, top + shift.dy, cell, cell),
+          corner,
+        ),
         Paint()..color = colors[i],
       );
     }
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(FourColorCrossPainter oldDelegate) =>
-      colors != oldDelegate.colors || lifts != oldDelegate.lifts;
+  bool shouldRepaint(StartSquaresPainter oldDelegate) =>
+      colors != oldDelegate.colors ||
+      lifts != oldDelegate.lifts ||
+      ringColor != oldDelegate.ringColor;
 }
 
-/// The enlarged homepage power well: a round base
-/// carrying the four-colour cross mark, replacing
-/// the old power-ring glyph (user ruling
-/// 2026-12-16). State reads off the mark itself:
-/// - connected: the four blocks in full colour;
-/// - starting: the blocks hop in turn, clockwise,
-///   each lighting to full colour as it lifts —
-///   the only looping motion, and the controller
-///   runs only in this state;
-/// - idle / stopping: monochrome pale blocks, the
-///   white gaps and black cross kept;
-/// - failed: pale blocks, red glow, a short shake.
+/// The enlarged homepage power well: the start-card
+/// icon — four squares inside an outer ring — in
+/// the tray's three-state language (2026-12-23):
+/// - idle / stopping / failed: white squares (the
+///   disabled face; failed keeps its red ring, glow
+///   and shake);
+/// - connected: squares in the mark's own colours,
+///   ring in the constellation accent;
+/// - connected on a weak network: the whole mark
+///   flashes own-colours / white every 600ms, the
+///   tray icon's exact cadence, until the tier
+///   recovers or the core stops;
+/// - starting: the squares hop in turn, clockwise,
+///   each lighting to full colour as it lifts — the
+///   only looping motion besides the weak flash,
+///   and its controller runs only in this state.
 /// Reduced motion collapses the hop to a static
-/// full-colour mark (starting) and drops the shake.
+/// full-colour mark (starting), stills the weak
+/// flash at full colour, and drops the shake.
 ///
 /// Pure presentation: the hero piece's own tap layer
 /// owns start/stop and the long-press restart, so
@@ -128,28 +134,33 @@ class FourColorCrossPainter extends CustomPainter {
 class PowerButtonWell extends StatefulWidget {
   final double diameter;
 
-  /// The old power glyph's size; the mark is drawn
-  /// larger than the glyph was (a square mark reads
-  /// smaller than a ring at the same nominal size),
-  /// capped so it stays inside the round base.
+  /// Kept for call-site compatibility; the mark now
+  /// spans the well itself (ring at the rim, squares
+  /// at the old mark's 68% seat inside it).
   final double glyphSize;
   final PowerButtonState state;
 
+  /// Weak-network tier is active (the same signal
+  /// the tray icon flashes on); only flashes while
+  /// [state] is connected.
+  final bool weakNetwork;
+
   /// Theme accent (follows the constellation);
-  /// tints the base glow while starting/connected.
+  /// tints the ring and base glow while
+  /// starting/connected.
   final Color accent;
 
   /// Round base fill.
   final Color fill;
 
-  /// Kept for call-site compatibility; the round
-  /// base's hairline derives from [glyphColor] so it
-  /// stays visible in both brightnesses.
+  /// Kept for call-site compatibility; the ring's
+  /// colour derives from state, [accent] and
+  /// [glyphColor].
   final Color stroke;
 
   /// Resting ink of the surrounding hero; tints the
-  /// round base's hairline. The mark's own colours
-  /// carry the state.
+  /// ring while stopping so the transition reads
+  /// dimmer than the plain disabled white.
   final Color glyphColor;
 
   const PowerButtonWell({
@@ -157,6 +168,7 @@ class PowerButtonWell extends StatefulWidget {
     required this.diameter,
     required this.glyphSize,
     required this.state,
+    this.weakNetwork = false,
     required this.accent,
     required this.fill,
     required this.stroke,
@@ -179,12 +191,25 @@ class _PowerButtonWellState extends State<PowerButtonWell>
     duration: const Duration(milliseconds: 450),
   );
 
+  // Weak-network flash, the tray icon's cadence:
+  // alternate own-colours / white every 600ms while
+  // connected on the weak tier.
+  static const _flashInterval = Duration(milliseconds: 600);
+  Timer? _flashTimer;
+  bool _flashWhite = false;
+
   bool get _looping => widget.state == PowerButtonState.starting;
+
+  bool get _shouldFlash =>
+      widget.state == PowerButtonState.connected &&
+      widget.weakNetwork &&
+      !context.reducedMotion;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncLoop();
+    _syncFlash();
   }
 
   @override
@@ -196,6 +221,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
       _shake.forward(from: 0);
     }
     _syncLoop();
+    _syncFlash();
   }
 
   void _syncLoop() {
@@ -207,37 +233,53 @@ class _PowerButtonWellState extends State<PowerButtonWell>
     }
   }
 
+  void _syncFlash() {
+    if (_shouldFlash) {
+      _flashTimer ??= Timer.periodic(_flashInterval, (_) {
+        if (mounted) setState(() => _flashWhite = !_flashWhite);
+      });
+    } else if (_flashTimer != null) {
+      _flashTimer?.cancel();
+      _flashTimer = null;
+      _flashWhite = false;
+    }
+  }
+
   @override
   void dispose() {
     _loop.dispose();
     _shake.dispose();
+    _flashTimer?.cancel();
     super.dispose();
   }
 
-  /// Block colours and lifts for the current state.
+  /// Square colours and lifts for the current state.
   /// [t] is the hop cycle's phase (0..1); outside
   /// starting it is ignored and lifts rest at zero.
   (List<Color>, List<double>) _markFace(double t, bool reduced) {
-    const full = FourColorCrossMark.colors;
+    const full = StartSquaresMark.colors;
+    const white = StartSquaresMark.white;
     return switch (widget.state) {
+      PowerButtonState.connected when _flashWhite => (
+        List.filled(4, white),
+        const [0.0, 0.0, 0.0, 0.0],
+      ),
       PowerButtonState.connected => (full, const [0.0, 0.0, 0.0, 0.0]),
       PowerButtonState.starting when reduced => (
         full,
         const [0.0, 0.0, 0.0, 0.0],
       ),
       PowerButtonState.starting => _hopping(t),
-      PowerButtonState.idle || PowerButtonState.failed => (
-        List.filled(4, FourColorCrossMark.pale),
-        const [0.0, 0.0, 0.0, 0.0],
-      ),
-      PowerButtonState.stopping => (
-        List.filled(4, FourColorCrossMark.paleDim),
+      PowerButtonState.idle ||
+      PowerButtonState.stopping ||
+      PowerButtonState.failed => (
+        List.filled(4, white),
         const [0.0, 0.0, 0.0, 0.0],
       ),
     };
   }
 
-  /// Each block in turn: lift follows a raised-cosine
+  /// Each square in turn: lift follows a raised-cosine
   /// bump centred on its beat, colour rises from a
   /// washed tint to the full mark colour with it.
   (List<Color>, List<double>) _hopping(double t) {
@@ -251,12 +293,8 @@ class _PowerButtonWellState extends State<PowerButtonWell>
       lifts.add(lift);
       colors.add(
         Color.lerp(
-          Color.lerp(
-            FourColorCrossMark.colors[i],
-            FourColorCrossMark.gap,
-            0.62,
-          ),
-          FourColorCrossMark.colors[i],
+          Color.lerp(StartSquaresMark.colors[i], StartSquaresMark.white, 0.62),
+          StartSquaresMark.colors[i],
           lift,
         )!,
       );
@@ -285,16 +323,21 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   widget.diameter *
                   0.07;
         final (colors, lifts) = _markFace(reduced ? 0 : _loop.value, reduced);
-        // Approved sample (2026-12-17): the mark
-        // shrinks to 68% centred inside a theme
-        // outer ring, gap between mark and ring.
-        final markSize = widget.diameter * 0.68;
+        // Ring in the tray's language: white while
+        // disabled (and in the flash's white phase),
+        // accent while enabled, red on failure; the
+        // stopping transition dims through glyph ink.
         final ringColor = failed
             ? const Color(0xFFE5484D)
-            : (state == PowerButtonState.idle ||
-                  state == PowerButtonState.stopping)
-            ? widget.glyphColor.withValues(alpha: 0.55)
-            : widget.accent;
+            : switch (state) {
+                PowerButtonState.idle => StartSquaresMark.white,
+                PowerButtonState.stopping => widget.glyphColor.withValues(
+                  alpha: 0.55,
+                ),
+                PowerButtonState.connected when _flashWhite =>
+                  StartSquaresMark.white,
+                _ => widget.accent,
+              };
         return Transform.translate(
           offset: Offset(shakeX, 0),
           child: AnimatedContainer(
@@ -302,16 +345,6 @@ class _PowerButtonWellState extends State<PowerButtonWell>
             curve: AppCurves.standard,
             width: widget.diameter,
             height: widget.diameter,
-            // Foreground ring: the failed outline
-            // overlays the disc rim instead of
-            // insetting it.
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.diameter / 2),
-              border: Border.all(
-                color: ringColor,
-                width: widget.diameter * 0.045,
-              ),
-            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.diameter / 2),
               boxShadow: [
@@ -344,8 +377,12 @@ class _PowerButtonWellState extends State<PowerButtonWell>
             ),
             child: Center(
               child: CustomPaint(
-                size: Size.square(markSize),
-                painter: FourColorCrossPainter(colors: colors, lifts: lifts),
+                size: Size.square(widget.diameter),
+                painter: StartSquaresPainter(
+                  colors: colors,
+                  lifts: lifts,
+                  ringColor: ringColor,
+                ),
               ),
             ),
           ),

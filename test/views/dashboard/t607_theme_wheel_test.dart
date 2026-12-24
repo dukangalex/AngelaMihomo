@@ -569,8 +569,13 @@ void main() {
       reason:
           'card width grew past the design width: 2400=${at2400.width}, 2880=${at2880.width}',
     );
+    // Combined24: the wide design widened to 2336,
+    // so the 1920 scale reads 0.822 and the capped
+    // 1.15 card stands at a 1.399 ratio — still
+    // capped (uncapped would be 1.5), identical
+    // between 2880 and 3200 above.
     expect(
-      at2880.width / at1920.width < 1.35,
+      at2880.width / at1920.width < 1.45,
       isTrue,
       reason:
           'card width ratio 2880/1920 = ${at2880.width / at1920.width} (uncapped would be 1.5)',

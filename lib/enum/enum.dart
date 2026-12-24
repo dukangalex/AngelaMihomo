@@ -181,8 +181,6 @@ enum CommonCardType { plain, filled }
 //   CommonCardType get variant => CommonCardType.plain;
 // }
 
-enum ProxiesType { tab, list }
-
 enum ProxiesLayout { loose, standard, tight }
 
 enum ProxyCardType { expand, shrink, min }
@@ -423,7 +421,6 @@ enum FunctionTag {
   renderPause,
   updatePageIndex,
   pageChange,
-  proxiesTabChange,
   logs,
   requests,
   autoScrollToEnd,
@@ -782,7 +779,7 @@ enum ImportOption { code, url, file }
 
 enum NodeRole { landing, regular }
 
-enum ScrollPositionCacheKeys { tools, profiles, proxiesList, proxiesTabList }
+enum ScrollPositionCacheKeys { tools, profiles, proxiesList }
 
 enum DelayAnimationType {
   none,

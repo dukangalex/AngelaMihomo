@@ -15,6 +15,17 @@ upstream commit noted in its place.
 
 ## Entries
 
+### QUIC InitialPacketSize 1200 on TUIC/Hysteria/Hysteria2/ShadowQUIC (2026-12-24, T699)
+
+Some campus middleboxes drop 1280-byte QUIC Initial packets
+(Bettbox issue #766), so TUIC never connects there. The four
+QUIC outbounds in `adapter/outbound/` (tuic.go, hysteria.go,
+hysteria2.go, shadowquic.go) now set `InitialPacketSize: 1200`
+(the QUIC minimum) explicitly; path MTU discovery still grows
+past it, so throughput on healthy paths is unaffected. MASQUE
+already set 1242. Re-sync: re-apply unless upstream sets an
+explicit initial packet size on these outbounds.
+
 ### Memory live-set bounds: MASQUE h2 idle close + classical payload blob (2026-12-23)
 
 Real-device evidence was a 269MB reading with an approximately

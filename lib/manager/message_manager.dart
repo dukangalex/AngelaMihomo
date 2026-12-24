@@ -191,7 +191,12 @@ class MessageManagerState extends State<MessageManager> {
   }
 
   void _ensureTicker() {
-    _ticker ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+    // 100 ms (c24 optimize): the tick only advances the
+    // front toast's remaining bar and expiry; 50 ms rebuilt
+    // the whole toast stack 20x/s for a bar nobody can read
+    // at that granularity. Halving it changes no timing
+    // semantics beyond 50 ms of expiry granularity.
+    _ticker ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (_entries.isEmpty) {
         _ticker?.cancel();
         _ticker = null;
@@ -221,7 +226,7 @@ class MessageManagerState extends State<MessageManager> {
       if (_entries.isEmpty) return;
       final front = _entries.last;
       if (front.isLoading || front.exiting) return;
-      front.remaining -= const Duration(milliseconds: 50);
+      front.remaining -= const Duration(milliseconds: 100);
       if (front.remaining <= Duration.zero) {
         _removeEntry(front);
       } else {

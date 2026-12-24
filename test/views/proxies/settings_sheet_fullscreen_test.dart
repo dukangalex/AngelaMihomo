@@ -86,9 +86,7 @@ void _seedState({
     ),
     currentProfileId: null,
     profiles: const [],
-    // List type so the icon-style section (list-only)
-    // is present alongside the other four sections.
-    proxiesStyle: defaultProxiesStyle.copyWith(type: ProxiesType.list),
+    proxiesStyle: defaultProxiesStyle,
   );
 }
 
@@ -218,8 +216,13 @@ void main() {
     expect(find.byType(CloseButton), findsOneWidget);
     // Live preview plus the option sections.
     expect(find.text('外观预览'), findsOneWidget);
-    for (final section in ['风格', '排序', '布局', '尺寸']) {
+    for (final section in ['排序', '布局', '尺寸']) {
       expect(find.text(section), findsOneWidget, reason: section);
+    }
+    // List-only: no style-type section and no
+    // tab/list choices anywhere in the sheet.
+    for (final gone in ['风格', '标签页', '列表']) {
+      expect(find.text(gone), findsNothing, reason: gone);
     }
     // Icon style is the last section; reachable by
     // scrolling the sheet body.

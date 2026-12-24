@@ -889,6 +889,11 @@ class GlobalState {
       await prefs.remove(customDashboardTitleKey);
     }
     await prefs?.remove(customSidebarIconKey);
+    // The emergency entry pool feature was removed; drop
+    // its stored state (sources and validated
+    // nodes with credentials) so nothing of it lingers or can
+    // be injected into a chain entry group again.
+    await prefs?.remove('emergency_pool_v1');
 
     final synced = config.managedProps.syncedVersion;
     if (synced != null &&
@@ -1378,13 +1383,24 @@ class GlobalState {
       targets.add(overlay);
     }
     policy['external-targets'] = targets;
-    // WARP relay middle hop: a TCP-stream entry (ws/xhttp/gRPC —
-    // Cloudflare-style fronts forward only DNS UDP) cannot carry a
-    // WireGuard exit's UDP, so the device relay is injected
-    // between entry and exit automatically, zero configuration.
-    // A pair that can already carry UDP stays direct. Registration
-    // failure falls back to the direct chain and is surfaced, never
-    // silent; the chain page keeps the original advisory then.
+    // WARP relay middle hop: a TCP-stream entry (ws/xhttp/gRPC)
+    // may not carry a WireGuard exit's UDP, so the device relay
+    // is injected between entry and exit automatically, zero
+    // configuration (verified through airport ws entries). A
+    // pair that can already carry UDP stays direct.
+    //
+    // The one unsupported combination (user定版 2026-12-23,
+    // Bettbox parity): a recognisable Cloudflare self-built
+    // front (workers.dev / pages.dev) + WireGuard/IPv6 exit.
+    // Such entries forward only DNS UDP and the relay loop
+    // through them does not close, so no registration is even
+    // attempted — assembly falls back to direct with one
+    // explicit notice, and the chain page keeps the permanent
+    // red unsupported notice with the alternatives. An entry
+    // that cannot be told apart from an airport entry is never
+    // declared unsupported; its relay registration failure
+    // likewise falls back explicitly, latches, and does not
+    // retry periodically or storm the log/toasts.
     //
     // Library nodes bound to this profile are chain-selectable
     // entries too; they are not in the profile config, so merge
@@ -1397,16 +1413,32 @@ class GlobalState {
           if (node.activeOf(profile.id, managed: profile.isManaged)) node.proxy,
       ],
     };
-    if (exitLanding != null &&
-        chainFormOf(
-              entryConfig: entryConfig,
-              entryKind: chain.entryKind,
-              entry: chain.entry,
-              exitConfig: exitConfig,
-              exitKind: exitLanding.kind,
-              exit: exitLanding.name,
-            ) ==
-            ChainForm.warpRelay) {
+    final chainForm = exitLanding == null
+        ? ChainForm.direct
+        : chainFormOf(
+            entryConfig: entryConfig,
+            entryKind: chain.entryKind,
+            entry: chain.entry,
+            exitConfig: exitConfig,
+            exitKind: exitLanding.kind,
+            exit: exitLanding.name,
+          );
+    if (chainForm == ChainForm.unsupportedCfWg) {
+      final fingerprint = warpRelayEntryFingerprint(
+        chain.entry,
+        chainLeafProxies(entryConfig, chain.entryKind, chain.entry),
+      );
+      if (WarpRelayStore.instance.consumeUnsupportedNotice(fingerprint)) {
+        commonPrint.error(
+          'Chain unsupported: Cloudflare self-built front + '
+          'WireGuard/IPv6 exit; fell back to direct, may not pass',
+        );
+        showNotifier(
+          appLocalizations.chainWarnCfEntryWgUnsupported,
+          kind: ToastKind.error,
+        );
+      }
+    } else if (chainForm == ChainForm.warpRelay) {
       final relay = await WarpRelayStore.instance.ensureRelay(
         entry: chain.entry,
         // Name + leaf-shape fingerprint binding (combined22):
@@ -1425,21 +1457,20 @@ class GlobalState {
         commonPrint.log(
           'Chain translation relay assembled: entry -> WARP relay -> exit',
         );
-      } else {
-        // Failure is explicit with its reason, never a silent
-        // permanent "not ready": the chain page shows the reason
-        // and re-applying (or tapping the notice) retries.
+      } else if (WarpRelayStore.instance.consumeFailureNotice()) {
+        // Failure is explicit with its reason, exactly once per
+        // episode: the chain page keeps the red notice, and
+        // only a deliberate chain-page action retries — periodic
+        // applies neither re-register nor re-log nor re-toast.
         commonPrint.error(
           'Chain translation relay registration failed: '
           '${WarpRelayStore.instance.lastError}',
         );
-        if (WarpRelayStore.instance.consumeFailureNotice()) {
-          showNotifier(
-            '${appLocalizations.chainWarpRelayRegisterFailed}'
-            '\n${WarpRelayStore.instance.lastError ?? ''}',
-            kind: ToastKind.error,
-          );
-        }
+        showNotifier(
+          '${appLocalizations.chainWarpRelayRegisterFailed}'
+          '\n${WarpRelayStore.instance.lastError ?? ''}',
+          kind: ToastKind.error,
+        );
       }
     }
     return policy;
@@ -1548,16 +1579,10 @@ class GlobalState {
     // with zero manual steps and survive subscription
     // updates. Managed region anchoring is name-derived on
     // the core side; the region names travel with the patch.
-    // T692: validated emergency-pool nodes ride the same patch
-    // channel, targeted only at the chain entry groups (see
-    // EmergencyPoolStore.patchNodes). Reading the pool here is
-    // local-only — no fetch, no test — and a disabled or expired
-    // pool contributes nothing.
-    await EmergencyPoolStore.instance.ensureLoaded();
-    final nodesPatch = [
-      ...config.nodes.patchOf(profile.id, managed: profile.isManaged),
-      ...EmergencyPoolStore.instance.patchNodes(),
-    ];
+    final nodesPatch = config.nodes.patchOf(
+      profile.id,
+      managed: profile.isManaged,
+    );
     var regionNames = const <String>[];
     if (profile.isManaged && nodesPatch.isNotEmpty) {
       final catalog = await ManagedScript.catalog(config.managedProps);

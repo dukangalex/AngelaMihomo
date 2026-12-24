@@ -124,9 +124,8 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       _pendingScrollToTop = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTop());
     }
-    final added = _groupsWithRows(
-      widget,
-    ).difference(_groupsWithRows(oldWidget));
+    final added = _groupsWithRows(widget)
+        .difference(_groupsWithRows(oldWidget));
     if (added.length != 1 || !TickerMode.valuesOf(context).enabled) return;
     _expandingGroup = added.first;
     _expandController.forward(from: 0);
@@ -428,25 +427,34 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
         _rise = rise;
         return CommonScrollBar(
           controller: _scrollController,
-          child: CustomScrollView(
-            key: const PageStorageKey<String>('proxies_list'),
-            controller: _scrollController,
-            clipBehavior: Clip.hardEdge,
-            slivers: [
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 16 + rise + floatingTopBarReserve(context),
+          // Working-interval calibration (report batch 3):
+          // same seat as logs/connections — zero cache
+          // during the route transition, one viewport
+          // each side once settled.
+          child: RouteScrollCacheBuilder(
+            builder: (_, cacheExtent) => CustomScrollView(
+              key: const PageStorageKey<String>('proxies_list'),
+              controller: _scrollController,
+              scrollCacheExtent: cacheExtent,
+              clipBehavior: Clip.hardEdge,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 16 + rise + floatingTopBarReserve(context),
+                  ),
                 ),
-              ),
-              for (final group in widget.groups)
-                _buildGroupSliver(
-                  group,
-                  headerHeight,
-                  itemHeight,
-                  autoStickyHeader,
+                for (final group in widget.groups)
+                  _buildGroupSliver(
+                    group,
+                    headerHeight,
+                    itemHeight,
+                    autoStickyHeader,
+                  ),
+                SliverPadding(
+                  padding: EdgeInsets.only(bottom: _bottomPadding()),
                 ),
-              SliverPadding(padding: EdgeInsets.only(bottom: _bottomPadding())),
-            ],
+              ],
+            ),
           ),
         );
       },

@@ -124,18 +124,6 @@ abstract class ProxiesListState with _$ProxiesListState {
 }
 
 @freezed
-abstract class ProxiesTabState with _$ProxiesTabState {
-  const factory ProxiesTabState({
-    required List<Group> groups,
-    required String? currentGroupName,
-    required ProxiesSortType proxiesSortType,
-    required ProxyCardType proxyCardType,
-    required num sortNum,
-    required int columns,
-  }) = _ProxiesTabState;
-}
-
-@freezed
 abstract class ProxyGroupSelectorState with _$ProxyGroupSelectorState {
   const factory ProxyGroupSelectorState({
     required String? testUrl,
@@ -226,15 +214,6 @@ extension PackageListSelectorStateExt on PackageListSelectorState {
 
     return combined..sort(comparePackages);
   }
-}
-
-@freezed
-abstract class ProxiesActionsState with _$ProxiesActionsState {
-  const factory ProxiesActionsState({
-    required PageLabel pageLabel,
-    required ProxiesType type,
-    required bool hasProviders,
-  }) = _ProxiesActionsState;
 }
 
 @freezed

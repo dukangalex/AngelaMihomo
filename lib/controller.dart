@@ -2645,7 +2645,6 @@ class AppController {
         );
     _ref.read(proxiesStyleSettingProvider.notifier).updateState((state) {
       return state.copyWith(
-        type: ProxiesType.list,
         iconStyle: ProxiesIconStyle.icon,
         hasCustomizedStyle: true,
       );
@@ -2654,7 +2653,7 @@ class AppController {
 
   void applyListIconStyle([List<Group>? groups]) {
     final style = _ref.read(proxiesStyleSettingProvider);
-    if (style.hasCustomizedStyle || style.type != ProxiesType.list) return;
+    if (style.hasCustomizedStyle) return;
     final List<Group> current = groups ?? _ref.read(groupsProvider);
     if (!current.any((group) => group.icon.trim().isNotEmpty)) return;
     _ref.read(proxiesStyleSettingProvider.notifier).updateState((state) {

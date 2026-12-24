@@ -341,13 +341,27 @@ String _foldTrad(String text) =>
 /// service's gather phase clear it before starting.
 final _matchedRegionsCache = <String, ({List<int> geo, List<int> extras})>{};
 
+/// Hard cap (c24 optimize): a 20k-node conversion must not pin
+/// every distinct name for the session. Oldest entries evict;
+/// a re-match is a pure function, so eviction costs CPU only.
+const _matchedRegionsCacheCap = 8192;
+
 void clearConverterCaches() => _matchedRegionsCache.clear();
 
+/// Test seam: entries currently pinned by the memo.
+int get converterCacheSizeForTest => _matchedRegionsCache.length;
+
 ({List<int> geo, List<int> extras}) _matchedRegions(String name) {
-  final cached = _matchedRegionsCache[name];
-  if (cached != null) return cached;
+  final cached = _matchedRegionsCache.remove(name);
+  if (cached != null) {
+    _matchedRegionsCache[name] = cached;
+    return cached;
+  }
   final result = _matchedRegionsUncached(name);
   _matchedRegionsCache[name] = result;
+  while (_matchedRegionsCache.length > _matchedRegionsCacheCap) {
+    _matchedRegionsCache.remove(_matchedRegionsCache.keys.first);
+  }
   return result;
 }
 
@@ -961,14 +975,21 @@ class LocalConverter {
     String? used,
     String? expire,
   }) async {
-    final gathered = await gather(items);
-    return buildFromGathered(
-      gathered,
-      skeletonJson: skeletonJson,
-      traffic: traffic,
-      used: used,
-      expire: expire,
-    );
+    try {
+      final gathered = await gather(items);
+      return buildFromGathered(
+        gathered,
+        skeletonJson: skeletonJson,
+        traffic: traffic,
+        used: used,
+        expire: expire,
+      );
+    } finally {
+      // The memo is per-conversion (see _matchedRegionsCache);
+      // retaining it pinned every node name of the last
+      // conversion for the whole session (double-hold).
+      clearConverterCaches();
+    }
   }
 }
 

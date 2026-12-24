@@ -368,6 +368,68 @@ void chainComboWarningTests() {
         isEmpty,
       );
     });
+    test('CF self-built front + WG exit warns unsupported', () {
+      // workers.dev server host: recognisably a Cloudflare
+      // self-built front (user定版 2026-12-23).
+      expect(
+        warn(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'my-front.example.workers.dev',
+              'port': 443,
+            },
+          ]),
+        ),
+        [ChainComboWarning.cfSelfBuiltEntryWgExitUnsupported],
+      );
+      // pages.dev riding in the ws Host header behind a
+      // preferred-IP server is the same front.
+      expect(
+        warn(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'trojan',
+              'network': 'xhttp',
+              'server': '203.0.113.7',
+              'xhttp-opts': {'host': 'front.pages.dev'},
+            },
+          ]),
+        ),
+        [ChainComboWarning.cfSelfBuiltEntryWgExitUnsupported],
+      );
+      // Airport ws entry (custom domain) is never declared
+      // unsupported: the relay path through it is verified.
+      expect(
+        warn(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'node.airport.example.com',
+              'ws-opts': {
+                'headers': {'Host': 'node.airport.example.com'},
+              },
+            },
+          ]),
+        ),
+        [ChainComboWarning.entryTcpOnlyTransport],
+      );
+      // Lookalike hosts do not match the suffix rule.
+      expect(isCloudflareSelfBuiltLeaf({'server': 'evilworkers.dev'}), isFalse);
+      expect(
+        isCloudflareSelfBuiltLeaf({'server': 'workers.dev.evil.example'}),
+        isFalse,
+      );
+      expect(
+        isCloudflareSelfBuiltLeaf({'server': 'A.Workers.DEV:443'}),
+        isTrue,
+      );
+    });
     test('WG exit on UDP 443 endpoint: no warning', () {
       expect(
         warn(
@@ -491,6 +553,83 @@ void chainFormTests() {
         ],
       );
       expect(form(mixed, entryKind: ChainTargetKind.group), ChainForm.direct);
+    });
+    test('CF self-built front + WG exit judges unsupported', () {
+      expect(
+        form(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'front.example.workers.dev',
+            },
+          ]),
+        ),
+        ChainForm.unsupportedCfWg,
+      );
+      // Airport ws entry keeps the verified relay form.
+      expect(
+        form(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'node.airport.example.com',
+            },
+          ]),
+        ),
+        ChainForm.warpRelay,
+      );
+      // CF front + TCP exit stays direct: only the
+      // WireGuard/IPv6 landing combination is unsupported.
+      expect(
+        form(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'front.example.workers.dev',
+            },
+          ]),
+          exit: cfg([
+            {'name': 'wg', 'type': 'vless', 'network': 'tcp'},
+          ]),
+        ),
+        ChainForm.direct,
+      );
+      // Mixed group (CF member + airport member) is not
+      // declared unsupported: the relay can ride the airport
+      // member.
+      final mixed = cfg(
+        [
+          {
+            'name': 'a',
+            'type': 'vless',
+            'network': 'ws',
+            'server': 'front.example.workers.dev',
+          },
+          {
+            'name': 'b',
+            'type': 'vless',
+            'network': 'ws',
+            'server': 'node.airport.example.com',
+          },
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        form(mixed, entryKind: ChainTargetKind.group),
+        ChainForm.warpRelay,
+      );
     });
     test('unknown leaves and missing configs judge direct', () {
       expect(form(null), ChainForm.direct);

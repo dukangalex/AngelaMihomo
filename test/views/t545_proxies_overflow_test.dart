@@ -8,9 +8,7 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/proxies/card.dart';
 import 'package:angelamihomo/views/proxies/list.dart';
-import 'package:angelamihomo/views/proxies/tab.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -140,7 +138,6 @@ List<Group> _groups() {
 void _seedGlobalState(
   Brightness brightness, {
   ProxyCardType cardType = ProxyCardType.expand,
-  ProxiesType proxiesType = ProxiesType.list,
 }) {
   globalState.appState = AppState(
     brightness: brightness,
@@ -165,10 +162,7 @@ void _seedGlobalState(
         unfoldSet: {'默认代理'},
       ),
     ],
-    proxiesStyle: defaultProxiesStyle.copyWith(
-      type: proxiesType,
-      cardType: cardType,
-    ),
+    proxiesStyle: defaultProxiesStyle.copyWith(cardType: cardType),
   );
 }
 
@@ -239,69 +233,6 @@ Future<void> _pumpList(
                     },
                   ),
                   if (withOverlay) const ZodiacWatermarkOverlay(),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-/// Pumps one tab-mode group view (the grid whose bottom padding
-/// T545 raises) with the shell watermark overlay above it.
-/// Columns 2 is the production count for a 400dp-wide standard
-/// layout (getProxiesColumns).
-Future<void> _pumpTab(
-  WidgetTester tester,
-  GlobalKey key, {
-  required Brightness brightness,
-  required ProxyCardType cardType,
-}) async {
-  await _loadFonts(tester);
-  _seedGlobalState(brightness, cardType: cardType, proxiesType: ProxiesType.tab);
-  tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(400, 900);
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(
-        locale: const Locale('zh', 'CN'),
-        supportedLocales: AppLocalizations.delegate.supportedLocales,
-        localizationsDelegates: [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        theme: _themeFor(brightness),
-        home: RepaintBoundary(
-          key: key,
-          child: Scaffold(
-            body: MediaQuery(
-              data: MediaQueryData(
-                size: const Size(400, 900),
-                textScaler: const TextScaler.linear(1.4),
-                padding: const EdgeInsets.only(bottom: 24),
-                viewPadding: const EdgeInsets.only(bottom: 24),
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ZodiacBackdrop(),
-                  Consumer(
-                    builder: (context, ref, _) {
-                      globalState.appController = AppController(context, ref);
-                      globalState.measure = Measure.of(context, 1.4);
-                      globalState.theme = CommonTheme.of(context, 1.4);
-                      return ProxyGroupView(
-                        group: _groups().first,
-                        columns: 2,
-                        cardType: cardType,
-                      );
-                    },
-                  ),
-                  const ZodiacWatermarkOverlay(),
                 ],
               ),
             ),
@@ -399,7 +330,9 @@ void main() {
         await tester.pumpAndSettle();
         final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
         final lastHeaderRect = tester.getRect(
-          find.byKey(const ValueKey('header_Netflix & Disney+ Streaming Unlock')),
+          find.byKey(
+            const ValueKey('header_Netflix & Disney+ Streaming Unlock'),
+          ),
         );
         // ignore: avoid_print
         print(
@@ -437,55 +370,5 @@ void main() {
       await _capture(tester, key, 'a-tail-expand-light');
       expect(lastHeaderRect.bottom, lessThanOrEqualTo(trioRect.top + 0.5));
     });
-  });
-
-  group('A: watermark tail clearance (tab view)', () {
-    for (final cardType in ProxyCardType.values) {
-      for (final brightness in Brightness.values) {
-        testWidgets(
-          'last row clears the trio (${cardType.name}, ${brightness.name})',
-          (tester) async {
-            final key = GlobalKey();
-            await _pumpTab(
-              tester,
-              key,
-              brightness: brightness,
-              cardType: cardType,
-            );
-            expect(tester.takeException(), isNull);
-            final gridScrollable = find.descendant(
-              of: find.byType(GridView),
-              matching: find.byType(Scrollable),
-            );
-            final position =
-                tester.state<ScrollableState>(gridScrollable).position;
-            position.jumpTo(position.maxScrollExtent);
-            await tester.pumpAndSettle();
-            final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
-            var maxCardBottom = 0.0;
-            for (final card in find.byType(ProxyCard).evaluate()) {
-              final rect = tester.getRect(find.byWidget(card.widget));
-              if (rect.bottom > maxCardBottom) maxCardBottom = rect.bottom;
-            }
-            // ignore: avoid_print
-            print(
-              'T545 A tab ${cardType.name}/${brightness.name}: '
-              'trioTop=${trioRect.top} maxCardBottom=$maxCardBottom',
-            );
-            await _capture(
-              tester,
-              key,
-              'a-tab-tail-${cardType.name}-${brightness.name}',
-            );
-            expect(
-              maxCardBottom,
-              lessThanOrEqualTo(trioRect.top + 0.5),
-              reason:
-                  'the last grid row must scroll fully above the watermark trio',
-            );
-          },
-        );
-      }
-    }
   });
 }

@@ -12,6 +12,24 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// The chain combination notice text: red (theme error
+/// colour), normal size, fully wrapped — never small print
+/// or grey hint text (user定版 2026-12-23: a front that does
+/// not support UDP is stated in red, Bettbox-style). The
+/// surrounding ListItem supplies the normal subtitle size;
+/// only the colour is forced here so no subtitle tone can
+/// soften it.
+class ChainComboWarningText extends StatelessWidget {
+  final String text;
+
+  const ChainComboWarningText(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: TextStyle(color: context.colorScheme.error));
+  }
+}
+
 class ProfileChainPage extends ConsumerStatefulWidget {
   final Profile profile;
 
@@ -213,14 +231,17 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
   String _comboWarningMessage(ChainComboWarning warning) => switch (warning) {
     ChainComboWarning.ipv6OnlyExitIpv6Off =>
       appLocalizations.chainWarnIpv6OnlyOff,
-    // The WARP relay now covers this combination automatically;
-    // only a failed registration falls back to the direct chain
-    // with the original advisory.
+    // The WARP relay covers an airport ws entry automatically;
+    // the notice still states in red that a Cloudflare
+    // self-built front in this combination is unsupported.
+    // Only a failed registration falls back to the direct
+    // chain, and that fallback is stated, never silent.
     ChainComboWarning.entryTcpOnlyTransport =>
-      WarpRelayStore.instance.hasCredential ||
-              WarpRelayStore.instance.lastError == null
+      WarpRelayStore.instance.lastError == null
           ? appLocalizations.chainWarnEntryTcpOnly
           : appLocalizations.chainWarnWarpRelayFailed,
+    ChainComboWarning.cfSelfBuiltEntryWgExitUnsupported =>
+      appLocalizations.chainWarnCfEntryWgUnsupported,
   };
 
   String _issueMessage(ProfileChainIssue issue) => switch (issue) {
@@ -242,6 +263,10 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
       setState(() => _error = _issueMessage(issue));
       return;
     }
+    // A deliberate chain-page action is the one manual retry
+    // for a latched relay registration failure; periodic
+    // applies never retry on their own.
+    WarpRelayStore.instance.requestManualRetry();
     setState(() {
       _saving = true;
       _error = null;
@@ -378,9 +403,12 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
             exit: editing.name,
           )
         : null;
+    // Same merged entry view as the form judgement above, so
+    // a library-node entry warns (or not) exactly as assembly
+    // will judge it.
     final comboWarnings = chain.enabled && editing != null
         ? chainComboWarnings(
-            entryConfig: _byProfile[widget.profile.id]?.config,
+            entryConfig: entryConfig,
             entryKind: chain.entryKind,
             entry: chain.entry,
             exitConfig: landingProfile?.config,
@@ -389,17 +417,6 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
             globalIpv6Enabled: globalState.config.patchClashConfig.ipv6,
           )
         : const <ChainComboWarning>[];
-    // One merged tip item: relay explanation plus script hint
-    // (two separate 提示 rows duplicated the title, 2026-12-23).
-    final relayTip =
-        comboWarnings.any(
-          (w) =>
-              w == ChainComboWarning.entryTcpOnlyTransport &&
-              (WarpRelayStore.instance.hasCredential ||
-                  WarpRelayStore.instance.lastError == null),
-        )
-        ? _comboWarningMessage(ChainComboWarning.entryTcpOnlyTransport)
-        : null;
     return CommonScaffold(
       title: appLocalizations.chainTitle,
       body: !_ready
@@ -424,11 +441,19 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                   if (chainForm != null)
                     ListItem(
                       title: Text(appLocalizations.chainForm),
-                      subtitle: Text(
-                        chainForm == ChainForm.warpRelay
-                            ? appLocalizations.chainFormWarpRelay
-                            : appLocalizations.chainFormDirect,
-                      ),
+                      // The unsupported form is red too: the
+                      // combination itself is unsupported, not
+                      // a grey footnote.
+                      subtitle: chainForm == ChainForm.unsupportedCfWg
+                          ? ChainComboWarningText(
+                              appLocalizations.chainFormUnsupported,
+                            )
+                          : Text(
+                              chainForm == ChainForm.warpRelay
+                                  ? appLocalizations.chainFormWarpRelay
+                                  : appLocalizations.chainFormDirect,
+                            ),
+                      subtitleWrap: true,
                     ),
                   if (_error != null || issue != null)
                     ListItem(
@@ -448,40 +473,33 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                       ),
                     ),
                   for (final warning in comboWarnings)
-                    // The TCP-entry combination is covered by the
-                    // automatic translation relay: that is
-                    // information, not "not ready" (combined19:
-                    // the attention title showed permanently even
-                    // while claiming auto-enabled). Only a failed
-                    // registration is an attention item — with its
-                    // reason, and tapping it retries assembly.
-                    if (!(warning == ChainComboWarning.entryTcpOnlyTransport &&
-                        (WarpRelayStore.instance.hasCredential ||
-                            WarpRelayStore.instance.lastError == null)))
-                      ListItem(
-                        title: Text(appLocalizations.chainAttention),
-                        subtitle: Text(
-                          warning == ChainComboWarning.entryTcpOnlyTransport &&
-                                  WarpRelayStore.instance.lastError != null
-                              ? '${_comboWarningMessage(warning)}\n'
-                                    '${WarpRelayStore.instance.lastError}'
-                              : _comboWarningMessage(warning),
-                          style: TextStyle(color: context.colorScheme.error),
-                        ),
-                        subtitleWrap: true,
-                        onTap:
-                            warning == ChainComboWarning.entryTcpOnlyTransport
-                            ? () => _commit(chain)
-                            : null,
+                    // A front that does not support UDP is
+                    // stated in red, Bettbox-style (user定版
+                    // 2026-12-23) — never buried in the grey
+                    // tip row, even while the relay covers an
+                    // airport entry. Tapping a failed-registration
+                    // notice is the one manual retry; the
+                    // definite unsupported notice has no retry,
+                    // only the alternatives in its text.
+                    ListItem(
+                      title: Text(appLocalizations.chainAttention),
+                      subtitle: ChainComboWarningText(
+                        warning == ChainComboWarning.entryTcpOnlyTransport &&
+                                WarpRelayStore.instance.lastError != null
+                            ? '${_comboWarningMessage(warning)}\n'
+                                  '${WarpRelayStore.instance.lastError}'
+                            : _comboWarningMessage(warning),
                       ),
+                      subtitleWrap: true,
+                      onTap:
+                          warning == ChainComboWarning.entryTcpOnlyTransport &&
+                              WarpRelayStore.instance.lastError != null
+                          ? () => _commit(chain)
+                          : null,
+                    ),
                   ListItem(
                     title: Text(appLocalizations.tip),
-                    subtitle: Text(
-                      [
-                        ?relayTip,
-                        appLocalizations.chainExitScriptHint,
-                      ].join('\n'),
-                    ),
+                    subtitle: Text(appLocalizations.chainExitScriptHint),
                     subtitleWrap: true,
                   ),
                   if (entryChoices.isEmpty)

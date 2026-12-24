@@ -648,8 +648,15 @@ abstract class Dns with _$Dns {
     @Default(false)
     @JsonKey(name: 'fake-ip-disable-mapping')
     bool fakeIpDisableMapping,
+    // No '*' entry: in blacklist mode '*' matches every domain,
+    // so the inherited Bettbox factory list silently disabled
+    // fake-ip entirely (all real-ip) while enhanced-mode said
+    // fake-ip — the opposite of the converter skeleton's
+    // selective filter. Only the classes below take real-ip;
+    // everything else gets fake-ip (anti-pollution, domain
+    // rules stay exact). Stored factory lists migrate in
+    // _migrateFactoryFakeIpFilter.
     @Default([
-      '*',
       'geosite:private',
       'geosite:category-ntp',
       'geosite:geolocation-cn',
@@ -720,8 +727,10 @@ abstract class Dns with _$Dns {
   factory Dns.safeDnsFromJson(Map<String, Object?> json) {
     try {
       return Dns.fromJson(
-        _migrateFactoryV4Dns(
-          _migrateFactorySystemDns(_migrateBettboxRuleSets(json)),
+        _migrateFactoryFakeIpFilter(
+          _migrateFactoryV4Dns(
+            _migrateFactorySystemDns(_migrateBettboxRuleSets(json)),
+          ),
         ),
       );
     } catch (_) {
@@ -853,6 +862,28 @@ Map<String, Object?> _migrateFactoryV4Dns(Map<String, Object?> json) {
     'direct-nameserver': factory.directNameserver,
     'nameserver-policy': factory.nameserverPolicy,
   };
+}
+
+// Stored settings still carrying the old factory fake-ip-filter
+// (leading '*' — blacklist mode, so fake-ip never engaged) move
+// to the selective factory list. Exact-match discipline as the
+// migrations above: only the untouched factory list moves; a
+// user-edited list, '*' included, is kept verbatim.
+Map<String, Object?> _migrateFactoryFakeIpFilter(Map<String, Object?> json) {
+  const oldFactory = [
+    '*',
+    'geosite:private',
+    'geosite:category-ntp',
+    'geosite:geolocation-cn',
+    'geosite:connectivity-check',
+    'DOMAIN-SUFFIX,ts.net',
+  ];
+  final filter = json['fake-ip-filter'];
+  if (filter is! List || filter.length != oldFactory.length) return json;
+  for (var i = 0; i < oldFactory.length; i++) {
+    if (filter[i] != oldFactory[i]) return json;
+  }
+  return {...json, 'fake-ip-filter': const Dns().fakeIpFilter};
 }
 
 extension DnsExt on Dns {

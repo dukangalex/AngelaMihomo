@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 import 'package:angelamihomo/models/config.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -249,8 +251,17 @@ class _TailscaleEntrySubtitleState
   void initState() {
     super.initState();
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (globalState.backgroundMode.value) return;
+      // Visibility gate (c24 optimize): this subtitle lives
+      // on the tools page, which stays mounted off-screen;
+      // polling from every other page was invisible work.
+      if (!foregroundWorkAllowed(
+        lifecycleState: WidgetsBinding.instance.lifecycleState,
+        backgroundMode: globalState.backgroundMode.value,
+      )) {
+        return;
+      }
       if (!mounted || _checking) return;
+      if (ref.read(currentPageLabelProvider) != PageLabel.tools) return;
       if (!tailscaleCurrentProps(ref).enabled) return;
       if (_status?.kind == TailscaleStatusKind.connected) return;
       unawaited(_check());
@@ -268,7 +279,13 @@ class _TailscaleEntrySubtitleState
     _checking = true;
     final status = await tailscaleFetchStatus(enabled: true);
     _checking = false;
-    if (mounted) setState(() => _status = status);
+    // Only the phase word paints from this read; an
+    // unchanged kind rebuilds nothing.
+    if (mounted && status.kind != _status?.kind) {
+      setState(() => _status = status);
+    } else {
+      _status = status;
+    }
   }
 
   @override
@@ -332,8 +349,19 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
   void initState() {
     super.initState();
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (globalState.backgroundMode.value) return;
+      // Visibility gate (c24 optimize): the home header
+      // stays mounted under every other page; its 3 s status
+      // poll only runs while the dashboard is in front.
+      if (!foregroundWorkAllowed(
+        lifecycleState: WidgetsBinding.instance.lifecycleState,
+        backgroundMode: globalState.backgroundMode.value,
+      )) {
+        return;
+      }
       if (!mounted || _checking) return;
+      if (ref.read(currentPageLabelProvider) != PageLabel.dashboard) {
+        return;
+      }
       if (!tailscaleCurrentProps(ref).enabled) return;
       unawaited(_check());
     });
@@ -355,10 +383,16 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
     // old profile's; drop it and let the next poll
     // read the new profile's own status.
     if (mounted && ref.read(currentProfileIdProvider) == profileId) {
-      setState(() {
+      // The header paints only the phase; traffic counters
+      // moving under a steady kind rebuild nothing.
+      if (status.kind == _status?.kind && _statusProfileId == profileId) {
         _status = status;
-        _statusProfileId = profileId;
-      });
+      } else {
+        setState(() {
+          _status = status;
+          _statusProfileId = profileId;
+        });
+      }
     }
   }
 

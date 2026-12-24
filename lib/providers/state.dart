@@ -446,22 +446,6 @@ DashboardState dashboardState(Ref ref) {
 }
 
 @riverpod
-ProxiesActionsState proxiesActionsState(Ref ref) {
-  final pageLabel = ref.watch(currentPageLabelProvider);
-  final hasProviders = ref.watch(
-    providersProvider.select((state) => state.isNotEmpty),
-  );
-  final type = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.type),
-  );
-  return ProxiesActionsState(
-    pageLabel: pageLabel,
-    hasProviders: hasProviders,
-    type: type,
-  );
-}
-
-@riverpod
 StartButtonSelectorState startButtonSelectorState(Ref ref) {
   final isInit = ref.watch(initProvider);
   final hasProfile = ref.watch(
@@ -978,8 +962,7 @@ GroupsState sortedGroupsState(Ref ref, String query) {
   final groupsState = ref.watch(filterGroupsStateProvider(query));
   // No sort-type shortcut: even under the default order the
   // unfolded groups go through sortedGroupProxies so the
-  // auto-select entry stays pinned first in the list layout
-  // exactly as in the tab layout.
+  // auto-select entry stays pinned first in the list.
   final unfoldSet = ref.watch(unfoldSetProvider);
   return GroupsState(
     value: [
@@ -1009,42 +992,6 @@ ProxiesListState proxiesListState(Ref ref) {
     currentUnfoldSet: currentUnfoldSet,
     proxyCardType: cardType,
     columns: columns,
-  );
-}
-
-@Riverpod(dependencies: [Query])
-ProxiesTabState proxiesTabState(Ref ref) {
-  final query = ref.watch(queryProvider);
-  final currentGroups = ref.watch(filterGroupsStateProvider(query));
-  final currentGroupName = ref.watch(
-    currentProfileProvider.select((state) => state?.currentGroupName),
-  );
-  final vm2 = ref.watch(
-    proxiesStyleSettingProvider.select(
-      (state) => VM2(a: state.sortType, b: state.cardType),
-    ),
-  );
-  final sortNum = ref.watch(sortNumProvider);
-  final columns = ref.watch(getProxiesColumnsProvider);
-  return ProxiesTabState(
-    groups: currentGroups.value,
-    currentGroupName: currentGroupName,
-    proxiesSortType: vm2.a,
-    proxyCardType: vm2.b,
-    sortNum: sortNum,
-    columns: columns,
-  );
-}
-
-@Riverpod(dependencies: [proxiesTabState])
-VM2<List<String>, String?> proxiesTabControllerState(Ref ref) {
-  return ref.watch(
-    proxiesTabStateProvider.select(
-      (state) => VM2(
-        a: state.groups.map((group) => group.name).toList(),
-        b: state.currentGroupName,
-      ),
-    ),
   );
 }
 

@@ -5,7 +5,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/data_update_backoff.dart';
-import 'package:angelamihomo/common/emergency_pool_service.dart';
 import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/common/external_control.dart';
 import 'package:angelamihomo/common/geo_data.dart';
@@ -35,8 +34,6 @@ class ApplicationState extends ConsumerState<Application>
   Timer? _autoUpdateGroupTaskTimer;
   Timer? _autoUpdateProfilesTaskTimer;
   Timer? _autoUpdateDataTaskTimer;
-  Timer? _emergencyPoolTaskTimer;
-  Timer? _emergencyPoolFirstRunTimer;
 
   /// T614: failure memory for the data-channel auto update — see
   /// [DataUpdateBackoff]. Lifecycle re-arms must not re-issue a
@@ -302,15 +299,6 @@ class ApplicationState extends ConsumerState<Application>
       unawaited(SystemNavigator.setFrameworkHandlesBack(true));
     }
     globalState.backgroundMode.addListener(_syncAutoUpdateTasks);
-    // T692: pool changes (enable/disable/refresh/kick) re-apply
-    // the profile so the chain entry group follows at once.
-    EmergencyPoolStore.instance.onPoolChanged = () {
-      if (!globalState.isInit) return;
-      globalState.appController.applyProfileDebounce(
-        silence: true,
-        reason: 'emergency-pool',
-      );
-    };
     _syncAutoUpdateTasks();
     globalState.appController = AppController(context, ref);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -380,10 +368,6 @@ class ApplicationState extends ConsumerState<Application>
       _autoUpdateDataTaskTimer = null;
       _autoUpdateDataFirstRunTimer?.cancel();
       _autoUpdateDataFirstRunTimer = null;
-      _emergencyPoolTaskTimer?.cancel();
-      _emergencyPoolTaskTimer = null;
-      _emergencyPoolFirstRunTimer?.cancel();
-      _emergencyPoolFirstRunTimer = null;
       return;
     }
     if (_autoUpdateGroupTaskTimer == null) {
@@ -395,28 +379,6 @@ class ApplicationState extends ConsumerState<Application>
     if (_autoUpdateDataTaskTimer == null) {
       _autoUpdateDataTask();
     }
-    if (_emergencyPoolTaskTimer == null) {
-      _emergencyPoolTask();
-    }
-  }
-
-  /// T692: emergency-pool upkeep, foreground-only like every
-  /// other unattended task here — backgrounding cancels both
-  /// timers, so no source fetch or node test ever starts in the
-  /// background. The tick itself is cheap: the store decides
-  /// whether anything is due (revalidation at most every 15
-  /// minutes, source fetch at most every 30), and a disabled
-  /// pool — the default — does no network work at all.
-  void _emergencyPoolTask() {
-    _emergencyPoolFirstRunTimer?.cancel();
-    _emergencyPoolFirstRunTimer = Timer(
-      const Duration(seconds: 45),
-      () => unawaited(EmergencyPoolService.foregroundTick()),
-    );
-    _emergencyPoolTaskTimer = Timer.periodic(
-      EmergencyPoolLimits.revalidateInterval,
-      (_) => unawaited(EmergencyPoolService.foregroundTick()),
-    );
   }
 
   void _autoUpdateGroupTask() {

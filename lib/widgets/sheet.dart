@@ -121,7 +121,11 @@ Future<T?> showSheet<T>({
   SheetProps props = const SheetProps(),
 }) {
   final isMobile = globalState.appState.viewMode == ViewMode.mobile;
-  return switch (isMobile) {
+  // Modal push factor (report batch 2): the eyebrow bar
+  // and dock recede in sync while the sheet is up; the
+  // sheet never reaches back into the page.
+  ModalPushFactor.push();
+  final future = switch (isMobile) {
     true => showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
@@ -150,6 +154,7 @@ Future<T?> showSheet<T>({
       },
     ),
   };
+  return future.whenComplete(ModalPushFactor.pop);
 }
 
 Future<T?> showExtend<T>(
@@ -158,8 +163,9 @@ Future<T?> showExtend<T>(
   ExtendProps props = const ExtendProps(),
 }) {
   final isMobile = globalState.appState.viewMode == ViewMode.mobile;
-  return switch (isMobile || props.forceFull) {
-    true => BaseNavigator.push(context, builder(context, SheetType.page)),
+  if (!isMobile && !props.forceFull) ModalPushFactor.push();
+  final future = switch (isMobile || props.forceFull) {
+    true => BaseNavigator.push<T>(context, builder(context, SheetType.page)),
     false => showModalSideSheet<T>(
       useSafeArea: props.useSafeArea,
       context: context,
@@ -170,6 +176,9 @@ Future<T?> showExtend<T>(
       },
     ),
   };
+  return (isMobile || props.forceFull)
+      ? future
+      : future.whenComplete(ModalPushFactor.pop);
 }
 
 class AdaptiveSheetScaffold extends StatelessWidget {
@@ -228,14 +237,11 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     // leading button (same maybePop semantics, so PopScope discard
     // guards still run) instead of relying on the implied one.
     final showBack =
-        type == SheetType.page ||
-        (sideSheet && actions.isNotEmpty);
+        type == SheetType.page || (sideSheet && actions.isNotEmpty);
     final appBar = AppBar(
       automaticallyImplyLeading: false,
       leading: showBack
-          ? BackButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-            )
+          ? BackButton(onPressed: () => Navigator.of(context).maybePop())
           : null,
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -630,7 +636,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
               // one source like every other glass face;
               // this sheet keeps its own sigma for its
               // area, as glass.dart's contract allows.
-              filter: glassFilter(sigma: 13, saturation: 1.5, contrast: 1.06, lift: 0.05),
+              filter: xiheGlassFilter(sigma: 13),
               child: Container(color: backgroundColor),
             ),
           ),

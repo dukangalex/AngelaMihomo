@@ -296,17 +296,19 @@ void main() {
     // row and VPN/system-proxy pair), subscription
     // chain below, six cards 3x2, theme full width
     // at the bottom; the stack stands 752 tall.
-    'hero': Rect.fromLTWH(12, 0, 387, 64),
-    'tun': Rect.fromLTWH(24, 100, 145.2, 36),
-    'sysProxy': Rect.fromLTWH(169.2, 100, 217.8, 36),
-    'subscription': Rect.fromLTWH(12, 157, 387, 150),
-    'group': Rect.fromLTWH(12, 308, 387, 54),
-    'nodeLine': Rect.fromLTWH(12, 363, 387, 50),
-    'todayTraffic': Rect.fromLTWH(12, 424, 123.67, 95.5),
-    'connections': Rect.fromLTWH(143.67, 424, 123.67, 95.5),
-    'memory': Rect.fromLTWH(275.33, 424, 123.67, 95.5),
-    'intranet': Rect.fromLTWH(12, 527.5, 123.67, 95.5),
-    'zodiac': Rect.fromLTWH(12, 634, 387, 118),
+    // Combined24: side margin 12 -> 8, cards 395
+    // wide, cabin at 20/371, tiles 126.33 wide.
+    'hero': Rect.fromLTWH(8, 0, 395, 64),
+    'tun': Rect.fromLTWH(20, 100, 148.4, 36),
+    'sysProxy': Rect.fromLTWH(168.4, 100, 222.6, 36),
+    'subscription': Rect.fromLTWH(8, 157, 395, 150),
+    'group': Rect.fromLTWH(8, 308, 395, 54),
+    'nodeLine': Rect.fromLTWH(8, 363, 395, 50),
+    'todayTraffic': Rect.fromLTWH(8, 424, 126.33, 95.5),
+    'connections': Rect.fromLTWH(142.33, 424, 126.33, 95.5),
+    'memory': Rect.fromLTWH(276.67, 424, 126.33, 95.5),
+    'intranet': Rect.fromLTWH(8, 527.5, 126.33, 95.5),
+    'zodiac': Rect.fromLTWH(8, 634, 395, 118),
   };
 
   for (final brightness in Brightness.values) {
@@ -366,7 +368,7 @@ void main() {
                             const SizedBox(height: 4),
                             Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
+                                horizontal: dashboardHorizontalPadding,
                               ),
                               child: Stack(
                                 children: [

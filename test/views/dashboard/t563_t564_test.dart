@@ -236,8 +236,8 @@ const _benches = <_KindBench>[
   _KindBench(HomeLayoutKind.trio, Size(1156, 290), [389, 767], 'VPN'),
   _KindBench(
     HomeLayoutKind.wide,
-    Size(2242, 1096),
-    [1121],
+    Size(2336, 1096),
+    [1168],
     '虚拟网卡',
     bandSplits: [526],
   ),

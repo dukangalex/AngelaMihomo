@@ -166,11 +166,14 @@ BlockHomeData _data() {
 /// toolbar(56) - dock reserve(90, in shell flow);
 /// panel budget = viewport - scroll top(16) -
 /// spacer(12) - grid(0, default home) - breathing(16);
-/// avail width = min(window, 1760 cap) - 32 padding.
+/// avail width = min(window, content cap) minus the
+/// scroll's side padding (Combined24: 12 a side).
 ({double availWidth, double budget, double viewport}) _chrome(Size window) {
   final viewport = window.height - 40 - kToolbarHeight - 90;
   return (
-    availWidth: math.min(window.width, dashboardMaxGridWidth) - 32,
+    availWidth:
+        math.min(window.width, dashboardMaxGridWidth) -
+        2 * dashboardHorizontalPadding,
     budget: viewport - 16 - 12 - 16,
     viewport: viewport,
   );
@@ -274,7 +277,12 @@ void main() {
                     const SizedBox(height: kToolbarHeight),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        padding: const EdgeInsets.fromLTRB(
+                          dashboardHorizontalPadding,
+                          16,
+                          dashboardHorizontalPadding,
+                          0,
+                        ),
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: SizedBox(

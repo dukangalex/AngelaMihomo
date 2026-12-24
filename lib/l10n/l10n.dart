@@ -4320,16 +4320,6 @@ class AppLocalizations {
     return Intl.message('Min', name: 'min', desc: '', args: []);
   }
 
-  /// `Tab`
-  String get tab {
-    return Intl.message('Tab', name: 'tab', desc: '', args: []);
-  }
-
-  /// `List`
-  String get list {
-    return Intl.message('List', name: 'list', desc: '', args: []);
-  }
-
   /// `Delay`
   String get delay {
     return Intl.message('Delay', name: 'delay', desc: '', args: []);
@@ -4338,11 +4328,6 @@ class AppLocalizations {
   /// `Health`
   String get health {
     return Intl.message('Health', name: 'health', desc: '', args: []);
-  }
-
-  /// `Style`
-  String get style {
-    return Intl.message('Style', name: 'style', desc: '', args: []);
   }
 
   /// `Size`
@@ -6474,6 +6459,46 @@ class AppLocalizations {
     return Intl.message(
       'Active only when System Proxy is on',
       name: 'bypassDomainDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No bypass domains. Matching hosts will go through the system proxy. Tap below to restore the built-in defaults, or add your own with +.`
+  String get bypassDomainEmptyDesc {
+    return Intl.message(
+      'No bypass domains. Matching hosts will go through the system proxy. Tap below to restore the built-in defaults, or add your own with +.',
+      name: 'bypassDomainEmptyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hosts listed here skip the system proxy and connect directly; this only applies while System Proxy is on. The built-in defaults cover localhost and private LAN ranges so local services keep working. Use * as a wildcard, e.g. *.example.com. Clearing the list is respected and never refilled automatically; use Restore defaults to bring the built-in list back.`
+  String get bypassDomainGuideBody {
+    return Intl.message(
+      'Hosts listed here skip the system proxy and connect directly; this only applies while System Proxy is on. The built-in defaults cover localhost and private LAN ranges so local services keep working. Use * as a wildcard, e.g. *.example.com. Clearing the list is respected and never refilled automatically; use Restore defaults to bring the built-in list back.',
+      name: 'bypassDomainGuideBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore defaults`
+  String get restoreDefaults {
+    return Intl.message(
+      'Restore defaults',
+      name: 'restoreDefaults',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This list is empty. Tap + at the bottom right to add an entry.`
+  String get listEmptyDesc {
+    return Intl.message(
+      'This list is empty. Tap + at the bottom right to add an entry.',
+      name: 'listEmptyDesc',
       desc: '',
       args: [],
     );
@@ -16038,20 +16063,30 @@ class AppLocalizations {
     );
   }
 
-  /// `TCP-only entry with a UDP exit: WARP relay enabled automatically, no setup needed.`
+  /// `TCP entry with a UDP exit: WARP relay enabled automatically. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP); use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit.`
   String get chainWarnEntryTcpOnly {
     return Intl.message(
-      'TCP-only entry with a UDP exit: WARP relay enabled automatically, no setup needed.',
+      'TCP entry with a UDP exit: WARP relay enabled automatically. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP); use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit.',
       name: 'chainWarnEntryTcpOnly',
       desc: '',
       args: [],
     );
   }
 
-  /// `Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. The WARP translation relay should have covered this automatically, but registering it failed, so the chain fell back to direct: self-built Cloudflare-style entries forward only DNS UDP, and the WireGuard handshake may not pass. Check the network and re-enable the chain to retry registration, or use an airport entry / native-UDP entry (Hysteria2/TUIC/WireGuard) as the front.`
+  /// `Unsupported: self-built Cloudflare front + WireGuard/IPv6 exit. Cloudflare entries do not forward UDP, so the handshake cannot pass; the chain fell back to direct and may not connect. Use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit.`
+  String get chainWarnCfEntryWgUnsupported {
+    return Intl.message(
+      'Unsupported: self-built Cloudflare front + WireGuard/IPv6 exit. Cloudflare entries do not forward UDP, so the handshake cannot pass; the chain fell back to direct and may not connect. Use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit.',
+      name: 'chainWarnCfEntryWgUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP relay registration failed; the chain fell back to direct and may not connect. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP). Use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit; tap to retry manually — there is no automatic periodic retry.`
   String get chainWarnWarpRelayFailed {
     return Intl.message(
-      'Every entry rides a TCP-stream transport (ws/xhttp/gRPC) and the exit is WireGuard, which needs UDP. The WARP translation relay should have covered this automatically, but registering it failed, so the chain fell back to direct: self-built Cloudflare-style entries forward only DNS UDP, and the WireGuard handshake may not pass. Check the network and re-enable the chain to retry registration, or use an airport entry / native-UDP entry (Hysteria2/TUIC/WireGuard) as the front.',
+      'WARP relay registration failed; the chain fell back to direct and may not connect. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP). Use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit; tap to retry manually — there is no automatic periodic retry.',
       name: 'chainWarnWarpRelayFailed',
       desc: '',
       args: [],
@@ -16083,10 +16118,20 @@ class AppLocalizations {
     );
   }
 
-  /// `WARP relay registration failed; the chain fell back to direct and the WireGuard exit may not connect`
+  /// `Unsupported (self-built Cloudflare front → WireGuard/IPv6 exit)`
+  String get chainFormUnsupported {
+    return Intl.message(
+      'Unsupported (self-built Cloudflare front → WireGuard/IPv6 exit)',
+      name: 'chainFormUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP relay registration failed; fell back to direct, may not connect. If the entry is a self-built Cloudflare front, this combination is unsupported`
   String get chainWarpRelayRegisterFailed {
     return Intl.message(
-      'WARP relay registration failed; the chain fell back to direct and the WireGuard exit may not connect',
+      'WARP relay registration failed; fell back to direct, may not connect. If the entry is a self-built Cloudflare front, this combination is unsupported',
       name: 'chainWarpRelayRegisterFailed',
       desc: '',
       args: [],
@@ -19298,6 +19343,336 @@ class AppLocalizations {
     );
   }
 
+  /// `Matches this exact domain only.`
+  String get ruleDescDomain {
+    return Intl.message(
+      'Matches this exact domain only.',
+      name: 'ruleDescDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches this domain and all its subdomains.`
+  String get ruleDescDomainSuffix {
+    return Intl.message(
+      'Matches this domain and all its subdomains.',
+      name: 'ruleDescDomainSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches domains containing this text.`
+  String get ruleDescDomainKeyword {
+    return Intl.message(
+      'Matches domains containing this text.',
+      name: 'ruleDescDomainKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches domains by regular expression.`
+  String get ruleDescDomainRegex {
+    return Intl.message(
+      'Matches domains by regular expression.',
+      name: 'ruleDescDomainRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches a GeoSite category, e.g. cn or google.`
+  String get ruleDescGeosite {
+    return Intl.message(
+      'Matches a GeoSite category, e.g. cn or google.',
+      name: 'ruleDescGeosite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches an IPv4 range, e.g. 203.0.113.0/24.`
+  String get ruleDescIpCidr {
+    return Intl.message(
+      'Matches an IPv4 range, e.g. 203.0.113.0/24.',
+      name: 'ruleDescIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches an IPv6 range, e.g. 2001:db8::/32.`
+  String get ruleDescIpCidr6 {
+    return Intl.message(
+      'Matches an IPv6 range, e.g. 2001:db8::/32.',
+      name: 'ruleDescIpCidr6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches IPs ending with this suffix.`
+  String get ruleDescIpSuffix {
+    return Intl.message(
+      'Matches IPs ending with this suffix.',
+      name: 'ruleDescIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the destination IP's ASN number.`
+  String get ruleDescIpAsn {
+    return Intl.message(
+      'Matches the destination IP\'s ASN number.',
+      name: 'ruleDescIpAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the destination IP's country/region code.`
+  String get ruleDescGeoip {
+    return Intl.message(
+      'Matches the destination IP\'s country/region code.',
+      name: 'ruleDescGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the source IP's country/region code.`
+  String get ruleDescSrcGeoip {
+    return Intl.message(
+      'Matches the source IP\'s country/region code.',
+      name: 'ruleDescSrcGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the source IP's ASN number.`
+  String get ruleDescSrcIpAsn {
+    return Intl.message(
+      'Matches the source IP\'s ASN number.',
+      name: 'ruleDescSrcIpAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches a source IP range.`
+  String get ruleDescSrcIpCidr {
+    return Intl.message(
+      'Matches a source IP range.',
+      name: 'ruleDescSrcIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches source IPs ending with this suffix.`
+  String get ruleDescSrcIpSuffix {
+    return Intl.message(
+      'Matches source IPs ending with this suffix.',
+      name: 'ruleDescSrcIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the destination port.`
+  String get ruleDescDstPort {
+    return Intl.message(
+      'Matches the destination port.',
+      name: 'ruleDescDstPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the source port.`
+  String get ruleDescSrcPort {
+    return Intl.message(
+      'Matches the source port.',
+      name: 'ruleDescSrcPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound (listening) port.`
+  String get ruleDescInPort {
+    return Intl.message(
+      'Matches the inbound (listening) port.',
+      name: 'ruleDescInPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound type, e.g. SOCKS or TUN.`
+  String get ruleDescInType {
+    return Intl.message(
+      'Matches the inbound type, e.g. SOCKS or TUN.',
+      name: 'ruleDescInType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound user name.`
+  String get ruleDescInUser {
+    return Intl.message(
+      'Matches the inbound user name.',
+      name: 'ruleDescInUser',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound name.`
+  String get ruleDescInName {
+    return Intl.message(
+      'Matches the inbound name.',
+      name: 'ruleDescInName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the full process path.`
+  String get ruleDescProcessPath {
+    return Intl.message(
+      'Matches the full process path.',
+      name: 'ruleDescProcessPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the process path by regular expression.`
+  String get ruleDescProcessPathRegex {
+    return Intl.message(
+      'Matches the process path by regular expression.',
+      name: 'ruleDescProcessPathRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the process (app) name.`
+  String get ruleDescProcessName {
+    return Intl.message(
+      'Matches the process (app) name.',
+      name: 'ruleDescProcessName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the process name by regular expression.`
+  String get ruleDescProcessNameRegex {
+    return Intl.message(
+      'Matches the process name by regular expression.',
+      name: 'ruleDescProcessNameRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the app user ID (UID).`
+  String get ruleDescUid {
+    return Intl.message(
+      'Matches the app user ID (UID).',
+      name: 'ruleDescUid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the network type: tcp or udp.`
+  String get ruleDescNetwork {
+    return Intl.message(
+      'Matches the network type: tcp or udp.',
+      name: 'ruleDescNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the DSCP value.`
+  String get ruleDescDscp {
+    return Intl.message(
+      'Matches the DSCP value.',
+      name: 'ruleDescDscp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches a rule provider (rule set).`
+  String get ruleDescRuleSet {
+    return Intl.message(
+      'Matches a rule provider (rule set).',
+      name: 'ruleDescRuleSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All sub-conditions must match: ((A),(B)).`
+  String get ruleDescAnd {
+    return Intl.message(
+      'All sub-conditions must match: ((A),(B)).',
+      name: 'ruleDescAnd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Any sub-condition matches: ((A),(B)).`
+  String get ruleDescOr {
+    return Intl.message(
+      'Any sub-condition matches: ((A),(B)).',
+      name: 'ruleDescOr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The sub-condition must not match: ((A)).`
+  String get ruleDescNot {
+    return Intl.message(
+      'The sub-condition must not match: ((A)).',
+      name: 'ruleDescNot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hands matching traffic to a sub-rule set.`
+  String get ruleDescSubRule {
+    return Intl.message(
+      'Hands matching traffic to a sub-rule set.',
+      name: 'ruleDescSubRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches everything else (final fallback).`
+  String get ruleDescMatch {
+    return Intl.message(
+      'Matches everything else (final fallback).',
+      name: 'ruleDescMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Coexistence check`
   String get coexistenceTitle {
     return Intl.message(
@@ -19448,10 +19823,10 @@ class AppLocalizations {
     );
   }
 
-  /// `What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly.`
+  /// `What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.`
   String get guideChainMediatorBody {
     return Intl.message(
-      'What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly.',
+      'What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.',
       name: 'guideChainMediatorBody',
       desc: '',
       args: [],
@@ -19600,221 +19975,6 @@ class AppLocalizations {
       name: 'storageClearing',
       desc: '',
       args: [],
-    );
-  }
-
-  /// `Emergency Entry Pool`
-  String get emergencyPool {
-    return Intl.message(
-      'Emergency Entry Pool',
-      name: 'emergencyPool',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Validated public nodes as chain front hops only; off by default`
-  String get emergencyPoolDesc {
-    return Intl.message(
-      'Validated public nodes as chain front hops only; off by default',
-      name: 'emergencyPoolDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enable the emergency entry pool?`
-  String get emergencyPoolRiskTitle {
-    return Intl.message(
-      'Enable the emergency entry pool?',
-      name: 'emergencyPoolRiskTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Pool nodes come from public sources you add. Their operators are untrusted: they can see that you connect to your chain exit, and when, but the tunnel to the exit is encrypted, so they cannot see your traffic or final destinations. Pool nodes are used only as the front hop of a chain — never as the exit, and never on their own. The app tests each candidate locally, keeps only fast working nodes, and kicks failures automatically. Nothing is fetched or tested while this is off.`
-  String get emergencyPoolRiskBody {
-    return Intl.message(
-      'Pool nodes come from public sources you add. Their operators are untrusted: they can see that you connect to your chain exit, and when, but the tunnel to the exit is encrypted, so they cannot see your traffic or final destinations. Pool nodes are used only as the front hop of a chain — never as the exit, and never on their own. The app tests each candidate locally, keeps only fast working nodes, and kicks failures automatically. Nothing is fetched or tested while this is off.',
-      name: 'emergencyPoolRiskBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enable`
-  String get emergencyPoolEnable {
-    return Intl.message(
-      'Enable',
-      name: 'emergencyPoolEnable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Off. No fetching, no testing.`
-  String get emergencyPoolStatusOff {
-    return Intl.message(
-      'Off. No fetching, no testing.',
-      name: 'emergencyPoolStatusOff',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `On, but the pool is empty. Add a source, then refresh.`
-  String get emergencyPoolStatusEmpty {
-    return Intl.message(
-      'On, but the pool is empty. Add a source, then refresh.',
-      name: 'emergencyPoolStatusEmpty',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count} validated nodes in the pool`
-  String emergencyPoolStatusCount(Object count) {
-    return Intl.message(
-      '$count validated nodes in the pool',
-      name: 'emergencyPoolStatusCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Fetching and testing candidates…`
-  String get emergencyPoolStatusRefreshing {
-    return Intl.message(
-      'Fetching and testing candidates…',
-      name: 'emergencyPoolStatusRefreshing',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Last refresh {time}`
-  String emergencyPoolLastRefresh(Object time) {
-    return Intl.message(
-      'Last refresh $time',
-      name: 'emergencyPoolLastRefresh',
-      desc: '',
-      args: [time],
-    );
-  }
-
-  /// `Candidate sources`
-  String get emergencyPoolSources {
-    return Intl.message(
-      'Candidate sources',
-      name: 'emergencyPoolSources',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Public node-list URLs (HTTPS) you supply. No source is built in, and no account is ever registered for you.`
-  String get emergencyPoolSourcesDesc {
-    return Intl.message(
-      'Public node-list URLs (HTTPS) you supply. No source is built in, and no account is ever registered for you.',
-      name: 'emergencyPoolSourcesDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Add source`
-  String get emergencyPoolAddSource {
-    return Intl.message(
-      'Add source',
-      name: 'emergencyPoolAddSource',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `https://example.com/nodes.yaml`
-  String get emergencyPoolSourceHint {
-    return Intl.message(
-      'https://example.com/nodes.yaml',
-      name: 'emergencyPoolSourceHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Enter a valid HTTPS URL without credentials.`
-  String get emergencyPoolSourceInvalid {
-    return Intl.message(
-      'Enter a valid HTTPS URL without credentials.',
-      name: 'emergencyPoolSourceInvalid',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Refresh and test now`
-  String get emergencyPoolRefreshNow {
-    return Intl.message(
-      'Refresh and test now',
-      name: 'emergencyPoolRefreshNow',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No source added yet, so there is nothing to fetch.`
-  String get emergencyPoolErrorNoSources {
-    return Intl.message(
-      'No source added yet, so there is nothing to fetch.',
-      name: 'emergencyPoolErrorNoSources',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `No source could be fetched. Check the URLs and your connection.`
-  String get emergencyPoolErrorSourcesUnreachable {
-    return Intl.message(
-      'No source could be fetched. Check the URLs and your connection.',
-      name: 'emergencyPoolErrorSourcesUnreachable',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Sources returned no usable candidate nodes.`
-  String get emergencyPoolErrorNoCandidates {
-    return Intl.message(
-      'Sources returned no usable candidate nodes.',
-      name: 'emergencyPoolErrorNoCandidates',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Candidates were found, but none passed the local test.`
-  String get emergencyPoolErrorNoneValidated {
-    return Intl.message(
-      'Candidates were found, but none passed the local test.',
-      name: 'emergencyPoolErrorNoneValidated',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{name} · {type} · {delay} ms · via {host}`
-  String emergencyPoolNodeLine(
-    Object name,
-    Object type,
-    Object delay,
-    Object host,
-  ) {
-    return Intl.message(
-      '$name · $type · $delay ms · via $host',
-      name: 'emergencyPoolNodeLine',
-      desc: '',
-      args: [name, type, delay, host],
     );
   }
 }

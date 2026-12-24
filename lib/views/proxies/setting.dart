@@ -40,13 +40,6 @@ const proxiesSettingSheetProps = SheetProps(
 class ProxiesSetting extends StatelessWidget {
   const ProxiesSetting({super.key});
 
-  IconData _getIconWithProxiesType(ProxiesType type) {
-    return switch (type) {
-      ProxiesType.tab => Icons.view_carousel,
-      ProxiesType.list => Icons.view_list,
-    };
-  }
-
   IconData _getIconWithProxiesSortType(ProxiesSortType type) {
     return switch (type) {
       ProxiesSortType.none => Icons.sort,
@@ -81,49 +74,10 @@ class ProxiesSetting extends StatelessWidget {
     };
   }
 
-  List<Widget> _buildStyleSetting() {
-    return generateSection(
-      plain: true,
-      isFirst: true,
-      title: appLocalizations.style,
-      items: [
-        SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          scrollDirection: Axis.horizontal,
-          child: Consumer(
-            builder: (_, ref, _) {
-              final proxiesType = ref.watch(
-                proxiesStyleSettingProvider.select((state) => state.type),
-              );
-              return Wrap(
-                spacing: 16,
-                children: [
-                  for (final item in ProxiesType.values)
-                    SettingInfoCard(
-                      Info(
-                        label: Intl.message(item.name),
-                        iconData: _getIconWithProxiesType(item),
-                      ),
-                      isSelected: proxiesType == item,
-                      onPressed: () {
-                        ref
-                            .read(proxiesStyleSettingProvider.notifier)
-                            .updateState((state) => state.copyWith(type: item));
-                        globalState.appController.applyListIconStyle();
-                      },
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
   List<Widget> _buildSortSetting() {
     return generateSection(
       plain: true,
+      isFirst: true,
       title: appLocalizations.sort,
       items: [
         SingleChildScrollView(
@@ -344,28 +298,10 @@ class ProxiesSetting extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ..._buildStyleSetting(),
                     ..._buildSortSetting(),
                     ..._buildLayoutSetting(),
                     ..._buildSizeSetting(),
-                    Consumer(
-                      builder: (_, ref, child) {
-                        final isList = ref.watch(
-                          proxiesStyleSettingProvider.select(
-                            (state) => state.type == ProxiesType.list,
-                          ),
-                        );
-                        if (isList) {
-                          return child!;
-                        }
-                        return Container();
-                      },
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [..._buildGroupStyleSetting()],
-                      ),
-                    ),
+                    ..._buildGroupStyleSetting(),
                   ],
                 ),
               ),
@@ -383,10 +319,9 @@ class ProxiesSetting extends StatelessWidget {
 /// how it was labelled (user report 2026-12-11:
 /// "外观预览还是不行"), so the preview now renders
 /// generic sample nodes exactly as the page renders
-/// real ones — group header (list) or group tabs
-/// (tab), orbit dot, name, type/delay footer,
-/// selected highlight — and every setting above it
-/// moves it live: style switches header/tabs, sort
+/// real ones — group header, orbit dot, name,
+/// type/delay footer, selected highlight — and
+/// every setting above it moves it live: sort
 /// reorders the sample nodes, layout changes the
 /// column count through the same provider the page
 /// reads, card size changes the real item height
@@ -410,7 +345,7 @@ class _ProxiesPreviewThumb extends ConsumerWidget {
     // previewing. Capped, it renders as the same
     // surface in a 600-wide window, columns
     // recomputed for that width through the same
-    // rule the page uses, so layout/style/size/
+    // rule the page uses, so layout/size/
     // icon changes still move it live and readably.
     final referenceWidth = math.min(
       viewWidth > 0 ? viewWidth : MediaQuery.sizeOf(context).width,
@@ -431,14 +366,11 @@ class _ProxiesPreviewThumb extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (style.type == ProxiesType.list)
-                  _PreviewGroupHeader(
-                    key: const ValueKey('proxiesThumbHeader'),
-                    iconStyle: style.iconStyle,
-                    nodeCount: nodes.length,
-                  )
-                else
-                  const _PreviewGroupTabs(key: ValueKey('proxiesThumbHeader')),
+                _PreviewGroupHeader(
+                  key: const ValueKey('proxiesThumbHeader'),
+                  iconStyle: style.iconStyle,
+                  nodeCount: nodes.length,
+                ),
                 const SizedBox(height: 8),
                 for (var row = 0; row * columns < shown.length; row++) ...[
                   if (row > 0) const SizedBox(height: 8),
@@ -603,41 +535,6 @@ class _PreviewGroupHeader extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _PreviewGroupTabs extends StatelessWidget {
-  const _PreviewGroupTabs({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    const tabs = ['PROXY', 'DIRECT', 'AUTO'];
-    return Row(
-      children: [
-        for (var i = 0; i < tabs.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: i == 0
-                  ? scheme.primaryContainer
-                  : scheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              tabs[i],
-              style: context.textTheme.labelLarge?.copyWith(
-                color: i == 0
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurfaceVariant,
-                fontWeight: i == 0 ? FontWeight.w600 : null,
-              ),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

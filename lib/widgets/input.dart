@@ -323,6 +323,28 @@ class _InputDialogState extends State<InputDialog> with IdleAutofocusMixin {
   }
 }
 
+/// Empty state shared by the list/map input pages: never a bare
+/// blank — icon, label, one-line explanation, and an optional
+/// action (e.g. restore defaults) when the caller has one.
+Widget _inputEmptyState({
+  String? description,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
+  return NullStatus(
+    icon: Icons.inbox_outlined,
+    label: appLocalizations.noData,
+    description: description ?? appLocalizations.listEmptyDesc,
+    action: (actionLabel != null && onAction != null)
+        ? FilledButton.tonalIcon(
+            onPressed: onAction,
+            icon: const Icon(Icons.replay, size: 18),
+            label: Text(actionLabel),
+          )
+        : null,
+  );
+}
+
 class ListInputPage extends StatelessWidget {
   final String title;
   final List<String> items;
@@ -331,6 +353,9 @@ class ListInputPage extends StatelessWidget {
   final Widget Function(String item)? leadingBuilder;
   final String? valueLabel;
   final Function(List<String> items) onChange;
+  final String? emptyDescription;
+  final String? emptyActionLabel;
+  final VoidCallback? onEmptyAction;
 
   const ListInputPage({
     super.key,
@@ -341,6 +366,9 @@ class ListInputPage extends StatelessWidget {
     this.leadingBuilder,
     this.valueLabel,
     this.subtitleBuilder,
+    this.emptyDescription,
+    this.emptyActionLabel,
+    this.onEmptyAction,
   });
 
   Future<void> _handleAddOrEdit([String? item]) async {
@@ -401,7 +429,11 @@ class ListInputPage extends StatelessWidget {
         ),
       ),
       child: items.isEmpty
-          ? NullStatus(label: appLocalizations.noData)
+          ? _inputEmptyState(
+              description: emptyDescription,
+              actionLabel: emptyActionLabel,
+              onAction: onEmptyAction,
+            )
           : ScrollEdgeRise(
               builder: (_, rise) => ReorderableListView.builder(
                 padding: EdgeInsets.only(
@@ -413,9 +445,9 @@ class ListInputPage extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final e = items[index];
                   return GestureHintTooltip(
+                    key: ValueKey('$index:$e'),
                     message: appLocalizations.gestureHintDragMove,
                     child: _InputItem(
-                      key: ValueKey(e),
                       ReorderableDelayedDragStartListener(
                         index: index,
                         child: CommonCard(
@@ -466,6 +498,9 @@ class MapInputPage extends StatelessWidget {
     MapEntry<String, String>? item,
   )?
   editor;
+  final String? emptyDescription;
+  final String? emptyActionLabel;
+  final VoidCallback? onEmptyAction;
 
   const MapInputPage({
     super.key,
@@ -479,6 +514,9 @@ class MapInputPage extends StatelessWidget {
     this.subtitleBuilder,
     this.canDelete,
     this.editor,
+    this.emptyDescription,
+    this.emptyActionLabel,
+    this.onEmptyAction,
   });
 
   List<MapEntry<String, String>> get items =>
@@ -560,7 +598,11 @@ class MapInputPage extends StatelessWidget {
         ),
       ),
       child: items.isEmpty
-          ? NullStatus(label: appLocalizations.noData)
+          ? _inputEmptyState(
+              description: emptyDescription,
+              actionLabel: emptyActionLabel,
+              onAction: onEmptyAction,
+            )
           : ScrollEdgeRise(
               builder: (_, rise) => ReorderableListView.builder(
                 padding: EdgeInsets.only(
@@ -573,9 +615,9 @@ class MapInputPage extends StatelessWidget {
                 itemBuilder: (_, index) {
                   final e = items[index];
                   return GestureHintTooltip(
+                    key: ValueKey(e.key),
                     message: appLocalizations.gestureHintDragMove,
                     child: _InputItem(
-                      key: ValueKey(e.key),
                       ReorderableDelayedDragStartListener(
                         index: index,
                         child: CommonCard(
@@ -752,13 +794,12 @@ class _AddDialogState extends State<AddDialog> with IdleAutofocusMixin {
 class _InputItem extends StatelessWidget {
   final Widget child;
 
-  const _InputItem(this.child, {super.key});
+  const _InputItem(this.child);
 
   @override
   Widget build(BuildContext context) {
     return Material(
       elevation: 0,
-      key: key,
       color: Colors.transparent,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16),

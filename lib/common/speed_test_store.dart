@@ -7,6 +7,37 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:synchronized/synchronized.dart';
 
+/// Bounded chart series for the speed-test page (c24
+/// optimize): points used to append by spread-copy — O(n)
+/// per point, O(n^2) per run, unbounded for a long test.
+/// Appending is O(1); past [cap] the series decimates
+/// (every other point drops, the newest always stays), so
+/// the painted shape survives at bounded memory.
+class SpeedTestPoints {
+  static const cap = 600;
+
+  final List<(double, double)> _points = [];
+
+  List<(double, double)> get points => _points;
+  bool get isEmpty => _points.isEmpty;
+
+  void clear() => _points.clear();
+
+  void add((double, double) point) {
+    if (_points.isNotEmpty && _points.last == point) return;
+    _points.add(point);
+    if (_points.length > cap) {
+      final kept = <(double, double)>[
+        for (var i = 0; i < _points.length; i += 2) _points[i],
+      ];
+      if (kept.last != _points.last) kept.add(_points.last);
+      _points
+        ..clear()
+        ..addAll(kept);
+    }
+  }
+}
+
 class SpeedTestStore {
   static const _settingsKey = 'speedTestSettings';
 

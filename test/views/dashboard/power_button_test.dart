@@ -1,13 +1,15 @@
-// Power button four-colour cross mark (2026-12-16
-// user ruling, replacing the power ring): the well's
-// five honest states render at the enlarged size;
-// connected wears the mark's full colours, idle and
-// stopping the monochrome pale face, starting hops
-// the four blocks in turn (the only loop), failed
-// shakes, and reduced motion collapses the hop to a
-// static full-colour mark. Bench strips (light +
-// dark, all five states) are written as PNG evidence
-// to <systemTemp>/power_button_bench/.
+// Start-card mark (2026-12-23 user ruling, replacing
+// the four-colour cross): four rounded squares inside
+// an outer ring, in the tray icon's three-state
+// language — disabled white, enabled in the mark's
+// own colours, weak network flashing own/white every
+// 600ms. The well's five honest states render at the
+// enlarged size; starting hops the four squares in
+// turn, failed shakes, and reduced motion collapses
+// the hop and the flash to a static full-colour mark.
+// Bench strips (light + dark, all five states) are
+// written as PNG evidence to
+// <systemTemp>/power_button_bench/.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -24,6 +26,7 @@ final _outDir = '${Directory.systemTemp.path}/power_button_bench';
 Widget _well(
   PowerButtonState state, {
   bool reducedMotion = false,
+  bool weakNetwork = false,
   Brightness brightness = Brightness.dark,
 }) {
   return MaterialApp(
@@ -36,6 +39,7 @@ Widget _well(
             diameter: HomeBodyMetrics.powerWellPhone,
             glyphSize: 42,
             state: state,
+            weakNetwork: weakNetwork,
             accent: const Color(0xFFB7C94A),
             fill: const Color(0xFF22364F),
             stroke: Colors.white24,
@@ -57,13 +61,13 @@ void main() {
     expect(HomeBodyMetrics.powerWellLarge, 132);
   });
 
-  FourColorCrossPainter painterOf(WidgetTester tester) {
+  StartSquaresPainter painterOf(WidgetTester tester) {
     final paint = tester.widget<CustomPaint>(
       find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
+        (w) => w is CustomPaint && w.painter is StartSquaresPainter,
       ),
     );
-    return paint.painter! as FourColorCrossPainter;
+    return paint.painter! as StartSquaresPainter;
   }
 
   for (final state in PowerButtonState.values) {
@@ -72,27 +76,36 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       final size = tester.getSize(find.byType(PowerButtonWell));
       expect(size, const Size(84, 84));
-      // Approved sample (2026-12-17): the mark sits
-      // at 68% centred inside the theme outer ring,
-      // gap between mark and ring.
+      // The mark spans the well: ring at the rim,
+      // squares grid at 68% inside it (the retired
+      // cross mark's seat, proportion kept).
       final mark = tester.getSize(
         find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
+          (w) => w is CustomPaint && w.painter is StartSquaresPainter,
         ),
       );
-      expect(mark.width, closeTo(84 * 0.68, 0.01));
+      expect(mark.width, closeTo(84, 0.01));
+      expect(StartSquaresPainter.gridRatio, 0.68);
+      expect(StartSquaresPainter.ringRatio, 0.045);
       expect(find.byIcon(Icons.power_settings_new), findsNothing);
       final painter = painterOf(tester);
       switch (state) {
         case PowerButtonState.connected:
-          expect(painter.colors, FourColorCrossMark.colors);
+          // Enabled: own colours, accent ring.
+          expect(painter.colors, StartSquaresMark.colors);
+          expect(painter.ringColor, const Color(0xFFB7C94A));
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.idle:
+          // Disabled: white squares, white ring.
+          expect(painter.colors, everyElement(StartSquaresMark.white));
+          expect(painter.ringColor, StartSquaresMark.white);
+          expect(painter.lifts, everyElement(0));
         case PowerButtonState.failed:
-          expect(painter.colors, everyElement(FourColorCrossMark.pale));
+          expect(painter.colors, everyElement(StartSquaresMark.white));
+          expect(painter.ringColor, const Color(0xFFE5484D));
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.stopping:
-          expect(painter.colors, everyElement(FourColorCrossMark.paleDim));
+          expect(painter.colors, everyElement(StartSquaresMark.white));
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.starting:
           // Mid-hop: blocks are tinted toward full
@@ -122,7 +135,7 @@ void main() {
         closeTo(1, 0.05),
         reason: 'beat $beat lifts block $beat',
       );
-      expect(painter.colors[beat], FourColorCrossMark.colors[beat]);
+      expect(painter.colors[beat], StartSquaresMark.colors[beat]);
       final others = [
         for (var i = 0; i < 4; i++)
           if (i != beat) painter.lifts[i],
@@ -133,12 +146,12 @@ void main() {
     // face settles with no ticker left running.
     await tester.pumpWidget(_well(PowerButtonState.connected));
     await tester.pumpAndSettle();
-    expect(painterOf(tester).colors, FourColorCrossMark.colors);
+    expect(painterOf(tester).colors, StartSquaresMark.colors);
   });
 
   testWidgets('failed shakes then settles', (tester) async {
     final mark = find.byWidgetPredicate(
-      (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
+      (w) => w is CustomPaint && w.painter is StartSquaresPainter,
     );
     await tester.pumpWidget(_well(PowerButtonState.connected));
     final resting = tester.getTopLeft(mark);
@@ -157,13 +170,108 @@ void main() {
     // pumpAndSettle only returns when no ticker runs.
     await tester.pumpAndSettle();
     // Starting rests at the full-colour mark.
-    expect(painterOf(tester).colors, FourColorCrossMark.colors);
+    expect(painterOf(tester).colors, StartSquaresMark.colors);
     expect(painterOf(tester).lifts, everyElement(0));
     await tester.pumpWidget(
       _well(PowerButtonState.failed, reducedMotion: true),
     );
     await tester.pumpAndSettle();
-    expect(painterOf(tester).colors, everyElement(FourColorCrossMark.pale));
+    expect(painterOf(tester).colors, everyElement(StartSquaresMark.white));
+  });
+
+  testWidgets('weak network flashes own/white at the tray cadence', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _well(PowerButtonState.connected, weakNetwork: true),
+    );
+    expect(painterOf(tester).colors, StartSquaresMark.colors);
+    expect(painterOf(tester).ringColor, const Color(0xFFB7C94A));
+    // 600ms: white phase, ring included (tray icon).
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(painterOf(tester).colors, everyElement(StartSquaresMark.white));
+    expect(painterOf(tester).ringColor, StartSquaresMark.white);
+    // Next beat restores the enabled face.
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(painterOf(tester).colors, StartSquaresMark.colors);
+    // Tier recovering (or stopping) stills the flash.
+    await tester.pumpWidget(_well(PowerButtonState.connected));
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).colors, StartSquaresMark.colors);
+  });
+
+  testWidgets('weak tier never flashes while disabled', (tester) async {
+    await tester.pumpWidget(_well(PowerButtonState.idle, weakNetwork: true));
+    // pumpAndSettle returns only with no timer/ticker
+    // left running: disabled stays steady white.
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).colors, everyElement(StartSquaresMark.white));
+    expect(painterOf(tester).ringColor, StartSquaresMark.white);
+  });
+
+  testWidgets('reduced motion stills the weak flash at full colour', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _well(PowerButtonState.connected, weakNetwork: true, reducedMotion: true),
+    );
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).colors, StartSquaresMark.colors);
+  });
+
+  testWidgets('morphology: ring at rim, four squares, empty cross gap', (
+    tester,
+  ) async {
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          backgroundColor: const Color(0xFF000000),
+          body: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: CustomPaint(
+                size: const Size.square(200),
+                painter: const StartSquaresPainter(
+                  colors: StartSquaresMark.colors,
+                  lifts: [0, 0, 0, 0],
+                  ringColor: Color(0xFFB7C94A),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final bytes = await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      return image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    });
+    Color pixelAt(double x, double y) {
+      final offset = (y.floor() * 200 + x.floor()) * 4;
+      return Color.fromARGB(
+        bytes!.getUint8(offset + 3),
+        bytes.getUint8(offset),
+        bytes.getUint8(offset + 1),
+        bytes.getUint8(offset + 2),
+      );
+    }
+
+    // Ring stroke (4.5% of 200 = 9) at the top rim.
+    expect(pixelAt(100, 4), const Color(0xFFB7C94A), reason: 'outer ring');
+    // Square centres: grid 136 across centred, cell 61,
+    // gap 14 — centres at 62.5 / 137.5.
+    expect(pixelAt(62.5, 62.5), StartSquaresMark.colors[0], reason: 'TL');
+    expect(pixelAt(137.5, 62.5), StartSquaresMark.colors[1], reason: 'TR');
+    expect(pixelAt(137.5, 137.5), StartSquaresMark.colors[2], reason: 'BR');
+    expect(pixelAt(62.5, 137.5), StartSquaresMark.colors[3], reason: 'BL');
+    // Cross gap and the margin inside the ring stay empty.
+    expect(pixelAt(100, 100).a, 0, reason: 'centre gap');
+    expect(pixelAt(100, 22).a, 0, reason: 'ring margin');
+    expect(pixelAt(6, 6).a, 0, reason: 'outside ring');
   });
 
   for (final brightness in Brightness.values) {

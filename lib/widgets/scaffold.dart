@@ -1,5 +1,6 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
+
 import 'dart:async';
 
 import 'package:angelamihomo/models/models.dart';
@@ -20,8 +21,9 @@ import 'text.dart';
 
 typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
 
-typedef AppBarSearchStateBuilder =
-    AppBarSearchState? Function(AppBarSearchState? state);
+typedef AppBarSearchStateBuilder = AppBarSearchState? Function(
+  AppBarSearchState? state,
+);
 
 class CommonScaffold extends StatefulWidget {
   final AppBar? appBar;
@@ -393,71 +395,89 @@ class CommonScaffoldState extends State<CommonScaffold> {
       // counts it and the bar becomes a tall blank slab
       // covering the page top (2026-12-22 video defect).
       preferredSize: const Size.fromHeight(topBarHeight),
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          widget.appBar ??
-              ValueListenableBuilder<AppBarState>(
-                valueListenable: _appBarState,
-                builder: (_, state, _) {
-                  // Ground full-bleed (integrated bar);
-                  // only the content keeps the side inset.
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _topBarEdgeFade(context),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: topBarMargin,
-                        ),
-                        child: _buildAppBarWrap(
-                          _glassButtons(
-                            context,
-                            AppBar(
-                              centerTitle: widget.centerTitle ?? false,
-                              leading: _buildLeading(),
-                              toolbarHeight: topBarHeight,
-                              backgroundColor: Colors.transparent,
-                              elevation: 0,
-                              scrolledUnderElevation: 0,
-                              surfaceTintColor: Colors.transparent,
-                              titleSpacing: 4,
-                              flexibleSpace: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  if (widget.onAppBarDoubleTap != null)
-                                    if (widget.appBarDoubleTapHint != null)
-                                      GestureHintTooltip(
-                                        message: widget.appBarDoubleTapHint!,
-                                        child: GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onDoubleTap: widget.onAppBarDoubleTap,
-                                        ),
-                                      )
-                                    else
-                                      GestureDetector(
-                                        behavior: HitTestBehavior.opaque,
-                                        onDoubleTap: widget.onAppBarDoubleTap,
-                                      ),
-                                ],
-                              ),
-                              title: _buildTitle(state.searchState),
-                              actions: _buildActions(
-                                state.searchState != null,
-                                state.actions.isNotEmpty
-                                    ? state.actions
-                                    : widget.actions ?? [],
+      // Report batch 2: the eyebrow recedes with the
+      // modal push factor (sheet up = dim + micro-shrink,
+      // in sync with the dock) and absorbs touches while
+      // the route itself is still travelling, so a fast
+      // double-tap cannot fire chrome buttons twice.
+      child: ModalPushDim(
+        alignment: Alignment.topCenter,
+        child: TransitionLock(
+          child: Stack(
+            alignment: Alignment.bottomCenter,
+            children: [
+              widget.appBar ??
+                  ValueListenableBuilder<AppBarState>(
+                    valueListenable: _appBarState,
+                    builder: (_, state, _) {
+                      // Ground full-bleed (integrated bar);
+                      // only the content keeps the side inset.
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _topBarEdgeFade(context),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: topBarMargin,
+                            ),
+                            child: _buildAppBarWrap(
+                              _glassButtons(
+                                context,
+                                AppBar(
+                                  centerTitle: widget.centerTitle ?? false,
+                                  leading: _buildLeading(),
+                                  toolbarHeight: topBarHeight,
+                                  backgroundColor: Colors.transparent,
+                                  elevation: 0,
+                                  scrolledUnderElevation: 0,
+                                  surfaceTintColor: Colors.transparent,
+                                  titleSpacing: 4,
+                                  flexibleSpace: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (widget.onAppBarDoubleTap != null)
+                                        if (widget.appBarDoubleTapHint != null)
+                                          GestureHintTooltip(
+                                            message:
+                                                widget.appBarDoubleTapHint!,
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onDoubleTap:
+                                                  widget.onAppBarDoubleTap,
+                                            ),
+                                          )
+                                        else
+                                          GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onDoubleTap:
+                                                widget.onAppBarDoubleTap,
+                                          ),
+                                    ],
+                                  ),
+                                  title: Consumer(
+                                    builder: (_, ref, _) => ReadyGate(
+                                      ready: ref.watch(initProvider),
+                                      child: _buildTitle(state.searchState),
+                                    ),
+                                  ),
+                                  actions: _buildActions(
+                                    state.searchState != null,
+                                    state.actions.isNotEmpty
+                                        ? state.actions
+                                        : widget.actions ?? [],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-          _buildLoading(),
-        ],
+                        ],
+                      );
+                    },
+                  ),
+              _buildLoading(),
+            ],
+          ),
+        ),
       ),
     );
   }

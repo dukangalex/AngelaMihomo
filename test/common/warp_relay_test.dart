@@ -328,6 +328,82 @@ void main() {
     );
   });
 
+  test('failed registration latches: no periodic retry storm', () async {
+    var calls = 0;
+    Future<Map<String, Object?>> failing(String? entry) async {
+      calls++;
+      return {'error': 'connect-ip: 400'};
+    }
+
+    final leaves = [
+      {
+        'name': 'entry-node',
+        'type': 'vless',
+        'server': 'front.example.com',
+        'port': 443,
+        'network': 'ws',
+      },
+    ];
+    expect(
+      await WarpRelayStore.instance.ensureRelay(
+        entry: 'entry-node',
+        entryLeaves: leaves,
+        register: failing,
+      ),
+      isNull,
+    );
+    expect(calls, 1);
+    expect(WarpRelayStore.instance.consumeFailureNotice(), isTrue);
+
+    // Periodic applies for the same entry neither re-register
+    // nor re-notify.
+    for (var i = 0; i < 5; i++) {
+      expect(
+        await WarpRelayStore.instance.ensureRelay(
+          entry: 'entry-node',
+          entryLeaves: leaves,
+          register: failing,
+        ),
+        isNull,
+      );
+    }
+    expect(calls, 1);
+    expect(WarpRelayStore.instance.consumeFailureNotice(), isFalse);
+    expect(WarpRelayStore.instance.lastError, contains('400'));
+
+    // A different entry tries at once.
+    expect(
+      await WarpRelayStore.instance.ensureRelay(
+        entry: 'other-entry',
+        entryLeaves: leaves,
+        register: failing,
+      ),
+      isNull,
+    );
+    expect(calls, 2);
+
+    // A deliberate chain-page action retries once and re-arms
+    // the one failure notice.
+    WarpRelayStore.instance.requestManualRetry();
+    expect(
+      await WarpRelayStore.instance.ensureRelay(
+        entry: 'other-entry',
+        entryLeaves: leaves,
+        register: failing,
+      ),
+      isNull,
+    );
+    expect(calls, 3);
+    expect(WarpRelayStore.instance.consumeFailureNotice(), isTrue);
+    expect(WarpRelayStore.instance.consumeFailureNotice(), isFalse);
+  });
+
+  test('unsupported notice fires once per entry fingerprint', () {
+    expect(WarpRelayStore.instance.consumeUnsupportedNotice('a#1'), isTrue);
+    expect(WarpRelayStore.instance.consumeUnsupportedNotice('a#1'), isFalse);
+    expect(WarpRelayStore.instance.consumeUnsupportedNotice('b#2'), isTrue);
+  });
+
   test('pin failure log detection keys on the relay name', () {
     expect(
       isWarpRelayPinFailureLog(

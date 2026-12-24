@@ -225,6 +225,12 @@ class DelayHistoryStore {
   /// newest 4000, still far denser than the chart can show).
   static const maxSamplesPerNode = 4000;
 
+  /// Node-count cap (c24 optimize): renamed/rotated nodes
+  /// accumulated for the full 7-day retention with no bound
+  /// on distinct names. Past the cap the node whose newest
+  /// sample is oldest evicts whole.
+  static const maxNodes = 2048;
+
   static final DelayHistoryStore instance = DelayHistoryStore();
 
   final Future<File> Function() _fileOf;
@@ -296,6 +302,38 @@ class DelayHistoryStore {
       }
       return samples.isEmpty;
     });
+    _enforceNodeCap(data);
+  }
+
+  void _pruneNode(
+    Map<String, List<DelaySample>> data,
+    String name,
+    DateTime now,
+  ) {
+    final samples = data[name];
+    if (samples == null) return;
+    final cutoff = now.subtract(retention).millisecondsSinceEpoch ~/ 1000;
+    samples.removeWhere((s) => s.time < cutoff);
+    if (samples.length > maxSamplesPerNode) {
+      samples.removeRange(0, samples.length - maxSamplesPerNode);
+    }
+    if (samples.isEmpty) data.remove(name);
+  }
+
+  void _enforceNodeCap(Map<String, List<DelaySample>> data) {
+    while (data.length > maxNodes) {
+      String? oldestName;
+      var oldestTime = 1 << 62;
+      for (final entry in data.entries) {
+        final last = entry.value.isEmpty ? 0 : entry.value.last.time;
+        if (last < oldestTime) {
+          oldestTime = last;
+          oldestName = entry.key;
+        }
+      }
+      if (oldestName == null) return;
+      data.remove(oldestName);
+    }
   }
 
   /// Records one measured result. Fire-and-forget from the
@@ -309,7 +347,14 @@ class DelayHistoryStore {
         final now = at ?? DateTime.now();
         final samples = data.putIfAbsent(name, () => []);
         samples.add(DelaySample(now.millisecondsSinceEpoch ~/ 1000, delay));
-        _prune(data, now);
+        // Incremental prune (c24 optimize): the old code ran
+        // _prune over every node and sample on every record,
+        // so a batch test of N nodes cost O(N x total samples)
+        // of pure scanning. Only the touched node can have
+        // crossed a bound since the last record; the full
+        // prune still runs on load and allStats.
+        _pruneNode(data, name, now);
+        _enforceNodeCap(data);
         _dirty = true;
         _flushTimer?.cancel();
         _flushTimer = Timer(const Duration(seconds: 2), () {

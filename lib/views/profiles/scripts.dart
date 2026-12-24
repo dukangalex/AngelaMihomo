@@ -451,7 +451,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                   tooltip: appLocalizations.more,
                   icon: ValueListenableBuilder<bool>(
                     valueListenable: _managedMenuOpen,
-                    builder: (_, isOpen, _) => MenuDotsIcon(isOpen: isOpen),
+                    builder: (_, isOpen, _) => ShortcutGridIcon(isOpen: isOpen),
                   ),
                 ),
                 popup: CommonPopupMenu(

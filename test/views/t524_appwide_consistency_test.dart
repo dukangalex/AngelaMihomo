@@ -313,7 +313,7 @@ void main() {
             unfoldSet: {'默认代理'},
           ),
         ],
-        proxiesStyle: defaultProxiesStyle.copyWith(type: ProxiesType.list),
+        proxiesStyle: defaultProxiesStyle,
       );
     }
 

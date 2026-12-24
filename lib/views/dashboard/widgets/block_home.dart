@@ -1047,6 +1047,34 @@ double homePhoneStackHeight(
   textScaler: textScaler,
 ).size.height;
 
+/// Combined24 (2026-12-23, user: 首页模块横向占屏比
+/// 稍加大): the modules' share of the window grows a
+/// restrained step on every surface, by margins and
+/// aspect alone — never by stretching or shrinking
+/// content. The phone stack's side margin trims
+/// 12 -> 8 (cards 387 -> 395 of the 411 design width),
+/// the duo/trio reflows' 18 -> 12, and the wide
+/// layout's design width grows 2242 -> 2336 at the
+/// same 1096 height, so a height-bound desktop window
+/// (the common 1920x1080 case, where the fit scale is
+/// set by height) paints its modules ~4% wider at the
+/// identical type scale, the extra width landing in
+/// the seats' breathing room and long-name room. With
+/// the dashboard scroll's side padding at 12 (was 16)
+/// and the content cap at 2464 (was 2400), module
+/// width stands at ~90% of a 390 phone (was ~86%),
+/// ~94% of a 1920 desktop window (was ~91%) and ~95%
+/// of a 2560 window (was ~93%); side margins stay a
+/// calm ~19dp on the phone and ~54dp at 1920. Heights,
+/// gaps (the user's slider passes through untouched),
+/// the watermark seat and the bottom-bar reserves are
+/// all unchanged, so the one-screen fit account holds
+/// exactly as before.
+const double homePhoneDesignWidth = 411.0;
+const double homePhoneModuleMarginX = 8.0;
+const double homeReflowModuleMarginX = 12.0;
+const double homeWideDesignWidth = 2336.0;
+
 _PanelLayout _phoneLayout(
   double gapScale, {
   int density = 0,
@@ -1142,8 +1170,10 @@ _PanelLayout _phoneLayout(
   // 858 tall — the freed height is spent on the
   // theme card, not on the solver's scale.
   gapScale = gapScale.clamp(0.2, 1.75);
-  const marginX = 12.0;
-  const innerW = 411 - 2 * marginX;
+  // Combined24: side margin 12 -> 8 (see
+  // homePhoneModuleMarginX) — cards 395 wide.
+  const marginX = homePhoneModuleMarginX;
+  const innerW = homePhoneDesignWidth - 2 * marginX;
   // Representative-colour edition (user 2026-12-14):
   // plump rounded modules — panel 34, inset 26, the
   // six row cards 22 (sample 40/30/26 at sample
@@ -1363,7 +1393,12 @@ _PanelLayout _phoneLayout(
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
   y += bandH;
 
-  return _PanelLayout(Size(411, y), pieces, shells: shells, dividers: dividers);
+  return _PanelLayout(
+    Size(homePhoneDesignWidth, y),
+    pieces,
+    shells: shells,
+    dividers: dividers,
+  );
 }
 
 /// T559: the two-column reflow for mid-size surfaces
@@ -1405,7 +1440,9 @@ _PanelLayout _duoLayout(double gapScale) {
   // the chain and the hub stand level with no blank
   // Spacer pool; band 2 matches it exactly.
   gapScale = gapScale.clamp(0.2, 1.75);
-  const marginX = 18.0;
+  // Combined24: side margin 18 -> 12 (see
+  // homeReflowModuleMarginX).
+  const marginX = homeReflowModuleMarginX;
   const width = 764.0;
   const r = HomeRadius.panelLarge;
   const rInner = HomeRadius.innerLarge;
@@ -1622,7 +1659,9 @@ _PanelLayout _trioLayout(double gapScale) {
   // merged; the chain adopts the equal-height
   // line's 262 so A and B stand level).
   gapScale = gapScale.clamp(0.2, 1.75);
-  const marginX = 18.0;
+  // Combined24: side margin 18 -> 12 (see
+  // homeReflowModuleMarginX).
+  const marginX = homeReflowModuleMarginX;
   const width = 1156.0;
   const r = HomeRadius.panelLarge;
   const rInner = HomeRadius.innerLarge;
@@ -1802,7 +1841,8 @@ _PanelLayout _trioLayout(double gapScale) {
 /// (each still its own independent card and tap),
 /// and the theme card, every block exactly the
 /// start card's size. The design space keeps the
-/// wide kind's unit (2242 wide) and the start
+/// wide kind's unit (2336 wide, Combined24) and
+/// the start
 /// card's 589 height; the panel now stands
 /// 2 x 589 + gap tall. The subscription chain
 /// seats inside its card as before (subscription
@@ -1848,7 +1888,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   const rTile = 34.0;
   const knobH = 44.0;
   const kwCap = 124.0;
-  const width = 2242.0;
+  // Combined24: design width 2242 -> 2336 at the
+  // same height (see homeWideDesignWidth).
+  const width = homeWideDesignWidth;
   final gap = 28 * gapScale;
   final blockW = (width - gap) / 2;
   final rightX = blockW + gap;
@@ -2075,7 +2117,7 @@ _PanelLayout _layoutForKind(
 
 /// Picks the layout kind for a surface. The wide
 /// layout stays while its smallest text (30 design
-/// units) renders at a readable 12 logical pixels or
+/// units) renders at a readable 11.5 logical pixels or
 /// more; below that, whichever reflow paints larger
 /// (the roomier scale wins) — duo on tall surfaces,
 /// trio on wide-short ones. A phone-class surface
@@ -2096,7 +2138,13 @@ HomeLayoutKind chooseHomeLayoutKind({
     );
   }
 
-  if (30 * scaleOf(HomeLayoutKind.wide) >= 12) return HomeLayoutKind.wide;
+  // Combined24: the wide design widened 2242 ->
+  // 2336, so the readability line steps 12 -> 11.5
+  // with it — a 1024 tablet's wide scale reads
+  // 11.76 for its smallest text, and pushing that
+  // surface into the duo reflow would shrink its
+  // module share, the opposite of the widening.
+  if (30 * scaleOf(HomeLayoutKind.wide) >= 11.5) return HomeLayoutKind.wide;
   return scaleOf(HomeLayoutKind.trio) > scaleOf(HomeLayoutKind.duo)
       ? HomeLayoutKind.trio
       : HomeLayoutKind.duo;
@@ -2578,15 +2626,36 @@ class _BlockSwitch extends StatelessWidget {
   }
 }
 
-/// One-line text that only ever shrinks to fit
-/// (never truncates): the subscription name's rule
-/// from the design spec — fit by reduction, floor
-/// at the 12.5-unit micro-label minimum.
+/// Text that only ever shrinks to fit (never
+/// truncates): the subscription name's rule from
+/// the design spec — fit by reduction, floor at
+/// the 12.5-unit micro-label minimum. With [wrap]
+/// (the subscription card's lines, full-display
+/// ruling) the ladder continues past the floor:
+/// shrink elastically toward [hardMinFontSize]
+/// first (the card's seat height is fixed, so a
+/// smaller single line beats a wrapped second
+/// line), then wrap inside the slot at that size
+/// — never clip, never ellipsise. A design size
+/// at or below the floor (the card's 11.5-unit
+/// updated-ago line) cannot shrink at all under
+/// the floor alone, which is how the update time
+/// painted incomplete. Combined24: name seats may
+/// instead allow extra lines via [maxLines] — a
+/// long group/node name wraps whole inside its
+/// row at a capped reduced size, still never
+/// ellipsised. Both ladders coexist: [wrap]
+/// prefers the smaller single line and never
+/// clips (unlimited lines as the last resort),
+/// [maxLines] caps the sizing target for a
+/// wrapped seat.
 class _FitText extends StatelessWidget {
   final String value;
   final TextStyle style;
   final double minFontSize;
   final TextAlign textAlign;
+  final bool wrap;
+  final double? hardMinFontSize;
 
   /// T549 B3: route the value through the app's one
   /// emoji mechanism ([EmojiText.buildSpans], the
@@ -2609,6 +2678,15 @@ class _FitText extends StatelessWidget {
   /// turning privacy mode off restores the exact text.
   final bool sensitive;
 
+  /// Lines the seat allows (Combined24): 1 keeps the
+  /// classic shrink-to-one-line; 2 lets a long name
+  /// wrap whole at a reduced size.
+  final int maxLines;
+
+  /// Cap on the size once wrapping engages, so two
+  /// lines stay inside the row's height.
+  final double? wrappedMaxFontSize;
+
   const _FitText({
     required this.value,
     required this.style,
@@ -2616,6 +2694,10 @@ class _FitText extends StatelessWidget {
     this.textAlign = TextAlign.start,
     this.emojiAware = false,
     this.sensitive = false,
+    this.wrap = false,
+    this.hardMinFontSize,
+    this.maxLines = 1,
+    this.wrappedMaxFontSize,
   });
 
   @override
@@ -2633,6 +2715,7 @@ class _FitText extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         var size = style.fontSize!;
+        var wrapped = false;
         if (constraints.maxWidth.isFinite) {
           // T530: the measurement must run with the text's
           // EFFECTIVE style (the ambient DefaultTextStyle
@@ -2663,10 +2746,88 @@ class _FitText extends StatelessWidget {
             // paragraph (hinting at the reduced size, CJK
             // advances): a line fitted to the exact pixel
             // can still paint a hair wider than its slot.
-            size = math.max(
-              minFontSize,
-              size * constraints.maxWidth / painter.width * 0.97,
-            );
+            // Wrap lines may shrink past the micro-label
+            // floor toward the hard floor before wrapping:
+            // the subscription seat's height is fixed, so
+            // a smaller single line is absorbed where a
+            // wrapped second line overflows the card.
+            // The hard floor is a painted size: divide
+            // out the ambient text scaler so an enlarged
+            // system font does not raise the floor and
+            // push wrapped lines out of the fixed seat.
+            final scaler = MediaQuery.textScalerOf(context).scale(1);
+            final floor = wrap && hardMinFontSize != null
+                ? math.min(minFontSize, hardMinFontSize! / scaler)
+                : minFontSize;
+            if (maxLines > 1) {
+              // Wrapped seat: measure the actual wrap
+              // at the slot width and step the size
+              // down until the whole value fits the
+              // allowed lines (word-boundary losses
+              // make capacity arithmetic lie — a name
+              // priced to fit still clipped its last
+              // word). The wrapped cap keeps the
+              // lines inside the row's height.
+              if (wrappedMaxFontSize != null) {
+                size = math.min(size, wrappedMaxFontSize!);
+              }
+              // A name that can shrink to ONE line at a
+              // still-readable size does so — wrapping
+              // is for names whose one-line size would
+              // fall below ~62% of the seat size (the
+              // long-name bench), not for a short name
+              // at an enlarged text scale. A [wrap]
+              // seat instead shrinks its single line
+              // all the way to the hard floor first
+              // (fixed seat height), so the 62%
+              // threshold only guards non-wrap seats.
+              final oneLine =
+                  size * constraints.maxWidth / painter.width * 0.97;
+              final oneLineFloor = wrap ? floor : math.max(floor, size * 0.62);
+              if (oneLine >= oneLineFloor) {
+                size = math.max(floor, oneLine);
+              } else {
+                wrapped = true;
+                for (var i = 0; i < 16 && size > floor; i++) {
+                  final wrappedPainter = TextPainter(
+                    text: useEmoji
+                        ? TextSpan(
+                            children: EmojiText.buildSpans(
+                              value,
+                              effective.copyWith(fontSize: size),
+                            ),
+                          )
+                        : TextSpan(
+                            text: value,
+                            style: effective.copyWith(fontSize: size),
+                          ),
+                    textDirection: Directionality.of(context),
+                    textScaler: MediaQuery.textScalerOf(context),
+                    maxLines: maxLines,
+                  )..layout(maxWidth: constraints.maxWidth);
+                  if (!wrappedPainter.didExceedMaxLines &&
+                      (!constraints.hasBoundedHeight ||
+                          wrappedPainter.height <=
+                              constraints.maxHeight + 0.5)) {
+                    break;
+                  }
+                  size = math.max(floor, size * 0.92);
+                }
+              }
+            } else {
+              size = math.max(
+                floor,
+                size * constraints.maxWidth / painter.width * 0.97,
+              );
+              // At the hard floor the line may still be
+              // wider than its slot: wrap there instead
+              // of clipping.
+              if (wrap &&
+                  painter.width * size / style.fontSize! >
+                      constraints.maxWidth) {
+                wrapped = true;
+              }
+            }
           }
         }
         // T610 item 4: a fitted shrink scales the
@@ -2684,16 +2845,16 @@ class _FitText extends StatelessWidget {
         if (emojiAware && EmojiText.hasEmoji(value)) {
           return Text.rich(
             TextSpan(children: EmojiText.buildSpans(value, fitted)),
-            maxLines: 1,
-            softWrap: false,
+            maxLines: wrapped && wrap ? null : maxLines,
+            softWrap: wrapped || maxLines > 1,
             overflow: TextOverflow.clip,
             textAlign: textAlign,
           );
         }
         return Text(
           value,
-          maxLines: 1,
-          softWrap: false,
+          maxLines: wrapped && wrap ? null : maxLines,
+          softWrap: wrapped || maxLines > 1,
           overflow: TextOverflow.clip,
           textAlign: textAlign,
           style: fitted,
@@ -3940,21 +4101,45 @@ class _PieceContent extends StatelessWidget {
     bool figure = false,
     bool sensitive = false,
     double? height,
+    bool wrap = false,
+    int maxLines = 1,
+    double? minDesign,
+    double? wrapCapDesign,
   }) {
     final style = ink.style(design, color, weight: weight, figure: figure);
+    final minFontSize = math.min(
+      ink.fs(design),
+      minDesign == null
+          ? math.max(12.5 * ink.scale, ink.fs(design) * 0.72)
+          : minDesign * ink.scale,
+    );
     return _FitText(
       value: value,
       style: height == null ? style : style.copyWith(height: height),
       // Shrink-to-fit stops at the micro-label floor:
       // a long name may reduce toward 12.5 design units
       // but never paints below them (2026-12-23 sweep).
-      minFontSize: math.min(
-        ink.fs(design),
-        math.max(12.5 * ink.scale, ink.fs(design) * 0.72),
-      ),
+      // Wrap lines (subscription card) may reduce
+      // further toward the hard floor, then wrap —
+      // full display outranks the micro-label floor,
+      // clipping never happens. Combined24 name
+      // seats pass a lower minDesign with extra
+      // lines, so the name wraps whole instead of
+      // clipping at the floor; both may combine
+      // (the expiry date does).
+      minFontSize: minFontSize,
+      hardMinFontSize: wrap
+          ? math.min(
+              minFontSize,
+              math.max(8.5 * ink.scale, ink.fs(design) * 0.55),
+            )
+          : null,
+      wrap: wrap,
       textAlign: align,
       emojiAware: emoji,
       sensitive: sensitive,
+      maxLines: maxLines,
+      wrappedMaxFontSize: wrapCapDesign == null ? null : ink.fs(wrapCapDesign),
     );
   }
 
@@ -4032,6 +4217,7 @@ class _PieceContent extends StatelessWidget {
     FontWeight weight = FontWeight.w400,
     TextAlign align = TextAlign.start,
     bool figure = false,
+    bool wrap = false,
   }) {
     final live = data.liveValues;
     if (live == null) {
@@ -4042,6 +4228,7 @@ class _PieceContent extends StatelessWidget {
         weight: weight,
         align: align,
         figure: figure,
+        wrap: wrap,
       );
     }
     return ValueListenableBuilder<BlockHomeLiveValues>(
@@ -4053,6 +4240,7 @@ class _PieceContent extends StatelessWidget {
         weight: weight,
         align: align,
         figure: figure,
+        wrap: wrap,
       ),
     );
   }
@@ -4127,16 +4315,24 @@ class _PieceContent extends StatelessWidget {
   /// from the palette's value colour so it follows
   /// the constellation theme.
   Widget _powerWell(double diameterDesign, double glyphDesign) {
-    return PowerButtonWell(
-      diameter: u(diameterDesign),
-      glyphSize: u(glyphDesign),
-      state:
-          data.powerState ??
-          (data.statusLit ? PowerButtonState.connected : PowerButtonState.idle),
-      accent: palette.valueColor,
-      fill: palette.backFill.withValues(alpha: 0.35),
-      stroke: const Color(0x00000000),
-      glyphColor: ink.icon,
+    // Weak-network tier feeds the mark's flash, the
+    // same signal (and cadence) as the tray icon.
+    return ValueListenableBuilder<WeakNetworkAssessment>(
+      valueListenable: WeakNetworkMonitor.instance.assessment,
+      builder: (_, assessment, _) => PowerButtonWell(
+        diameter: u(diameterDesign),
+        glyphSize: u(glyphDesign),
+        state:
+            data.powerState ??
+            (data.statusLit
+                ? PowerButtonState.connected
+                : PowerButtonState.idle),
+        weakNetwork: assessment.isWeak,
+        accent: palette.valueColor,
+        fill: palette.backFill.withValues(alpha: 0.35),
+        stroke: const Color(0x00000000),
+        glyphColor: ink.icon,
+      ),
     );
   }
 
@@ -4789,6 +4985,8 @@ class _PieceContent extends StatelessWidget {
                   ink.title,
                   weight: FontWeight.w800,
                   sensitive: true,
+                  maxLines: 2,
+                  wrapCapDesign: 38,
                 ),
               ),
               if (data.groupLocation.isNotEmpty)
@@ -4826,6 +5024,9 @@ class _PieceContent extends StatelessWidget {
                 ink.title,
                 weight: FontWeight.w700,
                 sensitive: true,
+                maxLines: 3,
+                minDesign: 8,
+                wrapCapDesign: 13.5,
               ),
             ),
             if (data.groupLocation.isNotEmpty) ...[
@@ -4990,9 +5191,15 @@ class _PieceContent extends StatelessWidget {
     required String footnote,
     bool valueSensitive = false,
   }) {
+    // Combined24: vertical padding 10 -> 7 and the
+    // footnote seat 18 -> 15, so the column (91)
+    // fits the 95.5 seat outright — the _net
+    // scale-down no longer shrinks every tile by
+    // 0.955 and misaligns its label against the
+    // tool tiles beside it.
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(10)),
+        padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(7)),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5012,22 +5219,47 @@ class _PieceContent extends StatelessWidget {
                 ),
                 SizedBox(width: u(8)),
                 Expanded(
-                  child: _fit(label, 16, ink.title, weight: FontWeight.w700),
+                  // Fixed label seat, top-aligned: a
+                  // label that shrink-fits smaller keeps
+                  // its top on the row's line, aligned
+                  // with the neighbouring tiles.
+                  child: SizedBox(
+                    height: u(19.2),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: _fit(
+                        label,
+                        16,
+                        ink.title,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
             SizedBox(height: u(6)),
-            _fit(
-              value,
-              20,
-              palette.valueColor,
-              weight: FontWeight.w800,
-              figure: true,
-              sensitive: valueSensitive,
+            // Fixed value seat (Combined24): a value
+            // that shrink-fits smaller must not pull
+            // the label row out of alignment with its
+            // neighbouring tiles.
+            SizedBox(
+              height: u(24),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: _fit(
+                  value,
+                  20,
+                  palette.valueColor,
+                  weight: FontWeight.w800,
+                  figure: true,
+                  sensitive: valueSensitive,
+                ),
+              ),
             ),
             SizedBox(height: u(2)),
             SizedBox(
-              height: u(18),
+              height: u(15),
               child: footnote.isEmpty
                   ? const SizedBox.shrink()
                   : _fit(footnote, 12.5, ink.off),
@@ -5537,6 +5769,8 @@ class _PieceContent extends StatelessWidget {
                     weight: FontWeight.w700,
                     emoji: true,
                     sensitive: true,
+                    maxLines: 2,
+                    wrapCapDesign: 42,
                   ),
                 ),
                 SizedBox(width: u(24)),
@@ -5586,6 +5820,9 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
                 emoji: true,
                 sensitive: true,
+                maxLines: 3,
+                minDesign: 8,
+                wrapCapDesign: 13,
               ),
             ),
             SizedBox(width: u(8)),
@@ -6140,7 +6377,7 @@ extension _PieceContentBlocks on _PieceContent {
     // Phone form at every seat (2026-12-19 user ruling:
     // desktop theme card takes the phone layout too):
     // the compact metrics scale by the seat's ratio to
-    // the phone seat (387x118), capped by whichever
+    // the phone seat (395x118), capped by whichever
     // dimension binds, so wide/duo seats fill instead
     // of centring phone-sized content in a big card.
     // Desktop polish (2026-12-20, user: 主题键桌面
@@ -6162,7 +6399,7 @@ extension _PieceContentBlocks on _PieceContent {
         : 40.0;
     final f = desktopSeat
         ? cell / 40
-        : math.min(size.width / 387, size.height / 118).clamp(1.0, 3.0);
+        : math.min(size.width / 395, size.height / 118).clamp(1.0, 3.0);
     double m(double v) => v * f;
     final locale = Localizations.localeOf(context);
     final def = resolveZodiacTheme(data.activeZodiac);
@@ -6247,6 +6484,11 @@ extension _PieceContentBlocks on _PieceContent {
             ink.title,
             weight: FontWeight.w700,
             figure: true,
+            // Combined24: the date shows whole in
+            // the narrow info column — it may reduce
+            // below the micro-label floor rather
+            // than clip against the orb grid.
+            minDesign: 9,
           ),
         ),
       ],
@@ -6454,6 +6696,18 @@ extension _PieceContentBlocks on _PieceContent {
   /// Measures [value] in the effective ambient
   /// style at [design] size, in LOGICAL pixels —
   /// the same measuring _FitText paints by.
+  /// The subscription name's style: the ladder's
+  /// deep sizes sit below the 12.5 micro-label floor
+  /// ink.style enforces, so paint (and measure) the
+  /// ladder size itself there — otherwise the floor
+  /// silently re-inflates a three-line name and the
+  /// fixed seat overflows.
+  TextStyle _nameStyle(double design) {
+    final style = ink.style(design, ink.title, weight: FontWeight.w800);
+    if (design * ink.fontScale >= 12.5) return style;
+    return style.copyWith(fontSize: design * ink.fontScale * ink.scale);
+  }
+
   TextPainter _measure(
     BuildContext context,
     String value,
@@ -6462,10 +6716,11 @@ extension _PieceContentBlocks on _PieceContent {
     FontWeight weight = FontWeight.w400,
     double? maxWidth,
     int? maxLines,
+    bool nameStyle = false,
   }) {
-    final effective = DefaultTextStyle.of(
-      context,
-    ).style.merge(ink.style(design, color, weight: weight));
+    final effective = DefaultTextStyle.of(context).style.merge(
+      nameStyle ? _nameStyle(design) : ink.style(design, color, weight: weight),
+    );
     final painter = TextPainter(
       text: TextSpan(text: value, style: effective),
       textDirection: Directionality.of(context),
@@ -6498,6 +6753,7 @@ extension _PieceContentBlocks on _PieceContent {
         weight: FontWeight.w800,
         maxWidth: avail,
         maxLines: maxLines,
+        nameStyle: true,
       );
       final lines = painter.computeLineMetrics().length;
       if (!painter.didExceedMaxLines && lines <= maxLines) {
@@ -6513,8 +6769,18 @@ extension _PieceContentBlocks on _PieceContent {
       weight: FontWeight.w800,
       maxWidth: avail,
       maxLines: maxLines,
+      nameStyle: true,
     );
-    return (floor, painter.computeLineMetrics().length);
+    // Report overflow honestly as maxLines + 1: the
+    // capped line metrics alone never exceed the cap,
+    // so the caller's deeper retry (desktop three
+    // lines) could never fire and the name clipped.
+    return (
+      floor,
+      painter.didExceedMaxLines
+          ? maxLines + 1
+          : painter.computeLineMetrics().length,
+    );
   }
 
   String get _ratesText {
@@ -6574,17 +6840,40 @@ extension _PieceContentBlocks on _PieceContent {
       nameSize = sz;
       nameLines = ln;
       if (ln > 2) {
+        // Full-display tail: smaller sizes and a
+        // fourth line before the name may clip.
         final (sz3, ln3) = _nameLadder(context, availW - 152, const [
-          58,
-          54,
-          50,
           46,
           42,
           38,
+          34,
+          30,
         ], 3);
         nameSize = sz3;
         nameLines = ln3;
+        if (ln3 > 3) {
+          final (sz4, ln4) = _nameLadder(context, availW - 152, const [
+            30,
+            27,
+            24,
+          ], 4);
+          nameSize = sz4;
+          nameLines = ln4;
+        }
       }
+      // Combined24: a multi-line desktop name must
+      // also fit the seat VERTICALLY. The ladder only
+      // prices width, so a two-line name at 58 stood
+      // ~340 design units tall in the 312 seat and
+      // the column overflowed (long-name bench). Cap
+      // the size by line count — smaller type never
+      // needs more lines than the ladder priced, so
+      // the name still shows whole, never clipped:
+      // two lines at 44 and three at 32 keep the
+      // column inside the seat with the usage and
+      // rates rows at full size.
+      if (nameLines == 2 && nameSize > 44) nameSize = 44;
+      if (nameLines >= 3 && nameSize > 32) nameSize = 32;
     } else if (_ratesText.isNotEmpty) {
       final nameW =
           _measure(
@@ -6622,20 +6911,54 @@ extension _PieceContentBlocks on _PieceContent {
       nameLines = ln;
       tier2 = ln > 1;
     }
-    if (!desktop && size.height <= 152 && nameLines == 2 && nameSize > 13.5) {
+    if (!desktop && nameLines > 2) {
+      // Full-display tail (phone): the two-line ladder
+      // floor still overflowed — step down and take a
+      // third (then fourth) line instead of clipping.
+      tier2 = true;
+      final (sz3, ln3) = _nameLadder(context, availW - 58, const [
+        15,
+        14,
+        13,
+        12.5,
+      ], 3);
+      nameSize = sz3;
+      nameLines = ln3;
+      if (ln3 > 3) {
+        final (sz4, ln4) = _nameLadder(context, availW - 58, const [
+          12.5,
+          11.5,
+        ], 4);
+        nameSize = sz4;
+        nameLines = ln4;
+      }
+    }
+    // Name caps are painted sizes too: divide out the
+    // ambient text scaler (see _FitText's hard floor).
+    final nameScaler = MediaQuery.textScalerOf(context).scale(1);
+    if (!desktop && nameLines >= 3) {
+      // Three-plus name lines step down so the fixed
+      // seat keeps its budget (four lines further).
+      final cap = (nameLines >= 4 ? 9.0 : 11.5) / nameScaler;
+      if (nameSize > cap) nameSize = cap;
+    }
+    if (!desktop &&
+        size.height <= 152 &&
+        nameLines == 2 &&
+        nameSize > 13.5 / nameScaler) {
       // 2026-12-12 compact subscription seat (150):
       // a two-line name steps to 15 so header + name
       // + usage + rates fit without overflow at
       // enlarged system text scale.
-      nameSize = 13.5;
+      nameSize = 13.5 / nameScaler;
     }
-    if (!desktop && nameLines == 2 && nameSize > 18) {
+    if (!desktop && nameLines == 2 && nameSize > 18 / nameScaler) {
       // Tier-2 vertical budget (item 4): a two-line
       // name at 19-20px plus the meta row plus the
       // usage block overruns the 178-high zone; the
       // ladder steps to 18, where the name still
       // wraps to (at most) the same two lines.
-      nameSize = 18;
+      nameSize = 18 / nameScaler;
     }
     final nameH = nameLines * nameSize * 1.34;
     return Stack(
@@ -6744,9 +7067,7 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(
-                desktop ? 54 : 30,
-              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
+              size: u(desktop ? 54 : 30), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -6770,7 +7091,13 @@ extension _PieceContentBlocks on _PieceContent {
         color: palette.valueColor.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(u(999)),
       ),
-      child: _fit(text, size, palette.valueColor, weight: FontWeight.w700),
+      child: _fit(
+        text,
+        size,
+        palette.valueColor,
+        weight: FontWeight.w700,
+        wrap: true,
+      ),
     );
   }
 
@@ -6792,6 +7119,11 @@ extension _PieceContentBlocks on _PieceContent {
     // 150 design seat) trim the fixed spacers so the
     // column never overflows its seat.
     final compact = size.height < 140;
+    // Combined24: a two-line subscription name
+    // tightens the column like a compact seat —
+    // at the 1.4 text-scale clamp the column
+    // otherwise overflows its seat by a few pixels.
+    final tight = compact || nameLines > 1;
     // No usage data (user 2026-12-18): the rates row
     // grows to fill the seat the remaining/bar rows
     // vacated — label over a large value, centred in
@@ -6816,6 +7148,7 @@ extension _PieceContentBlocks on _PieceContent {
                 ink.title,
                 weight: FontWeight.w700,
                 figure: true,
+                wrap: true,
               ),
             ),
         ],
@@ -6830,6 +7163,7 @@ extension _PieceContentBlocks on _PieceContent {
             11,
             ink.off,
             weight: FontWeight.w500,
+            wrap: true,
           ),
           SizedBox(height: u(4)),
           row,
@@ -6840,9 +7174,9 @@ extension _PieceContentBlocks on _PieceContent {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         u(18),
-        u(compact ? 5 : 8),
+        u(tight ? 5 : 8),
         u(18),
-        u(compact ? 4 : 7),
+        u(tight ? 4 : 7),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -6856,17 +7190,39 @@ extension _PieceContentBlocks on _PieceContent {
                     11,
                     ink.off,
                     weight: FontWeight.w500,
+                    wrap: true,
                   ),
                 ),
                 SizedBox(width: u(6)),
               ],
               if (data.subscriptionBadge != null) ...[
-                _fit('·', 12.5, ink.off, weight: FontWeight.w700),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: u(8)),
+                  child: _fit(
+                    '·',
+                    12.5,
+                    ink.off,
+                    weight: FontWeight.w700,
+                    wrap: true,
+                  ),
+                ),
                 SizedBox(width: u(6)),
-                _subBadge(data.subscriptionBadge!, 9.5),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: u(48)),
+                  child: _subBadge(data.subscriptionBadge!, 9.5),
+                ),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 12.5, ink.off, weight: FontWeight.w500),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: u(48)),
+                child: _fit(
+                  data.updatedLabel,
+                  12.5,
+                  ink.off,
+                  weight: FontWeight.w500,
+                  wrap: true,
+                ),
+              ),
               SizedBox(width: u(5)),
               Flexible(
                 child: _liveFit(
@@ -6876,6 +7232,7 @@ extension _PieceContentBlocks on _PieceContent {
                   ink.aux,
                   weight: FontWeight.w500,
                   align: TextAlign.end,
+                  wrap: true,
                 ),
               ),
               // Reserve the refresh wheel's seat
@@ -6896,22 +7253,26 @@ extension _PieceContentBlocks on _PieceContent {
                 maxLines: nameLines,
                 softWrap: true,
                 overflow: TextOverflow.clip,
-                style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+                style: _nameStyle(nameSize),
               ),
             ),
           ),
-          SizedBox(height: u(tier2 ? 5 : (compact ? 6 : 8))),
+          SizedBox(height: u((tier2 || nameLines >= 3) ? 3 : (tight ? 6 : 8))),
           if (hasUsage) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
                 if (data.remainingLabel != null) ...[
-                  _fit(
-                    data.remainingLabel!,
-                    12,
-                    ink.aux,
-                    weight: FontWeight.w500,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: u(64)),
+                    child: _fit(
+                      data.remainingLabel!,
+                      12,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                      wrap: true,
+                    ),
                   ),
                   SizedBox(width: u(6)),
                 ],
@@ -6922,6 +7283,7 @@ extension _PieceContentBlocks on _PieceContent {
                     palette.valueColor,
                     weight: FontWeight.w800,
                     figure: true,
+                    wrap: true,
                   ),
                 ),
                 const Spacer(),
@@ -6936,39 +7298,48 @@ extension _PieceContentBlocks on _PieceContent {
                       weight: FontWeight.w600,
                       figure: true,
                       align: TextAlign.end,
+                      wrap: true,
                     ),
                   ),
                   if (data.totalLabel != null) ...[
                     SizedBox(width: u(5)),
-                    _fit(
-                      data.totalLabel!,
-                      12.5,
-                      ink.aux,
-                      weight: FontWeight.w600,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: u(48)),
+                      child: _fit(
+                        data.totalLabel!,
+                        12.5,
+                        ink.aux,
+                        weight: FontWeight.w600,
+                        wrap: true,
+                      ),
                     ),
                   ],
                 ],
               ],
             ),
             if (data.usageRemainingFraction != null) ...[
-              SizedBox(height: u(compact ? 6 : 7)),
+              SizedBox(height: u(tight ? 4 : 7)),
               Row(
                 children: [
                   Expanded(child: _usageBar(height: 8)),
                   if (data.remainingPctText != null) ...[
                     SizedBox(width: u(10)),
-                    _fit(
-                      data.remainingPctText!,
-                      11,
-                      ink.aux,
-                      weight: FontWeight.w600,
-                      figure: true,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: u(96)),
+                      child: _fit(
+                        data.remainingPctText!,
+                        11,
+                        ink.aux,
+                        weight: FontWeight.w600,
+                        figure: true,
+                        wrap: true,
+                      ),
                     ),
                   ],
                 ],
               ),
             ],
-            SizedBox(height: u(compact ? 6 : 8)),
+            SizedBox(height: u(tight ? 4 : 8)),
           ],
           const Spacer(),
           // Rates and expiry share the row by flex
@@ -6983,11 +7354,15 @@ extension _PieceContentBlocks on _PieceContent {
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
-                  _fit(
-                    data.expiryLabel!,
-                    11.5,
-                    ink.aux,
-                    weight: FontWeight.w600,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: u(48)),
+                    child: _fit(
+                      data.expiryLabel!,
+                      11.5,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      wrap: true,
+                    ),
                   ),
                   SizedBox(width: u(4)),
                 ],
@@ -7000,6 +7375,14 @@ extension _PieceContentBlocks on _PieceContent {
                     weight: FontWeight.w600,
                     figure: true,
                     align: TextAlign.end,
+                    wrap: true,
+                    // Combined24: at the 1.4 text-scale
+                    // clamp the date's flex seat is
+                    // narrower than the micro-label
+                    // floor allows it to shrink to, and
+                    // the date clipped; it may reduce
+                    // further rather than lose digits.
+                    minDesign: 7.5,
                   ),
                 ),
               ],
@@ -7072,6 +7455,7 @@ extension _PieceContentBlocks on _PieceContent {
                 ink.title,
                 weight: FontWeight.w700,
                 figure: true,
+                wrap: true,
               ),
             ),
         ],
@@ -7086,6 +7470,7 @@ extension _PieceContentBlocks on _PieceContent {
             28,
             ink.off,
             weight: FontWeight.w500,
+            wrap: true,
           ),
           SizedBox(height: u(8)),
           row,
@@ -7116,6 +7501,7 @@ extension _PieceContentBlocks on _PieceContent {
                     28,
                     ink.off,
                     weight: FontWeight.w500,
+                    wrap: true,
                   ),
                 ),
                 SizedBox(width: u(14)),
@@ -7123,10 +7509,22 @@ extension _PieceContentBlocks on _PieceContent {
               if (data.subscriptionBadge != null) ...[
                 _fit('·', 28, ink.off, weight: FontWeight.w700),
                 SizedBox(width: u(14)),
-                _subBadge(data.subscriptionBadge!, 24),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: u(160)),
+                  child: _subBadge(data.subscriptionBadge!, 24),
+                ),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 27, ink.off, weight: FontWeight.w500),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: u(160)),
+                child: _fit(
+                  data.updatedLabel,
+                  27,
+                  ink.off,
+                  weight: FontWeight.w500,
+                  wrap: true,
+                ),
+              ),
               SizedBox(width: u(12)),
               Flexible(
                 child: _liveFit(
@@ -7136,6 +7534,7 @@ extension _PieceContentBlocks on _PieceContent {
                   ink.aux,
                   weight: FontWeight.w500,
                   align: TextAlign.end,
+                  wrap: true,
                 ),
               ),
               SizedBox(width: u(92)),
@@ -7151,7 +7550,7 @@ extension _PieceContentBlocks on _PieceContent {
                 maxLines: nameLines,
                 softWrap: true,
                 overflow: TextOverflow.clip,
-                style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+                style: _nameStyle(nameSize),
               ),
             ),
           ),
@@ -7162,11 +7561,15 @@ extension _PieceContentBlocks on _PieceContent {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 if (data.remainingLabel != null) ...[
-                  _fit(
-                    data.remainingLabel!,
-                    32,
-                    ink.aux,
-                    weight: FontWeight.w500,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: u(160)),
+                    child: _fit(
+                      data.remainingLabel!,
+                      32,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                      wrap: true,
+                    ),
                   ),
                   SizedBox(width: u(16)),
                 ],
@@ -7177,6 +7580,7 @@ extension _PieceContentBlocks on _PieceContent {
                     palette.valueColor,
                     weight: FontWeight.w800,
                     figure: true,
+                    wrap: true,
                   ),
                 ),
                 const Spacer(),
@@ -7191,15 +7595,20 @@ extension _PieceContentBlocks on _PieceContent {
                       weight: FontWeight.w600,
                       figure: true,
                       align: TextAlign.end,
+                      wrap: true,
                     ),
                   ),
                   if (data.totalLabel != null) ...[
                     SizedBox(width: u(12)),
-                    _fit(
-                      data.totalLabel!,
-                      34,
-                      ink.aux,
-                      weight: FontWeight.w600,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: u(120)),
+                      child: _fit(
+                        data.totalLabel!,
+                        34,
+                        ink.aux,
+                        weight: FontWeight.w600,
+                        wrap: true,
+                      ),
                     ),
                   ],
                 ],
@@ -7218,12 +7627,16 @@ extension _PieceContentBlocks on _PieceContent {
                   Expanded(child: _usageBar(height: 13)),
                   if (data.remainingPctText != null) ...[
                     SizedBox(width: u(18)),
-                    _fit(
-                      data.remainingPctText!,
-                      28,
-                      ink.aux,
-                      weight: FontWeight.w600,
-                      figure: true,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: u(240)),
+                      child: _fit(
+                        data.remainingPctText!,
+                        28,
+                        ink.aux,
+                        weight: FontWeight.w600,
+                        figure: true,
+                        wrap: true,
+                      ),
                     ),
                   ],
                 ],
@@ -7243,7 +7656,16 @@ extension _PieceContentBlocks on _PieceContent {
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
-                  _fit(data.expiryLabel!, 32, ink.aux, weight: FontWeight.w600),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: u(120)),
+                    child: _fit(
+                      data.expiryLabel!,
+                      32,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      wrap: true,
+                    ),
+                  ),
                   SizedBox(width: u(10)),
                 ],
                 Flexible(
@@ -7255,6 +7677,7 @@ extension _PieceContentBlocks on _PieceContent {
                     weight: FontWeight.w600,
                     figure: true,
                     align: TextAlign.end,
+                    wrap: true,
                   ),
                 ),
               ],

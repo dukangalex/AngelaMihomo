@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/state.dart';
@@ -31,6 +32,15 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
     super.initState();
     _fetchStatus();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      // Foreground gate (c24 optimize): an open dialog left
+      // behind a backgrounded app kept a 1 s core IPC poll
+      // running indefinitely.
+      if (!foregroundWorkAllowed(
+        lifecycleState: WidgetsBinding.instance.lifecycleState,
+        backgroundMode: globalState.backgroundMode.value,
+      )) {
+        return;
+      }
       _fetchStatus();
     });
   }

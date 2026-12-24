@@ -1,4 +1,6 @@
 import 'package:angelamihomo/common/chain_diagnosis.dart';
+import 'package:angelamihomo/common/rule_editor.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/common/coexistence.dart';
 import 'package:angelamihomo/common/delay_history.dart';
 import 'package:angelamihomo/common/privacy_mask.dart';
@@ -152,28 +154,30 @@ void main() {
   });
 
   group('rule proposal', () {
-    test('domain suffix proposal to a group', () {
-      final p = proposeRule(info(), 'Proxy');
-      expect(p?.ruleText, 'DOMAIN-SUFFIX,example.com,Proxy');
-      expect(p?.direct, isFalse);
+    // The chip-preview proposal became the category editor
+    // (Bettbox form, user video 2026-12-23): the same
+    // defaults and warnings now live in the editor prefill
+    // and ruleNeedsDirectWarning.
+    test('domain suffix prefill for a host', () {
+      expect(
+        connectionRulePrefill(info())[RuleAction.DOMAIN_SUFFIX],
+        'example.com',
+      );
+      expect(initialConnectionRuleAction(info()), RuleAction.DOMAIN_SUFFIX);
     });
 
     test('DIRECT for public host offered but flagged warning', () {
       // User 2026-12-21: DIRECT always offered; a target not
       // judged domestic must warn + second-confirm, never
       // silently break the routing invariant.
-      final p = proposeRule(info(), 'DIRECT');
-      expect(p?.direct, isTrue);
-      expect(p?.needsDirectWarning, isTrue);
+      expect(ruleNeedsDirectWarning(info(), 'DIRECT'), isTrue);
       expect(targetIsDomesticOrLocal(info()), isFalse);
     });
 
     test('DIRECT for tailnet host needs no warning', () {
       final ts = info(host: 'my-pc.example.ts.net', destIp: '100.64.0.2');
       expect(targetIsDomesticOrLocal(ts), isTrue);
-      final p = proposeRule(ts, 'DIRECT');
-      expect(p?.direct, isTrue);
-      expect(p?.needsDirectWarning, isFalse);
+      expect(ruleNeedsDirectWarning(ts, 'DIRECT'), isFalse);
     });
 
     test('GeoIP(cn) hit is domestic: DIRECT no warning, default DIRECT', () {
@@ -184,15 +188,13 @@ void main() {
         chains: const ['DIRECT'],
       );
       expect(targetIsDomesticOrLocal(cn), isTrue);
-      expect(proposeRule(cn, 'DIRECT')?.needsDirectWarning, isFalse);
+      expect(ruleNeedsDirectWarning(cn, 'DIRECT'), isFalse);
       expect(defaultRuleTarget(cn, const ['GLOBAL', '默认代理', '链式落地']), 'DIRECT');
     });
 
-    test('REJECT proposal blocks the target', () {
-      final p = proposeRule(info(), 'REJECT');
-      expect(p?.ruleText, 'DOMAIN-SUFFIX,example.com,REJECT');
-      expect(p?.reject, isTrue);
-      expect(p?.needsDirectWarning, isFalse);
+    test('REJECT offered, never warns', () {
+      expect(ruleNeedsDirectWarning(info(), 'REJECT'), isFalse);
+      expect(ruleTargetOptions(const []), contains('REJECT'));
     });
 
     test('options: DIRECT/REJECT first, all groups, GLOBAL last', () {
@@ -224,9 +226,10 @@ void main() {
       expect(defaultRuleTarget(hitGlobal, const ['GLOBAL']), 'DIRECT');
     });
 
-    test('IP literal proposal carries no-resolve', () {
-      final p = proposeRule(info(host: '', destIp: '8.8.8.8'), 'Proxy');
-      expect(p?.ruleText, 'IP-CIDR,8.8.8.8/32,Proxy,no-resolve');
+    test('IP literal prefill is a /32 CIDR', () {
+      final ipInfo = info(host: '', destIp: '8.8.8.8');
+      expect(connectionRulePrefill(ipInfo)[RuleAction.IP_CIDR], '8.8.8.8/32');
+      expect(initialConnectionRuleAction(ipInfo), RuleAction.IP_CIDR);
     });
   });
 

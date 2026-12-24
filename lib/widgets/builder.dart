@@ -4,6 +4,18 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
+/// Long-list working interval (report batch 3): during
+/// the route transition the cache extent is zero (no
+/// off-screen nodes built while the page travels);
+/// once settled it is calibrated to ONE viewport on
+/// each side — visible screen plus one buffered screen
+/// fore and aft, out-of-interval nodes released by the
+/// sliver machinery. That bounds live nodes (and their
+/// bitmaps/text layouts) to roughly three screens
+/// regardless of list length, instead of the framework
+/// default pixel extent which under-buffers fast
+/// scrolls on tall phones and over-buffers nothing.
+/// Applies to proxies / logs / connections / providers.
 class RouteScrollCacheBuilder extends StatefulWidget {
   final Widget Function(BuildContext context, ScrollCacheExtent? cacheExtent)
   builder;
@@ -36,7 +48,9 @@ class _RouteScrollCacheBuilderState extends State<RouteScrollCacheBuilder> {
   Widget build(BuildContext context) {
     return widget.builder(
       context,
-      _settled ? null : const ScrollCacheExtent.pixels(0),
+      _settled
+          ? const ScrollCacheExtent.viewport(1.0)
+          : const ScrollCacheExtent.pixels(0),
     );
   }
 }
@@ -130,32 +144,6 @@ class _ScrollOverBuilderState extends State<ScrollOverBuilder> {
     );
   }
 }
-
-// class ProxiesActionsBuilder extends StatelessWidget {
-//   final Widget? child;
-//   final Widget Function(
-//     ProxiesActionsState state,
-//     Widget? child,
-//   ) builder;
-//
-//   const ProxiesActionsBuilder({
-//     super.key,
-//     required this.child,
-//     required this.builder,
-//   });
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Selector<AppState, ProxiesActionsState>(
-//       selector: (_, appState) => ProxiesActionsState(
-//         isCurrent: appState.currentLabel == "proxies",
-//         hasProvider: appState.providers.isNotEmpty,
-//       ),
-//       builder: (_, state, child) => builder(state, child),
-//       child: child,
-//     );
-//   }
-// }
 
 // class ActiveBuilder extends StatelessWidget {
 //   final String label;

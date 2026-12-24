@@ -41,6 +41,12 @@ class PrivacyMask {
   static final Set<String> _extraLiterals = {};
   static var _extraPokeScheduled = false;
 
+  /// Sorted-literal cache (c24 optimize): mask() runs per
+  /// text widget per rebuild and used to union + sort the
+  /// whole registry (thousands of node names) on every call.
+  /// Invalidated whenever either registry actually changes.
+  static List<String>? _sortedCache;
+
   static void registerExtra(Iterable<String> literals) {
     var changed = false;
     for (final raw in literals) {
@@ -49,6 +55,7 @@ class PrivacyMask {
         changed = true;
       }
     }
+    if (changed) _sortedCache = null;
     if (!changed || !enabled.value || _extraPokeScheduled) return;
     _extraPokeScheduled = true;
     // Callers may register during build; poking listeners
@@ -81,6 +88,7 @@ class PrivacyMask {
     _literals
       ..clear()
       ..addAll(next);
+    _sortedCache = null;
     // Force listeners (the shared text widgets) to repaint
     // with the new set even though the switch did not move.
     if (enabled.value) _notifyRegistryChanged();
@@ -118,8 +126,8 @@ class PrivacyMask {
     var out = text;
     // Longest first so a node name containing a group name
     // collapses to one glyph run, not nested fragments.
-    final sorted = {..._literals, ..._extraLiterals}.toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
+    final sorted = _sortedCache ??= ({..._literals, ..._extraLiterals}.toList()
+      ..sort((a, b) => b.length.compareTo(a.length)));
     for (final literal in sorted) {
       if (out.contains(literal)) {
         out = out.replaceAll(literal, maskGlyph);
@@ -165,6 +173,7 @@ class PrivacyMask {
   static void resetForTest() {
     _literals.clear();
     _extraLiterals.clear();
+    _sortedCache = null;
     enabled.value = false;
   }
 }

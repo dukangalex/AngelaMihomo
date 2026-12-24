@@ -598,7 +598,37 @@ class BypassDomainItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.bypassDomain),
+      // ⓘ guide hugs the title (same pattern as the private-route
+      // row below); the one-line subtitle stays the short desc.
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(appLocalizations.bypassDomain),
+          Tooltip(
+            message: appLocalizations.bypassDomain,
+            child: Material(
+              color: Colors.transparent,
+              child: InkResponse(
+                radius: 16,
+                highlightShape: BoxShape.circle,
+                onTap: () => showInfoGuide(
+                  context,
+                  appLocalizations.bypassDomain,
+                  appLocalizations.bypassDomainGuideBody,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       subtitle: Text(appLocalizations.bypassDomainDesc),
       delegate: NextDelegate(
         blur: false,
@@ -637,6 +667,20 @@ class BypassDomainItem extends StatelessWidget {
             return ListInputPage(
               title: appLocalizations.bypassDomain,
               items: bypassDomain,
+              // A deliberately cleared list stays cleared; the
+              // empty state explains itself and offers the
+              // built-in defaults back in one tap.
+              emptyDescription: appLocalizations.bypassDomainEmptyDesc,
+              emptyActionLabel: appLocalizations.restoreDefaults,
+              onEmptyAction: () async {
+                ref
+                    .read(networkSettingProvider.notifier)
+                    .updateState(
+                      (state) =>
+                          state.copyWith(bypassDomain: defaultBypassDomain),
+                    );
+                await _handleNetworkConfigChange(ref);
+              },
               titleBuilder: (item) => Text(item),
               onChange: (items) async {
                 ref
@@ -700,6 +744,19 @@ class BypassPrivateRouteItem extends ConsumerWidget {
             return ListInputPage(
               title: appLocalizations.bypassPrivateRoute,
               items: bypassPrivateRouteAddress,
+              emptyActionLabel: appLocalizations.restoreDefaults,
+              onEmptyAction: () async {
+                ref
+                    .read(networkSettingProvider.notifier)
+                    .updateState(
+                      (state) => state.copyWith(
+                        bypassPrivateRouteAddress: system.isDesktop
+                            ? defaultDesktopBypassPrivateRouteAddress
+                            : defaultBypassPrivateRouteAddress,
+                      ),
+                    );
+                await _handleNetworkConfigChange(ref);
+              },
               titleBuilder: (item) => Text(item),
               onChange: (items) async {
                 ref

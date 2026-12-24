@@ -1334,6 +1334,14 @@ class AccessControlSearchDelegate extends SearchDelegate {
           }
         }
 
+        // No match (or no packages at all) must say so, not
+        // render a blank search page.
+        if (queryPackages.isEmpty) {
+          return NullStatus(
+            icon: Icons.search_off_outlined,
+            label: appLocalizations.noData,
+          );
+        }
         return DisabledMask(
           status: !isAccessControl,
           child: ListView.builder(

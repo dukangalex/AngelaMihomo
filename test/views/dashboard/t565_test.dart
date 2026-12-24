@@ -468,7 +468,7 @@ void main() {
     HomeLayoutKind.stack: Size(411, 730),
     HomeLayoutKind.duo: Size(764, 556),
     HomeLayoutKind.trio: Size(1156, 346),
-    HomeLayoutKind.wide: Size(2242, 1277),
+    HomeLayoutKind.wide: Size(2336, 1277),
   };
   for (final entry in kindDesigns.entries) {
     for (final brightness in Brightness.values) {
