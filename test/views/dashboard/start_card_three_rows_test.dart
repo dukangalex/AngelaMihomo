@@ -1,5 +1,5 @@
 // Three-row start card (user ruling 2026-12-19):
-// row 1 status + duration on one line, row 2 the
+// row 1 status with duration under it, row 2 the
 // outbound mode segmented full width, row 3 VPN and
 // system proxy side by side at the foot. The old
 // left-hero / right-cabin split truncated every
@@ -157,14 +157,13 @@ void _assertThreeRows(
   expect(tester.takeException(), isNull);
   final statusRect = tester.getRect(find.text(status));
   final durationRect = tester.getRect(find.text('02:36:20'));
-  // Row 1: status and duration on one line.
+  // Row 1: status with the duration under it
+  // (user ruling 2026-12-24).
   expect(
-    statusRect.top < durationRect.bottom &&
-        durationRect.top < statusRect.bottom,
-    isTrue,
-    reason: 'status and duration share row 1',
+    durationRect.top,
+    greaterThanOrEqualTo(statusRect.bottom - 1),
+    reason: 'duration seats under the status',
   );
-  expect(durationRect.left, greaterThan(statusRect.right));
   expect(durationRect.right, lessThanOrEqualTo(panelWidth + 1));
 
   // Row 2: the three mode labels below row 1, side

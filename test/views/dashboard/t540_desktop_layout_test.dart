@@ -387,21 +387,18 @@ void main() {
         // Three-row start card (2026-12-19) on the
         // desktop grid (2026-12-20 polish): hero
         // seats left, 1154x224; status and duration
-        // share row 1's line, the hint under the
-        // status, no label seats.
+        // duration under the status, the hint
+        // below that, no label seats.
         final hero = Rect.fromLTWH(panel.left, panel.top, 1154 * s, 224 * s);
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
         final hint = tester.getRect(find.text('长按重启核心'));
+        // User ruling 2026-12-24: duration under
+        // the status, start button after the words.
         expect(
-          value.top < duration.bottom && duration.top < value.bottom,
-          isTrue,
-          reason: 'status value and duration share the row 1 line',
-        );
-        expect(
-          value.right,
-          lessThanOrEqualTo(duration.left + 1),
-          reason: 'status and duration never touch horizontally',
+          duration.top,
+          greaterThanOrEqualTo(value.bottom - 1),
+          reason: 'duration seats under the status',
         );
         expect(
           hint.top,
