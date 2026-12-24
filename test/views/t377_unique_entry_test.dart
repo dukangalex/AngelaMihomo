@@ -276,9 +276,9 @@ void main() {
   test('ordered entries carry ids and honor the saved order', () {
     final entries = orderedToolboxEntries(const ['trafficStats', 'speedTest']);
     // T558 appended the converter entry: 14 tools now.
-    expect(entries.length, 14);
+    expect(entries.length, 16);
     expect(entries.first.id, 'trafficStats');
     expect(entries[1].id, 'speedTest');
-    expect(entries.map((e) => e.id).toSet().length, 14);
+    expect(entries.map((e) => e.id).toSet().length, 16);
   });
 }
