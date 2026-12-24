@@ -113,7 +113,7 @@ void main() {
       );
       expect(
         zodiacDateRangeLabel('pisces', const Locale('ru')),
-        '19 февраля - 20 марта',
+        '19 фев - 20 мар',
       );
       expect(
         zodiacDateRangeLabel('leo', const Locale('ko')),
