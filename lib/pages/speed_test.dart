@@ -2966,7 +2966,12 @@ class _OutboundProxyCard extends StatelessWidget {
         return Stack(
           children: [
             Container(
-              height: 56,
+              // 64 like the group card above: the small-print
+              // sweep raised the caption to the 12.5 floor
+              // and the comment below already claimed this
+              // growth, but the proxy card itself stayed 56
+              // and overflowed (two-line name + caption).
+              height: 64,
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer
@@ -2995,20 +3000,32 @@ class _OutboundProxyCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding: EdgeInsets.only(right: isSelected ? 12 : 0),
-                        child: EmojiText(
-                          proxy.name,
-                          // T492: two lines in full.
-                          maxLines: 2,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: isSelected
-                                ? colorScheme.primary
-                                : colorScheme.onSurface,
-                            fontSize: StarRailType.labelMd.fontSize,
+                      // Flexible (loose): under a large text
+                      // scaler or a wide-glyph font the name
+                      // seat yields instead of overflowing
+                      // the fixed-height chip.
+                      Flexible(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: isSelected ? 12 : 0),
+                          child: EmojiText(
+                            proxy.name,
+                            // T492: two lines in full.
+                            maxLines: 2,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? colorScheme.primary
+                                  : colorScheme.onSurface,
+                              fontSize: StarRailType.labelMd.fontSize,
+                              // Tight leading so two name lines
+                              // plus the caption fit the 64px
+                              // seat on every platform's font
+                              // metrics (default body leading
+                              // overflowed by up to 39px).
+                              height: 1.2,
+                            ),
                           ),
                         ),
                       ),
@@ -3019,13 +3036,18 @@ class _OutboundProxyCard extends StatelessWidget {
                           Flexible(
                             child: EmojiText(
                               proxy.type,
-                              maxLines: 2,
+                              // Protocol type is one short word;
+                              // one line keeps the caption row
+                              // a single seat height.
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
                                 // Small-print sweep: the caption
                                 // rides the micro-label floor; the
                                 // chip grew to 64px to hold it.
                                 fontSize: StarRailType.microLabelSize,
+                                height: 1.2,
                               ),
                             ),
                           ),

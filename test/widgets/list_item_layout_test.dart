@@ -4,9 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Layout ruling 2026-12-22: ⓘ on the title row hugging the
-// item name; subtitle full width, one line, shrink to fit.
+// item name; subtitle full width below it. The small-print
+// sweep (2026-12-23) made wrapping the default so long
+// subtitles stay readable instead of shrinking to ant
+// size; the one-line shrink seat remains opt-in via
+// subtitleWrap: false.
 void main() {
-  testWidgets('info button hugs title, subtitle one full-width line', (
+  testWidgets('info button hugs title, subtitle wraps full width', (
     tester,
   ) async {
     const longSubtitle =
@@ -36,10 +40,11 @@ void main() {
     expect((infoRect.center.dy - titleRect.center.dy).abs(), lessThan(12));
     expect(infoRect.left - titleRect.right, lessThan(16));
     // Subtitle below the title row, spanning (nearly) the full
-    // width on a single line: height of one scaled line only.
+    // width and wrapping at normal size (more than one line
+    // for this long copy), never shrinking to fit.
     expect(subtitleRect.top, greaterThan(titleRect.bottom - 4));
     expect(subtitleRect.width, greaterThan(300));
-    expect(subtitleRect.height, lessThan(24));
+    expect(subtitleRect.height, greaterThan(24));
   });
 
   testWidgets('long title and subtitle do not overflow narrow row', (

@@ -295,108 +295,121 @@ void main() {
     ('phone390', Size(390, 844), 84, false),
     ('desktop1920', Size(1920, 1080), 90, true),
   ];
+  // The geometry assertions run on every platform; only
+  // the pixel comparison is Linux-rendered, so it alone
+  // carries the golden tag the Windows/macOS legs exclude
+  // (dart_test.yaml). Splitting keeps the behavioural
+  // coverage on those legs instead of tagging it away.
+  Future<void> pumpFrame(
+    WidgetTester tester,
+    String name,
+    Size window,
+    double barReserve,
+    bool desktop,
+  ) async {
+    await _loadFonts(tester);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = window;
+    addTearDown(tester.view.reset);
+    final avail =
+        math.min(window.width, dashboardMaxGridWidth) -
+        2 * dashboardHorizontalPadding;
+    final budget = desktop ? window.height - 230 : window.height - 180;
+    final fit = solveBlockHomeFit(
+      desktop: desktop,
+      availWidth: avail,
+      heightBudget: budget,
+      userGapScale: 1.0,
+      subHasUsage: true,
+    );
+    final variant = resolveZodiacTheme(
+      'sagittarius',
+    ).variantFor(Brightness.dark);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        theme: _theme(),
+        home: Scaffold(
+          body: ColoredBox(
+            color: variant.background.firstColor,
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    SizedBox(height: desktop ? 96 : 80),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          dashboardHorizontalPadding,
+                          16,
+                          dashboardHorizontalPadding,
+                          0,
+                        ),
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            width: fit.size.width * fit.scale,
+                            height: fit.size.height * fit.scale,
+                            child: BlockHomePanel(
+                              data: _data(),
+                              gapScaleOverride: fit.gapScale,
+                              layoutKindOverride: fit.kind,
+                              densityOverride: fit.density,
+                              extraHeightOverride: fit.extraHeight,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Bottom bar reserve band with the
+                    // capsule/dock at its real geometry.
+                    SizedBox(
+                      height: barReserve,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Container(
+                            key: const Key('bottom-bar'),
+                            width: math.min(window.width - 36, 780),
+                            height: desktop ? 68 : 62,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(34),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                // Watermark seat: lower-right, 16dp side
+                // margin, bottom on the reserve line.
+                Positioned(
+                  right: kWatermarkSideMargin,
+                  bottom: barReserve,
+                  child: const ZodiacGuardianWatermark(themeId: 'sagittarius'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull, reason: name);
+  }
+
   for (final (name, window, barReserve, desktop) in frames) {
     testWidgets('rendered $name: fit, long names, watermark, bar', (
       tester,
     ) async {
-      await _loadFonts(tester);
-      tester.view.devicePixelRatio = 1.0;
-      tester.view.physicalSize = window;
-      addTearDown(tester.view.reset);
-      final avail =
-          math.min(window.width, dashboardMaxGridWidth) -
-          2 * dashboardHorizontalPadding;
-      final budget = desktop ? window.height - 230 : window.height - 180;
-      final fit = solveBlockHomeFit(
-        desktop: desktop,
-        availWidth: avail,
-        heightBudget: budget,
-        userGapScale: 1.0,
-        subHasUsage: true,
-      );
-      final variant = resolveZodiacTheme(
-        'sagittarius',
-      ).variantFor(Brightness.dark);
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('zh', 'CN'),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: AppLocalizations.delegate.supportedLocales,
-          theme: _theme(),
-          home: Scaffold(
-            body: ColoredBox(
-              color: variant.background.firstColor,
-              child: Stack(
-                children: [
-                  Column(
-                    children: [
-                      SizedBox(height: desktop ? 96 : 80),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            dashboardHorizontalPadding,
-                            16,
-                            dashboardHorizontalPadding,
-                            0,
-                          ),
-                          child: Align(
-                            alignment: Alignment.topCenter,
-                            child: SizedBox(
-                              width: fit.size.width * fit.scale,
-                              height: fit.size.height * fit.scale,
-                              child: BlockHomePanel(
-                                data: _data(),
-                                gapScaleOverride: fit.gapScale,
-                                layoutKindOverride: fit.kind,
-                                densityOverride: fit.density,
-                                extraHeightOverride: fit.extraHeight,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Bottom bar reserve band with the
-                      // capsule/dock at its real geometry.
-                      SizedBox(
-                        height: barReserve,
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Container(
-                              key: const Key('bottom-bar'),
-                              width: math.min(window.width - 36, 780),
-                              height: desktop ? 68 : 62,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(34),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  // Watermark seat: lower-right, 16dp side
-                  // margin, bottom on the reserve line.
-                  Positioned(
-                    right: kWatermarkSideMargin,
-                    bottom: barReserve,
-                    child: const ZodiacGuardianWatermark(
-                      themeId: 'sagittarius',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      expect(tester.takeException(), isNull, reason: name);
+      await pumpFrame(tester, name, window, barReserve, desktop);
       final panel = tester.getRect(find.byType(BlockHomePanel));
       expect(panel.left, greaterThanOrEqualTo(0), reason: name);
       expect(panel.right, lessThanOrEqualTo(window.width), reason: name);
@@ -422,6 +435,10 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(panel.right + 1), reason: text);
         expect(rect.bottom, lessThanOrEqualTo(panel.bottom + 1), reason: text);
       }
+    });
+
+    testWidgets('rendered $name golden', tags: ['golden'], (tester) async {
+      await pumpFrame(tester, name, window, barReserve, desktop);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/home_module_width_$name.png'),

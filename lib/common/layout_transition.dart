@@ -79,9 +79,18 @@ abstract final class ModalPushFactor {
       return;
     }
     final totalMs = transition.duration.inMilliseconds;
-    final watch = Stopwatch()..start();
+    // Elapsed time accumulates per tick, never from a
+    // Stopwatch: a stopwatch reads the real clock, which
+    // widget tests' fake-async zone does not advance, so
+    // the periodic timer never reached t=1 there and was
+    // left pending at teardown (t378/t510/profile-picker/
+    // sheet-pull-down CI failures). Tick counting travels
+    // the same 320ms in production and completes under
+    // pump()/pumpAndSettle() in tests.
+    var elapsedMs = 0;
     _timer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
-      final t = (watch.elapsedMilliseconds / totalMs).clamp(0.0, 1.0);
+      elapsedMs += 16;
+      final t = (elapsedMs / totalMs).clamp(0.0, 1.0);
       factor.value = from + (target - from) * transition.curve.transform(t);
       if (t >= 1) {
         timer.cancel();

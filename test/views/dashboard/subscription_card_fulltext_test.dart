@@ -303,23 +303,29 @@ void main() {
     });
   }
 
-  testWidgets('subscription card full text golden phone 360', (tester) async {
-    final key = GlobalKey();
-    await _pump(tester, width: 360, goldenKey: key);
-    await expectLater(
-      find.byKey(key),
-      matchesGoldenFile('goldens/subcard_fulltext_phone360.png'),
-    );
-  });
+  testWidgets(
+    'subscription card full text golden phone 360',
+    tags: ['golden'],
+    (tester) async {
+      final key = GlobalKey();
+      await _pump(tester, width: 360, goldenKey: key);
+      await expectLater(
+        find.byKey(key),
+        matchesGoldenFile('goldens/subcard_fulltext_phone360.png'),
+      );
+    },
+  );
 
-  testWidgets('subscription card full text golden desktop 1280', (
-    tester,
-  ) async {
-    final key = GlobalKey();
-    await _pump(tester, width: 1280, goldenKey: key);
-    await expectLater(
-      find.byKey(key),
-      matchesGoldenFile('goldens/subcard_fulltext_desktop1280.png'),
-    );
-  });
+  testWidgets(
+    'subscription card full text golden desktop 1280',
+    tags: ['golden'],
+    (tester) async {
+      final key = GlobalKey();
+      await _pump(tester, width: 1280, goldenKey: key);
+      await expectLater(
+        find.byKey(key),
+        matchesGoldenFile('goldens/subcard_fulltext_desktop1280.png'),
+      );
+    },
+  );
 }

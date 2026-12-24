@@ -834,7 +834,7 @@ void main() {
       }) => TailscalePeer(
         name: name,
         dnsName: '$name.example.ts.net',
-        ips: const ['100.64.0.9'],
+        ips: const ['100.64.0.4'],
         online: true,
         exitNodeOption: true,
         exitRoutesGranted: granted,
