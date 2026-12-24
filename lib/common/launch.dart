@@ -74,22 +74,6 @@ class AutoLaunch {
     if (kDebugMode) {
       return true;
     }
-    if (system.isLinux && isAutoLaunch && await isEnable) {
-      // Same stale-definition check as Windows below: the
-      // desktop file can outlive the install location it
-      // points at, and existence alone calls that healthy.
-      if (!await launchAtStartup.isCurrent()) {
-        final succeeded = await enable();
-        if (!succeeded || !await launchAtStartup.isCurrent()) {
-          commonPrint.warn(
-            'autoLaunch updateStatus: stale autostart entry '
-            'could not be rewritten for the current executable',
-          );
-          return false;
-        }
-      }
-      return true;
-    }
     if (system.isWindows && isAutoLaunch && await isEnable) {
       // The task exists, but a definition registered by an older build
       // never upgrades itself (no run level, no working directory), and

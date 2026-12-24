@@ -80,6 +80,21 @@ void main() {
     expect(routeIconValue('${legacy}flag/Japan.svg'), 'flag/Japan.svg');
   });
 
+  test('converter skeleton icon URLs resolve to bundled assets', () async {
+    await loadBundledRouteIcons();
+    const mirror = 'https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/';
+    expect(routeIconAsset('${mirror}GitHub.svg'),
+        'assets/route_svg/GitHub.svg');
+    expect(routeIconAsset('${mirror}Fcm.svg'), 'assets/route_svg/FCM.svg');
+    expect(routeIconAsset('${mirror}Pikpak.svg'),
+        'assets/route_svg/PikPak.svg');
+    expect(isRouteIconUrl('${mirror}GitHub.svg'), isTrue);
+    final index = await ManagedScript.catalog(const ManagedProps());
+    expect(index.autoIcon('链式入口', const []), 'Chain.svg');
+    expect(index.autoIcon('链式落地', const []), 'Chain.svg');
+    expect(index.autoIcon('GitHub', const []), 'GitHub.svg');
+  });
+
   test('route catalog entries point to the bundled rule sets', () async {
     final index = await ManagedScript.catalog(const ManagedProps());
     final catalog = index.catalog;
@@ -311,43 +326,67 @@ void main() {
     expect(CustomRuleSet.parse('domain:https://a.com/.mrs')?.tag, 'a_com');
   });
 
-  group('droppedDialerProxyRefs (T426)', () {
-    test('reports refs the script removed, keeps surviving ones', () {
-      final dropped = droppedDialerProxyRefs(
+  group('failClosedDialerProxyRefs', () {
+    test('reports refs the script pointed at REJECT, keeps surviving ones', () {
+      final blocked = failClosedDialerProxyRefs(
         [
           {'name': '落地', 'dialer-proxy': '前置'},
           {'name': '保留', 'dialer-proxy': '前置'},
           {'name': '普通'},
         ],
         [
-          {'name': '落地'},
+          {'name': '落地', 'dialer-proxy': 'REJECT'},
           {'name': '保留', 'dialer-proxy': '前置'},
           {'name': '普通'},
         ],
       );
-      expect(dropped, ['落地 → 前置']);
+      expect(blocked, ['落地 → 前置']);
+    });
+
+    test('a removed reference is also reported (never silent direct)', () {
+      final blocked = failClosedDialerProxyRefs(
+        [
+          {'name': '落地', 'dialer-proxy': '前置'},
+        ],
+        [
+          {'name': '落地'},
+        ],
+      );
+      expect(blocked, ['落地 → 前置']);
     });
 
     test('a node dropped entirely is not this report', () {
-      final dropped = droppedDialerProxyRefs(
+      final blocked = failClosedDialerProxyRefs(
         [
           {'name': '没了', 'dialer-proxy': '前置'},
         ],
         const [],
       );
-      expect(dropped, isEmpty);
+      expect(blocked, isEmpty);
     });
 
-    test('a retargeted dialer-proxy counts as dropped', () {
-      final dropped = droppedDialerProxyRefs(
+    test('a reference renamed alongside its entry is not reported', () {
+      final blocked = failClosedDialerProxyRefs(
         [
           {'name': '甲', 'dialer-proxy': '旧前置'},
         ],
         [
-          {'name': '甲', 'dialer-proxy': '新前置'},
+          {'name': '甲', 'dialer-proxy': '🇭🇰 旧前置'},
         ],
       );
-      expect(dropped, ['甲 → 旧前置']);
+      expect(blocked, isEmpty);
+    });
+
+    test('an explicit REJECT target is the subscription intent', () {
+      final blocked = failClosedDialerProxyRefs(
+        [
+          {'name': '甲', 'dialer-proxy': 'REJECT'},
+        ],
+        [
+          {'name': '甲', 'dialer-proxy': 'REJECT'},
+        ],
+      );
+      expect(blocked, isEmpty);
     });
   });
 
@@ -369,11 +408,12 @@ void main() {
     expect(plain.content, contains("'disable-qtype-65': true"));
     expect(plain.content, contains("'dns.msftncsi.com'"));
     // T423（T420 D5）：geodata 更新间隔 168 小时。
-    expect(plain.content, contains("'geo-update-interval': 168"));
-    // T427/T426（T420 D9/D8）：脚本头自述明示进程直连包与
-    // fixDialerProxy 静默删引用的兜底说明。
+    expect(plain.content, contains("'geo-update-interval': 24"));
+    // T427（T420 D9）：脚本头自述明示进程直连包；dialer-proxy
+    // 悬空改指 REJECT 阻断（fail-closed），自述与消费逻辑同账。
     expect(plain.content, contains('T420 D9 明示'));
-    expect(plain.content, contains('T420 D8 明示'));
+    expect(plain.content, contains('绝不静默变直拨'));
+    expect(plain.content, contains('bettboxRoutes'));
     // 规则补齐：微信直连、进程名直连包、STUN 域名正则
     expect(plain.content, contains('DOMAIN,szlong.weixin.qq.com,直连'));
     expect(plain.content, contains('const processDirectRules'));

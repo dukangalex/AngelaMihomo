@@ -36,15 +36,44 @@ final proxyIconProvider = Provider.autoDispose.family<String, String>((
   );
   if (style == ProxiesIconStyle.none) return '';
 
+  // Chain entry/landing groups always render the bundled chain
+  // mark, overriding any subscription icon field (and icon-map
+  // pattern): the converter skeleton ships a generic target icon
+  // for 链式入口, which must never reach the screen.
+  if (isChainGroupName(proxyName)) {
+    return routeIconUrl('Chain.svg') ?? '';
+  }
+
+  // The Tailscale group always renders the official nine-dot
+  // mark (same as the home entry), never the generic target
+  // placeholder a subscription skeleton may declare
+  // (user ruling 2026-12-22).
+  if (proxyName.trim() == tailscaleProxyName) {
+    return routeIconUrl('Tailscale.svg') ?? '';
+  }
+
   for (final (pattern, icon) in ref.watch(_proxyIconMatchersProvider)) {
     if (pattern.hasMatch(proxyName)) {
       return icon;
     }
   }
 
-  return ref.watch(
+  final groupIcon = ref.watch(
     groupsProvider.select((groups) => groups.getGroup(proxyName)?.icon ?? ''),
   );
+  // Region groups get the bundled local flag (chain landing gets
+  // the chain mark) in the same slot the 直连 group's flag uses.
+  // A user icon-map entry above still wins, as does a group icon
+  // that already resolves locally (bundled route icon / base64);
+  // a remote group icon is replaced by the local flag so showing
+  // the proxies page never fetches an icon over the network.
+  final regionAsset = regionFlagAssetForName(proxyName);
+  if (regionAsset != null &&
+      routeIconAsset(groupIcon) == null &&
+      groupIcon.getBase64 == null) {
+    return routeIconUrl(regionAsset) ?? groupIcon;
+  }
+  return groupIcon;
 });
 
 class ProxyDelayText extends StatelessWidget {
@@ -285,7 +314,7 @@ class ProxyCard extends StatelessWidget {
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: _ProxyMetaTag(proxyTypeSubtitle(proxy)),
+                      child: _ProxyMetaTag(proxy.type),
                     ),
                   ),
                   delayText,
@@ -307,7 +336,7 @@ class ProxyCard extends StatelessWidget {
             flex: 1,
             child: TooltipText(
               text: Text(
-                proxyTypeSubtitle(proxy),
+                proxy.type,
                 style: bodySmallStyle?.copyWith(
                   overflow: TextOverflow.ellipsis,
                   // #015: unselected rows dim their sub-label; the
@@ -440,10 +469,13 @@ class ProxyCard extends StatelessWidget {
           ],
         );
         if (!hasActions) return card;
-        return GestureDetector(
-          onSecondaryTapUp: (details) =>
-              _openActions(context, ref, position: details.globalPosition),
-          child: card,
+        return GestureHintTooltip(
+          message: appLocalizations.gestureHintNodeActions,
+          child: GestureDetector(
+            onSecondaryTapUp: (details) =>
+                _openActions(context, ref, position: details.globalPosition),
+            child: card,
+          ),
         );
       },
     );

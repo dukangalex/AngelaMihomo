@@ -37,8 +37,13 @@ const mmdbFileName = 'geoip.metadb';
 const asnFileName = 'ASN.mmdb';
 const geoSiteFileName = 'GeoSite.dat';
 const bundleMRSFileName = 'BundleMRS.7z';
+
+/// Build-time fallback base of the dated geo-data channel.
+/// Runtime consumers resolve the newest dated release through
+/// GeoReleaseResolver (geo_release.dart); this pin only serves
+/// before the first successful resolution.
 const bundleMRSRawUrl =
-    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/';
+    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/';
 const coreBundleRawUrl =
     'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/';
 final double kHeaderHeight = system.isDesktop ? 40 : 0;
@@ -63,13 +68,82 @@ const geoDataRepository = 'dukangalex/angelamihomo-geo';
 const defaultExternalController = '127.0.0.1:9090';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
+
+/// The floating bottom bar's geometry, mirrored here
+/// because the reserve below is computed in common/
+/// and the bar itself lives in widgets/ (which imports
+/// common/, never the reverse). Keep in step with
+/// CapsuleTabBar.barHeight / dockBarHeight / bottomGap:
+/// the phone capsule is 62 tall, the desktop dock's
+/// larger faces make it 68, and both float 10 above
+/// the screen edge (or the safe-area inset when that
+/// is larger).
+const floatingBottomBarHeight = 62.0;
+const floatingDockBarHeight = 68.0;
+const floatingBottomBarGap = 10.0;
+
+/// Breathing room between the bar's top edge and the
+/// nearest content: a list's last row, a page's
+/// bottom button and the home grid all stop this far
+/// clear of the bar, never flush against it.
+const floatingBottomBarClearance = 12.0;
+
+/// Whether [context] sits in the desktop dock shell:
+/// a desktop window wider than the mobile width seats
+/// the capsule as a centred dock (see HomePage). A
+/// narrow desktop window is the mobile view and keeps
+/// the phone capsule; the TV shell has its own bar.
+bool isDesktopDockShell(BuildContext context) {
+  return system.isDesktop &&
+      !globalState.isAndroidTV &&
+      MediaQuery.sizeOf(context).width > maxMobileWidth;
+}
+
+/// Whether [context] sits in the mobile-width shell,
+/// judged by the REAL window width in this frame.
+///
+/// Combined16 (2026-12-21 user screenshot): a
+/// maximised desktop window rendered the narrow
+/// form — content squeezed to one side, navigation
+/// stacked — because the shell read its form from
+/// viewSizeProvider, which is fed post-frame from
+/// ThemeManager and starts at Size.zero. Whenever
+/// that feed lags or holds the previous window
+/// size (restore/maximise before the post-frame
+/// lands, a dropped frame while hidden), the shell
+/// must still follow the window it is actually in.
+/// MediaQuery size is that truth in the same frame;
+/// the provider remains for non-widget consumers.
+/// The TV shell is mobile-form at any width.
+bool isMobileWidthShell(BuildContext context) {
+  return globalState.isAndroidTV ||
+      MediaQuery.sizeOf(context).width <= maxMobileWidth;
+}
+
+/// The height content must keep clear at the bottom
+/// for the floating bar: bar height + its bottom gap
+/// (or the safe-area inset when larger) + clearance.
+/// Phone: 62 + 10 + 12 = 84. Desktop dock:
+/// 68 + 10 + 12 = 90 — the dock's larger faces were
+/// previously priced at the phone's 84, leaving only
+/// 6dp between content and the dock. On desktop the
+/// shell reserves this height in the layout flow (see
+/// HomePage), so every face and every pushed page
+/// ends above the dock by construction; on the phone
+/// the capsule stays a floating overlay and scrollable
+/// content carries this as its bottom padding.
 double getFloatingBottomBarReserveHeight(BuildContext context) {
   if (globalState.isAndroidTV) return 0;
   final viewBottom = max(
     MediaQuery.viewPaddingOf(context).bottom,
     MediaQuery.paddingOf(context).bottom,
   );
-  return 84.0 + (viewBottom > 12 ? viewBottom - 12 : 0);
+  final barHeight = isDesktopDockShell(context)
+      ? floatingDockBarHeight
+      : floatingBottomBarHeight;
+  return barHeight +
+      max(viewBottom, floatingBottomBarGap) +
+      floatingBottomBarClearance;
 }
 
 double getFloatingBottomBarFABReserveHeight(BuildContext context) {
@@ -78,7 +152,13 @@ double getFloatingBottomBarFABReserveHeight(BuildContext context) {
     MediaQuery.viewPaddingOf(context).bottom,
     MediaQuery.paddingOf(context).bottom,
   );
-  return 84.0 - min(viewBottom, 12.0);
+  final barHeight = isDesktopDockShell(context)
+      ? floatingDockBarHeight
+      : floatingBottomBarHeight;
+  return barHeight +
+      floatingBottomBarGap +
+      floatingBottomBarClearance -
+      min(viewBottom, 12.0);
 }
 
 // App-layer default delay-test URL (the testUrl setting's factory

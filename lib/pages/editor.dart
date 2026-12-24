@@ -84,6 +84,12 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   VoidCallback? _hideSelectionToolbar;
   bool _lineWrap = false;
   bool _isLoading = true;
+  // CodeForgeController touches the code_forge Rust library
+  // synchronously (rope creation), which now loads lazily:
+  // _controller/_findController exist only once this is true.
+  // Every other _controller access is already gated on
+  // !_isLoading, which stays true until the controller is ready.
+  bool _controllerReady = false;
   Brightness? _brightness;
   Map<String, TextStyle> _editorTheme = const {};
   SyntaxHighlighter? _magnifierHighlighter;
@@ -97,7 +103,8 @@ class _EditorPageState extends ConsumerState<EditorPage> {
 
   bool get _disableSyntaxHighlight => widget.simple;
 
-  bool get _editorHasFocus => _controller.focusNode?.hasFocus ?? false;
+  bool get _editorHasFocus =>
+      _controllerReady && (_controller.focusNode?.hasFocus ?? false);
 
   late String _original = CodeForgeController.normalizeLineBreaks(
     widget.content,
@@ -160,21 +167,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       },
     );
     _lineWrap = !widget.readOnly;
-    _controller = CodeForgeController();
-    _controller.useSpaceAsTab = true;
-    _controller.tabSize = 2;
-    _controller.enableLocalSuggestions = !widget.readOnly && !widget.simple;
-    if (!widget.simple) {
-      final language = widget.languages.firstOrNull;
-      _controller
-        ..lineCommentPrefix = switch (language) {
-          Language.yaml => '# ',
-          Language.javaScript => '// ',
-          _ => null,
-        }
-        ..blockComments = language == Language.javaScript;
-    }
-    _findController = _EditorFindController(_controller);
     _undoController = UndoRedoController();
     _titleController = TextEditingController(text: widget.title);
 
@@ -182,9 +174,36 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       _removePasteHandler = clipboardExt.addHandler(_handleNativePaste);
     }
 
+    // Start loading the Rust library now, in parallel with the
+    // route transition; the controller is created below once
+    // both have settled.
+    final rustReady = ensureRustLib();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _routeSettled();
       if (!mounted) return;
+      if (!await rustReady) {
+        // Library failed to load (already logged): stay on the
+        // loading overlay instead of crashing on controller
+        // creation; the user can still navigate back.
+        return;
+      }
+      if (!mounted) return;
+      _controller = CodeForgeController();
+      _controllerReady = true;
+      _controller.useSpaceAsTab = true;
+      _controller.tabSize = 2;
+      _controller.enableLocalSuggestions = !widget.readOnly && !widget.simple;
+      if (!widget.simple) {
+        final language = widget.languages.firstOrNull;
+        _controller
+          ..lineCommentPrefix = switch (language) {
+            Language.yaml => '# ',
+            Language.javaScript => '// ',
+            _ => null,
+          }
+          ..blockComments = language == Language.javaScript;
+      }
+      _findController = _EditorFindController(_controller);
       _controller
         ..text = widget.content
         ..selection = const TextSelection.collapsed(offset: 0);
@@ -210,10 +229,12 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   void dispose() {
     _hideSelectionToolbar?.call();
     _removePasteHandler?.call();
-    _controller.text = '';
-    _findController.dispose();
+    if (_controllerReady) {
+      _controller.text = '';
+      _findController.dispose();
+      _controller.dispose();
+    }
     _undoController.dispose();
-    _controller.dispose();
     _titleController.dispose();
     _titleFocusNode.dispose();
     _saveButtonFocusNode.dispose();
@@ -221,6 +242,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   Widget _wrapTitleController(EditorWidgetBuilder builder) {
+    if (!_controllerReady) return builder();
     return ListenableBuilder(
       listenable: Listenable.merge([
         _titleController,

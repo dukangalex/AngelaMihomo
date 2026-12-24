@@ -7,7 +7,7 @@
 // subscription card and the watermark. The audit this
 // bench encodes: the fit's deductions on a 411×915
 // phone are the status pad (24), the toolbar (56), the
-// floating-bar reserve (96), the scroll pad (16) and
+// floating-bar reserve (98: 62 bar + 24 safe-area gap + 12 clearance), the scroll pad (16) and
 // the watermark strip (~224 for sagittarius at the 1.4
 // text clamp) — 45% of the screen before the panel
 // gets a unit. The strip reserve itself is honest
@@ -299,7 +299,7 @@ const _surfaces = <_Surface>[
     width: 411,
     height: 915,
     topPad: 24,
-    reserve: 96,
+    reserve: 98,
     availWidth: 411 - 32,
     textScaler: 1.4,
     themeId: 'sagittarius',
@@ -311,7 +311,7 @@ const _surfaces = <_Surface>[
     width: 411,
     height: 915,
     topPad: 24,
-    reserve: 96,
+    reserve: 98,
     availWidth: 411 - 32,
     textScaler: 1.4,
     themeId: 'scorpio',
@@ -334,7 +334,7 @@ const _surfaces = <_Surface>[
     width: 1280,
     height: 720,
     topPad: 0,
-    reserve: 84,
+    reserve: 90,
     availWidth: 1000,
     textScaler: 1.0,
     themeId: 'sagittarius',
@@ -345,7 +345,7 @@ const _surfaces = <_Surface>[
     width: 1366,
     height: 768,
     topPad: 0,
-    reserve: 84,
+    reserve: 90,
     availWidth: 1086,
     textScaler: 1.0,
     themeId: 'sagittarius',
@@ -356,7 +356,7 @@ const _surfaces = <_Surface>[
     width: 1024,
     height: 600,
     topPad: 0,
-    reserve: 84,
+    reserve: 90,
     availWidth: 992,
     textScaler: 1.0,
     themeId: 'sagittarius',
@@ -370,7 +370,7 @@ const _surfaces = <_Surface>[
     width: 1150,
     height: 500,
     topPad: 0,
-    reserve: 84,
+    reserve: 90,
     availWidth: 1120 - 32,
     textScaler: 1.0,
     themeId: 'sagittarius',
@@ -381,7 +381,7 @@ const _surfaces = <_Surface>[
     width: 1920,
     height: 1080,
     topPad: 0,
-    reserve: 84,
+    reserve: 90,
     availWidth: 1120 - 32,
     textScaler: 1.0,
     themeId: 'sagittarius',
@@ -531,11 +531,11 @@ void main() {
                   textScaler: TextScaler.linear(surface.textScaler),
                   padding: EdgeInsets.only(
                     top: surface.topPad,
-                    bottom: surface.reserve > 84 ? 24 : 0,
+                    bottom: !surface.desktop && surface.reserve > 84 ? 24 : 0,
                   ),
                   viewPadding: EdgeInsets.only(
                     top: surface.topPad,
-                    bottom: surface.reserve > 84 ? 24 : 0,
+                    bottom: !surface.desktop && surface.reserve > 84 ? 24 : 0,
                   ),
                 ),
                 child: Stack(

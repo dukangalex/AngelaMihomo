@@ -1,5 +1,6 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
+
 import 'dart:async';
 
 import 'package:angelamihomo/models/models.dart';
@@ -13,12 +14,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chip.dart';
+import 'gesture_hint.dart';
+import 'google_bottom_nav_bar.dart' show navBarBodyColor;
+import 'scroll.dart' show FloatingTopBarScope;
 import 'text.dart';
 
 typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
 
-typedef AppBarSearchStateBuilder =
-    AppBarSearchState? Function(AppBarSearchState? state);
+typedef AppBarSearchStateBuilder = AppBarSearchState? Function(
+  AppBarSearchState? state,
+);
 
 class CommonScaffold extends StatefulWidget {
   final AppBar? appBar;
@@ -36,6 +41,10 @@ class CommonScaffold extends StatefulWidget {
   final bool scrollEdgeFade;
   final VoidCallback? onAppBarDoubleTap;
 
+  /// Desktop hover hint naming the double-tap action
+  /// (hidden-gesture discoverability, 2026-12-22).
+  final String? appBarDoubleTapHint;
+
   const CommonScaffold({
     super.key,
     this.appBar,
@@ -52,6 +61,7 @@ class CommonScaffold extends StatefulWidget {
     this.onKeywordsUpdate,
     this.scrollEdgeFade = true,
     this.onAppBarDoubleTap,
+    this.appBarDoubleTapHint,
   });
 
   @override
@@ -206,9 +216,7 @@ class CommonScaffoldState extends State<CommonScaffold> {
     // BackButton was click-dead on desktop settings subpages while
     // explicit IconButtons worked. maybePop keeps PopScope guards.
     if (ModalRoute.of(context)?.canPop ?? false) {
-      return BackButton(
-        onPressed: () => Navigator.of(context).maybePop(),
-      );
+      return BackButton(onPressed: () => Navigator.of(context).maybePop());
     }
     return null;
   }
@@ -293,39 +301,183 @@ class CommonScaffoldState extends State<CommonScaffold> {
     );
   }
 
+  /// Integrated translucent top bar (user rulings
+  /// 2026-12-22 07:12 MST integrated form, 17:47 MST
+  /// correction; combined21: borrow only the header /
+  /// navigation effect form — whole-bar translucency,
+  /// lower edge dissolving, circular glass buttons —
+  /// while the zodiac （星辰大海） palette and every
+  /// other surface stay exactly as they are): the
+  /// eyebrow bar is one with the page — a full-bleed
+  /// frosted ground from the top edge in the zodiac
+  /// nav tint, gradient dissolving into the page at
+  /// its foot, no pill clip, no margin, no separate
+  /// floating strip. The bar sits in the layout flow
+  /// and the body starts below it, so the bar never
+  /// covers page content.
+  static const double topBarHeight = 52;
+  static const double topBarMargin = 18;
+
+  /// Circular glass button diameter in the eyebrow bar.
+  static const double topBarButtonSize = 44;
+
+  /// Telegram-iOS eyebrow report, first batch
+  /// (2026-12-23): the eyebrow carries no whole-bar
+  /// ground at all — translucency comes from nothing
+  /// standing in the way, not from a more transparent
+  /// slab. What remains is a whisper of zodiac tint at
+  /// the very top dissolving into the page (the scroll
+  /// edge fade below the bar does the readability work),
+  /// the glass button discs, and the title. The strip
+  /// is pointer-transparent, so the bar's blank area
+  /// never intercepts touches. Palette and the in-flow
+  /// seat stay exactly as combined21/22 left them; the
+  /// status inset is still counted once.
+  Widget _topBarEdgeFade(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final navColor =
+        context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              navColor.withValues(alpha: dark ? 0.16 : 0.14),
+              navColor.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.65],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Circular glass buttons for the eyebrow bar: every
+  /// IconButton the bar carries (leading, search, page
+  /// actions) seats in a translucent zodiac-ink disc
+  /// with a hairline rim, over the frosted ground. The
+  /// theme is scoped to this AppBar only — buttons
+  /// elsewhere keep their existing form.
+  Widget _glassButtons(BuildContext context, Widget child) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = context.colorScheme.onSurface;
+    final rim = context.starRail?.glowLine ?? ink;
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: ButtonStyle(
+          fixedSize: const WidgetStatePropertyAll(
+            Size(topBarButtonSize, topBarButtonSize),
+          ),
+          // Combined22: the disc fill goes near-clear
+          // with the ground; the hairline rim steps up
+          // a touch so the circle still reads as glass.
+          backgroundColor: WidgetStatePropertyAll(
+            ink.withValues(alpha: dark ? 0.10 : 0.08),
+          ),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: rim.withValues(alpha: dark ? 0.28 : 0.34)),
+          ),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ),
+      child: child,
+    );
+  }
+
   PreferredSizeWidget _buildAppBar() {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(kToolbarHeight),
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          widget.appBar ??
-              ValueListenableBuilder<AppBarState>(
-                valueListenable: _appBarState,
-                builder: (_, state, _) {
-                  return _buildAppBarWrap(
-                    AppBar(
-                      centerTitle: widget.centerTitle ?? false,
-                      leading: _buildLeading(),
-                      flexibleSpace: widget.onAppBarDoubleTap != null
-                          ? GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onDoubleTap: widget.onAppBarDoubleTap,
-                            )
-                          : null,
-                      title: _buildTitle(state.searchState),
-                      actions: _buildActions(
-                        state.searchState != null,
-                        state.actions.isNotEmpty
-                            ? state.actions
-                            : widget.actions ?? [],
-                      ),
-                    ),
-                  );
-                },
-              ),
-          _buildLoading(),
-        ],
+      // Scaffold adds the status inset on top of the
+      // preferred height; including it here too double-
+      // counts it and the bar becomes a tall blank slab
+      // covering the page top (2026-12-22 video defect).
+      preferredSize: const Size.fromHeight(topBarHeight),
+      // Report batch 2: the eyebrow recedes with the
+      // modal push factor (sheet up = dim + micro-shrink,
+      // in sync with the dock) and absorbs touches while
+      // the route itself is still travelling, so a fast
+      // double-tap cannot fire chrome buttons twice.
+      child: ModalPushDim(
+        alignment: Alignment.topCenter,
+        child: TransitionLock(
+          child: Stack(
+            alignment: Alignment.bottomCenter,
+            children: [
+              widget.appBar ??
+                  ValueListenableBuilder<AppBarState>(
+                    valueListenable: _appBarState,
+                    builder: (_, state, _) {
+                      // Ground full-bleed (integrated bar);
+                      // only the content keeps the side inset.
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _topBarEdgeFade(context),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: topBarMargin,
+                            ),
+                            child: _buildAppBarWrap(
+                              _glassButtons(
+                                context,
+                                AppBar(
+                                  centerTitle: widget.centerTitle ?? false,
+                                  leading: _buildLeading(),
+                                  toolbarHeight: topBarHeight,
+                                  backgroundColor: Colors.transparent,
+                                  elevation: 0,
+                                  scrolledUnderElevation: 0,
+                                  surfaceTintColor: Colors.transparent,
+                                  titleSpacing: 4,
+                                  flexibleSpace: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (widget.onAppBarDoubleTap != null)
+                                        if (widget.appBarDoubleTapHint != null)
+                                          GestureHintTooltip(
+                                            message:
+                                                widget.appBarDoubleTapHint!,
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onDoubleTap:
+                                                  widget.onAppBarDoubleTap,
+                                            ),
+                                          )
+                                        else
+                                          GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onDoubleTap:
+                                                widget.onAppBarDoubleTap,
+                                          ),
+                                    ],
+                                  ),
+                                  title: Consumer(
+                                    builder: (_, ref, _) => ReadyGate(
+                                      ready: ref.watch(initProvider),
+                                      child: _buildTitle(state.searchState),
+                                    ),
+                                  ),
+                                  actions: _buildActions(
+                                    state.searchState != null,
+                                    state.actions.isNotEmpty
+                                        ? state.actions
+                                        : widget.actions ?? [],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+              _buildLoading(),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -392,7 +544,19 @@ class CommonScaffoldState extends State<CommonScaffold> {
         builder: (context, ref, _) {
           return Scaffold(
             appBar: _buildAppBar(),
-            body: body,
+            // In-flow bar (2026-12-22 17:47 MST): the body
+            // starts below the eyebrow bar and never runs
+            // underneath it, so no content is covered.
+            // The body's top padding is therefore zero —
+            // the bar already consumed the status inset.
+            body: FloatingTopBarScope(
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  padding: MediaQuery.paddingOf(context).copyWith(top: 0),
+                ),
+                child: body,
+              ),
+            ),
             resizeToAvoidBottomInset: true,
             backgroundColor:
                 widget.backgroundColor ??

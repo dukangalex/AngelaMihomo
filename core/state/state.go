@@ -7,7 +7,6 @@ import (
 
 var DefaultIpv4Address = "198.51.100.1/30"
 var DefaultDnsAddress = "198.51.100.2"
-var DefaultDns6Address = "fdfe:dcba:9876::2"
 var DefaultIpv6Address = "fdfe:dcba:9876::1/126"
 
 type AndroidVpnOptions struct {
@@ -24,7 +23,6 @@ type AndroidVpnOptions struct {
 	Ipv4Address           string         `json:"ipv4Address"`
 	Ipv6Address           string         `json:"ipv6Address"`
 	DnsServerAddress      string         `json:"dnsServerAddress"`
-	DnsServerAddress6     string         `json:"dnsServerAddress6"`
 	DozeSuspend           bool           `json:"dozeSuspend"`
 	DisableIcmpForwarding bool           `json:"disableIcmpForwarding"`
 	Mtu                   uint32         `json:"mtu"`
@@ -82,6 +80,16 @@ type State struct {
 	OnlyStatisticsProxy bool                 `json:"only-statistics-proxy"`
 	BypassDomain        []string             `json:"bypass-domain"`
 	TrafficStats        TrafficStatsOptions  `json:"traffic-stats"`
+	// Node health history + smart takeover (Bettbox v1.20.5
+	// mechanism): recording master switch, takeover switch,
+	// per-network history separation, sensitivity level name
+	// (lazy/balanced/active) and the current network identity
+	// key (opaque, app-derived; empty when unknown).
+	DelayHistory     bool   `json:"delay-history"`
+	SmartPick        bool   `json:"smart-pick"`
+	SmartNetwork     bool   `json:"smart-network"`
+	SmartSensitivity string `json:"smart-sensitivity"`
+	NetworkKey       string `json:"network-key"`
 }
 
 var CurrentState = &State{
@@ -92,8 +100,4 @@ var CurrentState = &State{
 
 func GetDnsServerAddress() string {
 	return DefaultDnsAddress
-}
-
-func GetDnsServerAddress6() string {
-	return DefaultDns6Address
 }

@@ -77,8 +77,9 @@ void main() {
 
   group('PorcelainSurface token (D12 single source)', () {
     test('定版 values at the default setting match the band', () {
-      expect(PorcelainSurface.alphaFor(Brightness.dark), closeTo(0.25, 1e-9));
-      expect(PorcelainSurface.alphaFor(Brightness.light), closeTo(0.51, 1e-9));
+      // Default opacity setting is 0 (most transparent, chain.35).
+      expect(PorcelainSurface.alphaFor(Brightness.dark), closeTo(0.08, 1e-9));
+      expect(PorcelainSurface.alphaFor(Brightness.light), closeTo(0.26, 1e-9));
       expect(
         PorcelainSurface.colorFor(Brightness.dark),
         const Color(0xFFF5F2EA),
@@ -111,7 +112,7 @@ void main() {
         tester,
       ) async {
         final def = resolveZodiacTheme('sagittarius');
-        final variant = brightness == Brightness.dark ? def.dark : def.light;
+        final variant = def.dark;
         const card = CommonCard(child: SizedBox(width: 10, height: 10));
         await tester.pumpWidget(
           MaterialApp(
@@ -123,9 +124,17 @@ void main() {
           ),
         );
         final context = tester.element(find.byType(CommonCard));
+        // Warm frosted ruling (2026-12-19): the dark
+        // card face steps up toward cream-white at
+        // alpha 0.66; light keeps the shade at 0.88.
         expect(
           card.getBackgroundColor(context, const {}),
-          PorcelainSurface.fillFor(brightness),
+          brightness == Brightness.dark
+              ? Color.alphaBlend(
+                  const Color(0x14FFF0E1),
+                  variant.surface,
+                ).withValues(alpha: 0.66)
+              : variant.surface.withValues(alpha: 0.88),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.
@@ -157,7 +166,7 @@ void main() {
     final def = zodiacThemes.firstWhere((d) => d.id == zodiacDefaultThemeId);
 
     ThemeData themeFor(Brightness brightness) {
-      final variant = brightness == Brightness.dark ? def.dark : def.light;
+      final variant = def.dark;
       return ThemeData(
         colorScheme: variant.toColorScheme(brightness),
         extensions: [ZodiacThemeExtension.of(def, brightness)],
@@ -221,7 +230,13 @@ void main() {
       );
       await tester.pump();
       final overlayTrio = tester.getRect(find.byType(ZodiacGuardianWatermark));
-      expect(overlayTrio, stripTrio);
+      // Same seat; the two layout paths (column flow
+      // vs positioned overlay) can differ by a float
+      // epsilon, so compare edges with tolerance.
+      expect(overlayTrio.left, closeTo(stripTrio.left, 0.001));
+      expect(overlayTrio.top, closeTo(stripTrio.top, 0.001));
+      expect(overlayTrio.right, closeTo(stripTrio.right, 0.001));
+      expect(overlayTrio.bottom, closeTo(stripTrio.bottom, 0.001));
     });
 
     testWidgets('overlay paints line art whole above opaque content', (
@@ -298,16 +313,18 @@ void main() {
             unfoldSet: {'默认代理'},
           ),
         ],
-        proxiesStyle: defaultProxiesStyle.copyWith(type: ProxiesType.list),
+        proxiesStyle: defaultProxiesStyle,
       );
     }
 
     for (final brightness in Brightness.values) {
-      testWidgets('proxies page (${brightness.name})', tags: ['golden'], (tester) async {
+      testWidgets('proxies page (${brightness.name})', tags: ['golden'], (
+        tester,
+      ) async {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');
-        final variant = brightness == Brightness.dark ? def.dark : def.light;
+        final variant = def.dark;
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
@@ -346,11 +363,13 @@ void main() {
         );
       });
 
-      testWidgets('profiles item (${brightness.name})', tags: ['golden'], (tester) async {
+      testWidgets('profiles item (${brightness.name})', tags: ['golden'], (
+        tester,
+      ) async {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');
-        final variant = brightness == Brightness.dark ? def.dark : def.light;
+        final variant = def.dark;
         await tester.pumpWidget(
           MaterialApp(
             locale: const Locale('zh', 'CN'),

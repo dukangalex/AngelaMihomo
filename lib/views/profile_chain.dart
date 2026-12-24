@@ -3,12 +3,32 @@ import 'package:angelamihomo/common/chain_health.dart';
 import 'package:angelamihomo/common/path_score.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
+import 'package:angelamihomo/common/warp_relay.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The chain combination notice text: red (theme error
+/// colour), normal size, fully wrapped — never small print
+/// or grey hint text (user定版 2026-12-23: a front that does
+/// not support UDP is stated in red, Bettbox-style). The
+/// surrounding ListItem supplies the normal subtitle size;
+/// only the colour is forced here so no subtitle tone can
+/// soften it.
+class ChainComboWarningText extends StatelessWidget {
+  final String text;
+
+  const ChainComboWarningText(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: TextStyle(color: context.colorScheme.error));
+  }
+}
 
 class ProfileChainPage extends ConsumerStatefulWidget {
   final Profile profile;
@@ -31,17 +51,29 @@ class _ChainChoice {
 class _ChainProfileChoices {
   final Profile profile;
   final List<_ChainChoice> choices;
+  final Map<String, dynamic>? config;
 
-  const _ChainProfileChoices(this.profile, this.choices);
+  const _ChainProfileChoices(this.profile, this.choices, [this.config]);
 }
 
 class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
   var _ready = false;
+  var _loading = true;
   var _saving = false;
 
   String? _error;
   Map<String, _ChainProfileChoices> _byProfile = {};
   List<Profile> _profiles = const [];
+
+  /// Choice lists survive page visits (2026-12-22: the page
+  /// spun ~20s and reported a load timeout). Keyed by the
+  /// profile content stamp, so an updated profile reloads.
+  static final Map<String, List<_ChainChoice>> _choicesCache = {};
+
+  static String _cacheKey(Profile profile) =>
+      '${profile.id}|${profile.lastUpdateDate?.toIso8601String()}|'
+      '${profile.useScriptOverride}|${profile.scriptId}|'
+      '${profile.groupSwitches}';
 
   @override
   void initState() {
@@ -59,7 +91,32 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
 
   Future<void> _load() async {
     try {
-      await _loadInner().withUiTimeout('profileChainLoad');
+      await ProfileChainStore.instance.ensureLoaded();
+      await WarpRelayStore.instance.load();
+      final profiles = [...globalState.config.profiles];
+      if (!profiles.any((item) => item.id == widget.profile.id)) {
+        profiles.add(widget.profile);
+      }
+      if (!mounted) return;
+      // Render at once from cache; the per-profile config
+      // reads fill in behind the page instead of blocking it
+      // (serial reads over every profile took ~20s and the
+      // UI timeout then misreported a load failure).
+      setState(() {
+        _profiles = profiles;
+        _byProfile = {
+          for (final profile in profiles)
+            profile.id: _ChainProfileChoices(
+              profile,
+              _choicesCache[_cacheKey(profile)] ?? const [],
+            ),
+        };
+        _ready = true;
+      });
+      await Future.wait([
+        for (final profile in profiles) _loadProfile(profile),
+        _loadLiveGroups(),
+      ]);
     } on Object catch (e) {
       commonPrint.error('profile chain load failed: $e');
       if (mounted) {
@@ -68,65 +125,69 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
           _ready = true;
         });
       }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _loadInner() async {
-    await ProfileChainStore.instance.ensureLoaded();
-    final profiles = [...globalState.config.profiles];
-    if (!profiles.any((item) => item.id == widget.profile.id)) {
-      profiles.add(widget.profile);
+  Future<void> _loadProfile(Profile profile) async {
+    try {
+      final raw = await globalState.getProfileConfig(
+        profile.id,
+        effective: true,
+      );
+      final choices = _choicesFromConfig(raw);
+      _choicesCache[_cacheKey(profile)] = choices;
+      if (!mounted) return;
+      setState(() {
+        _byProfile = {
+          ..._byProfile,
+          profile.id: _ChainProfileChoices(profile, choices, raw),
+        };
+      });
+    } on Object catch (e) {
+      // An unavailable profile remains visible as a source choice, but has
+      // no targets; it is never silently replaced with another profile.
+      commonPrint.warn('chain choices for ${profile.id} failed: $e');
     }
-    final options = <String, _ChainProfileChoices>{};
-    for (final profile in profiles) {
-      try {
-        final raw = await globalState.getProfileConfig(
-          profile.id,
-          effective: true,
-        );
-        options[profile.id] = _ChainProfileChoices(
-          profile,
-          _choicesFromConfig(raw),
-        );
-      } on Object catch (e) {
-        // An unavailable profile remains visible as a source choice, but has
-        // no targets; it is never silently replaced with another profile.
-        commonPrint.warn('chain choices for ${profile.id} failed: $e');
-        options[profile.id] = _ChainProfileChoices(profile, const []);
-      }
-    }
+  }
+
+  Future<void> _loadLiveGroups() async {
     final current = globalState.config.currentProfile?.id == widget.profile.id;
-    if (current && globalState.isStart) {
-      try {
-        final groups = await clashCore.getProxiesGroups();
-        final existing = options[widget.profile.id]?.choices ?? const [];
-        final all = [...existing];
-        for (final group in groups) {
-          for (final proxy in group.all) {
-            if (!isLeafPath(proxy.type) ||
-                reservedPathNames.contains(proxy.name)) {
-              continue;
-            }
-            if (!all.any(
-              (choice) =>
-                  choice.kind == ChainTargetKind.proxy &&
-                  choice.name == proxy.name,
-            )) {
-              all.add(_ChainChoice(ChainTargetKind.proxy, proxy.name));
-            }
+    if (!current || !globalState.isStart) return;
+    try {
+      final groups = await clashCore.getProxiesGroups();
+      if (!mounted) return;
+      final existing = _byProfile[widget.profile.id];
+      final all = [...?existing?.choices];
+      for (final group in groups) {
+        for (final proxy in group.all) {
+          if (!isLeafPath(proxy.type) ||
+              reservedPathNames.contains(proxy.name)) {
+            continue;
+          }
+          if (!all.any(
+            (choice) =>
+                choice.kind == ChainTargetKind.proxy &&
+                choice.name == proxy.name,
+          )) {
+            all.add(_ChainChoice(ChainTargetKind.proxy, proxy.name));
           }
         }
-        options[widget.profile.id] = _ChainProfileChoices(widget.profile, all);
-      } on Object catch (e) {
-        commonPrint.warn('chain live groups load failed: $e');
       }
+      setState(() {
+        _byProfile = {
+          ..._byProfile,
+          widget.profile.id: _ChainProfileChoices(
+            widget.profile,
+            all,
+            existing?.config,
+          ),
+        };
+      });
+    } on Object catch (e) {
+      commonPrint.warn('chain live groups load failed: $e');
     }
-    if (!mounted) return;
-    setState(() {
-      _profiles = profiles;
-      _byProfile = options;
-      _ready = true;
-    });
   }
 
   // The extraction rules live in common/chain_health.dart so the chain
@@ -157,13 +218,31 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
       _exitLanding(chain)?.resolvedProfileId(widget.profile.id) ??
       widget.profile.id;
 
-  ProfileChainIssue? get _currentIssue => ProfileChainStore.instance
-      .of(widget.profile.id)
-      .selectionIssue(
-        currentProfileId: widget.profile.id,
-        entryTargets: _entryKeys,
-        landingTargetsByProfile: _landingTargetsByProfile,
-      );
+  ProfileChainIssue? get _currentIssue => _loading
+      ? null
+      : ProfileChainStore.instance
+            .of(widget.profile.id)
+            .selectionIssue(
+              currentProfileId: widget.profile.id,
+              entryTargets: _entryKeys,
+              landingTargetsByProfile: _landingTargetsByProfile,
+            );
+
+  String _comboWarningMessage(ChainComboWarning warning) => switch (warning) {
+    ChainComboWarning.ipv6OnlyExitIpv6Off =>
+      appLocalizations.chainWarnIpv6OnlyOff,
+    // The WARP relay covers an airport ws entry automatically;
+    // the notice still states in red that a Cloudflare
+    // self-built front in this combination is unsupported.
+    // Only a failed registration falls back to the direct
+    // chain, and that fallback is stated, never silent.
+    ChainComboWarning.entryTcpOnlyTransport =>
+      WarpRelayStore.instance.lastError == null
+          ? appLocalizations.chainWarnEntryTcpOnly
+          : appLocalizations.chainWarnWarpRelayFailed,
+    ChainComboWarning.cfSelfBuiltEntryWgExitUnsupported =>
+      appLocalizations.chainWarnCfEntryWgUnsupported,
+  };
 
   String _issueMessage(ProfileChainIssue issue) => switch (issue) {
     ProfileChainIssue.incomplete => appLocalizations.chainIssueIncomplete,
@@ -184,6 +263,10 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
       setState(() => _error = _issueMessage(issue));
       return;
     }
+    // A deliberate chain-page action is the one manual retry
+    // for a latched relay registration failure; periodic
+    // applies never retry on their own.
+    WarpRelayStore.instance.requestManualRetry();
     setState(() {
       _saving = true;
       _error = null;
@@ -217,6 +300,8 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     } on Object catch (error) {
       if (mounted) setState(() => _error = failureNoticeOf(error));
     } finally {
+      // A commit may have registered the WARP relay during
+      // validation; the rebuild refreshes the form/warning lines.
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -235,6 +320,7 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     required List<_ChainChoice> choices,
     required void Function(_ChainChoice choice) onChanged,
     required String unavailableHint,
+    Map<String, String> labelSuffixes = const {},
   }) {
     final keys = [for (final choice in choices) choice.key];
     final currentKey = chainTargetKey(selectedKind, selectedName);
@@ -242,7 +328,8 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     final options = List<String>.unmodifiable(keys);
     final value = valid ? currentKey : (options.isEmpty ? '' : options.first);
     final labels = {
-      for (final choice in choices) choice.key: _choiceLabel(choice),
+      for (final choice in choices)
+        choice.key: '${_choiceLabel(choice)}${labelSuffixes[choice.key] ?? ''}',
     };
     return ListItem<String>.options(
       title: Text(title),
@@ -286,6 +373,50 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
         : _byProfile[selectedExitProfileId];
     final landingChoices = landingProfile?.choices ?? const [];
     final issue = _currentIssue;
+    // Same entry view the assembly judges with: profile config
+    // plus library nodes bound to this profile.
+    final entryConfig = {
+      ...?_byProfile[widget.profile.id]?.config,
+      'proxies': [
+        ...?_byProfile[widget.profile.id]?.config?['proxies'] as List?,
+        for (final node in globalState.config.nodes)
+          if (node.activeOf(
+            widget.profile.id,
+            managed: widget.profile.isManaged,
+          ))
+            node.proxy,
+      ],
+    };
+    // No form line until both configs are in: judging from a
+    // partial view would flash 直达 before flipping to 翻译中转.
+    final chainForm =
+        chain.enabled &&
+            editing != null &&
+            _byProfile[widget.profile.id]?.config != null &&
+            landingProfile?.config != null
+        ? chainFormOf(
+            entryConfig: entryConfig,
+            entryKind: chain.entryKind,
+            entry: chain.entry,
+            exitConfig: landingProfile?.config,
+            exitKind: editing.kind,
+            exit: editing.name,
+          )
+        : null;
+    // Same merged entry view as the form judgement above, so
+    // a library-node entry warns (or not) exactly as assembly
+    // will judge it.
+    final comboWarnings = chain.enabled && editing != null
+        ? chainComboWarnings(
+            entryConfig: entryConfig,
+            entryKind: chain.entryKind,
+            entry: chain.entry,
+            exitConfig: landingProfile?.config,
+            exitKind: editing.kind,
+            exit: editing.name,
+            globalIpv6Enabled: globalState.config.patchClashConfig.ipv6,
+          )
+        : const <ChainComboWarning>[];
     return CommonScaffold(
       title: appLocalizations.chainTitle,
       body: !_ready
@@ -297,6 +428,9 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                   ListItem.switchItem(
                     title: Text(appLocalizations.chainEnable),
                     subtitle: Text(appLocalizations.chainEnableDesc),
+                    trailing: const ProxiesGuideInfoButton(
+                      ProxiesGuideSection.chainMediator,
+                    ),
                     delegate: SwitchDelegate(
                       value: chain.enabled,
                       onChanged: _saving
@@ -304,6 +438,23 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                           : (on) => _commit(chain.copyWith(enabled: on)),
                     ),
                   ),
+                  if (chainForm != null)
+                    ListItem(
+                      title: Text(appLocalizations.chainForm),
+                      // The unsupported form is red too: the
+                      // combination itself is unsupported, not
+                      // a grey footnote.
+                      subtitle: chainForm == ChainForm.unsupportedCfWg
+                          ? ChainComboWarningText(
+                              appLocalizations.chainFormUnsupported,
+                            )
+                          : Text(
+                              chainForm == ChainForm.warpRelay
+                                  ? appLocalizations.chainFormWarpRelay
+                                  : appLocalizations.chainFormDirect,
+                            ),
+                      subtitleWrap: true,
+                    ),
                   if (_error != null || issue != null)
                     ListItem(
                       title: Text(appLocalizations.chainAttention),
@@ -321,9 +472,35 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                         ),
                       ),
                     ),
+                  for (final warning in comboWarnings)
+                    // A front that does not support UDP is
+                    // stated in red, Bettbox-style (user定版
+                    // 2026-12-23) — never buried in the grey
+                    // tip row, even while the relay covers an
+                    // airport entry. Tapping a failed-registration
+                    // notice is the one manual retry; the
+                    // definite unsupported notice has no retry,
+                    // only the alternatives in its text.
+                    ListItem(
+                      title: Text(appLocalizations.chainAttention),
+                      subtitle: ChainComboWarningText(
+                        warning == ChainComboWarning.entryTcpOnlyTransport &&
+                                WarpRelayStore.instance.lastError != null
+                            ? '${_comboWarningMessage(warning)}\n'
+                                  '${WarpRelayStore.instance.lastError}'
+                            : _comboWarningMessage(warning),
+                      ),
+                      subtitleWrap: true,
+                      onTap:
+                          warning == ChainComboWarning.entryTcpOnlyTransport &&
+                              WarpRelayStore.instance.lastError != null
+                          ? () => _commit(chain)
+                          : null,
+                    ),
                   ListItem(
                     title: Text(appLocalizations.tip),
                     subtitle: Text(appLocalizations.chainExitScriptHint),
+                    subtitleWrap: true,
                   ),
                   if (entryChoices.isEmpty)
                     ListItem(

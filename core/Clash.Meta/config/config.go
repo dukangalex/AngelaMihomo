@@ -588,10 +588,10 @@ func DefaultRawConfig() *RawConfig {
 			// data repo, mirroring the app layer's assembled values, so the
 			// kernel never fetches geo data from a third-party repo even
 			// when driven without the app's config assembly.
-			Mmdb:    "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.metadb",
-			ASN:     "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/ASN.mmdb",
-			GeoIp:   "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.dat",
-			GeoSite: "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat",
+			Mmdb:    "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.metadb",
+			ASN:     "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb",
+			GeoIp:   "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.dat",
+			GeoSite: "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat",
 		},
 		Sniffer: RawSniffer{
 			Enable:          false,

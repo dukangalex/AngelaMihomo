@@ -81,6 +81,41 @@ class DelayTestRequestPool {
     }
 
     final request = action();
+    // Historical health recording (off by default): this pool
+    // is the single funnel every delay test passes through
+    // exactly once, so recording here covers manual, group,
+    // global and switch-triggered tests without double
+    // counting shared requests. Local file only.
+    unawaited(
+      request.then((delay) {
+        final value = delay.value ?? -1;
+        if (value == 0) return;
+        if (globalState.config.delayHistoryEnabled) {
+          DelayHistoryStore.instance.record(delay.name, value);
+        }
+        // Weak-link tier: same funnel, memory-only recent
+        // samples (link-quality evidence). A tier transition
+        // re-applies the profile so the core patch parameters
+        // follow the network; no transition, no re-apply.
+        final monitor = WeakNetworkMonitor.instance;
+        monitor.typeLookup ??= () => !globalState.isInit
+            ? const {}
+            : {
+                for (final group
+                    in globalState.appController.getCurrentGroups())
+                  for (final proxy in group.all) proxy.name: proxy.type,
+              };
+        monitor.onTierChanged ??= (_) {
+          if (globalState.isInit && globalState.config.weakNetworkEnabled) {
+            globalState.appController.applyProfileDebounce(
+              silence: true,
+              reason: 'weak-network-tier',
+            );
+          }
+        };
+        monitor.record(delay.name, value);
+      }, onError: (_) {}),
+    );
     _pendingRequests[target] = request;
     return request.whenComplete(() {
       if (identical(_pendingRequests[target], request)) {
@@ -167,7 +202,11 @@ Future<void> testSwitchedGroupDelay(String groupName) async {
   if (currentGroups.getGroup(groupName) == null) return;
   final state = appController.getProxyCardState(groupName);
   final leafName = state.proxyName;
-  if (leafName.isEmpty || _isNonTestableProxyName(leafName)) return;
+  if (leafName.isEmpty ||
+      _isNonTestableProxyName(leafName) ||
+      (currentGroups.getGroup(leafName) == null && isInfoNodeName(leafName))) {
+    return;
+  }
   if (currentGroups.getGroup(leafName) == null &&
       currentGroups.getRematchProxy(leafName) != null) {
     return;
@@ -212,7 +251,9 @@ Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) async {
     resolvedTestUrl: state.testUrl.getSafeValue(testUrl ?? ''),
     fallbackTestUrl: appController.getRealTestUrl(''),
   );
-  if (state.proxyName.isEmpty) {
+  if (state.proxyName.isEmpty ||
+      (appController.getCurrentGroups().getGroup(state.proxyName) == null &&
+          isInfoNodeName(state.proxyName))) {
     return;
   }
   await _testProxyDelay(DelayTestTarget(name: state.proxyName, url: url));
@@ -335,8 +376,15 @@ bool _isNonTestableProxyType(String proxyType) {
 }
 
 bool _isNonTestableProxy(Proxy proxy) {
-  return _isNonTestableProxyName(proxy.name) ||
-      _isNonTestableProxyType(proxy.type);
+  if (_isNonTestableProxyName(proxy.name) ||
+      _isNonTestableProxyType(proxy.type)) {
+    return true;
+  }
+  // Info nodes （剩余流量/套餐到期 notices) have no server to dial:
+  // measuring one only manufactures a timeout failure. Group
+  // entries are containers — their landing leaf is judged where
+  // the target is resolved, not here.
+  return isInfoNode(proxy.name, proxy.type);
 }
 
 /// Resolves [proxies] to the concrete delay-test targets used by every
@@ -365,7 +413,8 @@ Set<DelayTestTarget> buildDelayTestTargets(
     if (name.isEmpty ||
         _isNonTestableProxyName(name) ||
         (currentGroups.getGroup(name) == null &&
-            currentGroups.getRematchProxy(name) != null)) {
+            (currentGroups.getRematchProxy(name) != null ||
+                isInfoNodeName(name)))) {
       continue;
     }
     targets.add(DelayTestTarget(name: name, url: url));
@@ -589,21 +638,4 @@ double getScrollToSelectedOffset({
   final selectedIndex = findSelectedIndex != -1 ? findSelectedIndex : 0;
   final rows = (selectedIndex / columns).floor();
   return rows * getItemHeight(proxyCardType) + (rows - 1) * 8;
-}
-
-/// Node-card subtitle: protocol plus stream transport when the
-/// outbound has one (Vless·XHTTP, Vless·WS). Plain TCP / no
-/// transport shows the protocol alone, as before. Protocol and
-/// transport names are not localised.
-String proxyTypeSubtitle(Proxy proxy) {
-  final transport = switch (proxy.transport.trim().toLowerCase()) {
-    '' || 'tcp' => '',
-    'ws' => 'WS',
-    'grpc' => 'gRPC',
-    'h2' => 'H2',
-    'http' => 'HTTP',
-    'xhttp' || 'splithttp' => 'XHTTP',
-    final other => other.toUpperCase(),
-  };
-  return transport.isEmpty ? proxy.type : '${proxy.type}·$transport';
 }

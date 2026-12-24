@@ -29,10 +29,49 @@ List<Group> getVisibleGroups({
     Mode.rule =>
       groups.where((group) => group.name != GroupName.GLOBAL.name).toList(),
   };
-  if (showHiddenItems) {
-    return modeGroups.toList();
+  final visible = showHiddenItems
+      ? modeGroups.toList()
+      : modeGroups.where((group) => group.hidden != true).toList();
+  return orderChainLandingAfterDefault(visible);
+}
+
+/// Display order: the chain-landing group sits immediately below
+/// the default proxy group, every other group keeps its relative
+/// order. Applies to the app display only — the stored profile is
+/// untouched, so local conversion and imported profiles show the
+/// same order. No default proxy group (or no chain group) leaves
+/// the order unchanged.
+List<Group> orderChainLandingAfterDefault(List<Group> groups) {
+  bool isLanding(Group group) =>
+      group.name == explicitChainGroup ||
+      group.name.startsWith('$explicitChainGroup ');
+  bool isEntry(Group group) => group.name == explicitChainEntryGroup;
+  final defaultIndex = groups.indexWhere(
+    (group) => group.name == defaultProxyGroup,
+  );
+  if (defaultIndex < 0) return groups;
+  final result = [...groups];
+  // Entry directly below landing (or default when no landing).
+  final entryIndex = result.indexWhere(isEntry);
+  if (entryIndex >= 0) {
+    final entry = result.removeAt(entryIndex);
+    var anchor = result.indexWhere(isLanding);
+    if (anchor < 0) {
+      anchor = result.indexWhere((g) => g.name == defaultProxyGroup);
+    }
+    result.insert(anchor + 1, entry);
   }
-  return modeGroups.where((group) => group.hidden != true).toList();
+  final chainIndex = result.indexWhere(isLanding);
+  final newDefaultIndex = result.indexWhere(
+    (group) => group.name == defaultProxyGroup,
+  );
+  if (chainIndex >= 0 && chainIndex != newDefaultIndex + 1) {
+    final chain = result.removeAt(chainIndex);
+    final insertAt =
+        result.indexWhere((group) => group.name == defaultProxyGroup) + 1;
+    result.insert(insertAt, chain);
+  }
+  return result;
 }
 
 @riverpod
@@ -136,6 +175,20 @@ NavigationItemsState currentNavigationItemsState(Ref ref) {
   return NavigationItemsState(value: items);
 }
 
+/// Built-in Tailscale entry on/off for the current profile;
+/// drives TUN inclusion and the effective system-proxy
+/// bypass list (combined14 batch E).
+bool _tailscaleEnabled(Ref ref) {
+  final currentProfileId = ref.watch(currentProfileIdProvider);
+  return ref.watch(
+    appSettingProvider.select(
+      (state) => tailscaleEntryActive(
+        tailscalePropsForProfile(state, currentProfileId),
+      ),
+    ),
+  );
+}
+
 @riverpod
 CoreState coreState(Ref ref) {
   final vpnProps = ref.watch(vpnSettingProvider);
@@ -150,12 +203,31 @@ CoreState coreState(Ref ref) {
   final currentProfile = ref.watch(currentProfileProvider);
   final onlyStatisticsProxy = ref.watch(appSettingProvider).onlyStatisticsProxy;
   final trafficStatsProps = ref.watch(trafficStatsSettingProvider);
+  final delayHistory = ref.watch(delayHistoryEnabledProvider);
+  final smartTakeover = ref.watch(smartTakeoverEnabledProvider);
+  final smartNetwork = ref.watch(smartNetworkEnabledProvider);
+  final smartSensitivity = ref.watch(smartSensitivityProvider);
+  final localNetwork = ref.watch(localNetworkProvider);
   return CoreState(
     vpnProps: vpnProps.copyWith(bypassPrivateRoute: bypassPrivateRoute),
     onlyStatisticsProxy: onlyStatisticsProxy,
-    currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
-    bypassDomain: bypassDomain,
+    currentProfileName: currentProfile?.displayLabel ?? '',
+    // Effective list: tailnet entries ride along only while
+    // the entry is on; the stored user list is untouched.
+    bypassDomain: effectiveBypassDomains(
+      bypassDomain,
+      tailscaleEnabled: _tailscaleEnabled(ref),
+    ),
     trafficStats: TrafficStatsOptions.fromProps(trafficStatsProps),
+    delayHistory: delayHistory,
+    smartPick: delayHistory && smartTakeover,
+    smartNetwork: delayHistory && smartNetwork,
+    smartSensitivity: smartSensitivity,
+    networkKey: NetworkMatcher.hashedNetworkKey(
+      gateway: localNetwork?.gateway ?? '',
+      interfaceName: localNetwork?.interfaceName ?? '',
+      ip: localNetwork?.ip ?? '',
+    ),
   );
 }
 
@@ -169,16 +241,25 @@ UpdateParams updateParams(Ref ref) {
       ),
     ),
   );
+  // Built-in Tailscale entry: TUN inclusion follows the entry
+  // switch, so toggling it rebuilds the VPN route set.
+  final tailscaleEnabled = _tailscaleEnabled(ref);
   return ref.watch(
     patchClashConfigProvider.select(
       (state) => UpdateParams(
         tun: state.tun.getRealTun(
           bypassPrivateRoute,
+          // LAN-direct pulls private space into the Android TUN
+          // so lockdown cannot drop it outside the VPN; the
+          // store is loaded at startup and the toggle reloads
+          // the profile, which rebuilds the VPN on route change.
+          lanDirect: SystemExplicitStore.instance.value.lanDirect,
           fakeIpRange: state.dns.fakeIpRange,
           fakeIpRangeV6: state.dns.effectiveFakeIpRangeV6(
             ipv6Enabled: state.ipv6,
           ),
           bypassPrivateRouteAddress: realBypassPrivateRouteAddress,
+          tailscaleEnabled: tailscaleEnabled,
         ),
         allowLan: state.allowLan,
         findProcessMode: state.findProcessMode,
@@ -208,7 +289,13 @@ ProxyState proxyState(Ref ref) {
   return ProxyState(
     isStart: isStart,
     systemProxy: vm2.a,
-    bypassDomain: vm2.b,
+    // Effective list (see coreState): toggling the entry
+    // re-hands the OS bypass list with/without tailnet
+    // entries; the stored manual list never changes.
+    bypassDomain: effectiveBypassDomains(
+      vm2.b,
+      tailscaleEnabled: _tailscaleEnabled(ref),
+    ),
     port: mixedPort,
   );
 }
@@ -373,22 +460,6 @@ DashboardState dashboardState(Ref ref) {
 }
 
 @riverpod
-ProxiesActionsState proxiesActionsState(Ref ref) {
-  final pageLabel = ref.watch(currentPageLabelProvider);
-  final hasProviders = ref.watch(
-    providersProvider.select((state) => state.isNotEmpty),
-  );
-  final type = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.type),
-  );
-  return ProxiesActionsState(
-    pageLabel: pageLabel,
-    hasProviders: hasProviders,
-    type: type,
-  );
-}
-
-@riverpod
 StartButtonSelectorState startButtonSelectorState(Ref ref) {
   final isInit = ref.watch(initProvider);
   final hasProfile = ref.watch(
@@ -440,6 +511,50 @@ List<int> sortOrderByDelay(List<int> values) {
   return _sortOrder(values.length, (a, b) => values[a].compareTo(values[b]));
 }
 
+/// Health sort keys (see healthSortValueOf), healthiest first;
+/// no-history nodes (0) sink to the end in original order.
+List<int> sortOrderByHealth(List<int> values) {
+  return _sortOrder(values.length, (a, b) => values[b].compareTo(values[a]));
+}
+
+List<int> _healthSortValues(
+  List<Proxy> proxies,
+  int? Function(String proxyName)? healthOf,
+) {
+  return [for (final proxy in proxies) healthOf?.call(proxy.name) ?? 0];
+}
+
+/// Resolves a proxy entry (group entries follow their current
+/// selection, exactly like the delay lookup) to its health
+/// sort key from a stats snapshot.
+int Function(String proxyName) createHealthLookup({
+  required List<Group> groups,
+  required SelectedMap selectedMap,
+  required Map<String, DelayHealthStats> statsMap,
+}) {
+  final cache = <String, int>{};
+  return (proxyName) => cache.putIfAbsent(proxyName, () {
+    final state = resolveProxyCardState(
+      groups,
+      selectedMap,
+      ProxyCardState(proxyName: proxyName),
+    );
+    return healthSortValueOf(statsMap[state.proxyName]);
+  });
+}
+
+/// Historical-health stats snapshot for the by-health sort.
+/// Reloads whenever the sort generation bumps (delay tests
+/// finishing), so fresh samples re-order the list; empty
+/// while loading or when recording has no data yet, which
+/// leaves the original order untouched.
+final delayHealthStatsSnapshotProvider =
+    FutureProvider<Map<String, DelayHealthStats>>((ref) async {
+      ref.watch(sortNumProvider);
+      final stats = await DelayHistoryStore.instance.allStats();
+      return {for (final item in stats) item.name: item};
+    });
+
 List<String> _nameSortKeys(List<Proxy> proxies) {
   return [for (final proxy in proxies) utils.getPinyin(proxy.name)];
 }
@@ -466,23 +581,98 @@ List<Proxy> pinChainLandingFirst(List<Proxy> proxies) {
   ];
 }
 
+/// Whether [proxy] is an auto-select (url-test) group entry — the
+/// 自动选择 / <地区>-自动选择 / 链式入口-自动选择 style members.
+/// Identified by member type, not name, so renamed or prefixed
+/// auto groups from any subscription count too.
+bool isAutoSelectProxy(Proxy proxy) =>
+    proxy.type.toLowerCase() == GroupType.URLTest.name.toLowerCase();
+
+/// Pins every auto-select entry to the front of a group's member
+/// list, in its existing relative order, ahead of all other
+/// entries (2026-12-21 ruling: 自动优选固定第一，不随延迟排名
+/// 变化). With [pinChainLanding], the chain landing entry sits
+/// immediately after the auto-select entries, still ahead of
+/// everything else. Returns the list unchanged when it is
+/// already in that shape.
+List<Proxy> pinAutoSelectFirst(
+  List<Proxy> proxies, {
+  bool pinChainLanding = false,
+}) {
+  final autos = [
+    for (final proxy in proxies)
+      if (isAutoSelectProxy(proxy)) proxy,
+  ];
+  if (autos.isEmpty && !pinChainLanding) return proxies;
+  final rest = [
+    for (final proxy in proxies)
+      if (!isAutoSelectProxy(proxy)) proxy,
+  ];
+  final pinned = pinChainLanding ? pinChainLandingFirst(rest) : rest;
+  var alreadyPinned = true;
+  for (var i = 0; i < autos.length; i++) {
+    if (!identical(proxies[i], autos[i])) {
+      alreadyPinned = false;
+      break;
+    }
+  }
+  if (alreadyPinned && identical(pinned, rest)) {
+    // Autos already lead and the chain landing (when pinned) is
+    // already right behind them: rest kept its order, so the
+    // input is already in pinned shape.
+    var restInPlace = true;
+    for (var i = 0; i < rest.length; i++) {
+      if (!identical(proxies[autos.length + i], rest[i])) {
+        restInPlace = false;
+        break;
+      }
+    }
+    if (restInPlace) return proxies;
+  }
+  return [...autos, ...pinned];
+}
+
 List<Proxy> sortProxies(
   List<Proxy> proxies,
   ProxiesSortType sortType, {
   int? Function(String proxyName)? delayOf,
+  int? Function(String proxyName)? healthOf,
   bool pinChainLanding = false,
 }) {
+  if (sortType == ProxiesSortType.none) {
+    return pinAutoSelectFirst(proxies, pinChainLanding: pinChainLanding);
+  }
+  // Auto-select entries never take part in the ranking: they stay
+  // pinned at the front in config order under every sort type,
+  // and only the remaining members are ordered.
+  final autos = [
+    for (final proxy in proxies)
+      if (isAutoSelectProxy(proxy)) proxy,
+  ];
+  final rest = autos.isEmpty
+      ? proxies
+      : [
+          for (final proxy in proxies)
+            if (!isAutoSelectProxy(proxy)) proxy,
+        ];
   final order = switch (sortType) {
     ProxiesSortType.none => null,
-    ProxiesSortType.name => sortOrderByName(_nameSortKeys(proxies)),
-    ProxiesSortType.delay => sortOrderByDelay(
-      _delaySortValues(proxies, delayOf),
+    ProxiesSortType.name => sortOrderByName(_nameSortKeys(rest)),
+    ProxiesSortType.delay => sortOrderByDelay(_delaySortValues(rest, delayOf)),
+    ProxiesSortType.health => sortOrderByHealth(
+      _healthSortValues(rest, healthOf),
     ),
   };
-  final sorted = order == null
-      ? proxies
-      : [for (final index in order) proxies[index]];
-  return pinChainLanding ? pinChainLandingFirst(sorted) : sorted;
+  final sortedRest = order == null
+      ? rest
+      : [for (final index in order) rest[index]];
+  if (autos.isEmpty) {
+    return pinChainLanding ? pinChainLandingFirst(sortedRest) : sortedRest;
+  }
+  return pinAutoSelectFirst([
+    ...autos,
+    ...sortedRest,
+  ], pinChainLanding: pinChainLanding);
 }
 
 int _delaySortValue(int? delay) =>
@@ -660,9 +850,10 @@ class SortedGroupProxies extends _$SortedGroupProxies {
     );
     if (group == null) return _lastSorted = const [];
     final proxies = group.all;
-    // The chain landing entry stays pinned to the top of the first
-    // selector group under every sort order (T34); other groups sort
-    // exactly as before.
+    // Auto-select entries stay pinned first in every group under
+    // every sort order (sortProxies / pinAutoSelectFirst). The
+    // chain landing entry additionally stays pinned right behind
+    // them in the first selector group (T34).
     final pinChainLanding =
         ref
             .watch(currentGroupsStateProvider)
@@ -675,12 +866,25 @@ class SortedGroupProxies extends _$SortedGroupProxies {
       proxiesStyleSettingProvider.select((state) => state.sortType),
     );
     if (sortType == ProxiesSortType.none) {
-      return _lastSorted = pinChainLanding
-          ? pinChainLandingFirst(proxies)
-          : proxies;
+      return _lastSorted = sortProxies(
+        proxies,
+        sortType,
+        pinChainLanding: pinChainLanding,
+      );
     }
 
     int? Function(String proxyName)? delayOf;
+    int? Function(String proxyName)? healthOf;
+    if (sortType == ProxiesSortType.health) {
+      final statsMap =
+          ref.watch(delayHealthStatsSnapshotProvider).asData?.value ??
+          const <String, DelayHealthStats>{};
+      healthOf = createHealthLookup(
+        groups: ref.read(groupsProvider),
+        selectedMap: ref.read(selectedMapProvider),
+        statsMap: statsMap,
+      );
+    }
     if (sortType == ProxiesSortType.delay) {
       final lookup = createDelayLookup(
         groups: ref.read(groupsProvider),
@@ -697,6 +901,7 @@ class SortedGroupProxies extends _$SortedGroupProxies {
         proxies,
         sortType,
         delayOf: delayOf,
+        healthOf: healthOf,
         pinChainLanding: pinChainLanding,
       );
     }
@@ -709,21 +914,40 @@ class SortedGroupProxies extends _$SortedGroupProxies {
         proxies,
         sortType,
         delayOf: delayOf,
+        healthOf: healthOf,
         pinChainLanding: pinChainLanding,
       );
     }
 
     var active = true;
     ref.onDispose(() => active = false);
-    final order = sortType == ProxiesSortType.name
-        ? compute(sortOrderByName, _nameSortKeys(proxies))
-        : compute(sortOrderByDelay, _delaySortValues(proxies, delayOf));
+    // Same partition as sortProxies: auto-select entries stay
+    // pinned first in config order, only the rest is ranked in
+    // the background.
+    final autos = [
+      for (final proxy in proxies)
+        if (isAutoSelectProxy(proxy)) proxy,
+    ];
+    final rest = autos.isEmpty
+        ? proxies
+        : [
+            for (final proxy in proxies)
+              if (!isAutoSelectProxy(proxy)) proxy,
+          ];
+    final order = switch (sortType) {
+      ProxiesSortType.name => compute(sortOrderByName, _nameSortKeys(rest)),
+      ProxiesSortType.health => compute(
+        sortOrderByHealth,
+        _healthSortValues(rest, healthOf),
+      ),
+      _ => compute(sortOrderByDelay, _delaySortValues(rest, delayOf)),
+    };
     order.then(
       (order) {
         if (!active) return;
-        final sorted = [for (final index in order) proxies[index]];
+        final sorted = [...autos, for (final index in order) rest[index]];
         state = _remember(
-          pinChainLanding ? pinChainLandingFirst(sorted) : sorted,
+          pinAutoSelectFirst(sorted, pinChainLanding: pinChainLanding),
         );
       },
       onError: (Object _) {
@@ -733,24 +957,27 @@ class SortedGroupProxies extends _$SortedGroupProxies {
             proxies,
             sortType,
             delayOf: delayOf,
+            healthOf: healthOf,
             pinChainLanding: pinChainLanding,
           ),
         );
       },
     );
-    return _lastSorted = pending;
+    // The interim reused order is pinned too, so the auto-select
+    // entry never flashes away from the front while the
+    // background sort runs.
+    return _lastSorted = pending == null
+        ? null
+        : pinAutoSelectFirst(pending, pinChainLanding: pinChainLanding);
   }
 }
 
 @riverpod
 GroupsState sortedGroupsState(Ref ref, String query) {
   final groupsState = ref.watch(filterGroupsStateProvider(query));
-  final sortType = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.sortType),
-  );
-  if (sortType == ProxiesSortType.none) {
-    return groupsState;
-  }
+  // No sort-type shortcut: even under the default order the
+  // unfolded groups go through sortedGroupProxies so the
+  // auto-select entry stays pinned first in the list.
   final unfoldSet = ref.watch(unfoldSetProvider);
   return GroupsState(
     value: [
@@ -780,42 +1007,6 @@ ProxiesListState proxiesListState(Ref ref) {
     currentUnfoldSet: currentUnfoldSet,
     proxyCardType: cardType,
     columns: columns,
-  );
-}
-
-@Riverpod(dependencies: [Query])
-ProxiesTabState proxiesTabState(Ref ref) {
-  final query = ref.watch(queryProvider);
-  final currentGroups = ref.watch(filterGroupsStateProvider(query));
-  final currentGroupName = ref.watch(
-    currentProfileProvider.select((state) => state?.currentGroupName),
-  );
-  final vm2 = ref.watch(
-    proxiesStyleSettingProvider.select(
-      (state) => VM2(a: state.sortType, b: state.cardType),
-    ),
-  );
-  final sortNum = ref.watch(sortNumProvider);
-  final columns = ref.watch(getProxiesColumnsProvider);
-  return ProxiesTabState(
-    groups: currentGroups.value,
-    currentGroupName: currentGroupName,
-    proxiesSortType: vm2.a,
-    proxyCardType: vm2.b,
-    sortNum: sortNum,
-    columns: columns,
-  );
-}
-
-@Riverpod(dependencies: [proxiesTabState])
-VM2<List<String>, String?> proxiesTabControllerState(Ref ref) {
-  return ref.watch(
-    proxiesTabStateProvider.select(
-      (state) => VM2(
-        a: state.groups.map((group) => group.name).toList(),
-        b: state.currentGroupName,
-      ),
-    ),
   );
 }
 
@@ -1300,15 +1491,9 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
 
 @riverpod
 Brightness currentBrightness(Ref ref) {
-  final themeMode = ref.watch(
-    themeSettingProvider.select((state) => state.themeMode),
-  );
-  final systemBrightness = ref.watch(systemBrightnessProvider);
-  return switch (themeMode) {
-    ThemeMode.system => systemBrightness,
-    ThemeMode.light => Brightness.light,
-    ThemeMode.dark => Brightness.dark,
-  };
+  // Dark only (2026-12-17 ruling); a stored light/system
+  // selection reads as dark everywhere.
+  return Brightness.dark;
 }
 
 @riverpod
@@ -1417,7 +1602,7 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
   final expireText = profile.usageExpireText(usage);
   final expireAt = usage?.expireAt;
   final segments = usage?.segments ?? const <double>[];
-  final updated = profile.lastUpdateDate;
+  final updated = profile.displayUpdateDate;
   return HomeWidgetSnapshot(
     hasProfile: true,
     name: profile.label ?? profile.id,
@@ -1453,7 +1638,9 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
         ? ''
         : (delay > 0 ? '$delay ms' : appLocalizations.timeoutLabel),
     delayColor: utils.getDelayColor(delay)?.toARGB32() ?? 0,
-    canRefresh: profile.canRefresh || profile.providerSubscriptions.isNotEmpty,
+    canRefresh:
+        profile.type != ProfileType.file ||
+        profile.providerSubscriptions.isNotEmpty,
     refreshing: profile.isUpdating || providerUpdating,
     onLabel: onLabel,
     offLabel: offLabel,

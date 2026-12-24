@@ -6,6 +6,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import 'geo_release.dart';
 import 'managed_script_update.dart';
 import 'path.dart';
 import 'route_icon.dart';
@@ -86,6 +87,56 @@ Profile profileWithScriptChoice(Profile profile, String? choice) {
   );
 }
 
+/// Managed-script QUIC option keys — the single source of truth.
+///
+/// These are the keys the bundled managed script declares in
+/// `ruleOptionsEnable` (assets/scripts/managed.js) and the only
+/// spellings that may be written into [ManagedProps.options]:
+/// the script rejects unknown custom-option keys outright, so a
+/// drifted spelling does not merely no-op, it fails generation.
+/// The settings page once wrote `禁用内核QUIC流量` /
+/// `放行直连QUIC流量` (and an earlier build `屏蔽内核QUIC流量`),
+/// which the script never recognised — both QUIC switches were
+/// dead in managed mode and the two surfaces disagreed.
+/// [migrateManagedOptions] folds those stored legacy spellings
+/// onto the current keys; every read/write of managed options
+/// goes through it (or these constants) so the drift cannot
+/// return. A machine test pins the constants against the
+/// script's declared keys.
+const managedQuicBlockOption = '屏蔽国外QUIC';
+const managedQuicAllowDirectOption = '放行直连QUIC';
+
+/// Legacy spellings of [managedQuicBlockOption], newest first:
+/// when several are stored, the newest spelling the user last
+/// toggled wins over older ones, and the current key wins over
+/// all legacy spellings.
+const legacyManagedQuicBlockOptions = ['禁用内核QUIC流量', '屏蔽内核QUIC流量'];
+const legacyManagedQuicAllowDirectOptions = ['放行直连QUIC流量'];
+
+/// Returns [options] with every legacy QUIC spelling folded
+/// onto its current key and removed. Other options pass
+/// through untouched; the input map is not modified.
+Map<String, bool> migrateManagedOptions(Map<String, bool> options) {
+  final migrated = Map<String, bool>.of(options);
+  void fold(String current, List<String> legacy) {
+    bool? value = migrated[current];
+    for (final key in legacy) {
+      value ??= migrated[key];
+      migrated.remove(key);
+    }
+    if (value != null) migrated[current] = value;
+  }
+
+  fold(managedQuicBlockOption, legacyManagedQuicBlockOptions);
+  fold(managedQuicAllowDirectOption, legacyManagedQuicAllowDirectOptions);
+  return migrated;
+}
+
+/// The stored value of a QUIC option under any spelling,
+/// or null when the user never set it (script default applies).
+bool? managedQuicOptionValue(Map<String, bool> options, String current) =>
+    migrateManagedOptions(options)[current];
+
 const _managedScriptAsset = 'assets/scripts/managed.js';
 const _routeCatalogAsset = 'assets/scripts/routing.json';
 const _routeIconBaseUrl =
@@ -123,10 +174,26 @@ Future<void> loadBundledRouteIcons() => _bundledRouteIconsLoad ??= () async {
 }();
 
 String? routeIconAsset(String? url) {
-  if (url == null || _routeIconBaseOf(url) == null) return null;
-  final icon = Uri.tryParse(url)?.pathSegments.lastOrNull;
-  if (icon == null || !_bundledRouteIcons.contains(icon)) return null;
-  return '$_routeIconAssetDir$icon';
+  if (url == null) return null;
+  final segments = Uri.tryParse(url)?.pathSegments;
+  final icon = segments?.lastOrNull;
+  if (icon == null || icon.isEmpty) return null;
+  // Own icon-library URLs (angelamihomo-icons raw, legacy Qure base,
+  // HiClash jsdelivr mirror used by the converter skeletons) all
+  // resolve to the bundled copy: never fetch over the network.
+  final ownLibrary =
+      _routeIconBaseOf(url) != null ||
+      url.contains('/Icons/svg/') ||
+      url.contains('/icon/svg/');
+  if (!ownLibrary) return null;
+  if (_bundledRouteIcons.contains(icon)) return '$_routeIconAssetDir$icon';
+  // Skeleton filenames differ in case for a few icons (Fcm.svg vs
+  // bundled FCM.svg); resolve case-insensitively.
+  final lower = icon.toLowerCase();
+  for (final bundled in _bundledRouteIcons) {
+    if (bundled.toLowerCase() == lower) return '$_routeIconAssetDir$bundled';
+  }
+  return null;
 }
 
 /// Whether [url] addresses the built-in route icon set. Since chain.26
@@ -134,7 +201,10 @@ String? routeIconAsset(String? url) {
 /// locally via [routeIconAsset] and must never be fetched over the
 /// network; an unbundled one renders the default icon instead.
 bool isRouteIconUrl(String? url) =>
-    url != null && _routeIconBaseOf(url) != null;
+    url != null &&
+    (_routeIconBaseOf(url) != null ||
+        url.contains('/Icons/svg/') ||
+        url.contains('/icon/svg/'));
 
 final _prefixStart = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _prefixPattern = RegExp(
@@ -509,14 +579,31 @@ class ManagedScript {
     // plugin-less test environments) the bundled asset applies, and
     // awaiting the directory here could stall script loading.
     if (!appPath.dataDir.isCompleted) return bundled;
+    String effective;
     try {
       final channel = await ManagedScriptUpdateService().readChannelCopy();
-      return ManagedScriptUpdateService.resolveEffectiveContent(
+      effective = ManagedScriptUpdateService.resolveEffectiveContent(
         bundledContent: bundled,
         channelContent: channel,
       );
     } catch (_) {
-      return bundled;
+      effective = bundled;
+    }
+    // The script's rule-provider and geox-url entries name a
+    // dated geo-data release; re-point the project's own URLs
+    // at the newest resolved release so a daily data release
+    // takes effect without an app update. Only the effective
+    // (bundled/channel) script is rewritten — a user-customised
+    // script goes through read() and is never touched — and
+    // only project geo-data URLs move; custom sources inside
+    // the script stay exactly as written. Payloads from the
+    // new tag still pass the signed-manifest gate in the
+    // kernel before use.
+    try {
+      final tag = await GeoReleaseResolver().currentGeoDataTag();
+      return rewriteProjectGeoUrlsInText(effective, tag);
+    } catch (_) {
+      return effective;
     }
   }
 
@@ -582,7 +669,11 @@ class ManagedScript {
       id: managedScriptId,
       label: managedScriptId,
       content: content,
-      customOptions: props.options,
+      // Legacy QUIC spellings stored by older builds fold onto
+      // the script's current keys here, at the one place the
+      // options cross into the script (which rejects unknown
+      // keys), so stored state self-heals on the next save.
+      customOptions: migrateManagedOptions(props.options),
       digest: content.toMd5(),
       volatile: volatileScriptPattern.hasMatch(source),
     );
@@ -618,17 +709,19 @@ class ManagedScript {
   }
 }
 
-/// T426 (T420 D8): dialer-proxy references the scripted-config pass
-/// dropped, as `proxyName → droppedTarget` lines.
+/// Dialer-proxy references the scripted-config pass
+/// fail-closed, as `proxyName → originalTarget` lines.
 ///
-/// The managed script's fixDialerProxy step silently removes a
-/// node's `dialer-proxy` when its target was filtered out of the
-/// generated config (inherited upstream behaviour; the node then
-/// dials directly). The script itself cannot report this, so the
-/// app compares the script's input and output proxy lists and logs
-/// every drop — a chained node must never degrade to a direct one
-/// without a trace in the generation report.
-List<String> droppedDialerProxyRefs(
+/// The managed script's fixDialerProxy step (and its final
+/// sweep in main) points a node's `dialer-proxy` at REJECT
+/// when the entry was filtered out of the generated config
+/// or names a group that was not generated — a chained node
+/// must never degrade to direct dialing. The script itself
+/// cannot report this, so the app compares the script's
+/// input and output proxy lists and logs every fail-close.
+/// A reference merely renamed alongside its entry node (the
+/// script normalizes node names) is not reported.
+List<String> failClosedDialerProxyRefs(
   List<dynamic> inputProxies,
   List<dynamic> outputProxies,
 ) {
@@ -638,17 +731,21 @@ List<String> droppedDialerProxyRefs(
       outputByName[proxy['name'] as String] = proxy;
     }
   }
-  final dropped = <String>[];
+  final blocked = <String>[];
   for (final proxy in inputProxies) {
     if (proxy is! Map) continue;
     final name = proxy['name'];
     final target = proxy['dialer-proxy'];
     if (name is! String || target is! String || target.isEmpty) continue;
+    if (target == 'REJECT' || target == 'REJECT-DROP') continue;
     final output = outputByName[name];
     if (output == null) continue; // node itself was dropped; not this report
-    if (output['dialer-proxy'] != target) {
-      dropped.add('$name → $target');
+    final outputTarget = output['dialer-proxy'];
+    if (outputTarget == null ||
+        outputTarget == 'REJECT' ||
+        outputTarget == 'REJECT-DROP') {
+      blocked.add('$name → $target');
     }
   }
-  return dropped;
+  return blocked;
 }

@@ -29,6 +29,53 @@ Future<void> _handleNetworkConfigChange(WidgetRef ref) async {
   globalState.appController.updateClashConfig();
 }
 
+/// ⓘ guide dialog shared by the switch items below and
+/// the home start card's two switches: one explanation,
+/// wherever the user meets the pair.
+void showInfoGuide(BuildContext context, String title, String body) {
+  AppHaptics.selection();
+  globalState.showCommonDialog(
+    child: CommonDialog(
+      title: title,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(appLocalizations.confirm),
+        ),
+      ],
+      child: Text(body),
+    ),
+  );
+}
+
+/// The TUN / system-proxy pair's guide (kernel map §1):
+/// both on is a division of labour — proxy-aware apps
+/// reach the mixed port with their domain, the rest are
+/// caught by TUN, loopback never enters TUN — and what
+/// running only one of them costs. The body also carries
+/// the Android difference (attached to VpnService, only
+/// remembered while the VPN is off), because the home
+/// card shows this same ⓘ on the phone.
+void showDualSwitchGuide(BuildContext context) => showInfoGuide(
+  context,
+  appLocalizations.dualSwitchGuideTitle,
+  appLocalizations.dualSwitchGuideBody,
+);
+
+Widget _infoTrailing(BuildContext context, String title, String body) =>
+    IconButton(
+      icon: const Icon(Icons.info_outline, size: 20),
+      tooltip: title,
+      visualDensity: VisualDensity.compact,
+      onPressed: () => showInfoGuide(context, title, body),
+    );
+
+Widget _dualSwitchInfoTrailing(BuildContext context) => _infoTrailing(
+  context,
+  appLocalizations.dualSwitchGuideTitle,
+  appLocalizations.dualSwitchGuideBody,
+);
+
 class VPNItem extends ConsumerWidget {
   const VPNItem({super.key});
 
@@ -64,6 +111,7 @@ class TUNItem extends ConsumerWidget {
     return ListItem.switchItem(
       title: Text(appLocalizations.tun),
       subtitle: Text(appLocalizations.tunDesc),
+      trailing: _dualSwitchInfoTrailing(context),
       delegate: SwitchDelegate(
         value: enable,
         onChanged: (value) async {
@@ -111,6 +159,15 @@ class VpnSystemProxyItem extends ConsumerWidget {
     return ListItem.switchItem(
       title: Text(appLocalizations.systemProxy),
       subtitle: Text(appLocalizations.vpnSystemProxyDesc),
+      // ⓘ: on Android this switch is subordinate to the VPN
+      // (VpnService.Builder.setHttpProxy), not an alternative
+      // to it — both on is the default. The guide says so,
+      // plus what off / VPN-off mean, in plain language.
+      trailing: _infoTrailing(
+        context,
+        appLocalizations.vpnSystemProxyGuideTitle,
+        appLocalizations.vpnSystemProxyGuideBody,
+      ),
       delegate: SwitchDelegate(
         value: systemProxy,
         onChanged: (bool value) async {
@@ -136,6 +193,7 @@ class SystemProxyItem extends ConsumerWidget {
     return ListItem.switchItem(
       title: Text(appLocalizations.systemProxy),
       subtitle: Text(appLocalizations.systemProxyDesc),
+      trailing: _dualSwitchInfoTrailing(context),
       delegate: SwitchDelegate(
         value: systemProxy,
         onChanged: (bool value) async {
@@ -540,7 +598,37 @@ class BypassDomainItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.next(
-      title: Text(appLocalizations.bypassDomain),
+      // ⓘ guide hugs the title (same pattern as the private-route
+      // row below); the one-line subtitle stays the short desc.
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(appLocalizations.bypassDomain),
+          Tooltip(
+            message: appLocalizations.bypassDomain,
+            child: Material(
+              color: Colors.transparent,
+              child: InkResponse(
+                radius: 16,
+                highlightShape: BoxShape.circle,
+                onTap: () => showInfoGuide(
+                  context,
+                  appLocalizations.bypassDomain,
+                  appLocalizations.bypassDomainGuideBody,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       subtitle: Text(appLocalizations.bypassDomainDesc),
       delegate: NextDelegate(
         blur: false,
@@ -579,6 +667,20 @@ class BypassDomainItem extends StatelessWidget {
             return ListInputPage(
               title: appLocalizations.bypassDomain,
               items: bypassDomain,
+              // A deliberately cleared list stays cleared; the
+              // empty state explains itself and offers the
+              // built-in defaults back in one tap.
+              emptyDescription: appLocalizations.bypassDomainEmptyDesc,
+              emptyActionLabel: appLocalizations.restoreDefaults,
+              onEmptyAction: () async {
+                ref
+                    .read(networkSettingProvider.notifier)
+                    .updateState(
+                      (state) =>
+                          state.copyWith(bypassDomain: defaultBypassDomain),
+                    );
+                await _handleNetworkConfigChange(ref);
+              },
               titleBuilder: (item) => Text(item),
               onChange: (items) async {
                 ref
@@ -642,6 +744,19 @@ class BypassPrivateRouteItem extends ConsumerWidget {
             return ListInputPage(
               title: appLocalizations.bypassPrivateRoute,
               items: bypassPrivateRouteAddress,
+              emptyActionLabel: appLocalizations.restoreDefaults,
+              onEmptyAction: () async {
+                ref
+                    .read(networkSettingProvider.notifier)
+                    .updateState(
+                      (state) => state.copyWith(
+                        bypassPrivateRouteAddress: system.isDesktop
+                            ? defaultDesktopBypassPrivateRouteAddress
+                            : defaultBypassPrivateRouteAddress,
+                      ),
+                    );
+                await _handleNetworkConfigChange(ref);
+              },
               titleBuilder: (item) => Text(item),
               onChange: (items) async {
                 ref

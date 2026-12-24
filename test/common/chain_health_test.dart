@@ -173,14 +173,8 @@ void main() {
 
     test('exit pointing at the own profile is stale', () {
       // Legacy default: empty landing profile id resolves to the owner.
-      expect(
-        health(chain(landingProfileId: '')),
-        ChainCardHealth.stale,
-      );
-      expect(
-        health(chain(landingProfileId: currentId)),
-        ChainCardHealth.stale,
-      );
+      expect(health(chain(landingProfileId: '')), ChainCardHealth.stale);
+      expect(health(chain(landingProfileId: currentId)), ChainCardHealth.stale);
     });
 
     test('incomplete selections are stale', () {
@@ -199,6 +193,453 @@ void main() {
           landingTargetsByProfile: const {},
         ),
         ChainCardHealth.stale,
+      );
+    });
+  });
+  chainComboWarningTests();
+  chainFormTests();
+}
+
+void chainComboWarningTests() {
+  Map<String, dynamic> cfg(
+    List<Map<String, dynamic>> proxies, [
+    List<Map<String, dynamic>> groups = const [],
+  ]) => {'proxies': proxies, 'proxy-groups': groups};
+  final wgV6 = cfg([
+    {'name': 'wg', 'type': 'wireguard', 'ipv6': 'fd00::2/128'},
+  ]);
+  List<ChainComboWarning> warn(
+    Map<String, dynamic> entry, {
+    bool ipv6 = true,
+    Map<String, dynamic>? exit,
+  }) => chainComboWarnings(
+    entryConfig: entry,
+    entryKind: ChainTargetKind.proxy,
+    entry: 'e',
+    exitConfig: exit ?? wgV6,
+    exitKind: ChainTargetKind.proxy,
+    exit: 'wg',
+    globalIpv6Enabled: ipv6,
+  );
+  group('chainComboWarnings', () {
+    test('reality entry + WG exit no UDP warning (Bettbox parity)', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'reality-opts': {}},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('anytls no warning; ws/xhttp entries advise TCP-only', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'anytls'},
+          ]),
+        ),
+        isEmpty,
+      );
+      // 2026-12-22 real-device定性: CF-style ws/xhttp entries
+      // cannot carry the WG handshake (DNS-only UDP), so the
+      // page advises instead of failing silently.
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'network': 'ws'},
+          ]),
+        ),
+        [ChainComboWarning.entryTcpOnlyTransport],
+      );
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'network': 'xhttp'},
+          ]),
+        ),
+        [ChainComboWarning.entryTcpOnlyTransport],
+      );
+    });
+    test('hysteria2 entry + ipv6 on: no warning', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'hysteria2'},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('ss without udp flag: no UDP warning', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'ss'},
+          ]),
+        ),
+        isEmpty,
+      );
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'ss', 'udp': true},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('ipv6-only exit + global ipv6 off warns', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'tuic'},
+          ]),
+          ipv6: false,
+        ),
+        [ChainComboWarning.ipv6OnlyExitIpv6Off],
+      );
+    });
+    test('non-WG exit: no warnings', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'anytls'},
+          ]),
+          ipv6: false,
+          exit: cfg([
+            {'name': 'wg', 'type': 'masque', 'network': 'h2'},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('select group mixing UDP and TCP-only members: no warning', () {
+      final entry = cfg(
+        [
+          {'name': 'a', 'type': 'anytls'},
+          {'name': 'b', 'type': 'hysteria2'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'select',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        chainComboWarnings(
+          entryConfig: entry,
+          entryKind: ChainTargetKind.group,
+          entry: 'e',
+          exitConfig: wgV6,
+          exitKind: ChainTargetKind.proxy,
+          exit: 'wg',
+          globalIpv6Enabled: true,
+        ),
+        isEmpty,
+      );
+    });
+    test('url-test entry group of hysteria2 no warning', () {
+      final entry = cfg(
+        [
+          {'name': 'a', 'type': 'hysteria2'},
+          {'name': 'b', 'type': 'hysteria2'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        chainComboWarnings(
+          entryConfig: entry,
+          entryKind: ChainTargetKind.group,
+          entry: 'e',
+          exitConfig: wgV6,
+          exitKind: ChainTargetKind.proxy,
+          exit: 'wg',
+          globalIpv6Enabled: true,
+        ),
+        isEmpty,
+      );
+    });
+    test('CF self-built front + WG exit warns unsupported', () {
+      // workers.dev server host: recognisably a Cloudflare
+      // self-built front (user定版 2026-12-23).
+      expect(
+        warn(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'my-front.example.workers.dev',
+              'port': 443,
+            },
+          ]),
+        ),
+        [ChainComboWarning.cfSelfBuiltEntryWgExitUnsupported],
+      );
+      // pages.dev riding in the ws Host header behind a
+      // preferred-IP server is the same front.
+      expect(
+        warn(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'trojan',
+              'network': 'xhttp',
+              'server': '203.0.113.7',
+              'xhttp-opts': {'host': 'front.pages.dev'},
+            },
+          ]),
+        ),
+        [ChainComboWarning.cfSelfBuiltEntryWgExitUnsupported],
+      );
+      // Airport ws entry (custom domain) is never declared
+      // unsupported: the relay path through it is verified.
+      expect(
+        warn(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'node.airport.example.com',
+              'ws-opts': {
+                'headers': {'Host': 'node.airport.example.com'},
+              },
+            },
+          ]),
+        ),
+        [ChainComboWarning.entryTcpOnlyTransport],
+      );
+      // Lookalike hosts do not match the suffix rule.
+      expect(isCloudflareSelfBuiltLeaf({'server': 'evilworkers.dev'}), isFalse);
+      expect(
+        isCloudflareSelfBuiltLeaf({'server': 'workers.dev.evil.example'}),
+        isFalse,
+      );
+      expect(
+        isCloudflareSelfBuiltLeaf({'server': 'A.Workers.DEV:443'}),
+        isTrue,
+      );
+    });
+    test('WG exit on UDP 443 endpoint: no warning', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'hysteria2'},
+          ]),
+          exit: cfg([
+            {
+              'name': 'wg',
+              'type': 'wireguard',
+              'ipv6': 'fd00::2/128',
+              'port': 443,
+            },
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+  });
+}
+
+void chainFormTests() {
+  Map<String, dynamic> cfg(
+    List<Map<String, dynamic>> proxies, [
+    List<Map<String, dynamic>> groups = const [],
+  ]) => {'proxies': proxies, 'proxy-groups': groups};
+  final wgExit = cfg([
+    {'name': 'wg', 'type': 'wireguard', 'ipv6': 'fd00::2/128'},
+  ]);
+  ChainForm form(
+    Map<String, dynamic>? entry, {
+    Map<String, dynamic>? exit,
+    ChainTargetKind entryKind = ChainTargetKind.proxy,
+    String entryName = 'e',
+  }) => chainFormOf(
+    entryConfig: entry,
+    entryKind: entryKind,
+    entry: entryName,
+    exitConfig: exit ?? wgExit,
+    exitKind: ChainTargetKind.proxy,
+    exit: 'wg',
+  );
+  group('chainFormOf', () {
+    test('TCP-stream entry + WG exit needs the WARP relay', () {
+      for (final network in ['ws', 'xhttp', 'grpc', 'httpupgrade']) {
+        expect(
+          form(
+            cfg([
+              {'name': 'e', 'type': 'vless', 'network': network},
+            ]),
+          ),
+          ChainForm.warpRelay,
+          reason: network,
+        );
+      }
+    });
+    test('native-UDP entry + WG exit stays direct', () {
+      for (final type in ['hysteria2', 'tuic', 'wireguard']) {
+        expect(
+          form(
+            cfg([
+              {'name': 'e', 'type': type},
+            ]),
+          ),
+          ChainForm.direct,
+          reason: type,
+        );
+      }
+      // Reality/raw TCP entry: XUDP-capable shape, no relay.
+      expect(
+        form(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'reality-opts': {}},
+          ]),
+        ),
+        ChainForm.direct,
+      );
+    });
+    test('TCP-stream entry + non-WG exit stays direct', () {
+      expect(
+        form(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'network': 'ws'},
+          ]),
+          exit: cfg([
+            {'name': 'wg', 'type': 'ss'},
+          ]),
+        ),
+        ChainForm.direct,
+      );
+    });
+    test('entry group judges by all leaves', () {
+      final allTcp = cfg(
+        [
+          {'name': 'a', 'type': 'vless', 'network': 'ws'},
+          {'name': 'b', 'type': 'trojan', 'network': 'grpc'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        form(allTcp, entryKind: ChainTargetKind.group),
+        ChainForm.warpRelay,
+      );
+      final mixed = cfg(
+        [
+          {'name': 'a', 'type': 'vless', 'network': 'ws'},
+          {'name': 'b', 'type': 'hysteria2'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(form(mixed, entryKind: ChainTargetKind.group), ChainForm.direct);
+    });
+    test('CF self-built front + WG exit judges unsupported', () {
+      expect(
+        form(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'front.example.workers.dev',
+            },
+          ]),
+        ),
+        ChainForm.unsupportedCfWg,
+      );
+      // Airport ws entry keeps the verified relay form.
+      expect(
+        form(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'node.airport.example.com',
+            },
+          ]),
+        ),
+        ChainForm.warpRelay,
+      );
+      // CF front + TCP exit stays direct: only the
+      // WireGuard/IPv6 landing combination is unsupported.
+      expect(
+        form(
+          cfg([
+            {
+              'name': 'e',
+              'type': 'vless',
+              'network': 'ws',
+              'server': 'front.example.workers.dev',
+            },
+          ]),
+          exit: cfg([
+            {'name': 'wg', 'type': 'vless', 'network': 'tcp'},
+          ]),
+        ),
+        ChainForm.direct,
+      );
+      // Mixed group (CF member + airport member) is not
+      // declared unsupported: the relay can ride the airport
+      // member.
+      final mixed = cfg(
+        [
+          {
+            'name': 'a',
+            'type': 'vless',
+            'network': 'ws',
+            'server': 'front.example.workers.dev',
+          },
+          {
+            'name': 'b',
+            'type': 'vless',
+            'network': 'ws',
+            'server': 'node.airport.example.com',
+          },
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        form(mixed, entryKind: ChainTargetKind.group),
+        ChainForm.warpRelay,
+      );
+    });
+    test('unknown leaves and missing configs judge direct', () {
+      expect(form(null), ChainForm.direct);
+      expect(
+        form(
+          cfg([
+            {'name': 'other', 'type': 'vless', 'network': 'ws'},
+          ]),
+        ),
+        ChainForm.direct,
       );
     });
   });

@@ -57,16 +57,6 @@ extension ProxyNodeExt on ProxyNode {
 
   String get typeLabel => type.toUpperCase();
 
-  /// XHTTP stream modes can stall on long uploads behind a
-  /// Cloudflare edge; packet-up does not. Drives a hint only.
-  bool get needsXhttpPacketUpHint {
-    final network = this.proxy['network']?.toString().toLowerCase();
-    if (network != 'xhttp' && network != 'splithttp') return false;
-    final opts = this.proxy['xhttp-opts'];
-    final mode = opts is Map ? opts['mode']?.toString().toLowerCase() : null;
-    return mode == 'stream-up' || mode == 'stream-one';
-  }
-
   bool get isLanding => role == NodeRole.landing;
 
   NodeBinding? bindingOf(String profileId, {required bool managed}) {

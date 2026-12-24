@@ -119,11 +119,14 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
-                  if (result.failedSourceCount > 0) ...[
+                  // Chained nodes whose entry vanished are
+                  // blocked (REJECT), never silently direct —
+                  // say so before the result is imported.
+                  if (result.failClosedDialerCount > 0) ...[
                     const SizedBox(height: 8),
                     Text(
-                      '${l10n.converterErrFetchFailed} '
-                      '(${result.failedSourceCount})',
+                      '${l10n.converterPreviewFailClosedDialerLabel}: '
+                      '${result.failClosedDialerCount}',
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
@@ -131,6 +134,26 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                   Text(
                     '${l10n.converterPreviewGroupsLabel}: '
                     '${result.groupNames.join(', ')}',
+                    style: context.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  // Pre-enable readiness self-check (T694):
+                  // dangling references and friends are named
+                  // here, before import, instead of surfacing
+                  // as a kernel rejection afterwards.
+                  Text(
+                    result.readinessIssues.isEmpty
+                        ? l10n.converterReadinessOk
+                        : '${l10n.converterReadinessIssues}'
+                              '${result.readinessIssues.map((issue) => switch (issue) {
+                                ReadinessIssue.noProxies => l10n.converterReadinessNoProxies,
+                                ReadinessIssue.duplicateProxyName => l10n.converterReadinessDuplicate,
+                                ReadinessIssue.emptyGroup => l10n.converterReadinessEmptyGroup,
+                                ReadinessIssue.danglingGroupMember => l10n.converterReadinessDanglingMember,
+                                ReadinessIssue.danglingRuleTarget => l10n.converterReadinessDanglingTarget,
+                                ReadinessIssue.danglingRuleProvider => l10n.converterReadinessDanglingProvider,
+                                ReadinessIssue.missingMatch => l10n.converterReadinessMissingMatch,
+                              }).join('、')}',
                     style: context.textTheme.bodyMedium,
                   ),
                 ],
@@ -173,11 +196,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                 for (final profile in profiles)
                   ListTile(
                     title: Text(profile.label ?? profile.id),
-                    subtitle: Text(
-                      profile.url,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    subtitle: Text(profile.url, maxLines: 2),
                     onTap: () => Navigator.of(dialogContext).pop(profile),
                   ),
               ],
@@ -223,8 +242,6 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         traffic: optional(_trafficController),
         used: optional(_usedController),
         expire: optional(_expireController),
-        onXhttpStream: (count) async =>
-            mounted && await askXhttpStreamFix(context, count),
       );
       if (!mounted) return;
       final confirmed = await _showConvertPreview(result);
@@ -236,6 +253,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       final profile = Profile.normal(label: name.isEmpty ? null : name)
           .copyWith(
             converterItems: items,
+            converterRevision: kLocalConverterRevision,
             converterTraffic: optional(_trafficController),
             converterUsed: optional(_usedController),
             converterExpire: optional(_expireController),
@@ -377,42 +395,6 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
             style: context.textTheme.bodySmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
             ),
-          ),
-          const SizedBox(height: 10),
-          FutureBuilder<XhttpStreamPolicy>(
-            future: xhttpStreamPolicy(),
-            builder: (context, snapshot) {
-              final policy = snapshot.hasError
-                  ? XhttpStreamPolicy.ask
-                  : snapshot.data ?? XhttpStreamPolicy.ask;
-              return Row(
-                children: [
-                  Expanded(child: Text(l10n.xhttpStreamSetting)),
-                  DropdownButton<XhttpStreamPolicy>(
-                    value: policy,
-                    items: [
-                      DropdownMenuItem(
-                        value: XhttpStreamPolicy.ask,
-                        child: Text(l10n.xhttpStreamAsk),
-                      ),
-                      DropdownMenuItem(
-                        value: XhttpStreamPolicy.fix,
-                        child: Text(l10n.xhttpStreamFix),
-                      ),
-                      DropdownMenuItem(
-                        value: XhttpStreamPolicy.keep,
-                        child: Text(l10n.xhttpStreamKeep),
-                      ),
-                    ],
-                    onChanged: (value) async {
-                      if (value == null) return;
-                      await setXhttpStreamPolicy(value);
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                ],
-              );
-            },
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),

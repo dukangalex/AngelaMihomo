@@ -1,10 +1,8 @@
 // T610 items 2 + 4 assertions.
 //
-// Item 2 (shadow tokenisation): the HomeBlockShadow set
-// carries the shipped values, and the FlClash blur
-// conversion reproduces the painter's old literal sigmas
-// exactly at both design scales (phone units and the
-// desktop doubling).
+// Item 2 retired 2026-12-19 (user: 模块不要阴影，悬浮
+// 靠明度): the home-block shadow tokens and painter
+// shadow pass are deleted; modules float by lightness.
 //
 // Item 4 (big-figure assembly): StarRailType's figure
 // helper converts -0.02em from the landing size, the
@@ -22,89 +20,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('T610 item 2: HomeBlockShadow tokens', () {
-    test('token values are the shipped palette/painter values', () {
-      final dark = HomeBlockShadow.dark;
-      expect(dark.e2.color, const Color(0xFF02060C));
-      expect(dark.e2.alpha, 0.47);
-      expect(dark.e2.offsetY, 11);
-      expect(dark.e2.blur, 19);
-      expect(dark.e2Plump.color, const Color(0xFF02060C));
-      expect(dark.e2Plump.alpha, 0.47);
-      expect(dark.e2Plump.offsetY, 14);
-      expect(dark.e2Plump.blur, 32);
-      expect(dark.e1.color, const Color(0xFF02060C));
-      expect(dark.e1.alpha, 0.54);
-      expect(dark.e1.offsetY, 1);
-      expect(dark.e1.blur, 1.5);
-
-      final light = HomeBlockShadow.light;
-      expect(light.e2.color, const Color(0xFF172B42));
-      expect(light.e2.alpha, 0.21);
-      expect(light.e2.offsetY, 11);
-      expect(light.e2.blur, 19);
-      expect(light.e2Plump.alpha, 0.21);
-      expect(light.e2Plump.offsetY, 14);
-      expect(light.e2Plump.blur, 32);
-      expect(light.e1.alpha, 0.22);
-      expect(light.e1.offsetY, 1);
-      expect(light.e1.blur, 1.5);
-
-      expect(HomeBlockShadow.of(Brightness.dark), same(HomeBlockShadow.dark));
-      expect(
-        HomeBlockShadow.of(Brightness.light),
-        same(HomeBlockShadow.light),
-      );
-      // The palettes resolve the same set per brightness.
-      expect(BlockPalette.dark.shadow, same(HomeBlockShadow.dark));
-      expect(BlockPalette.light.shadow, same(HomeBlockShadow.light));
-    });
-
-    test('blurRadius is FlClash _blur verbatim', () {
-      expect(HomeBlockShadow.blurRadius(1), 0);
-      expect(HomeBlockShadow.blurRadius(0.5), 0);
-      expect(
-        HomeBlockShadow.blurRadius(32),
-        closeTo((32 / 2 - 0.5) / 0.57735, 1e-12),
-      );
-      expect(
-        HomeBlockShadow.blurRadius(19),
-        closeTo((19 / 2 - 0.5) / 0.57735, 1e-12),
-      );
-    });
-
-    test('blurSigma reproduces the old painter sigmas at both scales', () {
-      // (cssBlur at phone scale, cssBlur at desktop scale,
-      // legacy phone sigma, legacy desktop sigma)
-      const cases = [
-        (19.0, 38.0, 9.5, 19.0), // far tier
-        (32.0, 64.0, 16.0, 32.0), // far tier, plump
-        (1.5, 3.0, 0.75, 1.5), // near tier
-      ];
-      for (final (phoneBlur, desktopBlur, phoneSigma, desktopSigma) in cases) {
-        expect(
-          HomeBlockShadow.blurSigma(phoneBlur),
-          closeTo(phoneSigma, 1e-9),
-          reason: 'phone sigma for cssBlur $phoneBlur',
-        );
-        expect(
-          HomeBlockShadow.blurSigma(desktopBlur),
-          closeTo(desktopSigma, 1e-9),
-          reason: 'desktop sigma for cssBlur $desktopBlur',
-        );
-      }
-      // Cross-check against the candidate identity:
-      // sigma == blurRadius x 0.57735 + 0.5 (Flutter's own
-      // radius-to-sigma conversion), by construction.
-      for (final css in [1.5, 3.0, 19.0, 32.0, 38.0, 64.0]) {
-        expect(
-          HomeBlockShadow.blurSigma(css),
-          closeTo(HomeBlockShadow.blurRadius(css) * 0.57735 + 0.5, 1e-12),
-        );
-      }
-    });
-  });
-
   group('T610 item 4: figure assembly helper', () {
     test('tracking converts -0.02em from the landing size', () {
       expect(StarRailType.figureLetterSpacing(50), -1.0);
@@ -167,7 +82,7 @@ void main() {
       }
 
       // Labels and label-class lines: no tracking.
-      for (final text in ['今日流量', '活跃连接', '内存信息', '剩余', '连接时长', '已连接']) {
+      for (final text in ['今日流量', '活跃连接', '内存信息', '剩余', '已连接']) {
         final s = styleOf(text);
         expect(s.letterSpacing, isNull, reason: 'no tracking on label: $text');
       }

@@ -29,7 +29,7 @@ import 'block_home.dart';
 /// every item carries its own restore-default.
 ///
 /// Ranges and defaults:
-/// - opacity 0..1 (default 0.5) — a normalized
+/// - opacity 0..1 (default 0, most transparent) — a normalized
 ///   value; the painter maps it onto the block
 ///   faces' alpha tokens so the faces stay plainly
 ///   translucent at both ends, never invisible,
@@ -51,7 +51,7 @@ import 'block_home.dart';
 class HomeLayoutSettingsView extends ConsumerWidget {
   const HomeLayoutSettingsView({super.key});
 
-  static const double opacityDefault = 0.5;
+  static const double opacityDefault = 0.0;
   static const double moduleGapDefault = 1.0;
   static const double fontScaleDefault = 1.0;
   static const double moduleGapMin = 0.5;
@@ -408,6 +408,7 @@ class HomePreviewThumb extends ConsumerWidget {
                   gapScaleOverride: fit.gapScale,
                   layoutKindOverride: fit.kind,
                   densityOverride: fit.density,
+                  extraHeightOverride: fit.extraHeight,
                 ),
               ),
             ),

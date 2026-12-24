@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:angelamihomo/common/common.dart';
@@ -12,12 +13,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'google_bottom_nav_bar.dart';
 
 /// T526 (Apple-design batch 2): the bottom bar as a
-/// floating glass capsule — the orbit rail (T371) is
+/// floating capsule — the orbit rail (T371) is
 /// retired by user ruling (2026-12-04, "五项全做，底栏
-/// 也换胶囊"). The capsule floats over the content with
-/// side insets, carries icon + full name per face (the
-/// name is never dropped to icon-only guessing), and
-/// the selected face rides its own highlight pill.
+/// 也换胶囊"). It carries icon + full name per face
+/// (the name is never dropped to icon-only guessing),
+/// and the selected face rides its own highlight pill.
+/// 2026-12-16 (user: 导航这里也去掉其大外框） the
+/// outer frame is gone — no border or bar-wide
+/// shadow. The same day's follow-up calibration
+/// (底栏太透明，列表字透上来；底色不要太实） puts a
+/// frosted ground back under the faces: the theme's
+/// nav colour at half strength over a backdrop blur,
+/// so list text passing underneath dissolves into
+/// tone instead of competing with the labels, while
+/// the bar still breathes. Only the selected pill
+/// carries the thick, round, floating treatment
+/// (denser fill, hairline, no shadow — hierarchy by
+/// lightness), matching the homepage modules' texture.
 ///
 /// After five seconds with no user interaction the
 /// capsule minimises to a small pill carrying only the
@@ -26,6 +38,13 @@ import 'google_bottom_nav_bar.dart';
 /// it. The minimised state is driven by
 /// [CapsuleBarMinimizer], which wraps the shell body
 /// and runs the interaction dwell (T614 D).
+///
+/// Combined21 (user ruling): borrow only the
+/// navigation effect form — floating translucent
+/// capsule, hairline rim, inner top highlight,
+/// selected ellipse highlight — in the zodiac
+/// （星辰大海） palette; geometry, faces, minimiser
+/// and every other surface stay as they are.
 ///
 /// Motion follows the house rules: the morph runs on
 /// [AppSprings.springMove] resolved through the shared
@@ -43,19 +62,50 @@ class CapsuleTabBar extends ConsumerWidget {
   final ValueChanged<int> onTabChange;
   final ValueChanged<int>? onTabReselect;
 
+  /// Caps the capsule's width instead of stretching it
+  /// across the whole shell. The desktop dock
+  /// (2026-12-19, user: 桌面导航做成手机那种，Mac
+  /// 感觉） seats the same capsule centred at a fixed
+  /// generous width on a wide window and lets it
+  /// shrink with a narrow one; the phone leaves this
+  /// null and the capsule spans the screen as before.
+  final double? maxWidth;
+
+  /// Larger faces for the desktop dock: taller bar,
+  /// bigger icon and label, same language. The phone
+  /// keeps the calibrated 62 / 21 / 10.5.
+  final bool largeFaces;
+
+  /// Reports pointer hover per face (desktop dock
+  /// only; the phone has no hover). The shell uses
+  /// it to raise the settings hover panel over the
+  /// dock, the successor of the sidebar flyout.
+  final void Function(int index, bool hovering)? onFaceHover;
+
   const CapsuleTabBar({
     super.key,
     required this.navigationItems,
     required this.selectedIndex,
     required this.onTabChange,
     this.onTabReselect,
+    this.maxWidth,
+    this.largeFaces = false,
+    this.onFaceHover,
   });
 
   /// Full capsule height (the sample's calibrated 62).
+  /// Mirrored as floatingBottomBarHeight in
+  /// common/constant.dart, where the reserve height
+  /// is computed; keep the two in step.
   static const double barHeight = 62;
 
+  /// Desktop dock capsule height (mirrored as
+  /// floatingDockBarHeight in common/constant.dart).
+  static const double dockBarHeight = 68;
+
   /// Bottom gap between the capsule and the screen
-  /// edge (before the safe-area inset is honoured).
+  /// edge (before the safe-area inset is honoured;
+  /// mirrored as floatingBottomBarGap).
   static const double bottomGap = 10;
 
   @override
@@ -66,6 +116,9 @@ class CapsuleTabBar extends ConsumerWidget {
       selectedIndex: selectedIndex,
       onTabChange: onTabChange,
       onTabReselect: onTabReselect,
+      maxWidth: maxWidth,
+      largeFaces: largeFaces,
+      onFaceHover: onFaceHover,
       minimized: scope?.minimized ?? false,
       onRestore: scope?.restore ?? () {},
       enableFeedback: ref.watch(
@@ -80,6 +133,9 @@ class _CapsuleBarBody extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onTabChange;
   final ValueChanged<int>? onTabReselect;
+  final double? maxWidth;
+  final bool largeFaces;
+  final void Function(int index, bool hovering)? onFaceHover;
   final bool minimized;
   final VoidCallback onRestore;
   final bool enableFeedback;
@@ -89,6 +145,9 @@ class _CapsuleBarBody extends StatefulWidget {
     required this.selectedIndex,
     required this.onTabChange,
     required this.onTabReselect,
+    required this.maxWidth,
+    required this.largeFaces,
+    required this.onFaceHover,
     required this.minimized,
     required this.onRestore,
     required this.enableFeedback,
@@ -99,10 +158,23 @@ class _CapsuleBarBody extends StatefulWidget {
 }
 
 class _CapsuleBarBodyState extends State<_CapsuleBarBody>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// 0 = full capsule, 1 = minimised pill. Spring-driven
   /// so the morph carries the house motion vocabulary.
   late final AnimationController _morph;
+
+  /// Selected-face lens position in face units (report
+  /// batch 2): one pill travels between faces on the
+  /// house spring, stretching along its motion and
+  /// compressing across it; a jump of two or more faces
+  /// adds a small hop. Drag-to-switch is deliberately
+  /// NOT built here — it must be verified together with
+  /// tap, haptics and desktop mouse drag on device
+  /// before it ships; the spring alone changes only
+  /// form, never the tap contract.
+  late final AnimationController _lens;
+  double _lensTarget = 0;
+  double _lensDistance = 0;
 
   @override
   void initState() {
@@ -111,11 +183,29 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
       vsync: this,
       value: widget.minimized ? 1 : 0,
     );
+    _lensTarget = widget.selectedIndex.toDouble();
+    _lens = AnimationController.unbounded(vsync: this, value: _lensTarget);
   }
 
   @override
   void didUpdateWidget(covariant _CapsuleBarBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      _lensDistance = (widget.selectedIndex - _lens.value).abs();
+      _lensTarget = widget.selectedIndex.toDouble();
+      if (context.reducedMotion) {
+        _lens.value = _lensTarget;
+      } else {
+        _lens.animateWith(
+          SpringSimulation(
+            AppSprings.resolve(context, AppSprings.springMove),
+            _lens.value,
+            _lensTarget,
+            _lens.velocity,
+          ),
+        );
+      }
+    }
     if (widget.minimized != oldWidget.minimized) {
       if (context.reducedMotion) {
         _morph.value = widget.minimized ? 1 : 0;
@@ -135,6 +225,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
   @override
   void dispose() {
     _morph.dispose();
+    _lens.dispose();
     super.dispose();
   }
 
@@ -145,10 +236,12 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
     final selectedColor = context.zodiac?.navSelected ?? colorScheme.primary;
     final navColor =
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
-    final borderColor = (context.starRail?.glowLine ?? colorScheme.outline)
-        .withValues(alpha: dark ? 0.22 : 0.5);
     final ink = colorScheme.onSurface;
-    final idle = ink.withValues(alpha: 0.55);
+    // Faces read on the frosted ground, with blurred
+    // list text behind it: combined22 clears the
+    // ground further, so the idle ink steps up to
+    // 0.70 and the labels still win.
+    final idle = ink.withValues(alpha: 0.70);
     final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
     final bottomPad = viewBottom > CapsuleTabBar.bottomGap
         ? viewBottom
@@ -179,43 +272,212 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
     )..layout();
     final miniWidth = labelPainter.width + 76;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomPad),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final fullWidth = constraints.maxWidth - 36;
-          return AnimatedBuilder(
-            animation: _morph,
-            builder: (context, _) {
-              final t = _morph.value.clamp(0.0, 1.0);
-              final height = lerpDouble(CapsuleTabBar.barHeight, 44, t)!;
-              final width = lerpDouble(fullWidth, miniWidth, t)!;
-              // Align with a height factor of 1 hugs
-              // the capsule's own height: a plain
-              // Center would expand into the whole
-              // bottom-bar slot and squeeze the page
-              // body to zero.
-              return Align(
-                alignment: Alignment.topCenter,
-                heightFactor: 1,
-                child: Container(
-                  width: width,
-                  height: height,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(StarRailRadius.pill),
-                    boxShadow: StarRailShadow.capsuleBar(dark: dark),
-                  ),
-                  child: GlassSurface(
-                    borderRadius: BorderRadius.circular(StarRailRadius.pill),
-                    sigma: 16,
-                    tint: navColor.withValues(alpha: dark ? 0.5 : 0.6),
-                    borderColor: borderColor,
+    return ModalPushDim(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPad),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final shellWidth = constraints.maxWidth - 36;
+            final fullWidth = widget.maxWidth == null
+                ? shellWidth
+                : math.min(shellWidth, widget.maxWidth!);
+            final barHeight = widget.largeFaces
+                ? CapsuleTabBar.dockBarHeight
+                : CapsuleTabBar.barHeight;
+            return AnimatedBuilder(
+              animation: Listenable.merge([_morph, _lens]),
+              builder: (context, _) {
+                final t = _morph.value.clamp(0.0, 1.0).toDouble();
+                final height = lerpDouble(barHeight, 44, t)!;
+                final width = lerpDouble(fullWidth, miniWidth, t)!;
+                // Align with a height factor of 1 hugs
+                // the capsule's own height: a plain
+                // Center would expand into the whole
+                // bottom-bar slot and squeeze the page
+                // body to zero.
+                return Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: 1,
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    // No frame to clip to: the selected
+                    // pill's soft shadow must spill past
+                    // the bar's own height, and the morph
+                    // cross-fades the two faces anyway.
+                    // The frost is a layer UNDER the faces
+                    // (its own pill clip), never a frame
+                    // around them.
                     child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              StarRailRadius.pill,
+                            ),
+                            child: BackdropFilter(
+                              filter: xiheGlassFilter(sigma: 16),
+                              child: DecoratedBox(
+                                // Translucent zodiac tint
+                                // (combined22: near-clear,
+                                // content shapes read through
+                                // the blur as in the reference
+                                // video; rim steps up so the
+                                // capsule edge still seats):
+                                // airy, never a solid slab,
+                                // but with the blur the list
+                                // text underneath loses its
+                                // letterforms entirely. The
+                                // hairline rim and inner top
+                                // highlight seat the capsule
+                                // as glass over the page;
+                                // hierarchy stays by
+                                // lightness, no shadow.
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    StarRailRadius.pill,
+                                  ),
+                                  border: Border.all(
+                                    color:
+                                        (context.starRail?.glowLine ??
+                                                Colors.white)
+                                            .withValues(
+                                              alpha: dark ? 0.22 : 0.40,
+                                            ),
+                                  ),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color.alphaBlend(
+                                        ink.withValues(
+                                          alpha: dark ? 0.07 : 0.05,
+                                        ),
+                                        navColor.withValues(
+                                          alpha: dark ? 0.22 : 0.30,
+                                        ),
+                                      ),
+                                      navColor.withValues(
+                                        alpha: dark ? 0.22 : 0.30,
+                                      ),
+                                    ],
+                                    stops: const [0.0, 0.5],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Travelling selected lens (report
+                        // batch 2): stretches along travel,
+                        // compresses across it, hops on a
+                        // two-plus-face jump. Pure form — the
+                        // faces above keep the tap contract.
+                        if (t < 1)
+                          Positioned(
+                            left: 5,
+                            right: 5,
+                            top: 5,
+                            height: barHeight - 10,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: 1 - t,
+                                child: LayoutBuilder(
+                                  builder: (context, lensConstraints) {
+                                    final faceWidth =
+                                        lensConstraints.maxWidth / items.length;
+                                    final velocity = _lens.velocity;
+                                    final double stretch =
+                                        1 +
+                                        math
+                                            .min(0.18, velocity.abs() * 0.06)
+                                            .toDouble();
+                                    final double progress = _lensDistance <= 0
+                                        ? 1.0
+                                        : (1 -
+                                                  (_lensTarget - _lens.value)
+                                                          .abs() /
+                                                      _lensDistance)
+                                              .clamp(0.0, 1.0)
+                                              .toDouble();
+                                    final double hop = _lensDistance >= 2
+                                        ? -6 * math.sin(math.pi * progress)
+                                        : 0.0;
+                                    return Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Positioned(
+                                          left: _lens.value * faceWidth,
+                                          width: faceWidth,
+                                          top: 0,
+                                          bottom: 0,
+                                          child: Transform.translate(
+                                            key: const Key('capsule-lens'),
+                                            offset: Offset(0, hop),
+                                            child: Transform.scale(
+                                              scaleX: stretch,
+                                              scaleY: 1 - (stretch - 1) * 0.55,
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        StarRailRadius.pill,
+                                                      ),
+                                                  border: Border.all(
+                                                    color:
+                                                        (context
+                                                                    .starRail
+                                                                    ?.glowLine ??
+                                                                Colors.white)
+                                                            .withValues(
+                                                              alpha: dark
+                                                                  ? 0.35
+                                                                  : 0.6,
+                                                            ),
+                                                  ),
+                                                  gradient: LinearGradient(
+                                                    begin: Alignment.topCenter,
+                                                    end: Alignment.bottomCenter,
+                                                    colors: [
+                                                      Color.alphaBlend(
+                                                        ink.withValues(
+                                                          alpha: dark
+                                                              ? 0.10
+                                                              : 0.07,
+                                                        ),
+                                                        selectedColor
+                                                            .withValues(
+                                                              alpha: dark
+                                                                  ? 0.30
+                                                                  : 0.18,
+                                                            ),
+                                                      ),
+                                                      selectedColor.withValues(
+                                                        alpha: dark
+                                                            ? 0.30
+                                                            : 0.18,
+                                                      ),
+                                                    ],
+                                                    stops: const [0.0, 0.55],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
                         // Full row of faces. It keeps
                         // its full 62 height while the
                         // bar shrinks around it (the
-                        // glass clip trims the
+                        // cross-fade covers the
                         // overflow), so the face
                         // columns never reflow
                         // mid-morph.
@@ -223,7 +485,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                           left: 0,
                           right: 0,
                           top: 0,
-                          height: CapsuleTabBar.barHeight,
+                          height: barHeight,
                           child: Opacity(
                             opacity: 1 - t,
                             child: IgnorePointer(
@@ -244,7 +506,15 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                           ink: ink,
                                           idle: idle,
                                           dark: dark,
+                                          large: widget.largeFaces,
                                           onTap: () => tapFace(i),
+                                          onHover: widget.onFaceHover == null
+                                              ? null
+                                              : (hovering) =>
+                                                    widget.onFaceHover!(
+                                                      i,
+                                                      hovering,
+                                                    ),
                                         ),
                                       ),
                                   ],
@@ -265,42 +535,63 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             opacity: t,
                             child: IgnorePointer(
                               ignoring: t <= 0.5,
-                              child: InkWell(
-                                onTap: widget.onRestore,
-                                borderRadius: BorderRadius.circular(
-                                  StarRailRadius.pill,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: selectedColor.withValues(
+                                    alpha: dark ? 0.30 : 0.18,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    StarRailRadius.pill,
+                                  ),
+                                  border: Border.all(
+                                    color:
+                                        (context.starRail?.glowLine ??
+                                                Colors.white)
+                                            .withValues(
+                                              alpha: dark ? 0.28 : 0.6,
+                                            ),
+                                  ),
                                 ),
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          selected.icon.icon ??
-                                              Icons.circle_outlined,
-                                          size: 19,
-                                          color: selectedColor,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          selected.label.localizedName,
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: ink,
+                                child: InkWell(
+                                  onTap: widget.onRestore,
+                                  borderRadius: BorderRadius.circular(
+                                    StarRailRadius.pill,
+                                  ),
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            selected.icon.icon ??
+                                                Icons.circle_outlined,
+                                            size: 19,
+                                            color: selectedColor,
                                           ),
-                                        ),
-                                        Icon(
-                                          Icons.keyboard_arrow_up_rounded,
-                                          size: 17,
-                                          color: idle,
-                                        ),
-                                      ],
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            selected.label.localizedName,
+                                            key: const Key(
+                                              'capsule-mini-label',
+                                            ),
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: ink,
+                                            ),
+                                          ),
+                                          Icon(
+                                            Icons.keyboard_arrow_up_rounded,
+                                            size: 17,
+                                            color: idle,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -311,11 +602,11 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                       ],
                     ),
                   ),
-                ),
-              );
-            },
-          );
-        },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -329,7 +620,9 @@ class _CapsuleFace extends StatelessWidget {
   final Color ink;
   final Color idle;
   final bool dark;
+  final bool large;
   final VoidCallback onTap;
+  final ValueChanged<bool>? onHover;
 
   const _CapsuleFace({
     required this.icon,
@@ -339,45 +632,65 @@ class _CapsuleFace extends StatelessWidget {
     required this.ink,
     required this.idle,
     required this.dark,
+    required this.large,
     required this.onTap,
+    required this.onHover,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final face = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(StarRailRadius.pill),
       child: Container(
+        // The ellipse highlight is the travelling lens
+        // behind the faces (report batch 2) — same denser
+        // zodiac fill, hairline rim and inner top light,
+        // hierarchy by lightness, no shadow. The face
+        // itself stays transparent so the lens reads
+        // through it while travelling.
         decoration: BoxDecoration(
-          color: selected
-              ? selectedColor.withValues(alpha: dark ? 0.32 : 0.16)
-              : Colors.transparent,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(StarRailRadius.pill),
-          border: selected
-              ? Border.all(
-                  color: (context.starRail?.glowLine ?? Colors.white)
-                      .withValues(alpha: dark ? 0.25 : 0.6),
-                )
-              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 21, color: selected ? selectedColor : idle),
-            const SizedBox(height: 1),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? ink : idle,
+            Icon(
+              icon,
+              size: large ? 24 : 21,
+              color: selected ? selectedColor : idle,
+            ),
+            SizedBox(height: large ? 2 : 1),
+            // Full display: long locales shrink to the
+            // face instead of ellipsising.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  key: Key('capsule-face-label-$label'),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? ink : idle,
+                  ),
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+    if (onHover == null) return face;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => onHover!(true),
+      onExit: (_) => onHover!(false),
+      child: face,
     );
   }
 }

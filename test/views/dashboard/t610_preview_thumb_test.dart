@@ -162,7 +162,7 @@ void main() {
     expect(find.byType(BlockHomePanel), findsOneWidget);
     BlockHomeData data() =>
         tester.widget<BlockHomePanel>(find.byType(BlockHomePanel)).data;
-    expect(data().opacitySetting, 0.5);
+    expect(data().opacitySetting, 0.0);
     expect(data().gapScale, 1.0);
     expect(data().fontScale, 1.0);
     expect(data().labelColor, isNull);
@@ -174,7 +174,7 @@ void main() {
         .read(appSettingProvider.notifier)
         .updateState(
           (s) => s.copyWith(
-            homeLayoutOpacity: 0,
+            homeLayoutOpacity: 1.0,
             homeModuleGap: 1.75,
             homeFontScale: 1.25,
             homeLabelColorId: presetId,
@@ -182,7 +182,7 @@ void main() {
           ),
         );
     await tester.pump();
-    expect(data().opacitySetting, 0);
+    expect(data().opacitySetting, 1.0);
     expect(data().gapScale, 1.75);
     expect(data().fontScale, 1.25);
     expect(data().labelColor, resolveHomeLabelColor(presetId, Brightness.dark));
@@ -232,13 +232,9 @@ void main() {
     expect(find.byKey(const ValueKey('proxiesThumbCell-1-2')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // List type: group header over the same grid the
-    // real list page renders (the old full-width
-    // skeleton rows matched neither surface).
-    container
-        .read(proxiesStyleSettingProvider.notifier)
-        .updateState((s) => s.copyWith(type: ProxiesType.list));
-    await tester.pump();
+    // Group header over the same grid the real list
+    // page renders (the old full-width skeleton rows
+    // matched neither surface).
     expect(find.byKey(const ValueKey('proxiesThumbHeader')), findsOneWidget);
     expect(find.text('PROXY'), findsOneWidget);
     expect(find.byKey(const ValueKey('proxiesThumbCell-0-0')), findsOneWidget);
@@ -283,23 +279,16 @@ void main() {
         .updateState((s) => s.copyWith(sortType: ProxiesSortType.name));
     await tester.pump();
     expect(firstCellText(), 'DE 04');
-    // Icon style in list mode: none drops the header
+    // Icon style: none drops the header
     // icon, standard/icon bring it back.
     container
         .read(proxiesStyleSettingProvider.notifier)
-        .updateState(
-          (s) => s.copyWith(
-            type: ProxiesType.list,
-            iconStyle: ProxiesIconStyle.none,
-          ),
-        );
+        .updateState((s) => s.copyWith(iconStyle: ProxiesIconStyle.none));
     await tester.pump();
     expect(find.byIcon(Icons.public), findsNothing);
     container
         .read(proxiesStyleSettingProvider.notifier)
-        .updateState(
-          (s) => s.copyWith(iconStyle: ProxiesIconStyle.standard),
-        );
+        .updateState((s) => s.copyWith(iconStyle: ProxiesIconStyle.standard));
     await tester.pump();
     expect(find.byIcon(Icons.public), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -309,7 +298,7 @@ void main() {
   // (0.58 of the screen minus its header) the pinned
   // schematic must not crowd the setting sections
   // out. The old cap was 0.45 of the SCREEN, so in
-  // list type the skeleton filled the body and only
+  // the list the skeleton filled the body and only
   // the first section title peeked at the sheet's
   // edge — it read as a stuck loading placeholder.
   testWidgets('T646: proxies schematic leaves sections on screen', (
@@ -317,14 +306,10 @@ void main() {
   ) async {
     _seedState();
     const bodyHeight = 914 * 0.58 - 76;
-    final container = await _pumpSurface(
+    await _pumpSurface(
       tester,
       child: const SizedBox(height: bodyHeight, child: ProxiesSetting()),
     );
-    container
-        .read(proxiesStyleSettingProvider.notifier)
-        .updateState((s) => s.copyWith(type: ProxiesType.list));
-    await tester.pump();
     final thumbSize = tester.getSize(find.byType(MiniScreenThumb));
     expect(
       thumbSize.height,

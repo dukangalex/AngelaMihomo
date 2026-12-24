@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _result = MrsLookupResult(
   target: 'telegram.org',
@@ -20,7 +21,6 @@ const _result = MrsLookupResult(
     ),
   ],
 );
-
 
 Future<String?> _tap(WidgetTester tester, MrsTapAction action) async {
   String? copied;
@@ -39,6 +39,9 @@ Future<String?> _tap(WidgetTester tester, MrsTapAction action) async {
       null,
     ),
   );
+  // _copyUrl resolves the current geo-data tag from prefs
+  // (fallback geo-data-2026.12 when never resolved).
+  SharedPreferences.setMockInitialValues({});
   globalState.config = Config(
     themeProps: defaultThemeProps,
     appSetting: AppSettingProps(mrsTapAction: action),
@@ -59,7 +62,7 @@ Future<String?> _tap(WidgetTester tester, MrsTapAction action) async {
     findsOneWidget,
   );
   await tester.tap(find.text('GEOSITE,telegram'));
-  await tester.pump();
+  await tester.pumpAndSettle();
   return copied;
 }
 
@@ -71,7 +74,7 @@ void main() {
   testWidgets('选择复制链接时复制自有数据仓链接', (tester) async {
     expect(
       await _tap(tester, MrsTapAction.copyUrl),
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-telegram.mrs',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-telegram.mrs',
     );
   });
 }

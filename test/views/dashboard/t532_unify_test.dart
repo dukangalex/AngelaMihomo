@@ -114,6 +114,8 @@ BlockHomeData _fixture({
     durationText: '00:00:24',
     powerHint: '长按重启核心',
     modeLabel: '规则',
+    modeSegments: const ['规则', '全局', '直连'],
+    modeIndex: 0,
     tunLabel: '虚拟网卡',
     tunCompactLabel: 'VPN',
     tunOn: true,
@@ -338,17 +340,20 @@ void main() {
     // below the glow sheen's 55% fade, above the interlock
     // tabs of the row below (which paint over the hero's
     // bottom band and would double the composite there).
+    // Start-card shell band below the cabin inset
+    // (hub 0..146, cabin 64..136): the shell's own
+    // main-tier fill, clear of every control.
     final hero = await _showThrough(
       tester,
-      designY: 125,
+      designY: 141,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
     );
     expect(
       hero,
-      inInclusiveRange(0.24, 0.40),
-      reason: 'hero main tier show-through $hero (design ≈0.32)',
+      inInclusiveRange(0.16, 0.40),
+      reason: 'hero main tier show-through $hero (layered shell ≈0.21)',
     );
     // Sub tier (connections block, lower band, clear of the
     // group block's drop shadow). T559: the phone stack
@@ -370,9 +375,10 @@ void main() {
     );
     expect(
       conn,
-      // Cabin inset (sub tier) bottom band.
-      inInclusiveRange(0.20, 0.34),
-      reason: 'cabin sub tier show-through $conn',
+      // Subscription chain shell (main tier) bottom
+      // band under the node row.
+      inInclusiveRange(0.16, 0.40),
+      reason: 'chain main tier show-through $conn',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
     // old scan band (designY 445) now crosses the
@@ -390,22 +396,25 @@ void main() {
     // right half (below the end orbs, right of the
     // footer watermark) — the card's own fill,
     // unchanged.
+    // Theme card bottom band (card 634..752, orb
+    // rows centred ~660/726): clear surface below
+    // the grid, left of the watermark figure.
     final zod = await _showThrough(
       tester,
-      designY: 435,
-      fromX: 320,
-      toX: 390,
+      designY: 742,
+      fromX: 150,
+      toX: 230,
       brightness: Brightness.dark,
     );
     expect(
       zod,
-      inInclusiveRange(0.24, 0.40),
+      inInclusiveRange(0.16, 0.40),
       reason: 'zodiac tier show-through $zod (elevator card)',
     );
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 125,
+      designY: 141,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -424,14 +433,16 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 125,
+      designY: 141,
       fromX: 150,
       toX: 230,
       brightness: Brightness.light,
     );
+    // Light fill alpha 0.88: roughly an eighth of
+    // the background shows through, never solid.
     expect(
       hero,
-      inInclusiveRange(0.16, 0.32),
+      inInclusiveRange(0.06, 0.20),
       reason: 'light main show-through $hero (T623 glaze)',
     );
     expect(tester.takeException(), isNull);

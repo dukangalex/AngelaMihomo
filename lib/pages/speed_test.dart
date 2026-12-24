@@ -133,8 +133,10 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
   int _probeSerial = 0;
   bool _testing = false;
   List<SpeedTestRecord> _records = [];
-  List<(double, double)> _downloadPoints = const [];
-  List<(double, double)> _uploadPoints = const [];
+  final _downloadSeries = SpeedTestPoints();
+  final _uploadSeries = SpeedTestPoints();
+  List<(double, double)> get _downloadPoints => _downloadSeries.points;
+  List<(double, double)> get _uploadPoints => _uploadSeries.points;
 
   @override
   void initState() {
@@ -304,13 +306,9 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       );
       final point = (state.progress, state.speed);
       if (state.phase == SpeedTestPhase.download) {
-        if (_downloadPoints.isEmpty || _downloadPoints.last != point) {
-          _downloadPoints = [..._downloadPoints, point];
-        }
+        _downloadSeries.add(point);
       } else if (state.phase == SpeedTestPhase.upload) {
-        if (_uploadPoints.isEmpty || _uploadPoints.last != point) {
-          _uploadPoints = [..._uploadPoints, point];
-        }
+        _uploadSeries.add(point);
       }
     });
     _syncSpinner(state);
@@ -367,8 +365,8 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       _testing = true;
       _probing = false;
       _state = initial;
-      _downloadPoints = const [];
-      _uploadPoints = const [];
+      _downloadSeries.clear();
+      _uploadSeries.clear();
     });
     _syncSpinner(initial);
     final result = await clashCore.startSpeedTest(
@@ -2755,7 +2753,7 @@ class _OutboundGroupCard extends ConsumerWidget {
         return Stack(
           children: [
             Container(
-              height: 56,
+              height: 64,
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
@@ -2968,7 +2966,12 @@ class _OutboundProxyCard extends StatelessWidget {
         return Stack(
           children: [
             Container(
-              height: 56,
+              // 64 like the group card above: the small-print
+              // sweep raised the caption to the 12.5 floor
+              // and the comment below already claimed this
+              // growth, but the proxy card itself stayed 56
+              // and overflowed (two-line name + caption).
+              height: 64,
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer
@@ -2997,20 +3000,32 @@ class _OutboundProxyCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding: EdgeInsets.only(right: isSelected ? 12 : 0),
-                        child: EmojiText(
-                          proxy.name,
-                          // T492: two lines in full.
-                          maxLines: 2,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: isSelected
-                                ? colorScheme.primary
-                                : colorScheme.onSurface,
-                            fontSize: StarRailType.labelMd.fontSize,
+                      // Flexible (loose): under a large text
+                      // scaler or a wide-glyph font the name
+                      // seat yields instead of overflowing
+                      // the fixed-height chip.
+                      Flexible(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: isSelected ? 12 : 0),
+                          child: EmojiText(
+                            proxy.name,
+                            // T492: two lines in full.
+                            maxLines: 2,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? colorScheme.primary
+                                  : colorScheme.onSurface,
+                              fontSize: StarRailType.labelMd.fontSize,
+                              // Tight leading so two name lines
+                              // plus the caption fit the 64px
+                              // seat on every platform's font
+                              // metrics (default body leading
+                              // overflowed by up to 39px).
+                              height: 1.2,
+                            ),
                           ),
                         ),
                       ),
@@ -3021,18 +3036,18 @@ class _OutboundProxyCard extends StatelessWidget {
                           Flexible(
                             child: EmojiText(
                               proxy.type,
-                              maxLines: 2,
+                              // Protocol type is one short word;
+                              // one line keeps the caption row
+                              // a single seat height.
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
-                                // T523 exception: this caption rides
-                                // inside the fixed 56px chip whose
-                                // geometry (two-line name + one-line
-                                // caption row) is sized around this
-                                // value; 11pt wraps the caption and
-                                // overflows the chip. Kept as a
-                                // designed micro-label, like the
-                                // artwork lettering exceptions.
-                                fontSize: 10.5,
+                                // Small-print sweep: the caption
+                                // rides the micro-label floor; the
+                                // chip grew to 64px to hold it.
+                                fontSize: StarRailType.microLabelSize,
+                                height: 1.2,
                               ),
                             ),
                           ),

@@ -419,18 +419,27 @@ double watermarkStripHeightFor(
       : watermarkFigureHeight(guardian, screenWidth);
 }
 
-/// T545: the distance from the screen's bottom edge up to the
-/// TOP edge of the guardian watermark as [ZodiacWatermarkOverlay]
-/// seats it — the floating-bar reserve under the watermark's bottom
-/// edge, plus the watermark's strip height. Scrollable content
-/// whose bottom padding stays below this value can never scroll
-/// its tail fully clear of the watermark's band: the proxies list
-/// kept only ~100dp, so its last group sat permanently under
-/// the watermark. Returns 0 when the overlay paints nothing,
-/// under the overlay's own conditions minus its
-/// provider-scope guard (callers are content pages):
-/// [watermarkOn] is the dashboardWatermark setting as the
-/// caller reads it.
+/// T545: how far a scrollable's bottom padding must
+/// reach for its tail to scroll fully clear of the
+/// guardian watermark's band, measured from the
+/// content viewport's own bottom edge. On the phone
+/// the capsule overlays the content and the watermark
+/// seats on the floating-bar reserve line, so the
+/// clearance is reserve + strip height. In the desktop
+/// dock shell the reserve band is in the layout flow
+/// below the content and the watermark's bottom edge
+/// sits exactly on the content's bottom edge, so only
+/// the strip height itself counts — charging the
+/// reserve again would leave a phantom 90dp tail.
+/// Scrollable content whose bottom padding stays below
+/// this value can never scroll its tail clear: the
+/// proxies list kept only ~100dp, so its last group
+/// sat permanently under the watermark. Returns 0
+/// when the overlay paints nothing, under the
+/// overlay's own conditions minus its provider-scope
+/// guard (callers are content pages): [watermarkOn]
+/// is the dashboardWatermark setting as the caller
+/// reads it.
 double watermarkTopClearanceFor(
   BuildContext context, {
   required bool watermarkOn,
@@ -440,12 +449,14 @@ double watermarkTopClearanceFor(
   if (zodiac == null || !zodiac.showGuardian) return 0;
   if (_activeGuardian(context) == null) return 0;
   final media = MediaQuery.of(context);
-  return getFloatingBottomBarReserveHeight(context) +
-      watermarkStripHeightFor(
-        media.size.width,
-        textScaler: media.textScaler.scale(1),
-        themeId: zodiac.themeId,
-      );
+  final strip = watermarkStripHeightFor(
+    media.size.width,
+    textScaler: media.textScaler.scale(1),
+    themeId: zodiac.themeId,
+  );
+  return isDesktopDockShell(context)
+      ? strip
+      : getFloatingBottomBarReserveHeight(context) + strip;
 }
 
 /// The guardian line art at the T536 measure: the slot
@@ -554,21 +565,27 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
     if (active == null) return const SizedBox.shrink();
     // No scrim behind the watermark (T536): it read as a
     // dark smudge halo on the real phone.
-    return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // T624: lower-right anchor, side margin and
-          // reserve-line bottom edge.
-          Positioned(
-            right: 0,
-            bottom: getFloatingBottomBarReserveHeight(context),
-            child: Padding(
-              padding: const EdgeInsets.only(right: kWatermarkSideMargin),
-              child: ZodiacGuardianWatermark(themeId: active.guardian.themeId),
+    // Static line art with a blur: cached layer, slides with
+    // its page without re-rastering.
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // T624: lower-right anchor, side margin and
+            // reserve-line bottom edge.
+            Positioned(
+              right: 0,
+              bottom: getFloatingBottomBarReserveHeight(context),
+              child: Padding(
+                padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+                child: ZodiacGuardianWatermark(
+                  themeId: active.guardian.themeId,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

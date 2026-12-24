@@ -82,9 +82,8 @@ void main() {
       expect(value.blockCommonWebRtc, isTrue);
       expect(value.blockAds, isTrue);
       // Untouched: the pre-existing direct exception stays on, the
-      // other two stay off — the action writes nothing else.
+      // other stays off — the action writes nothing else.
       expect(value.chinaDirect, isTrue);
-      expect(value.chinaPublicDnsDirect, isFalse);
       expect(value.lanDirect, isFalse);
 
       final raw = (await SharedPreferences.getInstance()).getString(

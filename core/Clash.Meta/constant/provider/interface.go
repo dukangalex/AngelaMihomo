@@ -41,6 +41,10 @@ type Vehicle interface {
 	Url() string
 	Proxy() string
 	Type() VehicleType
+	// SetPurpose labels internal dials with a fixed desensitized
+	// enum (provider-proxy/provider-rule/geo) for storm
+	// accounting; non-network vehicles ignore it.
+	SetPurpose(purpose string)
 }
 
 // Provider Type

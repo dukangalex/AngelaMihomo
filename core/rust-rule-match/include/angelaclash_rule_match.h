@@ -81,6 +81,15 @@ int acrm_match_fields(const acrm_rule_set *set, const acrm_query *query,
 
 size_t acrm_rule_count(const acrm_rule_set *set);
 
+/* First top-level rule index whose evaluation may trigger DNS
+ * resolution in the host (dst-IP rule without no-resolve, or a
+ * RULE-SET over an ipcidr/classical provider likewise), or -1
+ * when evaluating the whole set never triggers resolution.
+ * Two-stage evaluation of an unresolved host: a first hit with
+ * index below this value (or any hit when -1) is final without
+ * resolving; otherwise resolve first, then query again. */
+int acrm_first_resolve_index(const acrm_rule_set *set);
+
 /* Free a handle from acrm_load. NULL is a no-op. */
 void acrm_free(acrm_rule_set *set);
 

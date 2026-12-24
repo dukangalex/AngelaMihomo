@@ -88,6 +88,21 @@ func (r *Resolver) LookupIP(ctx context.Context, host string) (ips []netip.Addr,
 	}()
 
 	ips, err = r.lookupIP(ctx, host, D.TypeA)
+	if err != nil || len(ips) == 0 {
+		// No A answer: the AAAA result is the only chance, so
+		// wait for it to settle instead of the short grace
+		// below. A proxied/bootstrap AAAA routinely takes
+		// longer than 100ms; discarding it here turned every
+		// AAAA-only (or A-filtered) host into a bare
+		// "couldn't find ip" even though AAAA was on its way.
+		// The exchange itself is bounded by
+		// resolver.DNSTimeout() and ctx.
+		ipv6s, open := <-ch
+		if !open || len(ipv6s) == 0 {
+			return nil, resolver.ErrIPNotFound
+		}
+		return ipv6s, nil
+	}
 	var waitIPv6 *time.Timer
 	if r != nil && r.ipv6Timeout > 0 {
 		waitIPv6 = time.NewTimer(r.ipv6Timeout)
@@ -96,13 +111,10 @@ func (r *Resolver) LookupIP(ctx context.Context, host string) (ips []netip.Addr,
 	}
 	defer waitIPv6.Stop()
 	select {
-	case ipv6s, open := <-ch:
-		if !open && err != nil {
-			return nil, resolver.ErrIPNotFound
-		}
+	case ipv6s := <-ch:
 		ips = append(ips, ipv6s...)
 	case <-waitIPv6.C:
-		// wait ipv6 result
+		// A already answered; do not hold the dial for AAAA.
 	}
 
 	return ips, nil
@@ -158,7 +170,7 @@ func (r *Resolver) ExchangeContext(ctx context.Context, m *D.Msg) (msg *D.Msg, e
 	defer func() {
 		if continueFetch || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			go func() {
-				ctx, cancel := context.WithTimeout(context.Background(), resolver.DefaultDNSTimeout)
+				ctx, cancel := context.WithTimeout(context.Background(), resolver.DNSTimeout())
 				defer cancel()
 				_, _ = r.exchangeWithoutCache(ctx, m) // ignore result, just for putMsgToCache
 			}()
@@ -190,7 +202,7 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 	retryNum := 0
 	retryMax := 3
 	fn := func() (result *D.Msg, err error) {
-		ctx, cancel := context.WithTimeout(context.Background(), resolver.DefaultDNSTimeout) // reset timeout in singleflight
+		ctx, cancel := context.WithTimeout(context.Background(), resolver.DNSTimeout()) // reset timeout in singleflight
 		defer cancel()
 		cache := false
 
@@ -495,7 +507,14 @@ type Config struct {
 
 func (config Config) newCache() dnsCache {
 	if config.CacheMaxSize == 0 {
-		config.CacheMaxSize = 4096
+		// AngelaMihomo: upstream defaults to 4096 entries per
+		// resolver (main/proxy/direct = 3 caches); on a phone
+		// that is up to ~10MB of cached DNS messages for a
+		// hit-rate gain the stale-allowed LRU does not need.
+		// 1024 per resolver keeps the working set; an explicit
+		// cache-max-size in the config still wins. Registered
+		// in core/VENDORED_PATCHES.md (mem65).
+		config.CacheMaxSize = 1024
 	}
 	switch config.CacheAlgorithm {
 	case "arc":

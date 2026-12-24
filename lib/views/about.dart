@@ -156,6 +156,28 @@ class AboutView extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       ..._buildMoreSection(context),
+      // Permission explanations for the two sensitive Android
+      // permissions that had no in-app explanation (chain.36
+      // audit P2): installing updates and local-network
+      // access. QUERY_ALL_PACKAGES is explained in the
+      // per-app routing guide, camera at the scan surface.
+      ...generateSection(
+        title: appLocalizations.privacyPermissionsTitle,
+        items: [
+          ListTile(
+            title: Text(appLocalizations.privacyPermInstallTitle),
+            subtitle: Text(appLocalizations.privacyPermInstallBody),
+          ),
+          ListTile(
+            title: Text(appLocalizations.privacyPermLocalNetworkTitle),
+            subtitle: Text(appLocalizations.privacyPermLocalNetworkBody),
+          ),
+        ],
+      ),
+      // Combined22 (user ruling): acknowledgements live
+      // only in the repository documentation (README
+      // 致谢）; the in-app About page carries no credits
+      // list.
     ];
     return generateListView(items);
   }

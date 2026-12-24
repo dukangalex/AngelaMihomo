@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:angelamihomo/common/common.dart';
-import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/models/common.dart';
 import 'package:angelamihomo/models/profile.dart';
 import 'package:angelamihomo/models/widget.dart';
@@ -16,9 +16,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profiles/managed_options.dart' show showManagedOptions;
 import '../profiles/scripts.dart'
     show showGroupSwitchOptions, showScriptCustomOptions;
+import 'advanced_settings.dart';
 import 'common.dart';
+import 'delay_health.dart';
 import 'setting.dart';
-import 'tab.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
   const ProxiesView({super.key});
@@ -29,10 +30,8 @@ class ProxiesView extends ConsumerStatefulWidget {
 
 class _ProxiesViewState extends ConsumerState<ProxiesView>
     with WidgetsBindingObserver {
-  final GlobalKey<ProxiesTabViewState> _proxiesTabKey = GlobalKey();
   final GlobalKey<ProxiesListViewState> _proxiesListKey = GlobalKey();
   bool _hasProviders = false;
-  bool _isTab = false;
 
   // T305: automatic delay freshness. The proxies page is where delay
   // numbers are read, so arriving here (or returning to the app with
@@ -53,6 +52,18 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
 
   void _autoDelayTest() {
     if (!mounted) return;
+    // Foreground only: the 60s timer keeps ticking while the
+    // app is backgrounded (or the desktop window hidden),
+    // and a full delay run nobody can see is pure CPU and
+    // radio. Returning to the foreground re-tests via the
+    // lifecycle hook and the backgroundMode listener below;
+    // the 45s spacing keeps the two from stacking.
+    if (!foregroundWorkAllowed(
+      lifecycleState: WidgetsBinding.instance.lifecycleState,
+      backgroundMode: globalState.backgroundMode.value,
+    )) {
+      return;
+    }
     final scope = context.getInheritedWidgetOfExactType<PageActivityScope>();
     if (scope != null && !scope.isActive) return;
     if (ref.read(runTimeProvider) == null) return;
@@ -68,6 +79,15 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _autoDelayTest();
+    }
+  }
+
+  // Desktop restore-from-tray/minimise flips backgroundMode
+  // without a lifecycle transition; that return to the
+  // foreground owes the same catch-up test as a resume.
+  void _onBackgroundModeChanged() {
+    if (!globalState.backgroundMode.value) {
       _autoDelayTest();
     }
   }
@@ -120,14 +140,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
           );
         },
       ),
-      if (_isTab)
-        IconButton(
-          onPressed: () {
-            _proxiesTabKey.currentState?.scrollToGroupSelected();
-          },
-          tooltip: appLocalizations.locate,
-          icon: const Icon(Icons.adjust, weight: 1),
-        ),
       if (hasCustom)
         IconButton(
           onPressed: _handleCustomOptions,
@@ -176,26 +188,41 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
                   );
                 },
               ),
-            // T377 (unique-entry rule): the overflow menu's
-            // advanced-settings item is deleted — the page's
-            // one entry to the advanced settings is the orbit's
-            // right-end icon button (_openAdvancedSettings in
-            // tab.dart, the T371 concept's designated entry).
-            if (!_isTab)
-              PopupMenuItemData(
-                icon: autoStickyHeader
-                    ? Icons.check_circle_rounded
-                    : Icons.circle_outlined,
-                label: appLocalizations.autoStickyHeader,
-                onPressed: () {
-                  ref
-                      .read(proxiesStyleSettingProvider.notifier)
-                      .updateState(
-                        (state) =>
-                            state.copyWith(autoStickyHeader: !autoStickyHeader),
-                      );
-                },
-              ),
+            PopupMenuItemData(
+              icon: Icons.settings_suggest,
+              label: appLocalizations.advancedSettings,
+              onPressed: () {
+                showExtend(
+                  context,
+                  builder: (_, type) {
+                    return AdaptiveSheetScaffold(
+                      type: type,
+                      body: const ProxiesAdvancedSettings(),
+                      title: appLocalizations.advancedSettings,
+                    );
+                  },
+                );
+              },
+            ),
+            PopupMenuItemData(
+              icon: Icons.monitor_heart_outlined,
+              label: appLocalizations.historyHealth,
+              onPressed: () => showDelayHealth(context),
+            ),
+            PopupMenuItemData(
+              icon: autoStickyHeader
+                  ? Icons.check_circle_rounded
+                  : Icons.circle_outlined,
+              label: appLocalizations.autoStickyHeader,
+              onPressed: () {
+                ref
+                    .read(proxiesStyleSettingProvider.notifier)
+                    .updateState(
+                      (state) =>
+                          state.copyWith(autoStickyHeader: !autoStickyHeader),
+                    );
+              },
+            ),
             PopupMenuItemData(
               icon: showHiddenItems
                   ? Icons.check_circle_rounded
@@ -232,31 +259,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
     ];
   }
 
-  Widget? _buildFAB() {
-    if (!_isTab || globalState.isAndroidTV) return null;
-    return Consumer(
-      builder: (_, ref, _) {
-        final isMobileView = ref.watch(isMobileViewProvider);
-        final currentGroupName = ref.watch(
-          proxiesTabControllerStateProvider.select((state) => state.b),
-        );
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: isMobileView
-                ? getFloatingBottomBarFABReserveHeight(context)
-                : 0,
-          ),
-          child: DelayTestButton(
-            groupName: currentGroupName ?? '',
-            onClick: () async {
-              await _proxiesTabKey.currentState?.delayTestCurrentGroup();
-            },
-          ),
-        );
-      },
-    );
-  }
-
   void _collapseAllGroups() {
     _proxiesListKey.currentState?.collapseAll();
   }
@@ -286,6 +288,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    globalState.backgroundMode.addListener(_onBackgroundModeChanged);
     globalDelayTestController.addListener(_onDelayTestActivity);
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoDelayTest());
     _autoDelayTestTimer = Timer.periodic(
@@ -302,40 +305,23 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
         });
       }
     }, fireImmediately: true);
-    ref.listenManual(
-      proxiesStyleSettingProvider.select(
-        (state) => state.type == ProxiesType.tab,
-      ),
-      (prev, next) {
-        if (prev != next) {
-          setState(() {
-            _isTab = next;
-          });
-        }
-      },
-      fireImmediately: true,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final (proxiesType, autoStickyHeader) = ref.watch(
-      proxiesStyleSettingProvider.select(
-        (state) => (state.type, state.autoStickyHeader),
-      ),
+    final autoStickyHeader = ref.watch(
+      proxiesStyleSettingProvider.select((state) => state.autoStickyHeader),
     );
     final hasGroups = ref.watch(
       groupsProvider.select((state) => state.isNotEmpty),
     );
     ref.watch(appSettingProvider.select((state) => state.locale));
     return CommonScaffold(
-      floatingActionButton: _buildFAB(),
       actions: _buildActions(),
       title: appLocalizations.proxies,
-      scrollEdgeFade: proxiesType == ProxiesType.list && !autoStickyHeader,
-      onAppBarDoubleTap: proxiesType == ProxiesType.list
-          ? _collapseAllGroups
-          : null,
+      scrollEdgeFade: !autoStickyHeader,
+      onAppBarDoubleTap: _collapseAllGroups,
+      appBarDoubleTapHint: appLocalizations.gestureHintCollapseGroups,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: Column(
         children: [
@@ -352,10 +338,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
                   label: Text(appLocalizations.addProfile),
                 ),
               ),
-              true => switch (proxiesType) {
-                ProxiesType.tab => ProxiesTabView(key: _proxiesTabKey),
-                ProxiesType.list => ProxiesListView(key: _proxiesListKey),
-              },
+              true => ProxiesListView(key: _proxiesListKey),
             },
           ),
         ],
@@ -366,6 +349,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    globalState.backgroundMode.removeListener(_onBackgroundModeChanged);
     globalDelayTestController.removeListener(_onDelayTestActivity);
     _autoDelayTestTimer?.cancel();
     if (globalDelayTestController.isRunning) {

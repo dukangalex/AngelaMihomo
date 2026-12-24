@@ -148,7 +148,9 @@ rules:
 		t.Errorf("tolerance = %v (%T)", got, got)
 	}
 	// T633: built-in intranet direct follows the leading safety block.
-	wantRules := []string{"DOMAIN,q.com,REJECT", "DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN,a.com,PASS", "MATCH,Main"}
+	wantRules := append([]string{"DOMAIN,q.com,REJECT"}, intranetDirectRules...)
+	wantRules = append(wantRules, tailscaleProcessDirectRules...)
+	wantRules = append(wantRules, "DOMAIN,a.com,PASS", "MATCH,Main")
 	if !reflect.DeepEqual(rawCfg.Rule, wantRules) {
 		t.Errorf("rules = %v", rawCfg.Rule)
 	}
@@ -532,15 +534,13 @@ func TestMarshalProxies(t *testing.T) {
 proxies:
   - {name: A, type: ss, server: a.example.com, port: 1, cipher: aes-128-gcm, password: p}
   - {name: B, type: ss, server: b.example.com, port: 1, cipher: aes-128-gcm, password: p}
-  - {name: D, type: vless, server: d.example.com, port: 443, uuid: 11111111-2222-3333-4444-555555555555, tls: true, network: xhttp}
-  - {name: E, type: vmess, server: e.example.com, port: 443, uuid: 11111111-2222-3333-4444-555555555555, alterId: 0, cipher: auto, tls: true, network: ws}
 proxy-providers:
   inline:
     type: inline
     payload:
       - {name: C, type: trojan, server: c.example.com, port: 443, password: p}
 proxy-groups:
-  - {name: Main, type: select, proxies: [Auto, Balance, A, D, E, DIRECT], icon: main.png}
+  - {name: Main, type: select, proxies: [Auto, Balance, A, DIRECT], icon: main.png}
   - {name: Auto, type: url-test, proxies: [A, B], use: [inline], url: "https://example.com/204", interval: 300, lazy: true, hidden: true}
   - {name: Balance, type: load-balance, proxies: [A, B], url: "https://example.com/204", interval: 300, lazy: true}
 rules:
@@ -568,10 +568,9 @@ rules:
 		t.Fatal(err)
 	}
 	payload := struct {
-		Names      []string         `json:"names"`
-		Types      []string         `json:"types"`
-		Transports []string         `json:"transports"`
-		Groups     []map[string]any `json:"groups"`
+		Names  []string         `json:"names"`
+		Types  []string         `json:"types"`
+		Groups []map[string]any `json:"groups"`
 	}{}
 	if err := json.Unmarshal(compact, &payload); err != nil {
 		t.Fatal(err)
@@ -610,16 +609,9 @@ rules:
 	if !reflect.DeepEqual(order, []string{"GLOBAL", "Main", "Auto", "Balance"}) {
 		t.Errorf("group order = %v", order)
 	}
-	if len(payload.Transports) != len(payload.Names) {
-		t.Fatalf("names %d, transports %d", len(payload.Names), len(payload.Transports))
-	}
-	wantTransports := map[string]string{"A": "", "C": "", "D": "xhttp", "E": "ws"}
 	for i, name := range payload.Names {
 		if name == "C" && payload.Types[i] != "Trojan" {
 			t.Errorf("provider proxy type = %s", payload.Types[i])
-		}
-		if want, ok := wantTransports[name]; ok && payload.Transports[i] != want {
-			t.Errorf("%s transport = %q, want %q", name, payload.Transports[i], want)
 		}
 	}
 	nows := map[string]string{}
@@ -710,7 +702,8 @@ rules:
 		t.Fatalf("source groups should stay: %v", groups)
 	}
 	// T633: built-in intranet direct heads the assembled list.
-	want := []string{"DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN,hk.com,PASS", "DOMAIN,media.com,PASS", "DOMAIN,stream.com,Stream", "MATCH,Main"}
+	want := append(append([]string{}, intranetDirectRules...), tailscaleProcessDirectRules...)
+	want = append(want, "DOMAIN,hk.com,PASS", "DOMAIN,media.com,PASS", "DOMAIN,stream.com,Stream", "MATCH,Main")
 	if !reflect.DeepEqual(rawCfg.Rule, want) {
 		t.Fatalf("rules: %v", rawCfg.Rule)
 	}
@@ -795,8 +788,8 @@ func TestApplyPatchChainInline(t *testing.T) {
 	if _, err := applyPatch(rawCfg, params); err != nil {
 		t.Fatal(err)
 	}
-	if got := findProxy(t, rawCfg.Proxy, "Landing")["dialer-proxy"]; got != "Entry" {
-		t.Errorf("Landing dialer-proxy = %v, want Entry", got)
+	if got := findProxy(t, rawCfg.Proxy, "Landing")["dialer-proxy"]; got != "链式入口" {
+		t.Errorf("Landing dialer-proxy = %v, want 链式入口", got)
 	}
 	if findGroup(rawCfg.ProxyGroup, "链式落地") != nil {
 		t.Errorf("relay group should not be created when both nodes are inline")
@@ -853,7 +846,7 @@ rules:
 					t.Fatal(err)
 				}
 				parsed := parseChainConfig(t, raw)
-				dialer := "[S] Entry!"
+				dialer := "链式入口"
 				if !entryInline {
 					dialer = "链式入口"
 					entryGroup := parsed.Proxies[dialer].Adapter().(outboundgroup.ProxyGroup)
@@ -1430,6 +1423,13 @@ func TestSystemExplicitPatchKeepsSourceSafetyBlocks(t *testing.T) {
 		"DOMAIN-SUFFIX,ts.net,DIRECT",
 		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
 		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
+		"PROCESS-NAME,tailscaled,DIRECT",
+		"PROCESS-NAME,tailscaled.exe,DIRECT",
+		"PROCESS-NAME,tailscale-ipn,DIRECT",
+		"PROCESS-NAME,tailscale-ipn.exe,DIRECT",
+		"PROCESS-NAME,tailscale,DIRECT",
+		"PROCESS-NAME,tailscale.exe,DIRECT",
+		"PROCESS-NAME,com.tailscale.ipn,DIRECT",
 		"GEOSITE,geolocation-cn,DIRECT",
 		"GEOIP,CN,DIRECT,no-resolve",
 		"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
@@ -1503,14 +1503,14 @@ rules:
 	if _, err := applyPatch(raw, params); err != nil {
 		t.Fatal(err)
 	}
-	if got := findProxy(t, raw.Proxy, "Landing")["dialer-proxy"]; got != "Entry" {
-		t.Fatalf("selected exit dialer = %v, want explicit app chain Entry", got)
+	if got := findProxy(t, raw.Proxy, "Landing")["dialer-proxy"]; got != "链式入口" {
+		t.Fatalf("selected exit dialer = %v, want explicit app chain 链式入口", got)
 	}
 	if got := findProxy(t, raw.Proxy, "Other")["dialer-proxy"]; got != "Native Entry" {
 		t.Fatalf("unrelated native chain changed: %v", got)
 	}
 	// T633: the only rule change is the built-in intranet direct head.
-	wantRules := append(append([]string{}, intranetDirectRules...), beforeRules...)
+	wantRules := append(append(append([]string{}, intranetDirectRules...), tailscaleProcessDirectRules...), beforeRules...)
 	if !reflect.DeepEqual(raw.Rule, wantRules) {
 		t.Fatalf("unrelated routing rules changed: %#v", raw.Rule)
 	}
@@ -1555,10 +1555,10 @@ rules:
 	if _, err := applyPatch(raw, params); err != nil {
 		t.Fatal(err)
 	}
-	if got := findProxy(t, raw.Proxy, "[external] Exit")["dialer-proxy"]; got != "Entry" {
+	if got := findProxy(t, raw.Proxy, "[external] Exit")["dialer-proxy"]; got != "链式入口" {
 		t.Fatalf("app chain did not replace selected external chain: %v", got)
 	}
-	if got := findProxy(t, raw.Proxy, "[external] Other")["dialer-proxy"]; got != "Entry" {
+	if got := findProxy(t, raw.Proxy, "[external] Other")["dialer-proxy"]; got != "链式入口" {
 		t.Fatalf("app chain did not apply to selected external group member: %v", got)
 	}
 	if got := findProxy(t, raw.Proxy, "Unrelated")["dialer-proxy"]; got != "Native Entry" {
@@ -1678,14 +1678,13 @@ func TestSystemExplicitKeepsBuiltinLoopbackProtection(t *testing.T) {
 	// exception and is kept verbatim.
 	// T633: built-in intranet direct sits after the leading safety
 	// block, ahead of the loopback direct rule.
-	want := []string{
+	want := append([]string{
 		safety,
 		"DOMAIN-SUFFIX,ts.net,DIRECT",
 		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
 		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
-		"IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
-		"MATCH,REJECT",
-	}
+	}, tailscaleProcessDirectRules...)
+	want = append(want, "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve", "MATCH,REJECT")
 	if !reflect.DeepEqual(raw.Rule, want) {
 		t.Fatalf("rules = %#v, want %#v", raw.Rule, want)
 	}
@@ -2231,7 +2230,10 @@ rules:
 func TestApplyPatchHugeRuleSet(t *testing.T) {
 	const total = 20000
 	var sb strings.Builder
-	sb.WriteString("rules:\n")
+	// A real PROXY group: override rules pointing at an unknown
+	// group are dropped by design (26f354c3), and DIRECT targets
+	// retarget to this default proxy path instead of REJECT.
+	sb.WriteString("proxies:\n  - {name: P1, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-128-gcm, password: x}\nproxy-groups:\n  - {name: PROXY, type: select, proxies: [P1]}\nrules:\n")
 	for i := 0; i < total-1; i++ {
 		fmt.Fprintf(&sb, "  - DOMAIN-SUFFIX,site-%d.com,DIRECT\n", i)
 	}
@@ -2242,26 +2244,25 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := rawCfg.Rule
-	// T633: +3 built-in intranet direct rules at the head.
-	if len(rules) != total+6 {
-		t.Fatalf("merged rule count = %d, want %d", len(rules), total+6)
+	// T633: +3 intranet direct, +7 tailscale process direct.
+	if len(rules) != total+13 {
+		t.Fatalf("merged rule count = %d, want %d", len(rules), total+13)
 	}
-	// T601 (F2-4): the fixture defines no proxy-capable group, so
-	// every DIRECT target fails closed to REJECT; the merge order
-	// and count this test guards are unchanged.
-	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[3] != "DOMAIN,vip.com,PROXY" || rules[4] != "DOMAIN,cdn.com,REJECT" {
-		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[3], rules[4])
+	// DIRECT targets retarget to the PROXY default path; the
+	// merge order and count this test guards are unchanged.
+	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[10] != "DOMAIN,vip.com,PROXY" || rules[11] != "DOMAIN,cdn.com,PROXY" {
+		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[10], rules[11])
 	}
-	if rules[5] != "DOMAIN-KEYWORD,google,PROXY" {
-		t.Errorf("override rule not after prepend: %q", rules[5])
+	if rules[12] != "DOMAIN-KEYWORD,google,PROXY" {
+		t.Errorf("override rule not after prepend: %q", rules[12])
 	}
-	if rules[6] != "DOMAIN-SUFFIX,site-0.com,REJECT" {
-		t.Errorf("first profile rule displaced: %q", rules[6])
+	if rules[13] != "DOMAIN-SUFFIX,site-0.com,PROXY" {
+		t.Errorf("first profile rule displaced: %q", rules[13])
 	}
-	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,REJECT", total-2) {
+	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,PROXY", total-2) {
 		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])
 	}
-	if rules[len(rules)-1] != "MATCH,REJECT" {
+	if rules[len(rules)-1] != "MATCH,PROXY" {
 		t.Errorf("MATCH not last: %q", rules[len(rules)-1])
 	}
 }

@@ -4,6 +4,7 @@ import 'converter_data.g.dart';
 import 'converter_js.dart';
 import 'converter_nodes.dart';
 import 'converter_rule_urls.g.dart';
+import '../readiness_check.dart';
 import 'converter_yaml.dart';
 
 /// Local subscription conversion (T562): a faithful Dart
@@ -21,11 +22,38 @@ import 'converter_yaml.dart';
 /// The one deliberate difference is the rule-file origin:
 /// the hosted converter rewrites the skeleton's
 /// __PUBLIC_ORIGIN__ to its own mirror of the official
-/// rule files; locally there is no mirror, so the URLs
-/// point at the official upstream sources the mirror
-/// itself serves (converter_rule_urls.g.dart).
+/// rule files; locally the URLs point at the project's own
+/// signed geo-data channel (dukangalex/angelamihomo-geo,
+/// T656 — converter_rule_urls.g.dart), the same generation
+/// managed.js uses, never the upstream origin directly.
 
 const kLocalConverterVersion = '1.1.16';
+
+/// Output revision of the on-device converter, stamped onto
+/// every profile it produces. Bump whenever a converter fix
+/// changes the produced YAML for the same sources: a profile
+/// stamped with an older revision is re-converted at the
+/// next startup auto-update pass instead of serving the
+/// stale product until its update interval expires (the
+/// xhttp mode/extra fix landed while imported profiles kept
+/// the old forced packet-up output). Revision 1 is the
+/// implicit stamp of profiles converted before stamping.
+/// Revision 3: VMess/VLESS nodes carry packet-encoding:
+/// xudp by default (combined16), so profiles converted
+/// earlier must re-convert to gain UDP encapsulation.
+/// Revision 4: VMess/VLESS nodes also claim udp: true by
+/// default (combined17) — without the claim the kernel
+/// reports the whole chain entry pool as not supporting
+/// UDP and entry negotiation never engages.
+/// Revision 5: the skeleton gains the 学术科研 group
+/// (T696), so earlier profiles re-convert to gain it
+/// instead of waiting for their update interval.
+const kLocalConverterRevision = 5;
+
+/// Whether a converter-produced profile must be re-converted
+/// because its stored YAML predates the current converter.
+bool converterRevisionStale(int? stampedRevision) =>
+    (stampedRevision ?? 1) < kLocalConverterRevision;
 
 /// Input guardrails (T562): conversion runs on-device, so
 /// pathological inputs are refused with a plain-language
@@ -127,18 +155,26 @@ class ConverterResult {
   /// silent: the hub preview shows the number when non-zero.
   final int droppedNodeCount;
 
-  /// Sources that could not be fetched at all while others
-  /// succeeded. The result is usable but incomplete, and
-  /// that must be said out loud instead of presenting a
-  /// partial conversion as the whole subscription.
-  final int failedSourceCount;
+  /// Chained nodes whose dialer-proxy target did not survive
+  /// conversion and was therefore pointed at REJECT
+  /// (fail-closed: a chained node must never degrade to
+  /// direct dialing). Counted for the hub preview.
+  final int failClosedDialerCount;
+
+  /// Pre-enable readiness self-check over the built
+  /// document (T694): dangling members/targets/providers,
+  /// empty groups, duplicate names, missing MATCH. Empty
+  /// means ready; the hub preview names each issue before
+  /// the user imports.
+  final List<ReadinessIssue> readinessIssues;
   const ConverterResult(
     this.yaml,
     this.usage, {
     this.nodeCount = 0,
     this.groupNames = const [],
     this.droppedNodeCount = 0,
-    this.failedSourceCount = 0,
+    this.failClosedDialerCount = 0,
+    this.readinessIssues = const [],
   });
 }
 
@@ -154,14 +190,11 @@ Map<String, int>? _parseUserinfo(String? h) {
   if (h == null) return null;
   final out = {'upload': 0, 'download': 0, 'total': 0, 'expire': 0};
   var any = false;
-  final re = RegExp(
-    r'^\s*(upload|download|total|expire)\s*=\s*(\d+)\s*$',
-    caseSensitive: false,
-  );
+  final re = RegExp(r'^\s*(upload|download|total|expire)\s*=\s*(\d+)\s*$');
   for (final part in h.split(';')) {
     final m = re.firstMatch(part);
     if (m != null) {
-      out[m.group(1)!.toLowerCase()] = int.tryParse(m.group(2)!) ?? 0;
+      out[m.group(1)!] = int.tryParse(m.group(2)!) ?? 0;
       any = true;
     }
   }
@@ -174,10 +207,7 @@ void _uiAccumulate(_UiSink sink, String? h) {
   sink.upload += ui['upload']!;
   sink.download += ui['download']!;
   sink.total += ui['total']!;
-  var expire = ui['expire']!;
-  while (expire > 4102444800) {
-    expire ~/= 1000;
-  }
+  final expire = ui['expire']!;
   if (expire != 0 && (sink.expire == 0 || expire < sink.expire)) {
     sink.expire = expire;
   }
@@ -228,15 +258,7 @@ double _parseFloat(String s) {
 int cleanExpire(String? raw) {
   final s = (raw ?? '').trim();
   if (s.isEmpty) return 0;
-  if (RegExp(r'^\d{9,13}$').hasMatch(s)) {
-    // Epoch seconds, or milliseconds from providers that
-    // stamp expire that way; stored values are seconds.
-    var value = int.parse(s);
-    while (value > 4102444800) {
-      value ~/= 1000;
-    }
-    return value;
-  }
+  if (RegExp(r'^\d{9,10}$').hasMatch(s)) return int.parse(s);
   final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
   if (m == null) return 0;
   final t =
@@ -274,14 +296,18 @@ ConverterUsage? _usageFromSink(
   final total = manualTotal != 0 ? manualTotal : used;
   final expire = manualExpire;
   if (total == 0 && used == 0 && expire == 0) return null;
-  return ConverterUsage(upload: 0, download: used, total: total, expire: expire);
+  return ConverterUsage(
+    upload: 0,
+    download: used,
+    total: total,
+    expire: expire,
+  );
 }
 
 // ------------------------------------------------------------ regions
 
 final _regionRes = [
-  for (final d in kConverterRegions)
-    RegExp(d.pattern, caseSensitive: false),
+  for (final d in kConverterRegions) RegExp(d.pattern, caseSensitive: false),
 ];
 final _extraRes = [
   for (final d in kConverterExtras) RegExp(d.pattern, caseSensitive: false),
@@ -315,13 +341,27 @@ String _foldTrad(String text) =>
 /// service's gather phase clear it before starting.
 final _matchedRegionsCache = <String, ({List<int> geo, List<int> extras})>{};
 
+/// Hard cap (c24 optimize): a 20k-node conversion must not pin
+/// every distinct name for the session. Oldest entries evict;
+/// a re-match is a pure function, so eviction costs CPU only.
+const _matchedRegionsCacheCap = 8192;
+
 void clearConverterCaches() => _matchedRegionsCache.clear();
 
+/// Test seam: entries currently pinned by the memo.
+int get converterCacheSizeForTest => _matchedRegionsCache.length;
+
 ({List<int> geo, List<int> extras}) _matchedRegions(String name) {
-  final cached = _matchedRegionsCache[name];
-  if (cached != null) return cached;
+  final cached = _matchedRegionsCache.remove(name);
+  if (cached != null) {
+    _matchedRegionsCache[name] = cached;
+    return cached;
+  }
   final result = _matchedRegionsUncached(name);
   _matchedRegionsCache[name] = result;
+  while (_matchedRegionsCache.length > _matchedRegionsCacheCap) {
+    _matchedRegionsCache.remove(_matchedRegionsCache.keys.first);
+  }
   return result;
 }
 
@@ -337,7 +377,10 @@ void clearConverterCaches() => _matchedRegionsCache.clear();
       if (len > best) best = len;
     }
   }
-  final geo = [for (final (i, len) in hits) if (len == best) i];
+  final geo = [
+    for (final (i, len) in hits)
+      if (len == best) i,
+  ];
   final extras = [
     for (var i = 0; i < _extraRes.length; i++)
       if (_extraRes[i].hasMatch(text)) i,
@@ -396,6 +439,12 @@ _regionPlan(List<String> names) {
 
 bool _keepPlainNode(String name) {
   if (_strongInfo.hasMatch(name)) return false;
+  // An exact reserved group name (e.g. a node literally
+  // named 自动选择, whose 选择 trips the exclude filter)
+  // is a real node, not an info notice: keep it and let
+  // _preparePlainNodes rename it to 节点-<name> like
+  // 默认代理 / GLOBAL (dual warehouse CF v1.1.46).
+  if (_reservedNames.contains(name)) return true;
   if (_matchedRegions(name).geo.isNotEmpty) return true;
   return !_excludeFilter.hasMatch(name);
 }
@@ -406,19 +455,54 @@ String _normalizePlainName(String name) {
   var rest = flag != null ? clean.replaceFirst(flag, '') : clean;
   rest = rest.replaceAll(RegExp(r'\s+'), ' ').trim();
   final geo = _matchedRegions(clean).geo;
-  final regionFlag = flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
+  final regionFlag =
+      flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
   return regionFlag != null ? '$regionFlag $rest' : rest;
 }
 
 final _reservedNames = <String>{
-  '默认代理', 'GLOBAL', '手动选择', '自动选择', '负载均衡', '故障转移',
-  '直连', '漏网之鱼', '远控工具', 'AdBlock', 'FCM', 'YouTube', 'Google',
-  'Claude', 'ClaudeAI', 'GitHub', 'AI', 'Microsoft', 'Apple', 'Telegram',
-  'Steam', 'TikTok', 'Twitter', 'Meta', 'Line', 'Netflix', 'Emby',
-  'PikPak', 'Spotify', 'Crypto', 'EHentai', '链式中转', '其他节点',
-  'REJECT', 'REJECT-DROP', 'PASS', 'DIRECT',
-  '🇨🇳 直连 | 双栈', '🇨🇳 直连 | IPv4优先', '🇨🇳 直连 | IPv6优先',
-  '🇨🇳 直连 | 仅IPv4', '🇨🇳 直连 | 仅IPv6',
+  '默认代理',
+  'GLOBAL',
+  '手动选择',
+  '自动选择',
+  '负载均衡',
+  '故障转移',
+  '直连',
+  '漏网之鱼',
+  '远控工具',
+  'AdBlock',
+  'FCM',
+  'YouTube',
+  'Google',
+  'Claude',
+  'ClaudeAI',
+  'GitHub',
+  'AI',
+  'Microsoft',
+  'Apple',
+  'Telegram',
+  'Steam',
+  'TikTok',
+  'Twitter',
+  'Meta',
+  'Line',
+  'Netflix',
+  'Emby',
+  'PikPak',
+  'Spotify',
+  'Crypto',
+  'EHentai',
+  '链式中转',
+  '其他节点',
+  'REJECT',
+  'REJECT-DROP',
+  'PASS',
+  'DIRECT',
+  '🇨🇳 直连 | 双栈',
+  '🇨🇳 直连 | IPv4优先',
+  '🇨🇳 直连 | IPv6优先',
+  '🇨🇳 直连 | 仅IPv4',
+  '🇨🇳 直连 | 仅IPv6',
   for (final d in kConverterRegions) d.name,
   for (final d in kConverterRegions) '${d.name}-自动选择',
   for (final d in kConverterExtras) d.name,
@@ -471,7 +555,6 @@ class LocalConverter {
   // opened", not the reference's bare "no usable nodes".
   int _fetchAttempts = 0;
   int _fetchFailures = 0;
-  int _failedSourceCount = 0;
 
   // Set when any classified content parsed as a structured
   // document (JSON or YAML, map or list) even if it yielded
@@ -499,73 +582,213 @@ class LocalConverter {
     ];
   }
 
+  // Dedent retries for a YAML fragment copied out of an
+  // indented config (e.g. the lines under proxies:). The
+  // paste path trims the whole item, which strips the
+  // first line's indent but leaves the rest, so besides
+  // the plain common-prefix dedent we also rebuild the
+  // alignment the trim destroyed: shift the remaining
+  // lines left so list items / mapping keys line up with
+  // the first line again. Mirrors the dual warehouse
+  // dedentCandidates (CF v1.1.46).
+  List<String> _dedentCandidates(String text) {
+    final lines = text.split(RegExp(r'\r\n|\r|\n'));
+    final nonEmpty = [
+      for (final l in lines)
+        if (l.trim().isNotEmpty) l,
+    ];
+    if (nonEmpty.length < 2) return [];
+    String indentOf(String l) => RegExp(r'^[ \t]*').firstMatch(l)!.group(0)!;
+    String commonPrefix(List<String> arr) {
+      var pre = indentOf(arr.first);
+      for (final l in arr.skip(1)) {
+        final ind = indentOf(l);
+        var i = 0;
+        while (i < pre.length && i < ind.length && pre[i] == ind[i]) {
+          i++;
+        }
+        pre = pre.substring(0, i);
+        if (pre.isEmpty) break;
+      }
+      return pre;
+    }
+
+    final out = <String>[];
+    void push(String cand) {
+      if (cand.isNotEmpty && cand != text && !out.contains(cand)) {
+        out.add(cand);
+      }
+    }
+
+    final pre = commonPrefix(nonEmpty);
+    if (pre.isNotEmpty) {
+      push(
+        lines
+            .map((l) => l.startsWith(pre) ? l.substring(pre.length) : l)
+            .join('\n'),
+      );
+    }
+    final firstIdx = lines.indexWhere((l) => l.trim().isNotEmpty);
+    final rest = [
+      for (final l in lines.skip(firstIdx + 1))
+        if (l.trim().isNotEmpty) l,
+    ];
+    if (rest.isNotEmpty) {
+      final restPre = commonPrefix(rest);
+      final first = lines[firstIdx].trimLeft();
+      var shift = 0;
+      if (RegExp(r'^-(\s|$)').hasMatch(first)) {
+        final dashAtCommon = rest.any(
+          (l) =>
+              indentOf(l) == restPre &&
+              RegExp(r'^-(\s|$)').hasMatch(l.trimLeft()),
+        );
+        shift = dashAtCommon ? restPre.length : restPre.length - 2;
+      } else if (RegExp(r'^[^:\s][^:]*:(\s|$)').hasMatch(first)) {
+        shift = restPre.length;
+      }
+      if (shift > 0 && rest.every((l) => indentOf(l).length >= shift)) {
+        push(
+          [
+            for (var i = 0; i < lines.length; i++)
+              if (i <= firstIdx || lines[i].trim().isEmpty)
+                lines[i]
+              else
+                lines[i].substring(shift),
+          ].join('\n'),
+        );
+      }
+    }
+    return out;
+  }
+
+  Future<List<ConvNode>> _classifyYaml(String text, int depth) async {
+    final doc = yamlLoadPlain(text);
+    if (doc is List) {
+      // A bare node list — the `proxies:` payload without
+      // its header (T587), or a bare sing-box outbound
+      // array. Entries are the same node maps a full
+      // document carries; sing-box shapes convert.
+      _sawStructuredDoc = true;
+      final items = [
+        for (final o in doc)
+          if (o is Map<String, dynamic> &&
+              jsTruthy(o['type']) &&
+              (jsTruthy(o['server']) || isSbOutbound(o)))
+            nodeOrSb(o),
+      ];
+      if (items.isNotEmpty) return items;
+    }
+    if (doc is Map<String, dynamic>) {
+      _sawStructuredDoc = true;
+      // Single pasted node YAML, no proxies: wrapper
+      // (converter v1.1.38) — or one sing-box outbound,
+      // which nodeOrSb converts (CF v1.1.46).
+      if (jsTruthy(doc['type']) &&
+          (jsTruthy(doc['server']) || isSbOutbound(doc))) {
+        return [nodeOrSb(doc)];
+      }
+      final proxies = doc['proxies'];
+      if (proxies is List && proxies.isNotEmpty) {
+        return [
+          for (final p in proxies)
+            if (p is Map<String, dynamic>) nodeOrSb(p),
+        ];
+      }
+      final providers = doc['proxy-providers'];
+      if (providers is Map<String, dynamic> &&
+          providers.isNotEmpty &&
+          depth < 2) {
+        final nodes = <ConvNode>[];
+        for (final pv in providers.values) {
+          final url = pv is Map ? pv['url'] : null;
+          if (jsTruthy(url)) {
+            nodes.addAll(await _nodesFromUrl(jsStr(url), depth + 1, null));
+          }
+        }
+        if (nodes.isNotEmpty) return nodes;
+      }
+    }
+    return [];
+  }
+
   Future<List<ConvNode>> _classifyText(String text, int depth) async {
+    final original = text;
     text = text.trim();
     if (text.isEmpty) return [];
+    // Whole WireGuard .conf (wg-quick / wgcf profile):
+    // recognized before the JSON/YAML attempts, which
+    // would only mangle the INI sections. Same gate as
+    // the dual-warehouse converter.
+    if (RegExp(r'\[interface\]', caseSensitive: false).hasMatch(text) &&
+        RegExp(r'privatekey\s*=', caseSensitive: false).hasMatch(text)) {
+      _sawStructuredDoc = true;
+      final confNodes = parseWgConf(text);
+      if (confNodes.isNotEmpty) return confNodes;
+    }
     if (text.startsWith('{') || text.startsWith('[')) {
       try {
         final doc = jsonDecode(text);
         if (doc is Map) {
           _sawStructuredDoc = true;
-          if (doc['outbounds'] is List) {
-            return _sbOutbounds(doc['outbounds'] as List);
+          // Single pasted node JSON (converter v1.1.38),
+          // or one sing-box outbound, which nodeOrSb
+          // converts (CF v1.1.46).
+          final single = doc.cast<String, dynamic>();
+          if (jsTruthy(single['type']) &&
+              (jsTruthy(single['server']) || isSbOutbound(single))) {
+            return [nodeOrSb(single)];
+          }
+          if (doc['outbounds'] is List || doc['endpoints'] is List) {
+            final nodes = _sbOutbounds(
+              doc['outbounds'] is List ? doc['outbounds'] as List : const [],
+            );
+            if (doc['endpoints'] is List) {
+              for (final e in doc['endpoints'] as List) {
+                if (e is Map && e['type'] == 'wireguard') {
+                  nodes.add(sbToNode(e.cast<String, dynamic>()));
+                }
+              }
+            }
+            if (nodes.isNotEmpty) return nodes;
           }
         } else if (doc is List) {
           // A bare sing-box outbound array (T587): the
           // reference's document form wraps these in an
           // object; the array alone carries the same nodes.
           _sawStructuredDoc = true;
-          return _sbOutbounds(doc);
+          final items = [
+            for (final o in doc)
+              if (o is Map &&
+                  jsTruthy(o['type']) &&
+                  (jsTruthy(o['server']) ||
+                      isSbOutbound(o.cast<String, dynamic>())))
+                nodeOrSb(o.cast<String, dynamic>()),
+          ];
+          if (items.isNotEmpty) return items;
         }
       } catch (_) {
         // Fall through to the YAML attempt.
       }
     }
-    try {
-      final doc = yamlLoadPlain(text);
-      if (doc is List) {
-        // A bare node list — the `proxies:` payload without
-        // its header (T587). Providers hand these out as
-        // fragments; the entries are the same node maps a
-        // full document carries.
-        _sawStructuredDoc = true;
-        final fragment = [
-          for (final p in doc)
-            if (p is Map<String, dynamic>) p,
-        ];
-        if (fragment.isNotEmpty) return fragment;
+    for (final cand in <String>{
+      text,
+      ..._dedentCandidates(original),
+      ..._dedentCandidates(text),
+    }) {
+      try {
+        final nodes = await _classifyYaml(cand, depth);
+        if (nodes.isNotEmpty) return nodes;
+      } catch (_) {
+        // Fall through to the next candidate / format.
       }
-      if (doc is Map<String, dynamic>) {
-        _sawStructuredDoc = true;
-        final proxies = doc['proxies'];
-        if (proxies is List && proxies.isNotEmpty) {
-          return [
-            for (final p in proxies)
-              if (p is Map<String, dynamic>) p,
-          ];
-        }
-        final providers = doc['proxy-providers'];
-        if (providers is Map<String, dynamic> &&
-            providers.isNotEmpty &&
-            depth < 2) {
-          final nodes = <ConvNode>[];
-          for (final pv in providers.values) {
-            final url = pv is Map ? pv['url'] : null;
-            if (jsTruthy(url)) {
-              nodes.addAll(await _nodesFromUrl(jsStr(url), depth + 1, null));
-            }
-          }
-          if (nodes.isNotEmpty) return nodes;
-        }
-      }
-    } catch (_) {
-      // Fall through.
     }
     try {
       final decoded = b64ToText(text);
       final decodedHead = decoded.trimLeft();
       if (decoded.contains('://') ||
           decoded.contains('proxies:') ||
+          RegExp(r'\[interface\]', caseSensitive: false).hasMatch(decoded) ||
           decodedHead.startsWith('-') ||
           decodedHead.startsWith('[') ||
           decodedHead.startsWith('{')) {
@@ -639,15 +862,7 @@ class LocalConverter {
         found = await _classifyText(item, 0);
       } else if (item.startsWith('http://') || item.startsWith('https://')) {
         final pn = parseUri(item);
-        if (pn != null) {
-          found = [pn];
-        } else {
-          final failuresBefore = _fetchFailures;
-          found = await _nodesFromUrl(item, 0, sink);
-          if (found.isEmpty && _fetchFailures > failuresBefore) {
-            _failedSourceCount++;
-          }
-        }
+        found = pn != null ? [pn] : await _nodesFromUrl(item, 0, sink);
       } else {
         final n = parseUri(item);
         if (n != null) {
@@ -661,6 +876,31 @@ class LocalConverter {
       }
       for (var n in found) {
         if (!jsTruthy(n['server']) || !jsTruthy(n['type'])) continue;
+        // Dual-warehouse WireGuard口径: every entrance
+        // (.conf, share link, Clash YAML, sing-box JSON)
+        // settles ip/ipv6 (public Address preferred),
+        // allowed-ips defaults (::/0 pure-IPv6 exits stay
+        // pure) and peer mirrors in one place.
+        n = wgNormalize(n);
+        // Dual-warehouse obfs口径 (CF v1.1.44): obfs=none
+        // strips, a real obfs type without a password drops
+        // the node (counted for the result preview). Runs
+        // before the snell guard so a stripped mode-none
+        // snell node is not refused as an invalid mode.
+        final normalized = obfsNormalize(n);
+        if (normalized == null) {
+          _droppedNodeCount++;
+          continue;
+        }
+        n = wsHostNormalize(normalized);
+        // UDP encapsulation defaults (combined16): VMess /
+        // VLESS get packet-encoding: xudp unless the source
+        // declared its own encapsulation; SS udp-over-tcp
+        // is preserved when declared, never blind-enabled.
+        // Every entrance (share link, Clash YAML, sing-box
+        // JSON) passes this funnel, so the skeleton product
+        // carries the field regardless of source format.
+        n = packetEncodingNormalize(n);
         // Batch B: structured-doc snell nodes (YAML/sing-box)
         // meet the same kernel-validity guard as URI nodes.
         if (jsStr(n['type']).toLowerCase() == 'snell' &&
@@ -709,7 +949,6 @@ class LocalConverter {
     final sink = _UiSink();
     _fetchAttempts = 0;
     _fetchFailures = 0;
-    _failedSourceCount = 0;
     _sawStructuredDoc = false;
     _droppedNodeCount = 0;
     final nodes = await _gather(items, sink);
@@ -724,7 +963,6 @@ class LocalConverter {
       fetchFailures: _fetchFailures,
       sawStructuredDoc: _sawStructuredDoc,
       droppedNodeCount: _droppedNodeCount,
-      failedSourceCount: _failedSourceCount,
     );
   }
 
@@ -736,17 +974,22 @@ class LocalConverter {
     String? traffic,
     String? used,
     String? expire,
-    bool xhttpFixStream = false,
   }) async {
-    final gathered = await gather(items);
-    return buildFromGathered(
-      gathered,
-      skeletonJson: skeletonJson,
-      traffic: traffic,
-      used: used,
-      expire: expire,
-      xhttpFixStream: xhttpFixStream,
-    );
+    try {
+      final gathered = await gather(items);
+      return buildFromGathered(
+        gathered,
+        skeletonJson: skeletonJson,
+        traffic: traffic,
+        used: used,
+        expire: expire,
+      );
+    } finally {
+      // The memo is per-conversion (see _matchedRegionsCache);
+      // retaining it pinned every node name of the last
+      // conversion for the whole session (double-hold).
+      clearConverterCaches();
+    }
   }
 }
 
@@ -764,7 +1007,6 @@ class ConverterGathered {
   final int fetchFailures;
   final bool sawStructuredDoc;
   final int droppedNodeCount;
-  final int failedSourceCount;
   const ConverterGathered({
     required this.nodes,
     required this.usageUpload,
@@ -776,7 +1018,6 @@ class ConverterGathered {
     required this.fetchFailures,
     required this.sawStructuredDoc,
     this.droppedNodeCount = 0,
-    this.failedSourceCount = 0,
   });
 }
 
@@ -817,7 +1058,6 @@ ConverterResult buildFromGathered(
   String? traffic,
   String? used,
   String? expire,
-  bool xhttpFixStream = false,
 }) {
   final nodes = gathered.nodes;
   if (nodes.length > kConverterMaxNodes) {
@@ -846,7 +1086,7 @@ ConverterResult buildFromGathered(
     throw const ConverterException('没有可用节点');
   }
   final plain = _preparePlainNodes(nodes);
-  applyXhttpPolicy(plain.nodes, fixStream: xhttpFixStream);
+  applyXhttpPolicy(plain.nodes);
   if (plain.nodes.isEmpty) throw const ConverterException('没有可用节点');
   final proxies = [
     for (final n in plain.nodes)
@@ -859,6 +1099,8 @@ ConverterResult buildFromGathered(
         return p;
       }(),
   ];
+  // Dialer validity is settled after the groups exist (below):
+  // a target may legitimately name a generated group.
   final names = [for (final p in proxies) jsStr(p['name'])];
   final sk = _materializeSkeleton(skeletonJson);
   final skProxies = sk['proxies'];
@@ -901,7 +1143,7 @@ ConverterResult buildFromGathered(
       'lazy': true,
       'max-failed-times': 3,
       'empty-fallback': 'REJECT',
-      'tolerance': 50,
+      'tolerance': 200,
       'exclude-type': 'DIRECT',
       'icon': kConverterAutoIcon,
       'hidden': true,
@@ -957,9 +1199,7 @@ ConverterResult buildFromGathered(
   }
   for (final g in groups) {
     final members = g['proxies'];
-    if (g['name'] == '默认代理' &&
-        members is List &&
-        members.contains('自动选择')) {
+    if (g['name'] == '默认代理' && members is List && members.contains('自动选择')) {
       g['proxies'] = [
         '自动选择',
         for (final m in members)
@@ -968,6 +1208,39 @@ ConverterResult buildFromGathered(
     }
   }
   sk['proxy-groups'] = groups;
+  // Fail-closed dialer pass: a chained node whose entry did
+  // not survive conversion (filtered, renamed away, or never
+  // present) must not degrade to direct dialing and must not
+  // point at a name the kernel cannot resolve — it points at
+  // REJECT and is counted for the preview. Explicit DIRECT /
+  // REJECT targets and targets naming a surviving node or a
+  // generated group are kept as written.
+  final dialerTargets = <String>{
+    ...names,
+    for (final g in groups) jsStr(g['name']),
+    'REJECT',
+    'REJECT-DROP',
+    'DIRECT',
+    'PASS',
+  };
+  var failClosedDialers = 0;
+  for (final p in proxies) {
+    final dp = p['dialer-proxy'];
+    if (jsTruthy(dp) && !dialerTargets.contains(jsStr(dp))) {
+      p['dialer-proxy'] = 'REJECT';
+      failClosedDialers++;
+    }
+    // Chained MASQUE must run over HTTP/2: QUIC (h3) cannot
+    // ride a TCP entry, so the core chain pass forces h2 on
+    // chained masque landings (chain_masque_h2_test.go). The
+    // converter emits the same shape up front; an unchained
+    // masque node keeps its native QUIC transport.
+    if (jsStr(p['type'] ?? '').toLowerCase() == 'masque' &&
+        jsTruthy(p['dialer-proxy']) &&
+        p['dialer-proxy'] != 'REJECT') {
+      p['network'] = 'h2';
+    }
+  }
   final sink = _UiSink()
     ..upload = gathered.usageUpload
     ..download = gathered.usageDownload
@@ -985,6 +1258,7 @@ ConverterResult buildFromGathered(
     nodeCount: proxies.length,
     groupNames: [for (final g in groups) jsStr(g['name'])],
     droppedNodeCount: gathered.droppedNodeCount,
-    failedSourceCount: gathered.failedSourceCount,
+    failClosedDialerCount: failClosedDialers,
+    readinessIssues: checkConfigReadiness(sk),
   );
 }

@@ -131,7 +131,7 @@ func TestSetupConfigUnchangedSkip(t *testing.T) {
 	// re-applies (and surfaces the listener outcome) instead
 	// of reporting applied=true over silent direct.
 	runLock.Lock()
-	isRunning = true
+	isRunning.Store(true)
 	currentConfig.General.Tun.Enable = true
 	platformTunRunning = func() bool { return false }
 	runLock.Unlock()
@@ -140,7 +140,7 @@ func TestSetupConfigUnchangedSkip(t *testing.T) {
 		t.Fatal("identical repeat skipped over a dead TUN")
 	}
 	runLock.Lock()
-	isRunning = false
+	isRunning.Store(false)
 	currentConfig.General.Tun.Enable = false
 	platformTunRunning = nil
 	runLock.Unlock()

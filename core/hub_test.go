@@ -127,6 +127,53 @@ rules:
 	if residentRawConfig(nil) != nil {
 		t.Fatal("nil config should stay nil")
 	}
+	// Credential fields are not pinned resident (P2): the
+	// rule-provider url survives only because path is empty
+	// (target derivation); with a path it is dropped, as are
+	// provider headers, authentication, secret, listeners
+	// and DNS server values. The source is never mutated.
+	raw.Authentication = []string{"synth-user:synth-pass"}
+	raw.Secret = "synth-secret"
+	raw.Listeners = []map[string]any{{"name": "in", "password": "synth-pass"}}
+	raw.DNS.NameServer = []string{"https://example.com/dns-query?token=synth"}
+	raw.DNS.Fallback = []string{"https://example.com/dns-query?token=synth"}
+	raw.RuleProvider["ads"]["path"] = "./rules/ads.mrs"
+	raw.RuleProvider["ads"]["header"] = map[string]any{"Authorization": "Bearer synth"}
+	raw.ProxyProvider["fetched"] = map[string]any{
+		"type":   "http",
+		"url":    "https://example.com/sub?token=synth",
+		"header": map[string]any{"Authorization": "Bearer synth"},
+	}
+	resident = residentRawConfig(raw)
+	if len(resident.Authentication) != 0 || resident.Secret != "" ||
+		resident.Listeners != nil {
+		t.Fatal("resident kept authentication/secret/listeners")
+	}
+	if len(resident.DNS.NameServer) != 0 || len(resident.DNS.Fallback) != 1 ||
+		resident.DNS.Fallback[0] != "" {
+		t.Fatalf("resident kept DNS server values: %v %v",
+			resident.DNS.NameServer, resident.DNS.Fallback)
+	}
+	if _, ok := resident.RuleProvider["ads"]["url"]; ok {
+		t.Fatal("resident kept rule-provider url despite path")
+	}
+	if _, ok := resident.RuleProvider["ads"]["header"]; ok {
+		t.Fatal("resident kept rule-provider header")
+	}
+	if resident.RuleProvider["ads"]["path"] != "./rules/ads.mrs" {
+		t.Fatal("resident lost rule-provider path")
+	}
+	if _, ok := resident.ProxyProvider["fetched"]["url"]; ok {
+		t.Fatal("resident kept proxy-provider url")
+	}
+	if _, ok := resident.ProxyProvider["fetched"]["header"]; ok {
+		t.Fatal("resident kept proxy-provider header")
+	}
+	if raw.Secret != "synth-secret" || len(raw.Authentication) != 1 ||
+		raw.RuleProvider["ads"]["url"] == nil ||
+		raw.ProxyProvider["fetched"]["url"] == nil {
+		t.Fatal("source config mutated by resident scrub")
+	}
 }
 
 func TestHandleGetIpGeoInvalidIP(t *testing.T) {

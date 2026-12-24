@@ -1,5 +1,6 @@
+import 'dart:io';
+
 import 'package:angelamihomo/common/common.dart';
-import 'package:angelamihomo/common/network_matcher.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/plugins/app.dart';
@@ -10,6 +11,7 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'rust_engine_guide.dart';
 import 'system_explicit.dart';
 
 class SmartAutoStopSection extends ConsumerWidget {
@@ -414,7 +416,7 @@ class DisableQuicSection extends ConsumerWidget {
       managedSettingProvider.select((state) => state.options),
     );
     final managedQuic =
-        managedOptions['禁用内核QUIC流量'] ?? managedOptions['屏蔽内核QUIC流量'] ?? true;
+        managedQuicOptionValue(managedOptions, managedQuicBlockOption) ?? true;
     final enabled = isManaged ? managedQuic : disableQuic;
 
     return ListItem.switchItem(
@@ -429,8 +431,58 @@ class DisableQuicSection extends ConsumerWidget {
           if (isManaged) {
             globalState.appController.updateManagedSetting(
               (state) => state.copyWith(
-                options: {...state.options, '禁用内核QUIC流量': value}
-                  ..remove('屏蔽内核QUIC流量'),
+                options: {
+                  ...migrateManagedOptions(state.options),
+                  managedQuicBlockOption: value,
+                },
+              ),
+            );
+          }
+          globalState.appController.setupClashConfigDebounce();
+        },
+      ),
+    );
+  }
+}
+
+class AllowDirectQuicSection extends ConsumerWidget {
+  const AllowDirectQuicSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isManaged = ref.watch(
+      currentProfileProvider.select((profile) => profile?.isManaged ?? false),
+    );
+    final allowDirectQuic = ref.watch(
+      vpnSettingProvider.select((state) => state.allowDirectQuic),
+    );
+    final managedOptions = ref.watch(
+      managedSettingProvider.select((state) => state.options),
+    );
+    final enabled = isManaged
+        ? (managedQuicOptionValue(
+                managedOptions,
+                managedQuicAllowDirectOption,
+              ) ??
+              true)
+        : allowDirectQuic;
+
+    return ListItem.switchItem(
+      title: Text(appLocalizations.allowDirectQuic),
+      subtitle: Text(appLocalizations.allowDirectQuicDesc),
+      delegate: SwitchDelegate(
+        value: enabled,
+        onChanged: (bool value) async {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(allowDirectQuic: value));
+          if (isManaged) {
+            globalState.appController.updateManagedSetting(
+              (state) => state.copyWith(
+                options: {
+                  ...migrateManagedOptions(state.options),
+                  managedQuicAllowDirectOption: value,
+                },
               ),
             );
           }
@@ -725,6 +777,95 @@ class _TrayClickBehaviorDialogState extends State<_TrayClickBehaviorDialog> {
   }
 }
 
+/// The Rust rule engine switch: default on (default
+/// replacement, probe-gated), off = pure Go. State is the
+/// core's own disable files (RustEngineSwitch), so what the
+/// switch shows is what the core reads. Toggling re-applies
+/// the config: off clears the hot engine at once, on
+/// re-probes and only activates on zero mismatches. The ⓘ
+/// lands on the guide chapter.
+class RustEngineSection extends StatefulWidget {
+  const RustEngineSection({super.key});
+
+  @override
+  State<RustEngineSection> createState() => _RustEngineSectionState();
+}
+
+class _RustEngineSectionState extends State<RustEngineSection> {
+  bool? _enabled;
+  var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<Directory> get _homeDir async => Directory(await appPath.homeDirPath);
+
+  Future<void> _load() async {
+    try {
+      final enabled = await RustEngineSwitch.readEnabled(await _homeDir);
+      if (mounted) setState(() => _enabled = enabled);
+    } on Object catch (e) {
+      commonPrint.warn('Rust engine switch read error: $e');
+      if (mounted) setState(() => _enabled = true);
+    }
+  }
+
+  Future<void> _toggle(bool value) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await RustEngineSwitch.writeEnabled(await _homeDir, value);
+      if (!mounted) return;
+      setState(() => _enabled = value);
+      // Core reload: off clears the hot engine now; on
+      // re-probes before anything activates.
+      globalState.appController.setupClashConfigDebounce();
+      context.showSnackBar(
+        value
+            ? appLocalizations.rustEngineSwitchOnToast
+            : appLocalizations.rustEngineSwitchOffToast,
+      );
+    } on Object catch (e) {
+      commonPrint.warn('Rust engine switch write error: $e');
+      if (mounted) {
+        context.showSnackBar(
+          appLocalizations.rustEngineSwitchFailed,
+          kind: ToastKind.error,
+          detail: redactSensitiveText('$e'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = _enabled;
+    return ListItem.switchItem(
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(appLocalizations.rustEngineSwitch)),
+          GuideInfoButton(
+            tooltip: appLocalizations.rustEngineGuideTitle,
+            onTap: () =>
+                BaseNavigator.push(context, const RustEngineGuidePage()),
+          ),
+        ],
+      ),
+      subtitle: Text(appLocalizations.rustEngineSwitchDesc),
+      delegate: SwitchDelegate(
+        value: enabled ?? true,
+        onChanged: enabled == null || _busy ? null : _toggle,
+      ),
+    );
+  }
+}
+
 class OtherSettingView extends StatefulWidget {
   const OtherSettingView({super.key});
 
@@ -795,6 +936,9 @@ class _OtherSettingViewState extends State<OtherSettingView>
       if (system.isAndroid) const StoreFixItem(),
       const LoopbackProtectionItem(),
       const DisableQuicSection(),
+      const AllowDirectQuicSection(),
+      const RustEngineSection(),
+      const StorageUsageItem(),
       if (system.isAndroid) const HighPriorityNotificationItem(),
       if (system.isAndroid) const NetworkSpeedNotificationItem(),
       if (!system.isAndroid) const TraySection(),
@@ -813,5 +957,132 @@ class _OtherSettingViewState extends State<OtherSettingView>
       ...generateSection(items: items),
       const SystemExplicitSection(),
     ]);
+  }
+}
+
+/// Storage composition (2026-12-22): per-category sizes with
+/// capped, clearable caches — visible in settings, not buried.
+class StorageUsageItem extends StatelessWidget {
+  const StorageUsageItem({super.key});
+
+  String _fmt(int bytes) {
+    if (bytes >= 1024 * 1024) {
+      return '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+    }
+    if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '$bytes B';
+  }
+
+  String _label(String key) => switch (key) {
+    'logs' => appLocalizations.storageCatLogs,
+    'profiles' => appLocalizations.storageCatProfiles,
+    'providers' => appLocalizations.storageCatProviders,
+    'scripts' => appLocalizations.storageCatScripts,
+    'iconCache' => appLocalizations.storageCatIconCache,
+    'temp' => appLocalizations.storageCatTemp,
+    'geo' => appLocalizations.storageCatGeo,
+    _ => key,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem(
+      title: Text(appLocalizations.storageUsage),
+      subtitle: Text(appLocalizations.storageUsageDesc),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final categories = await storageAudit();
+        if (!context.mounted) return;
+        // CommonDialog supplies the surface, title bar and
+        // body text style; a bare Column handed to
+        // showCommonDialog renders full-screen with the
+        // fallback giant red text style (spare-phone
+        // screenshot, 2026-12-22).
+        await globalState.showCommonDialog<void>(
+          child: _StorageDialog(initial: categories, label: _label, fmt: _fmt),
+        );
+      },
+    );
+  }
+}
+
+class _StorageDialog extends StatefulWidget {
+  final List<StorageCategory> initial;
+  final String Function(String) label;
+  final String Function(int) fmt;
+  const _StorageDialog({
+    required this.initial,
+    required this.label,
+    required this.fmt,
+  });
+
+  @override
+  State<_StorageDialog> createState() => _StorageDialogState();
+}
+
+class _StorageDialogState extends State<_StorageDialog> {
+  late List<StorageCategory> _categories = widget.initial;
+  var _clearing = false;
+  String? _result;
+
+  int get _total => _categories.fold(0, (sum, c) => sum + c.bytes);
+
+  Future<void> _clear() async {
+    if (_clearing) return;
+    final before = _total;
+    setState(() {
+      _clearing = true;
+      _result = null;
+    });
+    await clearIconCaches();
+    await clearTempCaches();
+    await pruneStorageCaches();
+    final after = await storageAudit();
+    if (!mounted) return;
+    setState(() {
+      _categories = after;
+      _clearing = false;
+      _result = appLocalizations.storageCleared(
+        widget.fmt(before - _total > 0 ? before - _total : 0),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CommonDialog(
+      title: appLocalizations.storageUsage,
+      actions: [
+        TextButton(
+          onPressed: _clearing ? null : _clear,
+          child: Text(
+            _clearing
+                ? appLocalizations.storageClearing
+                : appLocalizations.clearCache,
+          ),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final c in _categories)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(widget.label(c.key)),
+                  Text(widget.fmt(c.bytes)),
+                ],
+              ),
+            ),
+          if (_result != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_result!),
+            ),
+        ],
+      ),
+    );
   }
 }

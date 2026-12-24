@@ -89,7 +89,10 @@ void main() {
     addTearDown(tester.view.reset);
     final container = ProviderContainer(
       overrides: [
-        filteredConnectionsProvider.overrideWith(
+        // The band counts every live record from the same
+        // provider the chain tab reconciles; the filtered
+        // list derives from it.
+        connectionsProvider.overrideWith(
           (ref) => [for (var i = 0; i < count; i++) info('c$i')],
         ),
       ],
@@ -159,10 +162,7 @@ void main() {
     );
     final speed = find.text('↑ 12.00MB/s   ↓ 34.00MB/s');
     expect(speed, findsOneWidget);
-    expect(
-      tester.getCenter(speed).dy,
-      greaterThan(tester.getCenter(label).dy),
-    );
+    expect(tester.getCenter(speed).dy, greaterThan(tester.getCenter(label).dy));
   });
 
   testWidgets('band: quiet case stays on one line', (tester) async {
@@ -179,6 +179,90 @@ void main() {
       (tester.getCenter(totals).dy - tester.getCenter(label).dy).abs(),
       lessThan(4),
     );
+  });
+
+  testWidgets('filter block: exactly two rows', (tester) async {
+    // User 2026-12-20: two rows are enough. Row one is
+    // active/closed/all + UDP (UDP no longer wraps onto its
+    // own row); row two is the search box, the proxy/direct
+    // facet and the action icons together.
+    seedState(totalUp: 0, totalDown: 0, liveSpeed: false);
+    await pumpPage(tester, count: 2, width: 400, textScale: 1.0);
+    expect(tester.takeException(), isNull);
+    final active = find.text('${appLocalizations.connectionsActive} 2');
+    final closed = find.text('${appLocalizations.connectionsClosed} 0');
+    final all = find.text(appLocalizations.categoryAll);
+    final udp = find.text('UDP');
+    for (final chip in [active, closed, all, udp]) {
+      expect(chip, findsOneWidget);
+    }
+    final rowOneDy = tester.getCenter(active).dy;
+    for (final chip in [closed, all, udp]) {
+      expect((tester.getCenter(chip).dy - rowOneDy).abs(), lessThan(4));
+    }
+    final search = find.byType(TextField);
+    expect(search, findsOneWidget);
+    final searchRect = tester.getRect(search);
+    // The search box is on row two, below the chips, short,
+    // and still wide enough to type in — it takes the width
+    // the facet and icons leave behind, never the full row.
+    expect(searchRect.top, greaterThan(tester.getRect(udp).bottom));
+    expect(searchRect.height, lessThan(48));
+    expect(searchRect.width, greaterThan(80));
+    expect(searchRect.width, lessThan(400 - 32));
+    final proxy = find.text(appLocalizations.proxy);
+    final direct = find.text(appLocalizations.direct);
+    expect(proxy, findsOneWidget);
+    expect(direct, findsWidgets);
+    // Facet and action icons share the search box's row.
+    // ('direct' also labels other controls on the page, so
+    // pick the instance sharing Proxy's row.)
+    final proxyDy = tester.getCenter(proxy).dy;
+    expect((proxyDy - searchRect.center.dy).abs(), lessThan(8));
+    expect(tester.getRect(proxy).left, greaterThan(searchRect.right));
+    final sameRow = direct.evaluate().where(
+      (e) => (tester.getCenter(find.byWidget(e.widget)).dy - proxyDy).abs() < 4,
+    );
+    expect(sameRow, isNotEmpty);
+    final sort = find.byIcon(Icons.sort);
+    expect(sort, findsOneWidget);
+    expect((tester.getCenter(sort).dy - proxyDy).abs(), lessThan(8));
+    // The whole block is two rows tall, not four: from the
+    // chips' top to the search row's bottom stays within
+    // two control heights plus their gaps.
+    expect(
+      searchRect.bottom - tester.getRect(active).top,
+      lessThan(36 + 40 + 16),
+    );
+  });
+
+  testWidgets('filter block: two rows hold at narrow width, big text', (
+    tester,
+  ) async {
+    // 320 wide at 1.3 text scale with a four-digit closed
+    // count's worth of pressure: row one scales down whole
+    // instead of wrapping, row two's search box absorbs the
+    // squeeze — still exactly two rows, no overflow.
+    seedState(totalUp: 0, totalDown: 0, liveSpeed: false);
+    await pumpPage(tester, count: 2, width: 320, textScale: 1.3);
+    expect(tester.takeException(), isNull);
+    final active = find.text('${appLocalizations.connectionsActive} 2');
+    final udp = find.text('UDP');
+    expect(active, findsOneWidget);
+    expect(udp, findsOneWidget);
+    expect(
+      (tester.getCenter(udp).dy - tester.getCenter(active).dy).abs(),
+      lessThan(4),
+    );
+    final searchRect = tester.getRect(find.byType(TextField));
+    expect(searchRect.top, greaterThan(tester.getRect(udp).bottom));
+    final proxy = find.text(appLocalizations.proxy);
+    expect(proxy, findsOneWidget);
+    expect(
+      (tester.getCenter(proxy).dy - searchRect.center.dy).abs(),
+      lessThan(8),
+    );
+    expect(tester.getRect(proxy).right, lessThanOrEqualTo(320));
   });
 
   testWidgets('connection row chips collapse the doubled leading flag', (

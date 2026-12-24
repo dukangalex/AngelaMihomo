@@ -9,6 +9,8 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -72,6 +74,48 @@ const (
 	reclaimHashCacheStaleAge = 30 * 24 * time.Hour
 )
 
+// bundleEntryNames is the bundle's entry base-name set in compact
+// form: the sorted, deduplicated names concatenated into one blob
+// with a uint32 offset table (name i is blob[offsets[i]:offsets[i+1]]).
+// At ~85k entries a map[string]bool costs an estimated 4-8 MB
+// resident for the life of the process; the blob form costs the
+// name bytes plus 4 bytes per entry (~2 MB) and lookup stays an
+// exact binary search — reclaim's deletion guard must never
+// approximate membership (no hashing shortcuts).
+type bundleEntryNames struct {
+	blob    string
+	offsets []uint32
+}
+
+func newBundleEntryNames(names []string) *bundleEntryNames {
+	sort.Strings(names)
+	set := &bundleEntryNames{offsets: make([]uint32, 0, len(names)+1)}
+	var blob strings.Builder
+	prev := ""
+	for i, name := range names {
+		if i > 0 && name == prev {
+			continue
+		}
+		prev = name
+		set.offsets = append(set.offsets, uint32(blob.Len()))
+		blob.WriteString(name)
+	}
+	set.offsets = append(set.offsets, uint32(blob.Len()))
+	set.blob = blob.String()
+	return set
+}
+
+func (s *bundleEntryNames) contains(name string) bool {
+	if s == nil || len(s.offsets) < 2 {
+		return false
+	}
+	i := sort.Search(len(s.offsets)-1, func(i int) bool {
+		return s.blob[s.offsets[i]:s.offsets[i+1]] >= name
+	})
+	return i < len(s.offsets)-1 &&
+		s.blob[s.offsets[i]:s.offsets[i+1]] == name
+}
+
 // bundleEntryNamesCache memoizes the bundle's entry base-name set.
 // Opening BundleMRS.7z and enumerating its ~85k entries measured
 // ~405 ms on a desktop-class CPU (2026-12-11, assets bundle,
@@ -84,13 +128,13 @@ var bundleEntryNamesCache struct {
 	path    string
 	size    int64
 	modTime time.Time
-	names   map[string]bool
+	names   *bundleEntryNames
 }
 
-func bundleEntryBaseNames(bundlePath string) map[string]bool {
+func bundleEntryBaseNames(bundlePath string) *bundleEntryNames {
 	info, err := os.Stat(bundlePath)
 	if err != nil {
-		return map[string]bool{}
+		return newBundleEntryNames(nil)
 	}
 	bundleEntryNamesCache.Lock()
 	defer bundleEntryNamesCache.Unlock()
@@ -100,23 +144,24 @@ func bundleEntryBaseNames(bundlePath string) map[string]bool {
 		bundleEntryNamesCache.modTime.Equal(info.ModTime()) {
 		return bundleEntryNamesCache.names
 	}
-	names := map[string]bool{}
 	reader, err := sevenzip.OpenReader(bundlePath)
 	if err != nil {
 		// Do not cache the empty set: a transient open failure
 		// (bundle mid-replace) would otherwise disable reclaim
 		// until the bundle identity changes again.
-		return names
+		return newBundleEntryNames(nil)
 	}
+	names := make([]string, 0, len(reader.File))
 	for _, file := range reader.File {
-		names[path.Base(filepath.ToSlash(file.Name))] = true
+		names = append(names, path.Base(filepath.ToSlash(file.Name)))
 	}
 	_ = reader.Close()
+	set := newBundleEntryNames(names)
 	bundleEntryNamesCache.path = bundlePath
 	bundleEntryNamesCache.size = info.Size()
 	bundleEntryNamesCache.modTime = info.ModTime()
-	bundleEntryNamesCache.names = names
-	return names
+	bundleEntryNamesCache.names = set
+	return set
 }
 
 // reclaimUnreferencedBundledRuleSets (T472) removes rule set
@@ -188,7 +233,7 @@ func reclaimUnreferencedBundledRuleSets(rawCfg *config.RawConfig) {
 			if referenced[full] {
 				continue
 			}
-			reclaimable := bundleNames[entry.Name()]
+			reclaimable := bundleNames.contains(entry.Name())
 			isHashCache := !reclaimable && dir == rulesHashDir &&
 				hashFileNamePattern.MatchString(entry.Name())
 			if isHashCache {

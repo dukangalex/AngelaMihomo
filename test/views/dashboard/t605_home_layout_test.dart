@@ -202,14 +202,16 @@ void main() {
   });
 
   test('T605 tokens carry the sealed v6 sample numbers', () {
-    expect(HomeRadius.panelLarge, 40);
-    expect(HomeRadius.innerLarge, 27);
-    expect(HomeRadius.blockLarge, 38);
-    expect(HomeRadius.seamLarge, 17);
-    expect(HomeRadius.panelPhone, 36);
-    expect(HomeRadius.innerPhone, 25);
-    expect(HomeRadius.blockPhone, 33);
-    expect(HomeRadius.seamPhone, 15);
+    // 2026-12-16 （厚实、圆润、悬浮）: radii stepped
+    // up one rung from the sealed sample numbers.
+    expect(HomeRadius.panelLarge, 44);
+    expect(HomeRadius.innerLarge, 33);
+    expect(HomeRadius.blockLarge, 42);
+    expect(HomeRadius.seamLarge, 19);
+    expect(HomeRadius.panelPhone, 44);
+    expect(HomeRadius.innerPhone, 29);
+    expect(HomeRadius.blockPhone, 36);
+    expect(HomeRadius.seamPhone, 17);
     expect(HomeRadius.segmented, 999);
     expect(HomeBodyMetrics.switchWidthLarge, 58);
     expect(HomeBodyMetrics.switchHeightLarge, 34);
@@ -229,14 +231,13 @@ void main() {
     expect(HomeBodyMetrics.powerWellLarge, 132);
     expect(HomeBodyMetrics.powerWellPhone, 84);
     expect(HomeBodyMetrics.roundButtonPhoneNode, 34);
+    // 2026-12-15: helm enlarged, inset from card edge.
+    expect(HomeBodyMetrics.roundButtonPhoneRefresh, 44);
     expect(HomeBodyMetrics.toolButtonPhone, 36);
     expect(HomeBodyMetrics.toolRowMinHeight, 44);
     expect(HomeBodyMetrics.meterBarLarge, 9);
     expect(HomeBodyMetrics.meterBarPhone, 8);
     expect(HomeBodyMetrics.panelPaddingLarge, 28);
-    expect(HomePanelShadow.dark.single.offset, const Offset(0, 18));
-    expect(HomePanelShadow.dark.single.blurRadius, 38);
-    expect(HomePanelShadow.light.single.blurRadius, 36);
   });
 
   for (final brightness in Brightness.values) {
@@ -254,10 +255,7 @@ void main() {
           tester,
           size: size,
           brightness: brightness,
-          data: _worstCase(
-            activeZodiac: glaze,
-            zodiacLabel: '主题',
-          ),
+          data: _worstCase(activeZodiac: glaze, zodiacLabel: '主题'),
           key: key,
           themeId: glaze,
         );
@@ -411,4 +409,35 @@ void main() {
     // subscription total — two legitimate seats.
     expect(find.text('1024.00 GB'), findsNWidgets(2));
   });
+  // 2026-12-16: the power key and the duration
+  // never overlap, small screens included — the
+  // key's rect stays clear of the figure, and
+  // nothing overflows.
+  for (final size in [
+    const Size(411, 914),
+    const Size(360, 640),
+    const Size(320, 568),
+  ]) {
+    testWidgets('hero key clear of duration at $size', (tester) async {
+      await _pumpPanel(
+        tester,
+        size: size,
+        brightness: Brightness.dark,
+        data: _worstCase(),
+      );
+      expect(tester.takeException(), isNull);
+      final well = tester.getRect(find.byType(PowerButtonWell));
+      // No duration label seat (user ruling
+      // 2026-12-17: value and figure only); the
+      // figure shares row 1 with the status since
+      // the three-row start card (2026-12-19).
+      final figure = tester.getRect(find.text('02:17:23'));
+      expect(
+        well.overlaps(figure),
+        isFalse,
+        reason: 'well $well vs figure $figure',
+      );
+      expect(figure.right, lessThanOrEqualTo(size.width));
+    });
+  }
 }

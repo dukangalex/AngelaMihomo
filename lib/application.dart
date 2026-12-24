@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/data_update_backoff.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/common/external_control.dart';
 import 'package:angelamihomo/common/geo_data.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
@@ -13,6 +14,7 @@ import 'package:angelamihomo/manager/manager.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/widgets/privacy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -236,7 +238,7 @@ class ApplicationState extends ConsumerState<Application>
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        textStyle: TextStyle(color: colorScheme.onInverseSurface, fontSize: 13),
+        textStyle: TextStyle(color: colorScheme.onInverseSurface, fontSize: 14),
       ),
     );
     // T334 batch 1: the app text theme takes the star-rail type
@@ -324,6 +326,9 @@ class ApplicationState extends ConsumerState<Application>
       }
     }
     globalState.appController.initLink();
+    // Storage caps (2026-12-22): icon cache LRU cap + stale
+    // temp sweep, background best-effort.
+    unawaited(pruneStorageCaches());
     if (system.isAndroid) {
       app.initShortcuts();
     }
@@ -384,24 +389,22 @@ class ApplicationState extends ConsumerState<Application>
   }
 
   void _autoUpdateProfilesTask() {
-    // Tick often, download only when due: each profile carries
-    // its own auto-update interval (often an hour), and a
-    // daily tick silently stretched every interval to a day.
-    // The due check itself is a timestamp comparison.
     _autoUpdateProfilesTaskTimer = Timer.periodic(
-      const Duration(minutes: 15),
+      const Duration(hours: 24),
       (_) => unawaited(globalState.appController.autoUpdateProfiles()),
     );
   }
 
   /// chain.28 (T199): the daily data-channel refresh — the city
-  /// database and the managed script — gated by the single
-  /// dataAutoUpdate switch. The first run lands shortly after start
-  /// (the app controller and the stored config need a moment to
-  /// settle), then the task repeats every 24 hours like the profile
-  /// task above. Both services record their own outcomes and never
-  /// throw; the guards here keep a not-yet-initialized controller
-  /// from turning the tick into an error.
+  /// database, the managed script, the kernel geo files and the
+  /// signed rule bundle — gated by the single dataAutoUpdate
+  /// switch. The first run lands shortly after start (the app
+  /// controller and the stored config need a moment to settle),
+  /// then the task repeats every 24 hours (geoUpdateInterval,
+  /// aligned with the official daily build) like the profile
+  /// task above. Every service records its own outcome and
+  /// never throws; the guards here keep a not-yet-initialized
+  /// controller from turning the tick into an error.
   Timer? _autoUpdateDataFirstRunTimer;
   bool _dataAutoUpdateInFlight = false;
 
@@ -416,7 +419,7 @@ class ApplicationState extends ConsumerState<Application>
       () => unawaited(_runDataAutoUpdate()),
     );
     _autoUpdateDataTaskTimer = Timer.periodic(
-      const Duration(hours: 24),
+      geoUpdateInterval,
       (_) => unawaited(_runDataAutoUpdate()),
     );
   }
@@ -434,6 +437,42 @@ class ApplicationState extends ConsumerState<Application>
   Future<void> _runDataAutoUpdateOnce() async {
     if (!globalState.isInit) return;
     if (!globalState.config.appSetting.dataAutoUpdate) return;
+    // The timers are cancelled on backgrounding, but a pass
+    // already in flight can schedule its not-due wake-up
+    // after that cancellation; re-checking here keeps every
+    // entry path foreground-only.
+    if (!foregroundWorkAllowed(
+      lifecycleState: WidgetsBinding.instance.lifecycleState,
+      backgroundMode: globalState.backgroundMode.value,
+    )) {
+      return;
+    }
+    // Not-yet-due gate: a fully successful pass stamps its
+    // time persistently, and re-arms inside the interval
+    // skip the whole channel set instead of re-downloading
+    // fresh data on every foreground cycle. The wake-up is
+    // armed for the moment the interval expires so a long
+    // foreground session still refreshes on the daily
+    // cadence rather than a full period after the re-arm;
+    // backgrounding cancels it and the next foreground
+    // re-checks. Manual syncs never pass through here.
+    final lastSuccessAt = await loadDataAutoUpdateLastSuccess();
+    final gateNow = DateTime.now();
+    if (!dataAutoUpdateDue(
+      lastSuccessAt: lastSuccessAt,
+      now: gateNow,
+      interval: geoUpdateInterval,
+    )) {
+      final remaining = lastSuccessAt!
+          .add(geoUpdateInterval)
+          .difference(gateNow);
+      _autoUpdateDataFirstRunTimer?.cancel();
+      _autoUpdateDataFirstRunTimer = Timer(
+        remaining,
+        () => unawaited(_runDataAutoUpdate()),
+      );
+      return;
+    }
     // T614: this pass is re-armed on every background→foreground
     // lifecycle cycle (see _autoUpdateDataTask / _syncAutoUpdateTasks),
     // not just on its 24-hour timer. Without a failure memory, a
@@ -446,6 +485,21 @@ class ApplicationState extends ConsumerState<Application>
     // retry immediately.
     if (!_dataUpdateBackoff.shouldRun(DateTime.now())) return;
     var failed = false;
+    // Resolve the newest dated geo-data / core-bundle releases
+    // first: every channel below pulls from that generation
+    // instead of the build-time pin. A failed resolution keeps
+    // the last resolved tags and counts as a failed pass, so
+    // the backoff above spaces the retries.
+    var geoState = const GeoReleaseState();
+    try {
+      final resolved = await GeoReleaseResolver().resolveLatest();
+      geoState = resolved.state;
+      if (!resolved.resolved) failed = true;
+    } catch (_) {
+      failed = true;
+    }
+    final geoBaseUrl = geoDataBaseUrl(geoState.geoDataTag);
+    final bundleBaseUrl = geoDataBaseUrl(geoState.coreBundleTag);
     try {
       final outcome = await globalState.appController.updateGeoData();
       if (outcome == GeoUpdateOutcome.failed ||
@@ -457,14 +511,53 @@ class ApplicationState extends ConsumerState<Application>
       // GeoDataService records/reports its own outcomes.
     }
     try {
-      final outcome = await ManagedScriptUpdateService().checkAndUpdate();
+      final outcome = await ManagedScriptUpdateService(
+        baseUrl: geoBaseUrl,
+      ).checkAndUpdate();
       if (outcome == ManagedScriptUpdateOutcome.failed) failed = true;
     } catch (_) {
       failed = true;
       // ManagedScriptUpdateService records its own outcomes.
     }
+    // Kernel geo files (GeoSite/MMDB/ASN): the embedded core
+    // never registers its own geo ticker, so this daily pass
+    // is their auto-update (see refreshKernelGeoData).
     try {
-      final status = await DataIntegrityService().runChecks();
+      final outcome = await globalState.appController.refreshKernelGeoData(
+        geoState.geoDataTag,
+      );
+      if (outcome == 'failed') failed = true;
+    } catch (_) {
+      failed = true;
+    }
+    // Signed rule bundle: refresh from the resolved core-bundle
+    // generation; a new bundle generation re-applies the
+    // config so seeded rule sets reload from it now.
+    try {
+      final outcome = await DataIntegrityService(
+        bundleBaseUrl: bundleBaseUrl,
+        geoBaseUrl: geoDataBaseUrl(
+          pairedGeoDataTag(geoState.coreBundleTag) ?? geoState.geoDataTag,
+        ),
+      ).refreshBundleMRS();
+      if (outcome == BundleRefreshOutcome.updated) {
+        await globalState.appController.setupClashConfig();
+      }
+    } catch (_) {
+      failed = true;
+      // DataIntegrityService records/reports its own outcomes
+      // through runChecks below.
+    }
+    try {
+      final status = await DataIntegrityService(
+        bundleBaseUrl: bundleBaseUrl,
+        // Ruleset files are seeded from the bundle, so verify
+        // them against the bundle generation's manifest, not
+        // a newer geo-data generation (see pairedGeoDataTag).
+        geoBaseUrl: geoDataBaseUrl(
+          pairedGeoDataTag(geoState.coreBundleTag) ?? geoState.geoDataTag,
+        ),
+      ).runChecks();
       if (status.bundleOk == false || status.rulesetError != null) {
         failed = true;
       }
@@ -476,6 +569,7 @@ class ApplicationState extends ConsumerState<Application>
       _dataUpdateBackoff.recordFailure(DateTime.now());
     } else {
       _dataUpdateBackoff.recordSuccess();
+      await saveDataAutoUpdateLastSuccess(DateTime.now());
     }
   }
 
@@ -499,7 +593,29 @@ class ApplicationState extends ConsumerState<Application>
       child: ClashManager(
         child: ConnectivityManager(
           onConnectivityChanged: (results) async {
-            if (!results.contains(ConnectivityResult.vpn)) {
+            // Signal-switch handling (physical weak link:
+            // Wi-Fi <-> cellular, handover, tunnel outages).
+            // With weak-network adaptation on, the link
+            // machine decides: brief same-transport outage
+            // keeps connections and DNS cache so streams
+            // resume; a real switch closes stale sockets,
+            // flushes DNS and pre-warms. Off = the legacy
+            // peer behaviour (close on any change) exactly,
+            // no automatic adjustment.
+            if (globalState.isInit && globalState.config.weakNetworkEnabled) {
+              final action = WeakNetworkMonitor.instance.recordLinkEvent(
+                results.map((r) => r.name),
+              );
+              switch (action) {
+                case LinkAction.switched:
+                  globalState.appController.onLinkSwitched();
+                case LinkAction.blipRecovered:
+                  globalState.appController.onLinkBlipRecovered();
+                case LinkAction.outage:
+                case LinkAction.none:
+                  break;
+              }
+            } else if (!results.contains(ConnectivityResult.vpn)) {
               unawaited(
                 clashCore.closeConnections().then<void>(
                   (_) {},
@@ -517,6 +633,18 @@ class ApplicationState extends ConsumerState<Application>
             }
             globalState.appController.updateLocalNetwork();
             globalState.appController.addCheckIpNumDebounce();
+            if (!(globalState.isInit &&
+                    globalState.config.weakNetworkEnabled) &&
+                results.any(
+                  (r) =>
+                      r != ConnectivityResult.none &&
+                      r != ConnectivityResult.vpn,
+                )) {
+              // Legacy path only: flush + pre-warm on any
+              // return of connectivity (adaptation on does
+              // this inside the switch handling above).
+              globalState.appController.onLinkSwitched(closeStale: false);
+            }
           },
           child: child,
         ),
@@ -549,9 +677,6 @@ class ApplicationState extends ConsumerState<Application>
             final zodiac = resolveAppTheme(
               themeProps.zodiacTheme,
               pureBlack: themeProps.pureBlack,
-            );
-            final lightColorScheme = ref.read(
-              genColorSchemeProvider(Brightness.light),
             );
             final darkColorScheme = ref.read(
               genColorSchemeProvider(Brightness.dark),
@@ -588,9 +713,11 @@ class ApplicationState extends ConsumerState<Application>
                         builder: (_, enabled, _) {
                           return TickerMode(
                             enabled: enabled,
-                            child: _buildApp(
-                              AppSidebarContainer(
-                                child: _buildPlatformApp(child!),
+                            child: PrivacyMaskScope(
+                              child: _buildApp(
+                                AppSidebarContainer(
+                                  child: _buildPlatformApp(child!),
+                                ),
                               ),
                             ),
                           );
@@ -605,17 +732,16 @@ class ApplicationState extends ConsumerState<Application>
               locale:
                   utils.getLocaleForString(locale) ?? utils.getSystemLocale(),
               supportedLocales: AppLocalizations.delegate.supportedLocales,
-              // The zodiac family is dual-set (T298): each slot
-              // carries its own brightness's presentation of the
-              // selected constellation theme, and the app's theme
-              // mode decides which slot is live — system follows
-              // the platform brightness, light and dark force
-              // their slot.
-              themeMode: themeProps.themeMode,
+              // Dark only (user ruling 2026-12-17: 去掉浅态，
+              // 只留深色): both slots carry the dark
+              // presentation and the mode is pinned dark, so a
+              // stored light/system selection migrates to the
+              // same sign's dark variant.
+              themeMode: ThemeMode.dark,
               theme: _themeOf(
-                lightColorScheme,
+                darkColorScheme,
                 fontFamily,
-                zodiac.toExtension(Brightness.light),
+                zodiac.toExtension(Brightness.dark),
                 pureBlack: themeProps.pureBlack,
               ),
               darkTheme: _themeOf(
@@ -647,6 +773,7 @@ class ApplicationState extends ConsumerState<Application>
     _autoUpdateGroupTaskTimer?.cancel();
     _autoUpdateProfilesTaskTimer?.cancel();
     _autoUpdateDataTaskTimer?.cancel();
+    _autoUpdateDataFirstRunTimer?.cancel();
     ExternalControl.stop();
     if (!system.isAndroid && !globalState.isExiting) {
       unawaited(globalState.appController.handleExit());

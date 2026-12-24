@@ -2,6 +2,65 @@ import 'package:angelamihomo/common/explicit_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('applyChainPolicy chained MASQUE (h2)', () {
+    test('inline masque landing switches to h2, direct stays QUIC', () {
+      final raw = <String, dynamic>{
+        'proxies': [
+          {'name': 'Entry', 'type': 'ss'},
+          {'name': 'WarpExit', 'type': 'masque'},
+          {'name': 'WarpDirect', 'type': 'masque'},
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Manual',
+            'type': 'select',
+            'proxies': ['Entry', 'WarpExit'],
+          },
+        ],
+      };
+      expect(
+        applyChainPolicy(raw, entry: 'Entry', landing: 'WarpExit'),
+        isTrue,
+      );
+      final proxies = raw['proxies'] as List;
+      final exit = proxies.firstWhere((p) => p['name'] == 'WarpExit');
+      final direct = proxies.firstWhere((p) => p['name'] == 'WarpDirect');
+      expect(exit['dialer-proxy'], 'Entry');
+      expect(exit['network'], 'h2');
+      expect(direct.containsKey('network'), isFalse);
+    });
+  });
+
+  group('applyChainPolicy IPv6-only WireGuard exit', () {
+    test('inline v6-only wg landing left untouched but dialer', () {
+      final raw = <String, dynamic>{
+        'proxies': [
+          {'name': 'Entry', 'type': 'ss'},
+          {
+            'name': 'WgExit',
+            'type': 'wireguard',
+            'ipv6': '2001:db8::2',
+          },
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Manual',
+            'type': 'select',
+            'proxies': ['Entry', 'WgExit'],
+          },
+        ],
+      };
+      expect(
+        applyChainPolicy(raw, entry: 'Entry', landing: 'WgExit'),
+        isTrue,
+      );
+      final proxies = raw['proxies'] as List;
+      final exit = proxies.firstWhere((p) => p['name'] == 'WgExit');
+      expect(exit['dialer-proxy'], 'Entry');
+      expect(exit.containsKey('ip-version'), isFalse);
+    });
+  });
+
   group('applyChainPolicy region groups (T40)', () {
     Map<String, dynamic> profile() => {
       'proxies': [
@@ -117,6 +176,19 @@ void main() {
       // The earlier plain selector keeps the chain as a
       // trailing option only.
       expect(membersOf(raw, 'Front'), ['Entry', 'Other', explicitChainGroup]);
+    });
+
+    test('chain group sits immediately below 默认代理, rest unchanged', () {
+      final raw = profile();
+      applyChainPolicy(raw, entry: 'Entry', landing: 'ProviderLanding');
+      final names = [for (final g in raw['proxy-groups'] as List) g['name']];
+      expect(names, [
+        'Singapore',
+        'Singapore-自动选择',
+        'Front',
+        '默认代理',
+        explicitChainGroup,
+      ]);
     });
   });
 

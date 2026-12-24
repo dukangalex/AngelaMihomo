@@ -205,6 +205,10 @@ func NewHysteria2(option Hysteria2Option) (*Hysteria2, error) {
 	}
 
 	quicConfig := &quic.Config{
+		// T699: explicit 1200 (the QUIC minimum) — some campus
+		// middleboxes drop 1280-byte Initial packets (Bettbox
+		// issue #766); PMTU discovery still grows past it.
+		InitialPacketSize:              1200,
 		InitialStreamReceiveWindow:     option.InitialStreamReceiveWindow,
 		MaxStreamReceiveWindow:         option.MaxStreamReceiveWindow,
 		InitialConnectionReceiveWindow: option.InitialConnectionReceiveWindow,

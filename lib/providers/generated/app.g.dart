@@ -92,7 +92,7 @@ final class LogsProvider extends $NotifierProvider<Logs, FixedList<Log>> {
   }
 }
 
-String _$logsHash() => r'cde59d614f3b039d8556cf24e099b8157892df14';
+String _$logsHash() => r'f461794f89d245ae1cce82a3f92b250fd8bb2c26';
 
 abstract class _$Logs extends $Notifier<FixedList<Log>> {
   FixedList<Log> build();
@@ -1586,7 +1586,7 @@ final class IconSetsProvider
   IconSets create() => IconSets();
 }
 
-String _$iconSetsHash() => r'f49de46ad51df9b4979f842719a9e2c18d21081a';
+String _$iconSetsHash() => r'24e05cdf0bf1e3eebb683663f679a72e67fb2c17';
 
 abstract class _$IconSets extends $AsyncNotifier<List<IconSet>> {
   FutureOr<List<IconSet>> build();

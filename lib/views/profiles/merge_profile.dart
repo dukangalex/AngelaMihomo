@@ -384,7 +384,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
               appLocalizations.bundleReportDesc(
                 report.proxies,
                 report.duplicates,
-                profile.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+                profile.displayUpdateDate?.lastUpdateTimeDesc ?? '',
               ),
             ),
             // T406: dropped nodes are a visible fact, not a silent
@@ -430,14 +430,17 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
         ListItem(
           padding: const EdgeInsets.only(left: 8, right: 4),
           horizontalTitleGap: 4,
-          leading: ReorderableDragStartListener(
-            index: index,
-            child: SizedBox.square(
-              dimension: 32,
-              child: Icon(
-                Icons.drag_indicator,
-                size: 20,
-                color: context.colorScheme.onSurfaceVariant,
+          leading: GestureHintTooltip(
+            message: appLocalizations.gestureHintDragSort,
+            child: ReorderableDragStartListener(
+              index: index,
+              child: SizedBox.square(
+                dimension: 32,
+                child: Icon(
+                  Icons.drag_indicator,
+                  size: 20,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),

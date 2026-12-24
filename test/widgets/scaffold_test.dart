@@ -21,13 +21,17 @@ Widget _buildApp({
   required Widget body,
   bool mobile = true,
   bool scrollEdgeFade = true,
+  List<Widget>? actions,
+  bool dark = false,
 }) {
   return ProviderScope(
     overrides: [isMobileViewProvider.overrideWith((ref) => mobile)],
     child: MaterialApp(
+      theme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light),
       home: CommonScaffold(
         title: 'title',
         scrollEdgeFade: scrollEdgeFade,
+        actions: actions,
         body: body,
       ),
     ),
@@ -35,14 +39,18 @@ Widget _buildApp({
 }
 
 Finder _overlay() {
+  // The scroll-edge fade gradient carries nine stops; the
+  // integrated top bar's ground gradient carries three.
+  // Only the fade is the overlay under test.
   return find.descendant(
     of: find.byType(CommonScaffold),
-    matching: find.byWidgetPredicate(
-      (widget) =>
-          widget is DecoratedBox &&
-          widget.decoration is BoxDecoration &&
-          (widget.decoration as BoxDecoration).gradient is LinearGradient,
-    ),
+    matching: find.byWidgetPredicate((widget) {
+      if (widget is! DecoratedBox) return false;
+      final decoration = widget.decoration;
+      if (decoration is! BoxDecoration) return false;
+      final gradient = decoration.gradient;
+      return gradient is LinearGradient && (gradient.stops?.length ?? 0) > 3;
+    }),
   );
 }
 
@@ -81,20 +89,62 @@ void main() {
   testWidgets('纯色背景下只在内容滚离顶部时叠加渐隐，且不改变布局', (tester) async {
     await tester.pumpWidget(_buildApp(body: _list()));
     await tester.pumpAndSettle();
-    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
-    expect(tester.getTopLeft(find.byType(ListView)).dy, appBarBottom);
+    // Integrated top bar in-flow (2026-12-22 rulings): the
+    // body starts below the bar, never underneath it, so
+    // the bar cannot cover page content.
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight,
+    );
+    // Telegram-iOS eyebrow report batch 1 (2026-12-23):
+    // the eyebrow carries no whole-bar ground and no
+    // backdrop blur at all — only the edge fade, the
+    // glass button discs and the title.
+    expect(find.byType(BackdropFilter), findsNothing);
     expect(_overlay(), findsNothing);
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(_overlay(), findsOneWidget);
-    expect(tester.getTopLeft(_overlay()).dy, appBarBottom);
+    expect(tester.getTopLeft(_overlay()).dy, CommonScaffoldState.topBarHeight);
+    // The viewport itself starts at the bar's foot, so
+    // scrolled content is clipped there, never covered.
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight,
+    );
     expect(tester.getSize(_overlay()).height, 24);
     expect(_hasMaskLayer(tester), isFalse);
 
     await tester.drag(find.byType(ListView), const Offset(0, 400));
     await tester.pumpAndSettle();
     expect(_overlay(), findsNothing);
+  });
+
+  testWidgets('状态栏内边距只算一次，眉页不盖正文顶部', (tester) async {
+    // Regression (2026-12-22 video): the preferred height
+    // included the status inset that Scaffold adds again,
+    // making a tall blank slab over the page top.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [isMobileViewProvider.overrideWith((ref) => true)],
+        child: MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(padding: EdgeInsets.only(top: 36)),
+            child: CommonScaffold(title: 'title', body: _list()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      36 + CommonScaffoldState.topBarHeight,
+    );
+    expect(
+      tester.getTopLeft(find.text('item 0')).dy,
+      greaterThanOrEqualTo(36 + CommonScaffoldState.topBarHeight),
+    );
   });
 
   testWidgets('透明背景下改用内容遮罩，回到顶部后不保留图层', (tester) async {
@@ -158,7 +208,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
     final plainTop = tester.getTopLeft(find.text('item 0')).dy;
 
     await tester.pumpWidget(_buildApp(body: risen()));
@@ -166,7 +215,7 @@ void main() {
     expect(tester.getTopLeft(find.text('item 0')).dy, plainTop);
     expect(
       tester.getTopLeft(find.byType(ListView)).dy,
-      appBarBottom - ScrollEdgeRise.extent,
+      CommonScaffoldState.topBarHeight - ScrollEdgeRise.extent,
     );
     expect(tester.getBottomLeft(find.byType(ListView)).dy, 600);
 
@@ -174,7 +223,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(_overlay()).dy,
-      appBarBottom - ScrollEdgeRise.extent,
+      CommonScaffoldState.topBarHeight - ScrollEdgeRise.extent,
     );
     expect(tester.getSize(_overlay()).height, 24);
   });
@@ -200,7 +249,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.byType(ListView)).dy,
-      tester.getBottomLeft(find.byType(AppBar)).dy + 40,
+      CommonScaffoldState.topBarHeight + 40,
     );
     expect(
       tester.getTopLeft(find.text('item')).dy,
@@ -270,5 +319,63 @@ void main() {
     await tester.pump();
     expect(builds, initial + 2);
     expect(find.text('b'), findsOneWidget);
+  });
+
+  testWidgets('眉页无整条底：边缘渐隐加按钮圆形玻璃', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _buildApp(
+        body: _list(),
+        dark: true,
+        actions: [
+          IconButton(icon: const Icon(Icons.search), onPressed: () => taps++),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Batch 1 (2026-12-23): no whole-bar ground — only
+    // the top edge fade dissolving into the page.
+    final grounds = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((w) => w.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.gradient)
+        .whereType<LinearGradient>()
+        .where((g) => g.stops?.length == 2)
+        .toList();
+    expect(grounds, hasLength(1));
+    expect(grounds.single.stops, [0.0, 0.65]);
+    expect(grounds.single.colors.first.a, closeTo(0.16, 0.001));
+    expect(grounds.single.colors.last.a, 0.0);
+    // Action button seats in a 44dp circular glass disc
+    // and still taps through.
+    final button = find.byType(IconButton);
+    expect(button, findsOneWidget);
+    expect(
+      tester.getSize(button),
+      const Size(
+        CommonScaffoldState.topBarButtonSize,
+        CommonScaffoldState.topBarButtonSize,
+      ),
+    );
+    final theme = tester
+        .widgetList<IconButtonTheme>(
+          find.ancestor(of: button, matching: find.byType(IconButtonTheme)),
+        )
+        .first;
+    final style = theme.data.style!;
+    expect(style.shape!.resolve(<WidgetState>{}), isA<CircleBorder>());
+    expect(
+      style.backgroundColor!.resolve(<WidgetState>{})!.a,
+      closeTo(0.10, 0.001),
+    );
+    expect(style.side!.resolve(<WidgetState>{}), isNotNull);
+    await tester.tap(button);
+    expect(taps, 1);
+    // Body still starts below the bar: nothing covered.
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dy,
+      CommonScaffoldState.topBarHeight,
+    );
   });
 }

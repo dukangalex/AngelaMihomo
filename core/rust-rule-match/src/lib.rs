@@ -868,6 +868,11 @@ impl SortedSet {
         offs.push(arena.len() as u32);
         SortedSet { arena, offs }
     }
+    fn items(&self) -> impl Iterator<Item = &str> {
+        self.offs.windows(2).map(move |w| {
+            std::str::from_utf8(&self.arena[w[0] as usize..w[1] as usize]).unwrap_or("")
+        })
+    }
     fn contains(&self, key: &[u8]) -> bool {
         let n = self.offs.len().saturating_sub(1);
         let mut lo = 0usize;
@@ -1534,6 +1539,19 @@ fn params_is_src(params: &[&str]) -> bool {
     params.contains(&"src")
 }
 
+/// Go ParseParams: src 隐含 no-resolve；否则看 params 是否恰含
+/// "no-resolve"。决定该规则评估时是否可能触发 helper.ResolveIP。
+fn params_no_resolve(params: &[&str]) -> bool {
+    params_is_src(params) || params.contains(&"no-resolve")
+}
+
+/// 顶层/子规则类型是否在评估时可能触发 ResolveIP（dst IP 依赖且
+/// 未 no-resolve/src）。RULE-SET 另行按 provider 行为判定。
+fn tp_may_trigger_resolve(tp: &str, params: &[&str]) -> bool {
+    matches!(tp, "GEOIP" | "IP-CIDR" | "IP-CIDR6" | "IP-SUFFIX" | "IP-ASN")
+        && !params_no_resolve(params)
+}
+
 /// 端口区间解析（对齐 common/utils NewUnsignedRanges[uint16]）：
 /// '/' 分隔多段（原实现还把 ',' 换成 '/'，但 payload 已按逗号切分，不会出现），
 /// 每段 "a" 或 "a-b"，两端 Trim "[ ]"，数值按 u64 解析后截断为 u16，
@@ -1750,6 +1768,10 @@ enum SubRule {
     Network {
         udp: bool,
     },
+    RuleSet {
+        name: Box<str>,
+        src: bool,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1815,20 +1837,28 @@ impl GeoRegistry {
 /// 对齐 rules/logic：payload 必须 '(' 开头 ')' 结尾；取最外层括号的
 /// 直接子括号组为子规则（组外杂散文本被忽略；无子组时子规则为空——
 /// AND 空集为真、OR 空集为假、NOT 要求恰一子规则而报错）。
-fn parse_logic(tp: &str, payload: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<LogicNode> {
+fn parse_logic(tp: &str, payload: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<(LogicNode, bool)> {
     let children = logic_children(payload)?;
     let mut nodes = Vec::with_capacity(children.len());
+    // 保守口径：任一子规则可能触发 ResolveIP，本规则即记为可能触发
+    // （Go 短路求值可能跳过它，但两段式只依赖"触发点不晚于此"）。
+    let mut may_trigger = false;
     for child in children {
-        nodes.push(parse_sub_rule(child, data_dir, geo)?);
+        let (node, t) = parse_sub_rule(child, data_dir, geo)?;
+        may_trigger |= t;
+        nodes.push(node);
     }
     match tp {
-        "AND" => Ok(LogicNode::And(nodes)),
-        "OR" => Ok(LogicNode::Or(nodes)),
+        "AND" => Ok((LogicNode::And(nodes), may_trigger)),
+        "OR" => Ok((LogicNode::Or(nodes), may_trigger)),
         "NOT" => {
             if nodes.len() != 1 {
                 return err("not rule must contain one rule");
             }
-            Ok(LogicNode::Not(Box::new(nodes.into_iter().next().unwrap())))
+            Ok((
+                LogicNode::Not(Box::new(nodes.into_iter().next().unwrap())),
+                may_trigger,
+            ))
         }
         _ => err(format!("unsupported logic type {tp}")),
     }
@@ -1938,7 +1968,7 @@ fn parse_uid_ranges(payload: &str) -> Res<Vec<(u64, u64)>> {
     }
 }
 
-fn parse_sub_rule(text: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<LogicNode> {
+fn parse_sub_rule(text: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<(LogicNode, bool)> {
     let parsed = parse_rule_payload(text, false);
     let tp = parsed.tp.as_str();
     match tp {
@@ -1952,6 +1982,14 @@ fn parse_sub_rule(text: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<Log
         return err(format!("missing subsequent parameters: {tp}"));
     }
     let payload: &str = &parsed.payload;
+    // RULE-SET leaf: provider behavior is unknown at parse time,
+    // so conservatively may trigger resolve unless src/no-resolve
+    // (same stance as a SUB-RULE condition).
+    let may_trigger = if tp == "RULE-SET" {
+        !params_is_src(&parsed.params) && !params_no_resolve(&parsed.params)
+    } else {
+        tp_may_trigger_resolve(tp, &parsed.params)
+    };
     let leaf = match tp {
         "AND" | "OR" | "NOT" => return parse_logic(tp, payload, data_dir, geo),
         "DOMAIN" => SubRule::Domain(lower_string(payload).into()),
@@ -2054,9 +2092,13 @@ fn parse_sub_rule(text: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<Log
             };
             SubRule::Network { udp }
         }
+        "RULE-SET" => SubRule::RuleSet {
+            name: payload.into(),
+            src: params_is_src(&parsed.params),
+        },
         _ => return err(format!("unsupported rule type: {tp}")),
     };
-    Ok(LogicNode::Leaf(leaf))
+    Ok((LogicNode::Leaf(leaf), may_trigger))
 }
 
 // ---------------------------------------------------------------------------
@@ -2096,6 +2138,17 @@ enum ProviderMatcher {
 }
 
 impl ProviderMatcher {
+    /// 该 provider 被 RULE-SET（非 src、非 no-resolve）引用评估时，
+    /// 是否可能触发 ResolveIP。ipcidr 策略无条件调用 helper；
+    /// classical 看其内层首个触发规则是否存在；domain 永不。
+    fn may_trigger_resolve(&self) -> bool {
+        match self {
+            ProviderMatcher::Domain(_) => false,
+            ProviderMatcher::IpCidr { .. } => true,
+            ProviderMatcher::Classical(engine) => engine.first_resolve_trigger.is_some(),
+        }
+    }
+
     fn matches(&self, ctx: &Ctx) -> bool {
         match self {
             ProviderMatcher::Domain(set) => !ctx.host.is_empty() && set.matches(ctx.host),
@@ -2143,6 +2196,16 @@ pub struct RuleSet {
     sub_rule_rules: Vec<(u32, LogicNode, Box<str>)>,
     /// (下标, provider 名, src)
     rule_set_rules: Vec<(u32, Box<str>, bool)>,
+    /// RULE-SET domain/ipcidr provider 的统一索引（load_aux 建）：
+    /// 多个 provider 集不再逐集扫描，pattern/区间直接映射到引用
+    /// 它的最小规则下标。classical 仍逐规则评估。
+    rs_domain_exact: StrIndex,
+    rs_domain_sub: StrIndex,
+    rs_domain_wild: Vec<(u32, Vec<String>)>,
+    rs_cidr_dst4: SegIndex<u64>,
+    rs_cidr_dst6: SegIndex<u128>,
+    rs_cidr_src4: SegIndex<u64>,
+    rs_cidr_src6: SegIndex<u128>,
     geo: GeoRegistry,
     asn_db: Option<mmdb::AsnDb>,
     sub_sets: Vec<(Box<str>, RuleSet)>,
@@ -2152,6 +2215,13 @@ pub struct RuleSet {
     /// 索引只给最小下标无法反推）。顶层集为空。
     linear: Vec<LinearRule>,
     has_pass_rule: bool,
+    /// 首个"评估时可能触发 ResolveIP"的顶层规则下标（两段式求值
+    /// 的分界：此下标之前的首命中与 Go 未解析扫描恒等）。RULE-SET
+    /// 的触发性要等 provider 加载后才能定，load_aux 中收尾。
+    first_resolve_trigger: Option<u32>,
+    /// (下标, provider 名, src, no_resolve) 待 provider 加载后判定
+    /// 触发性的 RULE-SET 规则；load_aux 消费后清空。
+    pending_rule_set_triggers: Vec<(u32, Box<str>, bool, bool)>,
     rule_count: usize,
     warnings: Vec<String>,
 }
@@ -2177,6 +2247,8 @@ struct EngineBuilder {
     leaf_rules: Vec<(u32, SubRule)>,
     sub_rule_rules: Vec<(u32, LogicNode, Box<str>)>,
     rule_set_rules: Vec<(u32, Box<str>, bool)>,
+    first_resolve_trigger: Option<u32>,
+    pending_rule_set_triggers: Vec<(u32, Box<str>, bool, bool)>,
     geo: GeoRegistry,
     needs_asn: bool,
     warnings: Vec<String>,
@@ -2205,9 +2277,17 @@ impl EngineBuilder {
             leaf_rules: Vec::new(),
             sub_rule_rules: Vec::new(),
             rule_set_rules: Vec::new(),
+            first_resolve_trigger: None,
+            pending_rule_set_triggers: Vec::new(),
             geo: GeoRegistry::new(),
             needs_asn: false,
             warnings: Vec::new(),
+        }
+    }
+
+    fn note_resolve_trigger(&mut self, idx: u32) {
+        if self.first_resolve_trigger.map_or(true, |cur| idx < cur) {
+            self.first_resolve_trigger = Some(idx);
         }
     }
 
@@ -2230,6 +2310,9 @@ impl EngineBuilder {
             ));
         }
         let payload: &str = &parsed.payload;
+        if tp_may_trigger_resolve(tp, &parsed.params) {
+            self.note_resolve_trigger(idx);
+        }
         match tp {
             "DOMAIN" => self.domain_items.push((lower_string(payload), idx)),
             "DOMAIN-SUFFIX" => self.suffix_items.push((lower_string(payload), idx)),
@@ -2309,13 +2392,16 @@ impl EngineBuilder {
                 *slot = (*slot).min(idx);
             }
             "AND" | "OR" | "NOT" => {
-                let node =
+                let (node, may_trigger) =
                     parse_logic(tp, payload, data_dir, &mut self.geo).map_err(|e: LoadError| {
                         LoadError {
                             kind: e.kind,
                             message: format!("rule {idx} {raw:?}: {}", e.message),
                         }
                     })?;
+                if may_trigger {
+                    self.note_resolve_trigger(idx);
+                }
                 self.logic_rules.push((idx, node));
             }
             "IP-SUFFIX" | "SRC-IP-SUFFIX" | "IP-ASN" | "SRC-IP-ASN" | "DSCP" | "UID"
@@ -2331,21 +2417,28 @@ impl EngineBuilder {
                     text.push_str(param);
                 }
                 match parse_sub_rule(&text, data_dir, &mut self.geo)? {
-                    LogicNode::Leaf(leaf) => self.leaf_rules.push((idx, leaf)),
+                    (LogicNode::Leaf(leaf), _) => self.leaf_rules.push((idx, leaf)),
                     _ => return err(format!("rule {idx} {raw:?}: unexpected logic node")),
                 }
             }
             "SUB-RULE" => {
-                // payload 是带括号的条件规则 "(...)"，target 是子规则集名
-                let cond = parse_sub_rule_condition(payload, data_dir, &mut self.geo).map_err(
-                    |e: LoadError| LoadError {
+                // payload 是带括号的条件规则 "(...)"，target 是子规则集名。
+                // 内层子集可能含触发规则，保守记本规则为触发点。
+                self.note_resolve_trigger(idx);
+                let (cond, _) = parse_sub_rule_condition(payload, data_dir, &mut self.geo)
+                    .map_err(|e: LoadError| LoadError {
                         kind: e.kind,
                         message: format!("rule {idx} {raw:?}: {}", e.message),
-                    },
-                )?;
+                    })?;
                 self.sub_rule_rules.push((idx, cond, parsed.target.into()));
             }
             "RULE-SET" => {
+                self.pending_rule_set_triggers.push((
+                    idx,
+                    payload.into(),
+                    params_is_src(&parsed.params),
+                    params_no_resolve(&parsed.params),
+                ));
                 self.rule_set_rules
                     .push((idx, payload.into(), params_is_src(&parsed.params)));
             }
@@ -2387,6 +2480,13 @@ impl EngineBuilder {
             leaf_rules: self.leaf_rules,
             sub_rule_rules: self.sub_rule_rules,
             rule_set_rules: self.rule_set_rules,
+            rs_domain_exact: StrIndex::build(Vec::new()),
+            rs_domain_sub: StrIndex::build(Vec::new()),
+            rs_domain_wild: Vec::new(),
+            rs_cidr_dst4: <SegIndex<u64>>::build(&[]),
+            rs_cidr_dst6: <SegIndex<u128>>::build(&[]),
+            rs_cidr_src4: <SegIndex<u64>>::build(&[]),
+            rs_cidr_src6: <SegIndex<u128>>::build(&[]),
             geo: self.geo,
             asn_db: None,
             sub_sets: Vec::new(),
@@ -2394,6 +2494,8 @@ impl EngineBuilder {
             targets,
             linear: Vec::new(),
             has_pass_rule: false,
+            first_resolve_trigger: self.first_resolve_trigger,
+            pending_rule_set_triggers: self.pending_rule_set_triggers,
             rule_count,
             warnings: self.warnings,
         })
@@ -2403,11 +2505,24 @@ impl EngineBuilder {
 /// 子规则集逐条节点：与 add_rule 同源解析，保证语义一致。
 /// SUB-RULE 条件：mihomo 要求 "(条件规则)" 一层括号，内层恰一条规则
 /// （可以是 AND/OR/NOT 逻辑规则）。
+fn collect_rule_set_names<'a>(node: &'a LogicNode, out: &mut Vec<&'a str>) {
+    match node {
+        LogicNode::And(children) | LogicNode::Or(children) => {
+            for child in children {
+                collect_rule_set_names(child, out);
+            }
+        }
+        LogicNode::Not(child) => collect_rule_set_names(child, out),
+        LogicNode::Leaf(SubRule::RuleSet { name, .. }) => out.push(name),
+        LogicNode::Leaf(_) => {}
+    }
+}
+
 fn parse_sub_rule_condition(
     payload: &str,
     data_dir: &Path,
     geo: &mut GeoRegistry,
-) -> Res<LogicNode> {
+) -> Res<(LogicNode, bool)> {
     let p = payload.trim();
     if !(p.starts_with('(') && p.ends_with(')') && p.len() >= 2) {
         return err("sub-rule payload format error: condition must be parenthesized");
@@ -2422,7 +2537,7 @@ fn build_linear(rules: &[String], data_dir: &Path, geo: &mut GeoRegistry) -> Res
         let node = match parsed.tp.as_str() {
             "MATCH" => LinearRule::Match,
             "SUB-RULE" => LinearRule::SubRule(
-                parse_sub_rule_condition(&parsed.payload, data_dir, geo)?,
+                parse_sub_rule_condition(&parsed.payload, data_dir, geo)?.0,
                 parsed.target.into(),
             ),
             "RULE-SET" => LinearRule::RuleSet(parsed.payload.into(), params_is_src(&parsed.params)),
@@ -2432,7 +2547,7 @@ fn build_linear(rules: &[String], data_dir: &Path, geo: &mut GeoRegistry) -> Res
                     text.push(',');
                     text.push_str(param);
                 }
-                LinearRule::Node(parse_sub_rule(&text, data_dir, geo)?)
+                LinearRule::Node(parse_sub_rule(&text, data_dir, geo)?.0)
             }
         };
         out.push(node);
@@ -2610,6 +2725,18 @@ impl RuleSet {
             SubRule::InName { names } => names.iter().any(|n| n.as_ref() == ctx.in_name),
             SubRule::RematchName { names } => names.iter().any(|n| n.as_ref() == ctx.rematch_name),
             SubRule::Network { udp } => *udp == ctx.udp,
+            SubRule::RuleSet { name, src } => {
+                match self.providers.iter().find(|(n, _)| n == name) {
+                    Some((_, provider)) => {
+                        if *src {
+                            provider.matches(&ctx.swapped())
+                        } else {
+                            provider.matches(ctx)
+                        }
+                    }
+                    None => false,
+                }
+            }
         }
     }
 
@@ -2674,6 +2801,46 @@ impl RuleSet {
         match ctx.src.fam {
             4 => consider(self.cidr_src4.query(ctx.src.v as u32), &mut best),
             6 => consider(self.cidr_src6.query(ctx.src.v), &mut best),
+            _ => {}
+        }
+        // RULE-SET 统一索引（domain/ipcidr provider）
+        if !ctx.host.is_empty() {
+            consider(self.rs_domain_exact.get(ctx.host), &mut best);
+            let sub_index = &self.rs_domain_sub;
+            let mut sub_best = u32::MAX;
+            for i in 0..ctx.host.len() {
+                if ctx.host[i] == b'.' && i + 1 < ctx.host.len() {
+                    if let Some(c) = sub_index.get(&ctx.host[i + 1..]) {
+                        if c < sub_best {
+                            sub_best = c;
+                        }
+                    }
+                }
+            }
+            if sub_best != u32::MAX {
+                consider(Some(sub_best), &mut best);
+            }
+            if !self.rs_domain_wild.is_empty() && self.rs_domain_wild[0].0 < best {
+                let labels = split_labels(ctx.host);
+                for (idx, pat) in &self.rs_domain_wild {
+                    if *idx >= best {
+                        break;
+                    }
+                    if domain_pattern_match(pat, &labels) {
+                        best = *idx;
+                        break;
+                    }
+                }
+            }
+        }
+        match ctx.dst.fam {
+            4 => consider(self.rs_cidr_dst4.query(ctx.dst.v as u32), &mut best),
+            6 => consider(self.rs_cidr_dst6.query(ctx.dst.v), &mut best),
+            _ => {}
+        }
+        match ctx.src.fam {
+            4 => consider(self.rs_cidr_src4.query(ctx.src.v as u32), &mut best),
+            6 => consider(self.rs_cidr_src6.query(ctx.src.v), &mut best),
             _ => {}
         }
         for (idx, kind, ranges) in &self.port_rules {
@@ -2758,11 +2925,14 @@ impl RuleSet {
                 break;
             }
         }
+        // domain/ipcidr provider 已走统一索引，此处只剩 classical
         for (idx, name, src) in &self.rule_set_rules {
             if *idx >= best {
                 break;
             }
-            if let Some((_, provider)) = self.providers.iter().find(|(n, _)| n == name) {
+            if let Some((_, provider @ ProviderMatcher::Classical(_))) =
+                self.providers.iter().find(|(n, _)| n == name)
+            {
                 let hit = if *src {
                     provider.matches(&ctx.swapped())
                 } else {
@@ -2868,6 +3038,64 @@ impl RuleSet {
         Ok(engine)
     }
 
+    /// 把 domain/ipcidr provider 的内容按引用规则下标并入统一
+    /// 索引。语义与逐集 ProviderMatcher::matches 恒等：domain
+    /// exact 查 host 本身、sub 查真后缀、wildcard 逐标签；
+    /// ipcidr 按 dst/src 分开（src 模式 Go 交换 src/dst）。
+    fn build_rule_set_indexes(&mut self) {
+        let mut exact: Vec<(String, u32)> = Vec::new();
+        let mut sub: Vec<(String, u32)> = Vec::new();
+        let mut wild: Vec<(u32, Vec<String>)> = Vec::new();
+        let mut dst4: Vec<(u32, u32, u32)> = Vec::new();
+        let mut dst6: Vec<(u128, u128, u32)> = Vec::new();
+        let mut src4: Vec<(u32, u32, u32)> = Vec::new();
+        let mut src6: Vec<(u128, u128, u32)> = Vec::new();
+        for (idx, name, src) in &self.rule_set_rules {
+            let Some((_, provider)) = self.providers.iter().find(|(n, _)| n == name) else {
+                continue;
+            };
+            match provider {
+                ProviderMatcher::Domain(set) => {
+                    exact.extend(set.exact.items().map(|p| (p.to_string(), *idx)));
+                    sub.extend(set.sub_only.items().map(|p| (p.to_string(), *idx)));
+                    wild.extend(
+                        set.wildcard_patterns
+                            .iter()
+                            .map(|pat| (*idx, pat.clone())),
+                    );
+                }
+                ProviderMatcher::IpCidr { v4, v6 } => {
+                    let (t4, t6) = if *src {
+                        (&mut src4, &mut src6)
+                    } else {
+                        (&mut dst4, &mut dst6)
+                    };
+                    t4.extend(
+                        v4.starts
+                            .iter()
+                            .zip(&v4.ends)
+                            .map(|(&a, &b)| (a, b, *idx)),
+                    );
+                    t6.extend(
+                        v6.starts
+                            .iter()
+                            .zip(&v6.ends)
+                            .map(|(&a, &b)| (a, b, *idx)),
+                    );
+                }
+                ProviderMatcher::Classical(_) => {}
+            }
+        }
+        wild.sort_by_key(|(idx, _)| *idx);
+        self.rs_domain_exact = StrIndex::build(exact);
+        self.rs_domain_sub = StrIndex::build(sub);
+        self.rs_domain_wild = wild;
+        self.rs_cidr_dst4 = <SegIndex<u64>>::build(&dst4);
+        self.rs_cidr_dst6 = <SegIndex<u128>>::build(&dst6);
+        self.rs_cidr_src4 = <SegIndex<u64>>::build(&src4);
+        self.rs_cidr_src6 = <SegIndex<u128>>::build(&src6);
+    }
+
     fn load_aux(&mut self, opts: &LoadOptions, needs_asn: bool, depth: u32) -> Res<()> {
         if depth > 16 {
             return unsupported("sub-rule nesting too deep (possible cycle)");
@@ -2883,6 +3111,50 @@ impl RuleSet {
                 return unsupported(format!("rule provider {name:?} not supplied by host"));
             }
         }
+        // Providers referenced only inside logic rules / SUB-RULE
+        // conditions get the same whole-set fallback, never a
+        // silent miss.
+        let mut logic_names: Vec<&str> = Vec::new();
+        for (_, node) in &self.logic_rules {
+            collect_rule_set_names(node, &mut logic_names);
+        }
+        for (_, leaf) in &self.leaf_rules {
+            if let SubRule::RuleSet { name, .. } = leaf {
+                logic_names.push(name);
+            }
+        }
+        for (_, cond, _) in &self.sub_rule_rules {
+            collect_rule_set_names(cond, &mut logic_names);
+        }
+        for node in &self.linear {
+            match node {
+                LinearRule::Node(n) => collect_rule_set_names(n, &mut logic_names),
+                LinearRule::SubRule(cond, _) => {
+                    collect_rule_set_names(cond, &mut logic_names)
+                }
+                _ => {}
+            }
+        }
+        for name in logic_names {
+            if !self.providers.iter().any(|(n, _)| n.as_ref() == name) {
+                return unsupported(format!("rule provider {name:?} not supplied by host"));
+            }
+        }
+        // RULE-SET 触发性收尾：src/no-resolve 时 Go 把 helper.ResolveIP
+        // 置 nil，永不触发；否则看 provider 行为。
+        for (idx, name, src, no_resolve) in std::mem::take(&mut self.pending_rule_set_triggers) {
+            if src || no_resolve {
+                continue;
+            }
+            if let Some((_, provider)) = self.providers.iter().find(|(n, _)| n == &name) {
+                if provider.may_trigger_resolve()
+                    && self.first_resolve_trigger.map_or(true, |cur| idx < cur)
+                {
+                    self.first_resolve_trigger = Some(idx);
+                }
+            }
+        }
+        self.build_rule_set_indexes();
         // 子规则集各自持有引用（可嵌套/互引），只构建实际引用的集合，
         // 深度上限防环。子集通常很小，重复构建成本可接受。
         let mut referenced: Vec<&str> = self
@@ -2919,6 +3191,14 @@ impl RuleSet {
 
     pub fn rule_count(&self) -> usize {
         self.rule_count
+    }
+
+    /// 首个评估时可能触发 DNS 解析（helper.ResolveIP）的顶层规则
+    /// 下标；None 表示整集评估永不触发解析。宿主两段式求值据此
+    /// 判定：无 DstIP 时首命中下标小于此值，可直接采信（与 Go
+    /// 未解析扫描恒等）；否则须先解析再重查。
+    pub fn first_resolve_trigger(&self) -> Option<u32> {
+        self.first_resolve_trigger
     }
 
     /// Non-fatal load warnings (skipped provider lines, mirroring
@@ -3353,5 +3633,180 @@ mod tests {
         assert!(g.matches(ip("8.8.8.8")));
 
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn load_rules(rules: &[&str]) -> RuleSet {
+        let rules: Vec<String> = rules.iter().map(|r| r.to_string()).collect();
+        RuleSet::load(&rules, &LoadOptions::default()).unwrap()
+    }
+
+    #[test]
+    fn first_resolve_trigger_index() {
+        // 无 IP 规则：永不触发
+        assert_eq!(
+            load_rules(&["DOMAIN-SUFFIX,example.com,DIRECT", "MATCH,PROXY"])
+                .first_resolve_trigger(),
+            None
+        );
+        // no-resolve / src 不触发
+        assert_eq!(
+            load_rules(&[
+                "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+                "SRC-IP-CIDR,192.168.0.0/16,DIRECT",
+                "IP-CIDR,172.16.0.0/12,DIRECT,src",
+                "MATCH,PROXY",
+            ])
+            .first_resolve_trigger(),
+            None
+        );
+        // 首个 dst IP 规则（无 no-resolve）即触发点
+        assert_eq!(
+            load_rules(&[
+                "DOMAIN-SUFFIX,example.com,DIRECT",
+                "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+                "GEOIP,lan,DIRECT",
+                "MATCH,PROXY",
+            ])
+            .first_resolve_trigger(),
+            Some(2)
+        );
+        // 逻辑规则内含触发叶（NOT 亦然）
+        assert_eq!(
+            load_rules(&[
+                "DOMAIN,a.example,DIRECT",
+                "NOT,((IP-CIDR,10.0.0.0/8)),PROXY",
+                "MATCH,DIRECT",
+            ])
+            .first_resolve_trigger(),
+            Some(1)
+        );
+        assert_eq!(
+            load_rules(&[
+                "AND,((DOMAIN,a.example),(IP-CIDR,10.0.0.0/8,no-resolve)),DIRECT",
+                "MATCH,PROXY",
+            ])
+            .first_resolve_trigger(),
+            None
+        );
+    }
+
+    #[test]
+    fn first_resolve_trigger_rule_set_providers() {
+        let rules: Vec<String> = vec![
+            "RULE-SET,dom,DIRECT".into(),
+            "RULE-SET,ips,DIRECT,no-resolve".into(),
+            "RULE-SET,ips2,PROXY".into(),
+            "MATCH,DIRECT".into(),
+        ];
+        let opts = LoadOptions {
+            providers: vec![
+                (
+                    "dom".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::Domain,
+                        payload: vec!["+.example.com".into()],
+                    },
+                ),
+                (
+                    "ips".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::IpCidr,
+                        payload: vec!["10.0.0.0/8".into()],
+                    },
+                ),
+                (
+                    "ips2".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::IpCidr,
+                        payload: vec!["172.16.0.0/12".into()],
+                    },
+                ),
+            ],
+            ..Default::default()
+        };
+        let set = RuleSet::load(&rules, &opts).unwrap();
+        // domain 不触发、no-resolve 不触发、ipcidr 触发 => 下标 2
+        assert_eq!(set.first_resolve_trigger(), Some(2));
+
+        // classical 内含无 no-resolve 的 IP 规则 => 触发；
+        // 内含 no-resolve => 不触发
+        for (payload, want) in [
+            (vec!["IP-CIDR,10.0.0.0/8".to_string()], Some(0)),
+            (vec!["IP-CIDR,10.0.0.0/8,no-resolve".to_string()], None),
+            (vec!["DOMAIN-SUFFIX,example.com".to_string()], None),
+        ] {
+            let rules: Vec<String> = vec!["RULE-SET,cls,DIRECT".into(), "MATCH,PROXY".into()];
+            let opts = LoadOptions {
+                providers: vec![(
+                    "cls".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::Classical,
+                        payload,
+                    },
+                )],
+                ..Default::default()
+            };
+            let set = RuleSet::load(&rules, &opts).unwrap();
+            assert_eq!(set.first_resolve_trigger(), want);
+        }
+    }
+
+    #[test]
+    fn logic_rule_set_leaf() {
+        // QUIC-block shape: RULE-SET leaves inside AND/NOT/OR.
+        let rules: Vec<String> = vec![
+            "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT".into(),
+            "AND,((PROCESS-NAME-WILDCARD,*ChatApp*),(OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))),DIRECT".into(),
+            "MATCH,PROXY".into(),
+        ];
+        let opts = LoadOptions {
+            providers: vec![
+                (
+                    "cn".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::Domain,
+                        payload: vec!["+.example.cn".into()],
+                    },
+                ),
+                (
+                    "cn_ip".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::IpCidr,
+                        payload: vec!["10.0.0.0/8".into()],
+                    },
+                ),
+            ],
+            ..Default::default()
+        };
+        let set = RuleSet::load(&rules, &opts).unwrap();
+        let q = |host: &'static str, udp: bool, port: u16, proc: &'static str| Query {
+            host,
+            udp,
+            dst_port: port,
+            process: proc,
+            ..Default::default()
+        };
+        // UDP/443 to non-cn host: QUIC block hits.
+        assert_eq!(
+            set.match_query(&q("www.example.com", true, 443, "")).map(|m| m.index),
+            Some(0)
+        );
+        // UDP/443 to cn host: NOT(OR(...)) false, falls to MATCH.
+        assert_eq!(
+            set.match_query(&q("www.example.cn", true, 443, "")).map(|m| m.index),
+            Some(2)
+        );
+        // Chat process to cn host: direct rule hits.
+        assert_eq!(
+            set.match_query(&q("www.example.cn", false, 443, "ChatApp.exe")).map(|m| m.index),
+            Some(1)
+        );
+        // Missing provider referenced only inside logic: whole-set
+        // unsupported, never a silent miss.
+        let bad: Vec<String> = vec![
+            "AND,((NETWORK,UDP),(RULE-SET,missing)),REJECT".into(),
+            "MATCH,PROXY".into(),
+        ];
+        assert!(RuleSet::load(&bad, &LoadOptions::default()).is_err());
     }
 }

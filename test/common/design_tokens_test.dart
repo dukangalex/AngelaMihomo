@@ -49,10 +49,10 @@ void main() {
     expect(StarRailType.headlineMd.fontSize, 20);
     expect(StarRailType.headlineMd.fontWeight, FontWeight.w600);
     expect(StarRailType.bodyLg.fontSize, 16);
-    expect(StarRailType.bodyMd.fontSize, 14);
-    expect(StarRailType.labelSm.fontSize, 12);
+    expect(StarRailType.bodyMd.fontSize, 15);
+    expect(StarRailType.labelSm.fontSize, 13);
     expect(StarRailType.labelSm.fontWeight, FontWeight.w700);
-    expect(StarRailType.labelSm.letterSpacing, 0.6);
+    expect(StarRailType.labelSm.letterSpacing, 0.65);
     expect(
       StarRailType.readout.fontFeatures,
       contains(const FontFeature.tabularFigures()),
@@ -67,8 +67,8 @@ void main() {
     expect(scaled.headlineSmall?.fontSize, 24);
     expect(scaled.titleLarge?.fontSize, 20);
     expect(scaled.bodyLarge?.fontSize, 16);
-    expect(scaled.bodyMedium?.fontSize, 14);
-    expect(scaled.labelSmall?.fontSize, 12);
+    expect(scaled.bodyMedium?.fontSize, 15);
+    expect(scaled.labelSmall?.fontSize, 13);
     // The nine rungs T523 filled in, pinned to the values the app
     // already rendered with (Material defaults + the T177 bumps),
     // so completing the ladder changed no pixel.
@@ -78,12 +78,12 @@ void main() {
     expect(scaled.headlineMedium?.fontSize, 28);
     expect(scaled.titleMedium?.fontSize, 16);
     expect(scaled.titleMedium?.fontWeight, FontWeight.w500);
-    expect(scaled.titleSmall?.fontSize, 14);
+    expect(scaled.titleSmall?.fontSize, 15);
     expect(scaled.titleSmall?.fontWeight, FontWeight.w500);
-    expect(scaled.bodySmall?.fontSize, 13);
-    expect(scaled.labelLarge?.fontSize, 14);
+    expect(scaled.bodySmall?.fontSize, 14);
+    expect(scaled.labelLarge?.fontSize, 15);
     expect(scaled.labelLarge?.fontWeight, FontWeight.w500);
-    expect(scaled.labelMedium?.fontSize, 13);
+    expect(scaled.labelMedium?.fontSize, 14);
   });
 
   test('radius ladder covers the theme components (T523)', () {

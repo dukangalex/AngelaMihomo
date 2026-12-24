@@ -191,7 +191,12 @@ class MessageManagerState extends State<MessageManager> {
   }
 
   void _ensureTicker() {
-    _ticker ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+    // 100 ms (c24 optimize): the tick only advances the
+    // front toast's remaining bar and expiry; 50 ms rebuilt
+    // the whole toast stack 20x/s for a bar nobody can read
+    // at that granularity. Halving it changes no timing
+    // semantics beyond 50 ms of expiry granularity.
+    _ticker ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (_entries.isEmpty) {
         _ticker?.cancel();
         _ticker = null;
@@ -221,7 +226,7 @@ class MessageManagerState extends State<MessageManager> {
       if (_entries.isEmpty) return;
       final front = _entries.last;
       if (front.isLoading || front.exiting) return;
-      front.remaining -= const Duration(milliseconds: 50);
+      front.remaining -= const Duration(milliseconds: 100);
       if (front.remaining <= Duration.zero) {
         _removeEntry(front);
       } else {
@@ -570,7 +575,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                         ?.copyWith(
                                           color: colorScheme.onSurface,
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 14,
                                         ),
                                   ),
                                   if (entry.detail != null)
@@ -598,7 +602,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                       colorScheme.surfaceContainerHighest,
                                   textStyle: context.textTheme.labelLarge
                                       ?.copyWith(
-                                        fontSize: 13,
                                         fontWeight: FontWeight.w700,
                                       ),
                                   shape: RoundedRectangleBorder(
@@ -679,7 +682,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                 padding: EdgeInsets.zero,
                 foregroundColor: colorScheme.onSurfaceVariant,
                 textStyle: context.textTheme.labelMedium?.copyWith(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -701,7 +704,13 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
             const SizedBox(width: 4),
             IconButton(
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: detail));
+                // Copying is a sharing surface: same scrub as log
+                // export, so a pasted detail never carries
+                // domains, IPs or node/group/subscription names
+                // (the on-screen detail stays diagnosable).
+                await Clipboard.setData(
+                  ClipboardData(text: redactLogForExport(detail)),
+                );
               },
               iconSize: 14,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
@@ -733,7 +742,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                         detail,
                         style: context.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.45,
                         ),
                       ),
@@ -859,7 +868,7 @@ class _CountdownWidgetState extends State<_CountdownWidget>
                 Text(
                   '$currentSecond',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                     color: primaryColor,
                   ),

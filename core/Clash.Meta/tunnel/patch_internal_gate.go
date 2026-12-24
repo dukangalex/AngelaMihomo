@@ -1,0 +1,324 @@
+package tunnel
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"time"
+
+	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/log"
+)
+
+// Internal DIRECT dial storm gate.
+//
+// Device evidence (2026-12-20): 2613 core-internal
+// "mihomo --> DIRECT" i/o timeouts in one day with elevated
+// battery use. Internal dials (Type INNER: DNS servers via
+// DNSDialer, provider/GEO fetches via listener/inner) whose
+// target is unreachable DIRECT were re-dialed at whatever rate
+// the caller happened to run — every DNS query, every provider
+// retry — each burning a full dial timeout and a warning line.
+//
+// This gate is deliberately narrow so routing invariants are
+// untouched: it only ever applies to core-internal dials
+// (metadata.Type == INNER) that already resolved to DIRECT.
+// User traffic (TUN/SOCKS/HTTP inbounds) never passes it, the
+// selected proxy is never changed, and a manual user-triggered
+// fetch (InternalManual) always dials. After a dial failure
+// (timeout, refused, reset, unreachable) the same (purpose,
+// target) pair fails fast for a cooldown that doubles per
+// consecutive failure (30s, 1m, 2m, ... capped at 5m for DNS,
+// 2m for fetch purposes); the first dial after the cooldown is
+// a real probe, and any success resets the pair. Other DNS
+// clients in the same batch are unaffected, so resolution
+// keeps working through the servers that do answer.
+//
+// Combined12 (2026-12-21 user-log review): the suppressed
+// counter used to count cooldown rejections — fail-fast
+// returns that never dialed — so the expanded rate read
+// ~16.8/min while real dials were already gated; it also
+// meant the counter could never prove the storm was gone.
+// Now a cooldown rejection is silent and uncounted, the
+// suppressed count only folds real dial failures, non-timeout
+// failure classes arm the gate too (they previously retried
+// at caller rate), probe dials are single-flight per target,
+// and probes across targets of one purpose share a budget
+// (one probe per 2m unless the same target re-probes on its
+// own cooldown), so aggregate real attempts stay
+// <= 0.5/min in steady state however many dead endpoints a
+// subscription carries.
+
+var ErrInternalDirectCooldown = errors.New("internal direct dial in cooldown after repeated timeouts")
+
+const (
+	internalGateBaseCooldown = 30 * time.Second
+	internalGateDNSMax       = 5 * time.Minute
+	internalGateFetchMax     = 2 * time.Minute
+	internalGateLogWindow    = 5 * time.Minute
+	// internalGateProbeInterval is the aggregate probe budget
+	// per purpose across distinct targets.
+	internalGateProbeInterval = 2 * time.Minute
+	// internalGateProbeStale bounds a claimed probe whose dial
+	// never records an outcome (panic/abandoned caller).
+	internalGateProbeStale = 60 * time.Second
+)
+
+type internalGateEntry struct {
+	failures   int
+	cooldownTo time.Time
+	lastLog    time.Time
+	suppressed int
+	// Per-class split of suppressed (2026-12-21): a private-
+	// range refused rate and the internal-DNS timeout storm
+	// are different sources; folding them into one number
+	// made the log read as if the storm were back. Behaviour
+	// is unchanged — only the counting display splits.
+	suppressedTimeout int
+	suppressedRefused int
+	suppressedOther   int
+	probing           bool
+	probeStart        time.Time
+}
+
+// dialFailureClass buckets a dial failure for the suppressed
+// count display: timeout / refused / other.
+func dialFailureClass(err error) string {
+	if isDialTimeoutError(err) {
+		return "timeout"
+	}
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "connection refused") {
+		return "refused"
+	}
+	return "other"
+}
+
+type internalGateProbeMark struct {
+	key string
+	at  time.Time
+}
+
+var (
+	internalGateMu      sync.Mutex
+	internalGateEntries = map[string]*internalGateEntry{}
+	internalGateProbes  = map[string]internalGateProbeMark{}
+	// internalGateNow is a test seam.
+	internalGateNow = time.Now
+)
+
+// internalPurposeLabel returns the fixed desensitized purpose
+// enum for an internal dial. Anything outside the allowlist
+// collapses to "inner" so a caller can never smuggle a URL,
+// provider name or credential into the log through this field.
+func internalPurposeLabel(metadata *C.Metadata) string {
+	if metadata == nil {
+		return "inner"
+	}
+	switch metadata.InternalPurpose {
+	case "dns", "provider-proxy", "provider-rule", "geo", "core-update", "external-ui":
+		return metadata.InternalPurpose
+	default:
+		return "inner"
+	}
+}
+
+func internalGateKey(metadata *C.Metadata) string {
+	// Network is part of the key: a UDP socket opening always
+	// succeeds, and its success must not clear the TCP failure
+	// streak for the same host:port (and vice versa).
+	return internalPurposeLabel(metadata) + "|" +
+		metadata.NetWork.String() + "|" +
+		strings.ToLower(metadata.RemoteAddress())
+}
+
+func internalGateApplies(metadata *C.Metadata, proxyName string) bool {
+	return metadata != nil &&
+		metadata.Type == C.INNER &&
+		!metadata.InternalManual &&
+		proxyName == "DIRECT"
+}
+
+// isDialTimeoutError is the narrower timeout-only class used
+// by the generic retry loop (user traffic included); the gate
+// itself arms on the wider isDialFailureError below.
+func isDialTimeoutError(err error) bool {
+	if err == nil {
+		return false
+	}
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "i/o timeout") ||
+		strings.Contains(text, "deadline exceeded") ||
+		strings.Contains(text, "tls handshake timeout")
+}
+
+// isDialFailureError reports whether err is a dial failure
+// class that arms the gate: the target did not answer or
+// actively refused, so retrying at caller rate only burns
+// battery. Caller-side cancellation (race loser, shutdown,
+// TUN transition) is deliberately excluded — it says nothing
+// about the target.
+func isDialFailureError(err error) bool {
+	if err == nil {
+		return false
+	}
+	text := strings.ToLower(err.Error())
+	for _, marker := range []string{
+		"i/o timeout",
+		"deadline exceeded",
+		"tls handshake timeout",
+		"connection refused",
+		"connection reset",
+		"connection aborted",
+		"network is unreachable",
+		"no route to host",
+		"host is unreachable",
+		"unreachable",
+	} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+// internalGateCheck returns ErrInternalDirectCooldown when this
+// internal DIRECT target is still cooling down after repeated
+// failures, when another caller already holds the probe slot
+// for it, or when the purpose-wide probe budget is spent; the
+// caller must not dial. A passing check on a previously failed
+// target claims the single-flight probe slot, released by
+// internalGateRecord. First-ever dials (no entry) and healthy
+// targets are never claimed or budgeted, so concurrent DNS
+// queries to a working server are untouched.
+func internalGateCheck(metadata *C.Metadata, proxyName string) error {
+	if !internalGateApplies(metadata, proxyName) {
+		return nil
+	}
+	internalGateMu.Lock()
+	defer internalGateMu.Unlock()
+	key := internalGateKey(metadata)
+	entry := internalGateEntries[key]
+	if entry == nil || entry.failures == 0 {
+		// No failure streak (a log-only entry from a canceled
+		// dial): never claim or budget a healthy target.
+		return nil
+	}
+	now := internalGateNow()
+	reject := func() error {
+		retryAfter := time.Until(entry.cooldownTo).Round(time.Second)
+		if retryAfter < 0 {
+			retryAfter = 0
+		}
+		return fmt.Errorf("%w (purpose=%s, retry after %s)",
+			ErrInternalDirectCooldown,
+			internalPurposeLabel(metadata),
+			retryAfter)
+	}
+	if !now.After(entry.cooldownTo) {
+		return reject()
+	}
+	if entry.probing && now.Sub(entry.probeStart) < internalGateProbeStale {
+		return reject()
+	}
+	purpose := internalPurposeLabel(metadata)
+	if mark, ok := internalGateProbes[purpose]; ok &&
+		mark.key != key && now.Sub(mark.at) < internalGateProbeInterval {
+		return reject()
+	}
+	entry.probing = true
+	entry.probeStart = now
+	internalGateProbes[purpose] = internalGateProbeMark{key: key, at: now}
+	return nil
+}
+
+// internalGateRecord folds one dial outcome into the gate.
+func internalGateRecord(metadata *C.Metadata, proxyName string, err error) {
+	if metadata == nil || metadata.Type != C.INNER || proxyName != "DIRECT" {
+		return
+	}
+	internalGateMu.Lock()
+	defer internalGateMu.Unlock()
+	key := internalGateKey(metadata)
+	if err == nil {
+		delete(internalGateEntries, key)
+		return
+	}
+	entry := internalGateEntries[key]
+	if entry != nil && !metadata.InternalManual {
+		// Release the probe claim this dial held, whatever the
+		// outcome class; a manual dial never claimed one.
+		entry.probing = false
+	}
+	if errors.Is(err, ErrInternalDirectCooldown) || !isDialFailureError(err) {
+		return
+	}
+	if entry == nil {
+		entry = &internalGateEntry{}
+		internalGateEntries[key] = entry
+	}
+	entry.failures++
+	maxCooldown := internalGateFetchMax
+	if internalPurposeLabel(metadata) == "dns" {
+		maxCooldown = internalGateDNSMax
+	}
+	cooldown := internalGateBaseCooldown << (entry.failures - 1)
+	if cooldown > maxCooldown || cooldown <= 0 {
+		cooldown = maxCooldown
+	}
+	entry.cooldownTo = internalGateNow().Add(cooldown)
+}
+
+// internalGateShouldLog dedupes repeated internal DIRECT dial
+// warnings: at most one line per (purpose, target) per window.
+// The suppressed count folds only real dial failures, so
+// visible + suppressed is the real attempt rate. A cooldown
+// rejection never dialed: it is silent and uncounted. Other
+// error classes (canceled, TUN transitioning) are deduped
+// silently so churn cannot flood the log either.
+func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bool {
+	if !internalGateApplies(metadata, proxyName) {
+		return true
+	}
+	if err == nil {
+		return true
+	}
+	if errors.Is(err, ErrInternalDirectCooldown) {
+		return false
+	}
+	internalGateMu.Lock()
+	defer internalGateMu.Unlock()
+	key := internalGateKey(metadata)
+	entry := internalGateEntries[key]
+	if entry == nil {
+		entry = &internalGateEntry{}
+		internalGateEntries[key] = entry
+	}
+	now := internalGateNow()
+	if !entry.lastLog.IsZero() && now.Sub(entry.lastLog) < internalGateLogWindow {
+		if isDialFailureError(err) {
+			entry.suppressed++
+			switch dialFailureClass(err) {
+			case "timeout":
+				entry.suppressedTimeout++
+			case "refused":
+				entry.suppressedRefused++
+			default:
+				entry.suppressedOther++
+			}
+		}
+		return false
+	}
+	if entry.suppressed > 0 {
+		log.Warnln("[TCP] dial DIRECT (purpose=%s) %s --> %s suppressed %d repeated dial failure warnings (timeout %d, refused %d, other %d) in the last %s",
+			internalPurposeLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(),
+			entry.suppressed, entry.suppressedTimeout, entry.suppressedRefused,
+			entry.suppressedOther, internalGateLogWindow)
+		entry.suppressed = 0
+		entry.suppressedTimeout = 0
+		entry.suppressedRefused = 0
+		entry.suppressedOther = 0
+	}
+	entry.lastLog = now
+	return true
+}

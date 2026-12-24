@@ -1,15 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-<title>埃塞俄比亚</title>
-<defs><mask id="et-board" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="144" height="144" mask-type="alpha"><path d="M 116.6452 21.4745 c 8.96084 0 13.44126 0 16.86385 1.7439 a 16 16 0 0 1 6.99226 6.99226 c 1.7439 3.42259 1.7439 7.90301 1.7439 16.86385 L 142.2452 96.4526 c 0 8.96084 0 13.44126 -1.7439 16.86385 a 16 16 0 0 1 -6.99226 6.99226 c -3.42259 1.7439 -7.90301 1.7439 -16.86385 1.7439 L 26.929 122.0526 c -8.96084 0 -13.44126 0 -16.86385 -1.7439 a 16 16 0 0 1 -6.99226 -6.99226 c -1.7439 -3.42259 -1.7439 -7.90301 -1.7439 -16.86385 L 1.329 47.0745 c 0 -8.96084 0 -13.44126 1.7439 -16.86385 a 16 16 0 0 1 6.99226 -6.99226 c 3.42259 -1.7439 7.90301 -1.7439 16.86385 -1.7439 Z" fill="#FFFFFF" /></mask>
-<linearGradient id="et-green" x1="72" y1="21.4745" x2="72" y2="55.4" gradientUnits="userSpaceOnUse"><stop stop-color="#35C879" /><stop offset="1" stop-color="#008344" /></linearGradient>
-<linearGradient id="et-yellow" x1="72" y1="21.4745" x2="72" y2="88.9" gradientUnits="userSpaceOnUse"><stop stop-color="#FFDD3D" /><stop offset="1" stop-color="#F7BE00" /></linearGradient>
-<linearGradient id="et-red" x1="72" y1="88.3" x2="72" y2="122.0526" gradientUnits="userSpaceOnUse"><stop stop-color="#FF3F3E" /><stop offset="1" stop-color="#C00405" /></linearGradient>
-<linearGradient id="et-blue" x1="72" y1="49.8" x2="72" y2="93.8" gradientUnits="userSpaceOnUse"><stop stop-color="#3B7FE4" /><stop offset="1" stop-color="#1A359E" /></linearGradient></defs>
-<g mask="url(#et-board)">
-<path d="M 1.329 21.4745 h 140.9162 v 100.5781 h -140.9162 Z" fill="url(#et-red)" stroke="url(#et-red)" stroke-width="0.6" stroke-linejoin="round" />
-<path d="M 1.329 21.4745 h 140.9162 v 67.4 h -140.9162 Z" fill="url(#et-yellow)" stroke="url(#et-yellow)" stroke-width="0.6" stroke-linejoin="round" />
-<path d="M 1.329 21.4745 h 140.9162 v 33.9 h -140.9162 Z" fill="url(#et-green)" stroke="url(#et-green)" stroke-width="0.6" stroke-linejoin="round" />
-<circle cx="71.7871" cy="71.7636" r="21.8" fill="url(#et-blue)" stroke="url(#et-blue)" stroke-width="0.6" />
-<path d="m 61.97625,56.76233 l -1.34531,0.88634 l 4.86381,6.49986 l 1.30392,-0.78786 z m 6.08494,15.3633 l -2.00762,-1.33937 l 0.82788,-2.50146 l -9.95529,0.13788 l -2.89759,-2.10753 l 13.59797,-0.13788 l 2.52504,-7.26802 l 1.36601,2.95448 z m 15.83326,-13.92546 l -1.30392,-0.94543 l -5.02939,6.38168 l 1.15904,0.92574 z M 70.35856,68.34389 l 0.7244,-2.20601 l 2.75271,0 L 70.68972,57.11686 l 1.24182,-3.24993 l 4.2429,12.29064 l 8.03046,0.09848 l -2.52504,2.10753 z m 18.75154,10.08463 l 0.55882,-1.45754 l -7.92698,-2.61964 l -0.57952,1.37876 z m -14.30167,-9.1392 l 2.42156,-0.0197 l 0.84858,2.48176 l 8.03046,-5.61352 l 3.64268,0.11818 l -10.99014,7.62256 l 2.38016,7.32711 l -2.89759,-1.65451 z m -4.09802,20.09048 l 1.63507,0.03939 l 0.06209,-7.9771 l -1.53158,-0.09848 z m 4.55335,-15.81633 l 0.78649,2.18632 l -2.21459,1.57572 l 8.15464,5.45594 l 1.03485,3.30902 l -11.09363,-7.48469 l -6.51958,4.47112 l 0.7244,-3.15145 l 9.10671,-6.36198 z m -21.38007,2.56055 l 0.47603,1.47724 l 8.00976,-2.40298 l -0.41394,-1.41815 z m 17.21996,-0.78786 l -1.94552,1.39845 l -2.23528,-1.51663 l -2.93898,9.06041 l -2.98038,1.96965 l 4.03593,-12.34973 l -6.49888,-4.53021 l 3.37362,-0.31514 z" fill="url(#et-yellow)" fill-rule="evenodd" />
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144">
+<title>Ethiopia</title>
+<!-- Authentic flag artwork: flag-icons by Panayiotis Lipiridis, MIT License (see assets/route_svg/FLAG_ICONS_LICENSE.txt). Cropped to a rounded 4:3 board; details unaltered. -->
+<defs><clipPath id="board"><rect x="2" y="19.5" width="140" height="105" rx="14"/></clipPath></defs>
+<g clip-path="url(#board)"><g transform="translate(2 19.5) scale(0.21875)"><defs>
+    <clipPath id="et-a">
+      <path fill-opacity=".7" d="M-61.3 0h682.7v512H-61.3z" />
+    </clipPath>
+  </defs>
+  <path fill="#078930" d="M0 0h640v160H0z" />
+  <path fill="#fcdd09" d="M0 160h640v160H0z" />
+  <path fill="#da121a" d="M0 320h640v160H0z" />
+  <g fill-rule="evenodd" stroke-width="1pt" clip-path="url(#et-a)" transform="matrix(.94 0 0 .94 74 -8.5)">
+    <circle cx="534.2" cy="353" r="199.7" fill="#0f47af" transform="matrix(.54 0 0 .54 -25.8 74)" />
+    <path fill="#fcdd09" d="m214.3 188.2-6.5 4.5 23.5 33 6.3-4zm29.4 78-9.7-6.8 4-12.7-48.1.7-14-10.7 65.7-.7 12.2-36.9 6.6 15zm76.5-70.7-6.3-4.8-24.3 32.4 5.6 4.7zM254.8 247l3.5-11.2h13.3L256.4 190l6-16.5 20.5 62.4 38.8.5-12.2 10.7zm90.6 51.2 2.7-7.4-38.3-13.3-2.8 7zm-69.1-46.4 11.7-.1 4.1 12.6 38.8-28.5 17.6.6-53.1 38.7 11.5 37.2-14-8.4zm-19.8 102 7.9.2.3-40.5-7.4-.5zm22-80.3 3.8 11.1-10.7 8 39.4 27.7 5 16.8-53.6-38-31.5 22.7 3.5-16 44-32.3zm-103.3 13 2.3 7.5 38.7-12.2-2-7.2zm83.2-4-9.4 7.1-10.8-7.7-14.2 46-14.4 10 19.5-62.7-31.4-23 16.3-1.6z" />
+  </g>
+</g></g>
+<rect x="2.75" y="20.25" width="138.5" height="103.5" rx="13.25" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="1.5"/>
 </svg>

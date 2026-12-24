@@ -71,43 +71,46 @@ void main() {
     );
   }
 
-  group('glass premise: the canonical tokens are translucent', () {
+  group('module premise: surface tokens are the sign shades', () {
     for (final def in zodiacThemes) {
-      test('${def.id} surface tokens sit in the glass band', () {
+      test('${def.id} dark surface is the background dark shade', () {
         final variant = def.dark;
         for (final token in [variant.surface, variant.surfaceVariant]) {
-          expect(
-            token.a,
-            inInclusiveRange(0.03, 0.12),
-            reason: '${def.id} token $token must be dark-field glass',
-          );
-          // White-based: the rgb channels are equal and bright, so the
-          // fill lightens the field instead of tinting it.
-          expect(token.r, token.g);
-          expect(token.g, token.b);
-          expect(token.r, greaterThan(0.9));
+          expect(token.a, 1.0, reason: '${def.id} token $token opaque');
         }
+        expect(
+          variant.surface.computeLuminance(),
+          lessThan(variant.backgroundBase.computeLuminance()),
+          reason: '${def.id} module below background',
+        );
+        expect(
+          variant.surfaceVariant.computeLuminance(),
+          greaterThan(variant.surface.computeLuminance()),
+          reason: '${def.id} inner step above module',
+        );
       });
     }
   });
 
+  // Warm frosted ruling (2026-12-19, contentFillFor): the dark
+  // module face steps up toward cream-white (0x14FFF0E1 blend,
+  // float by lightness, no shadow) at alpha 0.66; the earlier
+  // flat alpha 0.80 shade read as a solid slab.
+  Color moduleFill(ZodiacThemeDef def) => Color.alphaBlend(
+    const Color(0x14FFF0E1),
+    def.dark.surface,
+  ).withValues(alpha: 0.66);
+
   group('every theme paints glass cards', () {
     for (final def in zodiacThemes) {
-      testWidgets('${def.id} card fill is the porcelain token', (tester) async {
+      testWidgets('${def.id} card fill is the module shade, borderless', (
+        tester,
+      ) async {
         final card = await pumpCard(tester, themeFor(def));
-        expect(
-          card.fill,
-          PorcelainSurface.fillFor(Brightness.dark),
-          reason: def.id,
-        );
-        // T607: the card border is surface ink — anchored with the
-        // surfaces (dark ← pisces 祭蓝深沉） for every theme.
-        expect(
-          card.side?.color,
-          surfaceAnchorFor(Brightness.dark).outline,
-          reason: def.id,
-        );
-        expect(card.side?.width, 1.0, reason: def.id);
+        expect(card.fill, moduleFill(def), reason: def.id);
+        // Representative-colour edition: modules are matte and
+        // borderless; only the selected state draws a border.
+        expect(card.side, BorderSide.none, reason: def.id);
         expect(
           card.shadows,
           0,
@@ -115,7 +118,7 @@ void main() {
         );
       });
 
-      testWidgets('${def.id} selected card fill is the tinted porcelain', (
+      testWidgets('${def.id} selected card fill is the tinted module shade', (
         tester,
       ) async {
         final card = await pumpCard(tester, themeFor(def), selected: true);
@@ -131,20 +134,16 @@ void main() {
           card.fill,
           Color.alphaBlend(
             scheme.primary.withValues(alpha: 0.10),
-            PorcelainSurface.fillFor(Brightness.dark),
+            moduleFill(def),
           ),
           reason: def.id,
         );
-        expect(
-          card.fill,
-          isNot(PorcelainSurface.fillFor(Brightness.dark)),
-          reason: def.id,
-        );
+        expect(card.fill, isNot(moduleFill(def)), reason: def.id);
         expect(card.side?.color, scheme.primary, reason: def.id);
         expect(card.side?.width, 2.0, reason: def.id);
       });
 
-      testWidgets('${def.id} list item frame paints the porcelain token', (
+      testWidgets('${def.id} list item frame paints the module shade', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -170,11 +169,7 @@ void main() {
         }
 
         tester.element(find.byType(ContinuousListItem)).visitChildren(visit);
-        expect(
-          frameColor,
-          PorcelainSurface.fillFor(Brightness.dark),
-          reason: def.id,
-        );
+        expect(frameColor, moduleFill(def), reason: def.id);
       });
     }
   });
@@ -184,8 +179,9 @@ void main() {
     // the legacy solid fallback this group used to pin: the fill is
     // the PorcelainSurface token with or without the zodiac extension
     // (production always registers it; the fallback only ever fired
-    // in isolated widget tests). The shadow stack is unchanged.
-    testWidgets('plain dark theme paints the token fill and its shadows', (
+    // in isolated widget tests). No-shadow ruling (2026-12-19):
+    // modules float by lightness, so no shadow stack either.
+    testWidgets('plain dark theme paints the token fill, no shadows', (
       tester,
     ) async {
       final scheme = ColorScheme.fromSeed(
@@ -194,7 +190,7 @@ void main() {
       );
       final card = await pumpCard(tester, ThemeData(colorScheme: scheme));
       expect(card.fill, PorcelainSurface.fillFor(Brightness.dark));
-      expect(card.shadows, greaterThan(0));
+      expect(card.shadows, 0);
     });
   });
 }

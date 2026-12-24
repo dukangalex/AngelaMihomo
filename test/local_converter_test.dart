@@ -19,8 +19,24 @@ import 'package:flutter_test/flutter_test.dart';
 /// difference normalized away: the reference rewrites
 /// rule-file URLs to its own mirror origin
 /// (https://golden.test/rules/`dst`); the local port
-/// points them at the official upstream sources, which
-/// the test maps back to the mirror form.
+/// points them at the project's own geo-data channel
+/// (T656), which the test maps back to the mirror form.
+///
+/// A second deliberate difference is baked into the
+/// fixtures themselves (combined16): VMess/VLESS proxies
+/// carry packet-encoding: xudp by default in the local
+/// converter (UDP encapsulation adapter registry), ahead
+/// of the dual-warehouse reference; the expected YAML was
+/// updated with that one field per such node. When the
+/// dual warehouse syncs the same rule, regenerated
+/// fixtures should match without the hand edit.
+///
+/// A third deliberate difference (T696): the local
+/// skeleton carries the 学术科研 group, its scholar
+/// rule-provider and four rules ahead of the dual
+/// warehouse; expected YAML carries that insertion
+/// (members mirroring the FCM group) until the dual
+/// warehouse syncs the academic group.
 
 Object? _normalize(Object? v) {
   if (v is String) {
@@ -287,6 +303,37 @@ void main() {
     });
   });
 
+  // Group-default口径 (T556 + 2026-12-21 chain定版): the local
+  // converter generates no chain groups (链式入口/链式落地 come
+  // from a chained subscription or the core chain pass, both
+  // aligned to default-auto in core alignGroupDefaults); the
+  // groups it does generate lead with their aligned default —
+  // region groups with their paired auto subgroup, 默认代理
+  // with 自动选择, strategy groups with 默认代理. Manual
+  // members stay listed behind the default.
+  test('generated group defaults lead with the aligned default', () async {
+    final converter = LocalConverter(
+      fetcher: (_, _) async => throw Exception('unused'),
+      skeletonJson: skeleton,
+    );
+    final result = await converter.convert(
+      'ss://YWVzLTI1Ni1nY206cHc=@hk1.example.com:8388#香港 01|'
+      'ss://YWVzLTI1Ni1nY206cHc=@hk2.example.com:8388#香港 02|'
+      'ss://YWVzLTI1Ni1nY206cHc=@jp1.example.com:8388#日本 01',
+    );
+    final parsed = yamlLoadPlain(result.yaml) as Map;
+    final groups = {
+      for (final g in parsed['proxy-groups'] as List)
+        (g as Map)['name'] as String: g,
+    };
+    expect(groups.containsKey('链式入口'), isFalse);
+    expect(groups.containsKey('链式落地'), isFalse);
+    expect((groups['香港']!['proxies'] as List).first, '香港-自动选择');
+    expect(groups['香港']!['type'], 'select');
+    expect((groups['默认代理']!['proxies'] as List).first, '自动选择');
+    expect((groups['Claude']!['proxies'] as List).first, '默认代理');
+  });
+
   test('skeleton has no unmapped rule origin left', () {
     final converter = LocalConverter(
       fetcher: (_, _) async => throw Exception('unused'),
@@ -300,5 +347,20 @@ void main() {
       r'__PUBLIC_ORIGIN__/rules/([^"]+)',
     ).allMatches(skeleton).map((m) => m.group(1)!).toSet();
     expect(all.difference(kConverterRuleUrls.keys.toSet()), isEmpty);
+  });
+
+  test('rule URLs use the project geo channel, never upstream (T656)', () {
+    expect(kConverterRuleUrls.length, 45);
+    for (final e in kConverterRuleUrls.entries) {
+      expect(
+        e.value,
+        startsWith(
+          'https://github.com/dukangalex/angelamihomo-geo/'
+          'releases/download/geo-data-',
+        ),
+        reason: e.key,
+      );
+      expect(e.value.contains('MetaCubeX'), isFalse, reason: e.key);
+    }
   });
 }

@@ -28,6 +28,7 @@ import (
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/common/yaml"
 	"github.com/metacubex/mihomo/component/age"
+	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/iface"
 	"github.com/metacubex/mihomo/component/mmdb"
 	"github.com/metacubex/mihomo/component/resolver"
@@ -60,14 +61,22 @@ var (
 )
 
 func init() {
-	// Memory discipline (T208, measured 2026-11-17): the dashboard's
-	// memory figure counts heap the runtime holds on to, and the
-	// default GC target (GOGC=100) lets it sit at roughly twice the
-	// live set. Halving the GC target and adding a generous soft
-	// limit keeps the resident figure close to the live set without
-	// starving bursty work (config applies, provider syncs).
-	debug.SetGCPercent(50)
-	debug.SetMemoryLimit(128 << 20)
+	// Memory discipline (T208; retuned combined21, 2026-12-23):
+	// the home figure counts heap the runtime holds on to
+	// (in-use + retained idle + stack). At GOGC=50 with a
+	// 128MiB soft limit the heap goal sits at 1.5x the live
+	// set, and a 52-connection reading of 93.69MB was mostly
+	// that headroom plus retained idle pages: a synthetic
+	// 52-connection probe (live floor ~60MiB, ~20MB/s churn)
+	// read p50 91.2MiB (alloc 72.1 incl. garbage, retained
+	// 17.7) at the old parameters. GOGC=20 with a 72MiB soft
+	// limit read p50 65.1 / max 66.6MiB on the same probe;
+	// a 68MiB limit thrashed (GC CPU 9.7% vs ~1.2% at 72MiB,
+	// 0.2% at the old parameters, all under heavy churn).
+	// The limit is soft: bursty work (config applies,
+	// provider syncs) may exceed it rather than stall.
+	debug.SetGCPercent(20)
+	debug.SetMemoryLimit(72 << 20)
 	toolbox.Setup(toolbox.Host{
 		Notify: func(kind string, data any) {
 			sendMessage(Message{Type: MessageType(kind), Data: data})
@@ -75,7 +84,7 @@ func init() {
 		State: func() (bool, *config.Config, *config.RawConfig) {
 			runLock.Lock()
 			defer runLock.Unlock()
-			return isRunning, currentConfig, currentRawConfig
+			return isRunning.Load(), currentConfig, currentRawConfig
 		},
 		AgeLock: &ageMutex,
 	})
@@ -99,6 +108,7 @@ func handleInitClash(paramsString string) bool {
 		ensureLogSubscriber()
 		initPermissionGuard(params.HomeDir)
 		startIPv6Monitor()
+		startMemGovernor()
 	}
 	return isInit
 }
@@ -106,9 +116,9 @@ func handleInitClash(paramsString string) bool {
 func handleStartListener() bool {
 	runLock.Lock()
 	defer runLock.Unlock()
-	isRunning = true
+	isRunning.Store(true)
 	if err := updateListeners(); err != nil {
-		isRunning = false
+		isRunning.Store(false)
 		listener.StopListener()
 		log.Errorln("[APP] listener start failed: %v", err)
 		return false
@@ -117,12 +127,37 @@ func handleStartListener() bool {
 	return true
 }
 
+// stopReclaimInFlight guards the asynchronous post-stop memory
+// reclaim so repeated stops cannot stack concurrent forced GCs.
+var stopReclaimInFlight atomic.Bool
+
 func handleStopListener() bool {
 	runLock.Lock()
-	defer runLock.Unlock()
-	isRunning = false
+	isRunning.Store(false)
 	listener.StopListener()
 	toolbox.FlushTrafficStats()
+	runLock.Unlock()
+	// Stopping the listener drops the connection working set,
+	// but the freed heap pages stay resident until the next GC
+	// cycle or suspend — on a phone that idle PSS is what the
+	// system reclaims by killing the process. Return it now,
+	// asynchronously so the stop itself stays fast, with the
+	// same FreeOSMemory+purge pairing the suspend path uses.
+	// A restart that lands first cancels the reclaim: forcing
+	// a GC into fresh startup work would only add jank.
+	if stopReclaimInFlight.CompareAndSwap(false, true) {
+		go func() {
+			defer stopReclaimInFlight.Store(false)
+			runLock.Lock()
+			running := isRunning.Load()
+			runLock.Unlock()
+			if running {
+				return
+			}
+			debug.FreeOSMemory()
+			purgeNativeMemory()
+		}()
+	}
 	return true
 }
 
@@ -151,8 +186,25 @@ func handleShutdown() bool {
 	stopListeners()
 	executor.Shutdown()
 	tryUnloadGeoData()
+	// Shutdown drops the configuration; tryUnloadGeoData may
+	// still see geo usage in the resident raw config and keep
+	// the matcher caches. Nothing can match rules after
+	// shutdown, so clear them unconditionally — a later init
+	// rebuilds on demand instead of inheriting stale matchers.
+	geodata.ClearGeoSiteCache()
+	geodata.ClearGeoIPCache()
 	handleClearRequests()
 	handleClearLogs()
+	// Memory bound (combined23): shutdown must release the
+	// resident configuration and Rust artefacts too, not just
+	// listeners/geo/history. A retained raw+parsed config
+	// pair is a full rule/provider copy; across the
+	// profile-switch/restart cycles the real-device log
+	// shows (16 restarts in one hour) each retained copy
+	// stacks. The next setup rebuilds from the profile.
+	resetRustShadowState()
+	currentConfig = nil
+	currentRawConfig = nil
 	isStreamingRequests.Store(false)
 	isStreamingLogs.Store(false)
 	if logSubscriber != nil {
@@ -165,6 +217,11 @@ func handleShutdown() bool {
 	runLock.Lock()
 	lastAppliedSetupKey = ""
 	lastAppliedSetupGlobal = ""
+	// Drop the cached provider map with the configuration it
+	// described; every reader refreshes from the live tunnel
+	// maps before use, so nothing may keep the closed
+	// providers (and their rule/proxy payloads) pinned.
+	externalProviders = nil
 	runLock.Unlock()
 	isInit = false
 	return true
@@ -202,13 +259,9 @@ func handleDecryptAgeConfig(params *DecryptAgeConfigParams) string {
 }
 
 type proxiesPayload struct {
-	Names []string `json:"names"`
-	Types []string `json:"types"`
-	// Transports parallels Types: the stream transport (network
-	// option) for outbounds that have one, "" otherwise. The app
-	// shows it next to the protocol on node cards.
-	Transports []string       `json:"transports"`
-	Groups     []groupPayload `json:"groups"`
+	Names  []string       `json:"names"`
+	Types  []string       `json:"types"`
+	Groups []groupPayload `json:"groups"`
 }
 
 type groupPayload struct {
@@ -303,10 +356,9 @@ func orderedGroupNames(proxies map[string]constant.Proxy) []string {
 func marshalProxies(proxies map[string]constant.Proxy) ([]byte, error) {
 	groupNames := orderedGroupNames(proxies)
 	payload := proxiesPayload{
-		Names:      make([]string, 0, len(proxies)),
-		Types:      make([]string, 0, len(proxies)),
-		Transports: make([]string, 0, len(proxies)),
-		Groups:     make([]groupPayload, 0, len(groupNames)),
+		Names:  make([]string, 0, len(proxies)),
+		Types:  make([]string, 0, len(proxies)),
+		Groups: make([]groupPayload, 0, len(groupNames)),
 	}
 	indexes := make(map[string]int, len(proxies))
 	indexOf := func(member constant.Proxy) int {
@@ -321,11 +373,6 @@ func marshalProxies(proxies map[string]constant.Proxy) ([]byte, error) {
 		indexes[name] = index
 		payload.Names = append(payload.Names, name)
 		payload.Types = append(payload.Types, member.Type().String())
-		transport := ""
-		if t, ok := member.Adapter().(interface{ Transport() string }); ok {
-			transport = t.Transport()
-		}
-		payload.Transports = append(payload.Transports, transport)
 		return index
 	}
 	nows := make(map[string]string, len(groupNames))
@@ -801,6 +848,11 @@ func handleSideLoadExternalProvider(providerName string, data []byte, fn func(va
 	go func() {
 		runLock.Lock()
 		defer runLock.Unlock()
+		// Refresh from the live tunnel maps first (same T647 M3
+		// discipline as the other provider handlers): the cached
+		// map is cleared on setup/shutdown and can otherwise name
+		// a provider a config switch already closed.
+		externalProviders = getExternalProvidersRaw()
 		externalProvider, exist := externalProviders[providerName]
 		if !exist {
 			fn("external provider is not exist")
@@ -905,7 +957,13 @@ func recordLogHistory(entry logEntry) {
 	logHistoryLock.Lock()
 	defer logHistoryLock.Unlock()
 	if len(logHistory) >= maxLogHistory {
-		logHistory = logHistory[1:]
+		// Shift in place and clear the tail slot instead of
+		// reslicing [1:]: a reslice keeps every evicted entry
+		// (payload strings included) pinned by the backing
+		// array until the next growth reallocates it.
+		copy(logHistory, logHistory[1:])
+		logHistory[len(logHistory)-1] = logEntry{}
+		logHistory = logHistory[:len(logHistory)-1]
 	}
 	logHistory = append(logHistory, entry)
 }
@@ -917,13 +975,27 @@ func ensureLogSubscriber() {
 	logSubscriber = log.Subscribe()
 	go func() {
 		for logData := range logSubscriber {
-			if logData.LogLevel < log.Level() {
+			// [MEM] governor splits are the black-box evidence
+			// for the ≤65MB core target: numbers only, one line
+			// per tick. They bypass both filters below — at the
+			// default error level (and at warning, for the
+			// under-target Info tick) the level filter dropped
+			// every split, so combined13 shipped with no
+			// composition evidence on desktop or spare at all.
+			isMem := isMemLogPayload(logData.Payload)
+			if !isMem && logData.LogLevel < log.Level() {
 				continue
 			}
 			entry := logEntry{Event: logData, Time: time.Now().UnixMilli()}
 			recordLogHistory(entry)
 			if !isStreamingLogs.Load() {
-				if logData.LogLevel != log.ERROR {
+				// Warning and above always reach the app (and
+				// its persisted runtime log), streaming or not:
+				// the 512-entry history is evicted by connection
+				// Info logs within minutes, so a Warn emitted at
+				// setup time (e.g. Rust whole-set fallback) was
+				// lost before the logs page ever opened.
+				if !isMem && logData.LogLevel < log.WARNING {
 					continue
 				}
 			}
@@ -1032,15 +1104,46 @@ func handleGetIpGeo(ip string, fn func(value string)) {
 	}()
 }
 
+// memStatsCache coalesces ReadMemStats calls inside a TTL
+// window. ReadMemStats stops the world briefly to snapshot
+// runtime counters; the home page polls the memory figure
+// every 2s, so an uncached read pays that pause 30x/minute
+// for a number that moves slowly. A 5s core-side cache cuts
+// the pause rate ~3x (a fresh read every ~6s of polling) at
+// the cost of a figure up to 5s
+// stale — invisible on a dashboard gauge. The on-demand core
+// status dialog keeps reading fresh stats; only the polled
+// home figure goes through the cache. The mutex is held
+// across the read so concurrent polls single-flight instead
+// of stacking pauses.
+type memStatsCache struct {
+	mu  sync.Mutex
+	at  time.Time
+	mem uint64
+}
+
+func (c *memStatsCache) get(now time.Time, ttl time.Duration, read func() uint64) uint64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.at.IsZero() && now.Sub(c.at) < ttl {
+		return c.mem
+	}
+	c.mem = read()
+	c.at = now
+	return c.mem
+}
+
+var homeMemoryCache memStatsCache
+
+const homeMemoryCacheTTL = 5 * time.Second
+
+func readMemoryBytes() uint64 {
+	return readMemSplit().reading
+}
+
 func handleGetMemory(fn func(value string)) {
 	go func() {
-		var m runtime.MemStats
-		runtime.ReadMemStats(&m)
-		var retainedIdle uint64
-		if m.HeapIdle > m.HeapReleased {
-			retainedIdle = m.HeapIdle - m.HeapReleased
-		}
-		mem := m.HeapInuse + retainedIdle + m.StackInuse
+		mem := homeMemoryCache.get(time.Now(), homeMemoryCacheTTL, readMemoryBytes)
 		fn(strconv.FormatUint(mem, 10))
 	}()
 }
@@ -1141,6 +1244,36 @@ func handleGetCoreStatus(fn func(value string)) {
 			ruleProvidersCount = len(tunnel.RuleProviders())
 		}
 
+		// Memory composition (combined23): GEO/external
+		// resources join the breakdown as entry counts —
+		// the resident scale behind the heap — alongside
+		// live connections and the bounded histories, so a
+		// heap step can be attributed instead of guessed.
+		var ruleProviderEntries int
+		for _, rp := range tunnel.RuleProviders() {
+			if rp != nil {
+				ruleProviderEntries += rp.Count()
+			}
+		}
+		var proxyProviderProxies int
+		for name, pr := range tunnel.Providers() {
+			if pr == nil || name == "default" || pr.VehicleType() == cp.Compatible {
+				continue
+			}
+			proxyProviderProxies += len(pr.Proxies())
+		}
+		connectionCount := 0
+		statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
+			connectionCount++
+			return true
+		})
+		logHistoryLock.RLock()
+		logHistoryCount := len(logHistory)
+		logHistoryLock.RUnlock()
+		requestHistoryLock.RLock()
+		requestHistoryCount := len(requestHistory)
+		requestHistoryLock.RUnlock()
+
 		hasMMDB, hasSite, hasASN := checkActiveGeoUsage()
 
 		var geodatas []string
@@ -1160,17 +1293,33 @@ func handleGetCoreStatus(fn func(value string)) {
 		}
 
 		status := map[string]any{
-			"physical":        physical,
-			"in-use":          inUse,
-			"reclaimable":     retainedIdle,
-			"goroutines":      runtime.NumGoroutine(),
-			"heap-objects":    m.HeapObjects,
-			"last-gc":         m.LastGC / 1000000,
+			"physical":     physical,
+			"in-use":       inUse,
+			"reclaimable":  retainedIdle,
+			"goroutines":   runtime.NumGoroutine(),
+			"heap-objects": m.HeapObjects,
+			"last-gc":      m.LastGC / 1000000,
+			// Live-set and GC-pressure gauges: HeapAlloc is the
+			// bytes actually reachable (vs HeapInuse spans),
+			// NextGC the heap target the collector aims at, and
+			// the permille keeps GCCPUFraction exact over JSON.
+			"heap-alloc":      m.HeapAlloc,
+			"heap-idle":       m.HeapIdle,
+			"heap-released":   m.HeapReleased,
+			"stack-inuse":     m.StackInuse,
+			"next-gc":         m.NextGC,
+			"num-gc":          m.NumGC,
+			"gc-cpu-permille": int(m.GCCPUFraction * 1000),
 			"rules":           len(tunnel.Rules()),
 			"proxies":         len(proxyNames),
 			"proxy-groups":    proxyGroupsCount,
 			"rule-providers":  ruleProvidersCount,
 			"proxy-providers": proxyProvidersCount,
+			"rule-provider-entries":  ruleProviderEntries,
+			"proxy-provider-proxies": proxyProviderProxies,
+			"connections":            connectionCount,
+			"log-history":            logHistoryCount,
+			"request-history":        requestHistoryCount,
 			"geodata-use":     geodataUse,
 			"version":         constant.Version,
 		}
@@ -1192,6 +1341,13 @@ func handleSetState(params string) {
 		state.CurrentState.TrafficStats,
 		state.CurrentState.CurrentProfileName,
 	)
+	configureHealthStore(state.CurrentState.DelayHistory)
+	configureSmartSensitivity(state.CurrentState.SmartSensitivity)
+	configureSmartNetwork(
+		state.CurrentState.DelayHistory && state.CurrentState.SmartNetwork,
+		state.CurrentState.NetworkKey,
+	)
+	configureSmartPick(state.CurrentState.DelayHistory && state.CurrentState.SmartPick)
 }
 
 func configSnippet(rawCfg *config.RawConfig) map[string]any {
@@ -1373,7 +1529,10 @@ func handleGetRuntimeConfig(params *SetupParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return string(out), nil
+	// The preview is a shareable surface: mask Tailscale keys
+	// (injected entry or profile-authored) before it leaves
+	// the core.
+	return redactTailscaleKeys(string(out)), nil
 }
 
 func walkYamlScalars(node *yamlv3.Node, visit func(*yamlv3.Node)) {
@@ -1591,6 +1750,7 @@ func init() {
 			value = int32(delay)
 		}
 		pushDelay(Delay{Url: url, Name: name, Value: value})
+		recordHealthSample(url, name, delay)
 	}
 	statistic.DefaultRequestNotify = func(c statistic.Tracker) {
 		info := c.Info()
@@ -1613,7 +1773,13 @@ func recordRequestHistory(info *statistic.TrackerInfo) {
 	requestHistoryLock.Lock()
 	defer requestHistoryLock.Unlock()
 	if len(requestHistory) >= maxRequestHistory {
-		requestHistory = requestHistory[1:]
+		// Shift in place and clear the tail slot instead of
+		// reslicing [1:]: a reslice keeps every evicted
+		// TrackerInfo pinned by the backing array until the
+		// next growth reallocates it.
+		copy(requestHistory, requestHistory[1:])
+		requestHistory[len(requestHistory)-1] = nil
+		requestHistory = requestHistory[:len(requestHistory)-1]
 	}
 	requestHistory = append(requestHistory, info)
 }

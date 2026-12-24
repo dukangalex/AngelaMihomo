@@ -613,26 +613,26 @@ class _ProviderItemState extends State<ProviderItem> {
   Widget _buildTitleRow(BuildContext context) {
     final subtitleText = provider.subscriptionInfo?.expireDesc;
 
-    return Row(
+    // Small-print sweep screenshot (2026-12-23): at
+    // titleLarge the name and the expiry reading shared
+    // one row and squeezed each other into mid-word
+    // wraps. Stack them: name in full on its own line,
+    // expiry under it at body size — both full display,
+    // neither shrunk.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Flexible(
-          child: EmojiText(
-            // T492: provider names wrap in full instead of
-            // ellipsizing on one line.
-            provider.name,
-            style: context.textTheme.titleMedium,
-          ),
+        EmojiText(
+          // T492: provider names wrap in full instead of
+          // ellipsizing on one line.
+          provider.name,
+          style: context.textTheme.titleLarge,
         ),
         if (subtitleText != null && subtitleText.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          Text('·', style: context.textTheme.labelMedium?.toLightFor(context)),
-          const SizedBox(width: 6),
+          const SizedBox(height: 2),
           Text(
             subtitleText,
-            // T543: the provider reading — secondary tier.
-            style: context.textTheme.labelMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodyMedium,
           ),
         ],
       ],

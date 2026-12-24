@@ -20,7 +20,7 @@ func TestVerifyProjectGeoPayload(t *testing.T) {
 	sum := sha256.Sum256(data)
 	sums := []byte(fmt.Sprintf("%s  geosite.dat\n", hex.EncodeToString(sum[:])))
 	sig := ed25519.Sign(priv, sums)
-	url := "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat"
+	url := "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat"
 
 	if !IsProjectGeoURL(url) {
 		t.Fatal("project URL not recognized")
@@ -48,7 +48,7 @@ func TestVerifyProjectGeoPayload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantSums := "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/sha256sums.txt"
+	wantSums := "https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/sha256sums.txt"
 	if sumsURL != wantSums || sigURL != wantSums+".sig" {
 		t.Fatalf("manifest URLs = %q %q", sumsURL, sigURL)
 	}

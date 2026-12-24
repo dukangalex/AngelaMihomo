@@ -74,7 +74,8 @@ class GenericIdentifiersPass(unittest.TestCase):
     def test_generic_fixture_text(self):
         text = ("'Mango Network Premium Plus (1)' node.example.com:443 "
                 "us1.example-node.com:443 user@example.com "
-                "home.ts.net +.ts.net 100.64.0.0/10 100.100.100.100")
+                "home.ts.net +.ts.net 100.64.0.0/10 100.100.100.100 "
+                "synth@example.invalid synth@node.example.invalid")
         self.assertEqual(rules(text), set())
 
     def test_ui_copy_not_subscription_name(self):
@@ -86,6 +87,12 @@ class GenericIdentifiersPass(unittest.TestCase):
                 "00000000-0000-0000-0000-000000000000 "
                 "https://example.com/sub?token=example-token-value-1234 "
                 "dns 223.5.5.5 and 8.8.8.8 doc 192.0.2.1 198.51.100.7")
+        self.assertEqual(rules(text), set())
+
+    def test_guide_placeholder_and_sequential_peers_pass(self):
+        # In-app guide placeholder suffix and the sequential synthetic
+        # peer addresses used by the Tailscale unit tests.
+        text = "my-pc.xxx.ts.net 100.64.0.2 100.64.0.3 100.64.0.4"
         self.assertEqual(rules(text), set())
 
     def test_public_ip_only_in_fixture_context(self):

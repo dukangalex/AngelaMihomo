@@ -1,22 +1,8 @@
-# govulncheck baseline (2026-12-11 second-pass audit, Go 1.26.12).
-# Toolchain upgrade 1.25.1 -> 1.26.12 cleared 31 of the original 45
-# reachable findings (stdlib). The 14 below are dependency-version
-# findings (x/net and friends pinned at 2025-era versions in the
-# vendored kernel); their fixes ride the Dependabot gomod PRs,
-# which need their own verification round for the version jumps.
-# Ratchet: new ids fail, stale ids warn. Remove entries as the
-# dependency bumps land.
-GO-2025-3503
-GO-2026-4918
-GO-2026-5026
-GO-2026-5970
-GO-2026-6603
-GO-2026-6610
-GO-2026-6611
-GO-2026-6612
-GO-2026-6617
-GO-2026-6865
-GO-2026-6888
-GO-2026-6940
-GO-2026-7051
-GO-2026-7052
+# govulncheck baseline. Empty since T654 (2026-12-17): the last 14
+# reachable dependency findings (x/net, x/text, klauspost/compress,
+# andybalholm/brotli, gobwas/ws at 2025-era pins) were cleared by
+# raising those pins in core, the vendored kernel and the kernel
+# test module; CI govulncheck (Go 1.26.12) reports 0 known
+# vulnerabilities in both modules. Ratchet: any new reachable
+# finding fails the gate; only add an entry here with a reason and
+# a removal plan.

@@ -13,6 +13,8 @@ package main
 // dictionary is kept as byte offsets into the mapping — tuples are
 // materialized one at a time per lookup instead of being held as Go
 // strings. The parsed footprint is just the two section indexes.
+// After 10 minutes without a lookup the database is unloaded
+// entirely (mapping released) and reloads lazily on next use.
 
 import (
 	"encoding/binary"
@@ -62,6 +64,17 @@ var (
 	cityStamp   time.Time
 	citySize    int64
 	cityChecked time.Time
+	// Idle unload: the database is only consulted for the
+	// exit-IP city label, yet once loaded its mapping (and,
+	// on heap-copy platforms, the ~30 MB copy) plus section
+	// indexes stayed resident for the life of the process.
+	// After cityIdleUnloadAfter without a lookup the backing
+	// store is released; the next lookup reloads lazily,
+	// exactly like the first. A var so tests can shrink it.
+	cityIdleUnloadAfter = 10 * time.Minute
+	cityLastUse         time.Time
+	cityIdleTimer       *time.Timer
+	cityIdleGen         uint64
 )
 
 // cityDBPath returns the expected location of the city database inside
@@ -78,8 +91,55 @@ func cityDBPath() string {
 // the file on disk has changed. Returns nil when no usable file exists.
 // The caller must hold cityMu: lookups read the (possibly mapped)
 // backing store, so a reload must never unmap it mid-lookup. The stat
-// check runs at most once per second; lookups stay cheap.
+// check runs at most once per second; lookups stay cheap. A
+// successful load/lookup also re-arms the idle-unload timer.
 func loadCityDBLocked() *cityDB {
+	db := loadCityDBLockedInner()
+	if db != nil {
+		touchCityLocked()
+	}
+	return db
+}
+
+// touchCityLocked records a use and (re)arms the idle-unload
+// timer. The generation counter makes a timer that fires
+// after a newer touch a no-op, so Stop() races cannot unload
+// a database that was just used. Caller must hold cityMu.
+func touchCityLocked() {
+	cityLastUse = time.Now()
+	cityIdleGen++
+	gen := cityIdleGen
+	if cityIdleTimer != nil {
+		cityIdleTimer.Stop()
+	}
+	cityIdleTimer = time.AfterFunc(cityIdleUnloadAfter, func() {
+		unloadCityIfIdle(gen)
+	})
+}
+
+// unloadCityIfIdle releases the database when no lookup has
+// touched it for cityIdleUnloadAfter. Runs on its own
+// goroutine; cityMu serializes it against lookups, so the
+// backing store is never unmapped mid-lookup.
+func unloadCityIfIdle(gen uint64) {
+	cityMu.Lock()
+	defer cityMu.Unlock()
+	if gen != cityIdleGen || cityLoaded == nil {
+		return
+	}
+	if idle := time.Since(cityLastUse); idle < cityIdleUnloadAfter {
+		// Fired early (clock step): re-arm for the remainder
+		// under the same generation.
+		cityIdleTimer = time.AfterFunc(cityIdleUnloadAfter-idle, func() {
+			unloadCityIfIdle(gen)
+		})
+		return
+	}
+	unloadCityDBLocked()
+	cityIdleTimer = nil
+}
+
+func loadCityDBLockedInner() *cityDB {
 	path := cityDBPath()
 	if path == "" {
 		return nil

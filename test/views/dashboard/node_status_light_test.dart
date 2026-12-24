@@ -104,10 +104,10 @@ List<Group> _fixtureGroups() {
 
 final _sagittarius = resolveZodiacTheme('sagittarius').dark;
 
-/// T607: the unmeasured/stopped grey is the variant's disabled tone
-/// (textSecondary at 45%) — surface ink, so under the surface
-/// anchor it is the pisces （祭蓝深沉） dark disabled tone.
-final _anchoredDisabled = surfaceAnchorFor(Brightness.dark).disabled;
+/// The unmeasured/stopped grey is the active variant's disabled
+/// tone (textSecondary at 45%) — sagittarius's own ink in the
+/// representative-colour edition (no surface anchor).
+final _anchoredDisabled = _sagittarius.disabled;
 
 Future<ProviderContainer> _pumpLight(
   WidgetTester tester, {

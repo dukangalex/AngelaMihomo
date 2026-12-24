@@ -311,7 +311,7 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
         colorScheme.outlineVariant.withValues(alpha: 0.5);
 
     final textStyle = context.textTheme.bodyMedium?.copyWith(
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: FontWeight.w500,
     );
 

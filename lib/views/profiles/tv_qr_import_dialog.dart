@@ -231,15 +231,16 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       if (!mounted) return;
       Navigator.of(context).pop();
       try {
-        final profile = await Profile.normal(
-          label: name,
-        ).saveFileWithString(content);
+        final profile = await Profile.normal(label: name)
+            .saveFileWithString(content);
         await globalState.appController.addProfile(profile);
         globalState.appController.toProfiles();
       } catch (e) {
+        final parts = profileImportFailurePartsOf(e);
         globalState.showMessage(
           title: appLocalizations.file,
-          message: TextSpan(text: failureNoticeOf(e)),
+          message: TextSpan(text: parts.summary),
+          detail: parts.detail,
           cancelable: false,
         );
       }

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:archive/archive_io.dart';
 import 'package:path/path.dart';
@@ -46,80 +45,19 @@ List<int> readBackupFile(ArchiveFile file) {
   return bytes;
 }
 
-/// Run [run] inside a fresh random subdirectory of [basePath]
-/// and always remove it afterwards. Backup export stages
-/// plaintext profile/config files here; they must live in the
-/// app's private temp area (never the shared system temp),
-/// under an unguessable name, and must not survive a failure
-/// halfway through encoding.
-Future<T> withPrivateTempDir<T>(
-  String basePath,
-  Future<T> Function(Directory dir) run,
-) async {
-  final base = Directory(basePath);
-  await base.create(recursive: true);
-  final random = Random.secure();
-  Directory? dir;
-  for (var attempt = 0; attempt < 16 && dir == null; attempt++) {
-    final suffix = List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-    final candidate = Directory(join(base.path, 'backup-$suffix'));
-    try {
-      await candidate.create();
-      dir = candidate;
-    } on FileSystemException {
-      // Name collision or a transient failure; retry with a
-      // fresh random name, then give up loudly.
-      if (attempt == 15) rethrow;
-    }
-  }
-  try {
-    return await run(dir!);
-  } finally {
-    try {
-      await dir!.delete(recursive: true);
-    } on FileSystemException {
-      // Best effort: a leftover random directory in the app
-      // temp area is swept by the OS, unlike the shared
-      // system temp this replaces.
-    }
-  }
-}
-
-/// A profile id becomes a file name (`<id>.yaml`) and a
-/// providers directory name, so an id from a backup archive
-/// must be a single safe path segment: no separators, no
-/// traversal, no drive/ADS colon, no NUL, not `.`/`..`.
-bool isSafeProfileId(String id) =>
-    id.isNotEmpty &&
-    id != '.' &&
-    id != '..' &&
-    !id.contains('/') &&
-    !id.contains(r'\') &&
-    !id.contains(':') &&
-    !id.contains('\u0000');
-
-/// Validate one backup entry path destined for the profiles
-/// tree. Throws [FormatException] on anything that could
-/// escape it. Shared by the restore staging and the
-/// pre-transaction validation, so both reject the same set.
-void validateBackupProfilePath(String rawName) {
-  final name = rawName.replaceAll(r'\', '/');
-  final parts = name.split('/');
-  if (posix.isAbsolute(name) ||
-      windows.isAbsolute(name) ||
-      name.contains(':') ||
-      name.contains('\u0000') ||
-      parts.contains('..') ||
-      parts.first != 'profiles') {
-    throw FormatException('Invalid profile backup path: $rawName');
-  }
-}
-
 // Serialize restores so two attempts cannot swap the same directory concurrently.
 final _restoreLock = Lock();
+
+/// Yield to the event loop every few files while applying a large
+/// archive. Each entry inflates synchronously in [readBackupFile];
+/// without yields a multi-thousand-file restore starves frame
+/// rendering for its whole duration — the progress dialog never
+/// paints and the success dialog's button stops responding.
+Future<void> _yieldEvery(int count) async {
+  if (count % 16 == 0) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
 
 /// Windows refuses to rename (or delete) a directory while any handle
 /// inside it is open — the running core, a file watcher, or Explorer
@@ -163,7 +101,9 @@ Future<void> _copyTreeInto(
 }) async {
   await target.create(recursive: true);
   final sourceFiles = await _relativeFiles(source);
+  var copied = 0;
   await for (final entity in source.list(recursive: true, followLinks: false)) {
+    await _yieldEvery(++copied);
     final destination = join(
       target.path,
       relative(entity.path, from: source.path),
@@ -225,10 +165,15 @@ Future<void> restoreBackupFiles(
   for (final profile in profiles) {
     final name = profile.name.replaceAll('\\', '/');
     final parts = name.split('/');
-    if (profile.isSymbolicLink) {
+    if (profile.isSymbolicLink ||
+        posix.isAbsolute(name) ||
+        windows.isAbsolute(name) ||
+        name.contains(':') ||
+        name.contains('\u0000') ||
+        parts.contains('..') ||
+        parts.first != 'profiles') {
       throw FormatException('Invalid profile backup path: ${profile.name}');
     }
-    validateBackupProfilePath(profile.name);
     if (!profile.isFile || name.endsWith('/')) continue;
     final relativeName = posix.normalize(parts.skip(1).join('/'));
     if (relativeName == '.' || !seen.add(relativeName.toLowerCase())) {
@@ -280,10 +225,12 @@ Future<void> restoreBackupFiles(
         }
       }
     }
+    var stagedCount = 0;
     for (final (name, profile) in entries) {
       final file = File(join(staged.path, name));
       await file.parent.create(recursive: true);
       await file.writeAsBytes(readBackupFile(profile), flush: true);
+      await _yieldEvery(++stagedCount);
     }
 
     // Snapshot the live tree by copying (never renaming it: Windows
@@ -351,34 +298,12 @@ const backupPasswordMinLength = 12;
 bool isBackupPasswordLongEnough(String password) =>
     password.isEmpty || password.length >= backupPasswordMinLength;
 
-/// Ceilings for a backup archive, checked against the
-/// directory headers before any entry is inflated: a zip
-/// bomb must be refused from its declared sizes, not after
-/// it has filled memory. Far above any real backup (profile
-/// YAML plus provider caches), far below a bomb.
-const maxBackupArchiveEntries = 10000;
-const maxBackupEntryBytes = 128 * 1024 * 1024;
-const maxBackupArchiveBytes = 512 * 1024 * 1024;
-
 ({Archive archive, bool encrypted}) decodeBackupArchive(
   InputStream input,
   String? password,
 ) {
   final decoder = ZipDecoder();
   final archive = decoder.decodeStream(input, password: password);
-  if (archive.files.length > maxBackupArchiveEntries) {
-    throw const FormatException('Backup archive has too many entries');
-  }
-  var declaredTotal = 0;
-  for (final file in archive.files) {
-    if (file.size < 0 || file.size > maxBackupEntryBytes) {
-      throw FormatException('Backup entry too large: ${file.name}');
-    }
-    declaredTotal += file.size;
-    if (declaredTotal > maxBackupArchiveBytes) {
-      throw const FormatException('Backup archive is too large');
-    }
-  }
   final encrypted = decoder.directory.fileHeaders.any(
     (header) => header.generalPurposeBitFlag & 0x1 != 0,
   );

@@ -11,62 +11,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/views/config/tailscale.dart';
+import 'package:angelamihomo/views/config/tailscale_common.dart';
+
 import 'widgets/widgets.dart';
-
-/// T354: where the dashboard menu's light/dark quick flip lands.
-/// The flip is between the two explicit modes: dark goes to
-/// light, light goes to dark, and system lands on the explicit
-/// mode opposite the brightness actually in effect — a tap
-/// never resolves to the appearance already on screen.
-ThemeMode nextDashboardThemeMode(
-  ThemeMode current,
-  Brightness actualBrightness,
-) {
-  final isDark = switch (current) {
-    ThemeMode.dark => true,
-    ThemeMode.light => false,
-    ThemeMode.system => actualBrightness == Brightness.dark,
-  };
-  return isDark ? ThemeMode.light : ThemeMode.dark;
-}
-
-/// T354: the dashboard menu's light/dark quick-flip item,
-/// restored at its pre-T337 place in the menu (below edit,
-/// above the custom title). T337 moved theme choice into the
-/// star palace and took this shortcut with it; the item writes
-/// the one ThemeProps.themeMode through themeSettingProvider —
-/// the same state the star-palace selector reads and writes,
-/// so the two can never disagree. Labels and icons are the old
-/// item's (the destination mode is what is presented: from
-/// dark it offers light, from light it offers dark), and the
-/// confirmation toast keeps the old form.
-PopupMenuItemData dashboardThemeModeMenuItem({
-  required WidgetRef ref,
-  required ThemeMode themeMode,
-  required Brightness actualBrightness,
-}) {
-  final nextThemeMode = nextDashboardThemeMode(themeMode, actualBrightness);
-  return PopupMenuItemData(
-    icon: switch (nextThemeMode) {
-      ThemeMode.light => Icons.light_mode,
-      _ => Icons.dark_mode,
-    },
-    label: switch (nextThemeMode) {
-      ThemeMode.light => appLocalizations.light,
-      _ => appLocalizations.dark,
-    },
-    onPressed: () {
-      ref
-          .read(themeSettingProvider.notifier)
-          .updateState((state) => state.copyWith(themeMode: nextThemeMode));
-      final label = switch (nextThemeMode) {
-        ThemeMode.light => appLocalizations.light,
-        _ => appLocalizations.dark,
-      };
-      globalState.showNotifier('${appLocalizations.themeMode}: $label');
-    },
-  );
-}
 
 class DashboardView extends ConsumerStatefulWidget {
   const DashboardView({super.key});
@@ -146,8 +94,24 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     _saveWidgets(widgets);
   }
 
-  List<Widget> _buildActions(ThemeMode themeMode, bool watermark) {
+  List<Widget> _buildActions(bool watermark) {
     return [
+      // Tailscale header switch (user rulings 2026-12-16/17):
+      // same per-profile state as the settings page; the
+      // switch toggles, tapping the icon/phase word goes
+      // straight to the Tailscale page itself — not through
+      // the settings hierarchy — and back returns home. The
+      // page needs its own scaffold here: TailscaleListView
+      // is a bare body (the settings entry wraps it via
+      // NextDelegate), and pushing it unwrapped left it
+      // floating transparent over the home page with no
+      // title or back button (double-page ghosting).
+      TailscaleHomeSwitch(
+        onOpen: () => BaseNavigator.push(
+          context,
+          const CommonScaffold(title: 'Tailscale', body: TailscaleListView()),
+        ),
+      ),
       // T521 (user ruling 2026-12-04 06:01): the
       // edit mode is retired — under the fixed home
       // layout there is nothing left for it to edit.
@@ -165,7 +129,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             tooltip: appLocalizations.more,
             icon: ValueListenableBuilder<bool>(
               valueListenable: _menuOpenNotifier,
-              builder: (_, isOpen, _) => _MenuDots(isOpen: isOpen),
+              builder: (_, isOpen, _) => _HeaderShortcutIcon(isOpen: isOpen),
             ),
           );
           return button;
@@ -176,11 +140,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               icon: Icons.tune,
               label: appLocalizations.homeLayoutSettings,
               onPressed: _showHomeLayoutSettings,
-            ),
-            dashboardThemeModeMenuItem(
-              ref: ref,
-              themeMode: themeMode,
-              actualBrightness: Theme.of(context).brightness,
             ),
             PopupMenuItemData(
               icon: Icons.title,
@@ -266,7 +225,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final dashboardWidgets = ref.watch(
       dashboardStateProvider.select((state) => state.dashboardWidgets),
     );
-    final isMobileView = ref.watch(isMobileViewProvider);
+    // Combined16: real window width, not the
+    // post-frame-fed viewSize provider (see
+    // isMobileWidthShell) — a stale feed must not
+    // squeeze a maximised window into the narrow
+    // column account.
+    final isMobileView = isMobileWidthShell(context);
     final customTitle = ref.watch(
       appSettingProvider.select((state) => state.dashboardTitle),
     );
@@ -275,9 +239,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     );
     final homeBackgroundName = ref.watch(
       appSettingProvider.select((state) => state.homeBackgroundName),
-    );
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
     );
 
     final spacing = 12.mAp;
@@ -311,7 +272,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         isMobileView: isMobileView,
         watermark: watermark,
         homeBackgroundName: homeBackgroundName,
-        themeMode: themeMode,
         spacing: spacing,
         children: children,
       ),
@@ -324,7 +284,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     required bool isMobileView,
     required bool watermark,
     required String? homeBackgroundName,
-    required ThemeMode themeMode,
     required double spacing,
     required List<DashboardTile> children,
   }) {
@@ -332,28 +291,33 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       title: title,
       titleWidget: Padding(
         padding: EdgeInsets.only(left: inset),
-        child: globalState.isPre
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Flexible(
-                    // Full-display rule: shrink
-                    // elastically, never ellipsise.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: EmojiText(title, maxLines: 1),
+        // Long-press / right-click the title enters privacy
+        // mode (enter only; exit stays on the banner).
+        child: PrivacyTitleToggle(
+          showHintTooltip: system.isDesktop,
+          child: globalState.isPre
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      // Full-display rule: shrink
+                      // elastically, never ellipsise.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: EmojiText(title, maxLines: 1),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const _PreviewMark(),
-                ],
-              )
-            : EmojiText(title),
+                    const SizedBox(width: 8),
+                    const _PreviewMark(),
+                  ],
+                )
+              : EmojiText(title),
+        ),
       ),
       actions: [
-        ..._buildActions(themeMode, watermark),
+        ..._buildActions(watermark),
         if (inset > 4) SizedBox(width: inset - 4),
       ],
       // T521: the custom home background (版面设置）
@@ -378,10 +342,23 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   final int columns = isMobileView
                       ? 8
                       : DashboardGridBand.of(contentWidth).columns;
-                  final bottomReserve = isMobileView
+                  // The phone capsule overlays the page,
+                  // so the grid budgets its reserve; the
+                  // desktop dock's reserve band is in the
+                  // shell's layout flow below this page
+                  // (constraints already end above it),
+                  // so desktop charges no reserve here
+                  // and the one-screen fit re-tightens
+                  // against the shorter viewport.
+                  final bottomReserve = FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0.0;
-                  final verticalPadding = 32.0 + bottomReserve;
+                  // Integrated top bar is in-flow (2026-12-22
+                  // rulings): it never covers this page, so its
+                  // reserve is zero and the fit prices only the
+                  // real bounded height below the bar.
+                  final topReserve = floatingTopBarReserve(context);
+                  final verticalPadding = 32.0 + bottomReserve + topReserve;
                   final unitHeight = dashboardUnitHeight(
                     contentWidth,
                     availableHeight: constraints.hasBoundedHeight
@@ -407,15 +384,88 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       ? math.max(16 + bottomReserve, watermarkClearance + 16)
                       : 16 + bottomReserve;
 
-                  final dashboardContent = ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: dashboardMaxGridWidth,
-                    ),
+                  // Combined12 tail (2026-12-21): in the
+                  // desktop dock shell this page's viewport
+                  // already ends above the dock (reserve in
+                  // the shell's layout flow), so price the
+                  // hero panel from the REAL bounded height
+                  // here — viewport minus scroll top
+                  // padding, the spacer, the grid below and
+                  // a 16dp bottom breathing room. The hero's
+                  // old media-size reconstruction missed the
+                  // 40dp desktop window header and this top
+                  // padding, pricing the panel taller than
+                  // the viewport on a maximised wide window
+                  // (trend/theme row clipped, scroll to see
+                  // it). The watermark tail in bottomPadding
+                  // is scroll clearance only — the figure
+                  // may pass behind the panel (T624) — so it
+                  // is not charged against the panel. The
+                  // phone capsule shell (scope present) keeps
+                  // the hero's legacy account untouched.
+                  // Phone too (2026-12-22 spare-phone photo:
+                  // modules shrank, lower half blank): the
+                  // hero's legacy room account charged the
+                  // floating top bar twice (padding.top now
+                  // carries its reserve, plus the retired
+                  // toolbar) and never saw this scroll
+                  // padding, so the fit solver pressed the
+                  // panel far below the one-screen budget.
+                  // Price every shell from the real bounded
+                  // height: scroll top padding, spacer, grid
+                  // below, capsule reserve and breathing
+                  // room. Desktop bottomReserve is 0 (dock
+                  // reserve sits in the shell flow), so its
+                  // account is unchanged.
+                  // Fullness (2026-12-22 spare-phone photo,
+                  // lower quarter blank): the account above
+                  // charged three phantom bands — the spacer
+                  // even when the grid below is empty (the
+                  // default home), and a 16dp breathing room
+                  // on top of the capsule reserve, whose own
+                  // clearance already prices the gap to the
+                  // capsule. Charge only what is really
+                  // painted: spacer + grid when the grid has
+                  // tiles, the capsule reserve on the phone
+                  // (its clearance is the gap), 16dp on the
+                  // desktop shell where the reserve is 0.
+                  final gridHeight = dashboardGridHeight(
+                    children,
+                    columns: columns,
+                    unitHeight: unitHeight,
+                    spacing: spacing,
+                  );
+                  final heroHeightBudget = constraints.hasBoundedHeight
+                      ? math.max(
+                          0.0,
+                          constraints.maxHeight -
+                              (16 + rise + topReserve) -
+                              (gridHeight > 0 ? spacing + gridHeight : 0) -
+                              (bottomReserve > 0 ? bottomReserve : 16),
+                        )
+                      : null;
+
+                  // Pin the content to the full priced
+                  // width (capped at dashboardMaxGridWidth
+                  // and centred by the Align above): a
+                  // max-width-only box under loose
+                  // constraints can hug a narrower
+                  // intrinsic width and leave a blank
+                  // column beside the modules.
+                  final dashboardContent = SizedBox(
+                    width: constraints.hasBoundedWidth
+                        ? contentWidth
+                        : dashboardMaxGridWidth,
                     child: SingleChildScrollView(
+                      // Combined24: side padding 16 -> 12
+                      // (dashboardHorizontalPadding) — the
+                      // modules' share of the window grows
+                      // a restrained step on every surface;
+                      // top/bottom accounts unchanged.
                       padding: EdgeInsets.fromLTRB(
-                        16,
-                        16 + rise,
-                        16,
+                        dashboardHorizontalPadding,
+                        16 + rise + topReserve,
+                        dashboardHorizontalPadding,
                         bottomPadding,
                       ),
                       child: Column(
@@ -440,7 +490,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           // header is now the block panel — the
                           // figure-8 retired for the interlocking
                           // blocks, entries/taps/data unchanged.
-                          const BlockHomeHero(),
+                          BlockHomeHero(heightBudget: heroHeightBudget),
                           SizedBox(height: spacing),
                           // T521: the grid is permanently
                           // non-editing (edit mode retired).
@@ -500,6 +550,41 @@ List<DashboardWidget> addableDashboardWidgets(List<DashboardWidget> current) {
           item.platforms.contains(SupportPlatform.currentPlatform))
         item,
   ];
+}
+
+/// The height the tile grid below the hero panel will
+/// occupy, priced into the hero's one-screen budget
+/// (combined12 tail): first-fit row packing over the
+/// tiles' cross counts, each row as tall as its
+/// tallest tile (rows × unit height, spacing folded
+/// the way DashboardWidgetMetrics.heightOf folds it).
+/// Empty grid (the default home) prices zero.
+double dashboardGridHeight(
+  List<DashboardTile> tiles, {
+  required int columns,
+  required double unitHeight,
+  required double spacing,
+}) {
+  if (tiles.isEmpty || columns <= 0) return 0;
+  var total = 0.0;
+  var rowUsed = 0;
+  var rowRows = 0;
+  void closeRow() {
+    if (rowRows == 0) return;
+    if (total > 0) total += spacing;
+    total += rowRows * (unitHeight + spacing) - spacing;
+    rowUsed = 0;
+    rowRows = 0;
+  }
+
+  for (final tile in tiles) {
+    final cross = math.min(tile.size.cross * 4, columns);
+    if (rowUsed + cross > columns) closeRow();
+    rowUsed += cross;
+    rowRows = math.max(rowRows, tile.size.rows);
+  }
+  closeRow();
+  return total;
 }
 
 List<GridItem> packGridItems(List<GridItem> items, int totalColumns) {
@@ -618,7 +703,7 @@ class _PreviewMark extends StatelessWidget {
       child: Text(
         kDebugMode ? 'DEBUG' : 'PRE',
         style: context.textTheme.labelSmall?.copyWith(
-          fontSize: 11,
+          fontSize: 12.5,
           height: 1.3,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
@@ -629,15 +714,15 @@ class _PreviewMark extends StatelessWidget {
   }
 }
 
-class _MenuDots extends ConsumerWidget {
+class _HeaderShortcutIcon extends ConsumerWidget {
   final bool isOpen;
 
-  const _MenuDots({required this.isOpen});
+  const _HeaderShortcutIcon({required this.isOpen});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isStart = ref.watch(runTimeProvider.select((value) => value != null));
-    return MenuDotsIcon(
+    return ShortcutGridIcon(
       isOpen: isOpen,
       accent: isStart ? context.colorScheme.primary : null,
     );

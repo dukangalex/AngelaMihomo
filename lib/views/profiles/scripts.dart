@@ -11,6 +11,7 @@ import 'package:angelamihomo/views/profiles/managed_options.dart';
 import 'package:angelamihomo/widgets/card.dart';
 import 'package:angelamihomo/widgets/dialog.dart';
 import 'package:angelamihomo/widgets/fade_box.dart';
+import 'package:angelamihomo/widgets/gesture_hint.dart';
 import 'package:angelamihomo/widgets/icon.dart';
 import 'package:angelamihomo/widgets/input.dart';
 import 'package:angelamihomo/widgets/list.dart';
@@ -37,7 +38,8 @@ const _optionIcons = {
   '过滤低倍率节点': Icons.trending_down,
   '过滤高倍率节点': Icons.trending_up,
   '过滤非地区节点': Icons.public_off,
-  '禁用内核QUIC流量': Icons.block,
+  managedQuicBlockOption: Icons.block,
+  managedQuicAllowDirectOption: Icons.block,
   '优先国内DNS加速': Icons.dns_outlined,
   '优先连接IPv6节点': Icons.looks_6_outlined,
 };
@@ -66,10 +68,10 @@ processScriptOptions(Map<String, dynamic> data, Script script) {
     });
   }
   if (script.customOptions != null) {
-    script.customOptions!.forEach((k, v) {
-      if (k == '屏蔽内核QUIC流量' && options.containsKey('禁用内核QUIC流量')) {
-        options['禁用内核QUIC流量'] = v;
-      } else if (options.containsKey(k)) {
+    // Stored legacy QUIC spellings fold onto the script's
+    // current keys before matching (managed_script.dart).
+    migrateManagedOptions(script.customOptions!).forEach((k, v) {
+      if (options.containsKey(k)) {
         options[k] = v;
       }
     });
@@ -374,102 +376,106 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
   }
 
   Widget _buildManagedCard({required bool inUse}) {
-    return CommonCard(
-      key: const ValueKey(managedScriptId),
-      elevated: false,
-      radius: 16,
-      type: CommonCardType.filled,
-      onPressed: () => showManagedOptions(context),
-      onLongPress: _handleEditManaged,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 68),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              height: 40,
-              child: Icon(
-                Icons.auto_awesome_outlined,
-                size: 28,
-                color: context.colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    appLocalizations.managedMode,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.titleMedium,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        if (inUse)
-                          _buildScriptTag(
-                            icon: Icons.check_circle_outline,
-                            label: appLocalizations.inUse,
-                          ),
-                        _buildScriptTag(
-                          icon: Icons.inventory_2_outlined,
-                          label: appLocalizations.builtInScript,
-                        ),
-                        _buildScriptTag(
-                          icon: Icons.tune,
-                          label: appLocalizations.custom,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            CommonPopupBox(
-              targetBuilder: (open) => IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                onPressed: () async {
-                  _managedMenuOpen.value = true;
-                  await open();
-                  if (!mounted) return;
-                  _managedMenuOpen.value = false;
-                },
-                tooltip: appLocalizations.more,
-                icon: ValueListenableBuilder<bool>(
-                  valueListenable: _managedMenuOpen,
-                  builder: (_, isOpen, _) => MenuDotsIcon(isOpen: isOpen),
+    return GestureHintTooltip(
+      message: appLocalizations.gestureHintEdit,
+      child: CommonCard(
+        key: const ValueKey(managedScriptId),
+        elevated: false,
+        radius: 16,
+        type: CommonCardType.filled,
+        onPressed: () => showManagedOptions(context),
+        onLongPress: _handleEditManaged,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 68),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 36,
+                height: 40,
+                child: Icon(
+                  Icons.auto_awesome_outlined,
+                  size: 28,
+                  color: context.colorScheme.primary,
                 ),
               ),
-              popup: CommonPopupMenu(
-                items: [
-                  PopupMenuItemData(
-                    icon: Icons.visibility_outlined,
-                    label: appLocalizations.view,
-                    onPressed: _handleViewManaged,
-                  ),
-                  PopupMenuItemData(
-                    icon: Icons.tune,
-                    label: appLocalizations.custom,
-                    onPressed: () => showManagedOptions(context),
-                  ),
-                  PopupMenuItemData(
-                    icon: Icons.file_copy_outlined,
-                    label: appLocalizations.exportFile,
-                    onPressed: _handleExportManaged,
-                  ),
-                ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appLocalizations.managedMode,
+                      style: context.textTheme.titleMedium,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (inUse)
+                            _buildScriptTag(
+                              icon: Icons.check_circle_outline,
+                              label: appLocalizations.inUse,
+                            ),
+                          _buildScriptTag(
+                            icon: Icons.inventory_2_outlined,
+                            label: appLocalizations.builtInScript,
+                          ),
+                          _buildScriptTag(
+                            icon: Icons.tune,
+                            label: appLocalizations.custom,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              CommonPopupBox(
+                targetBuilder: (open) => IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: () async {
+                    _managedMenuOpen.value = true;
+                    await open();
+                    if (!mounted) return;
+                    _managedMenuOpen.value = false;
+                  },
+                  tooltip: appLocalizations.more,
+                  icon: ValueListenableBuilder<bool>(
+                    valueListenable: _managedMenuOpen,
+                    builder: (_, isOpen, _) => ShortcutGridIcon(isOpen: isOpen),
+                  ),
+                ),
+                popup: CommonPopupMenu(
+                  items: [
+                    PopupMenuItemData(
+                      icon: Icons.visibility_outlined,
+                      label: appLocalizations.view,
+                      onPressed: _handleViewManaged,
+                    ),
+                    PopupMenuItemData(
+                      icon: Icons.tune,
+                      label: appLocalizations.custom,
+                      onPressed: () => showManagedOptions(context),
+                    ),
+                    PopupMenuItemData(
+                      icon: Icons.file_copy_outlined,
+                      label: appLocalizations.exportFile,
+                      onPressed: _handleExportManaged,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -815,8 +821,10 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         _handleToEditor(initialContent: res.data, url: url);
       }
     } catch (e) {
+      final parts = profileImportFailurePartsOf(e);
       globalState.showMessage(
-        message: TextSpan(text: '${appLocalizations.importFailed}: $e'),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
     }
@@ -841,8 +849,10 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     try {
       content = utf8.decode(bytes);
     } catch (e) {
+      final parts = profileImportFailurePartsOf(e);
       globalState.showMessage(
-        message: TextSpan(text: '${appLocalizations.importFailed}: $e'),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
       return;

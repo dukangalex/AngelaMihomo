@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'dart:math';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -48,9 +47,10 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
   /// T263: seed persisted runtime-log history (read back from disk
   /// on startup) ahead of whatever the live stream has already
   /// delivered. Entries at or after the earliest live entry are
-  /// dropped, so seeded and live entries never overlap. The list
-  /// capacity grows to fit the seed; live appends keep truncating
-  /// against that capacity.
+  /// dropped, so seeded and live entries never overlap. Memory
+  /// stays capped at [maxLogLength]: only the most recent entries
+  /// of seed + live are kept (the on-disk store is untouched and
+  /// still holds the full tail that was read).
   void seedHistory(List<Log> history) {
     if (history.isEmpty) return;
     final current = state.list;
@@ -59,8 +59,9 @@ class Logs extends _$Logs with AutoDisposeNotifierMixin {
         ? history
         : history.where((log) => log.time.isBefore(earliest)).toList();
     if (seed.isEmpty) return;
-    final capacity = max(maxLogLength, seed.length);
-    state = FixedList(capacity, list: [...seed, ...current]);
+    // FixedList truncates from the front, keeping the most
+    // recent maxLogLength entries.
+    state = FixedList(maxLogLength, list: [...seed, ...current]);
   }
 
   void mergeHistory(List<Log> history) {

@@ -306,9 +306,9 @@ void main() {
       for (final line in ['默认代理', 'Example City']) {
         band = band.expandToInclude(tester.getRect(find.text(line)));
       }
-      // T618: subscription chain first, status hub
-      // below it; the cabin no longer seats above the
-      // subscription.
+      // Start card on top (2026-12-17), subscription
+      // chain below it; the cabin no longer seats
+      // below the chain.
       expect(
         sys.top < band.bottom && band.top < sys.bottom,
         isFalse,
@@ -321,9 +321,9 @@ void main() {
         reason: 'the subscription reads before its chain row',
       );
       expect(
-        band.bottom,
-        lessThanOrEqualTo(sys.top),
-        reason: 'the hub seats below the subscription chain',
+        sys.bottom,
+        lessThanOrEqualTo(band.top),
+        reason: 'the hub seats above the subscription chain',
       );
       // The current-node strip hangs directly under
       // the selection row (hairline neighbours inside
@@ -360,12 +360,13 @@ void main() {
       final f = find.text(longName);
       expect(f, findsOneWidget, reason: 'the long name is present whole');
       final rect = tester.getRect(f);
-      // T618: the group row seats near the top of the
-      // stack now; the name stays whole inside it.
+      // The group row seats inside the subscription
+      // chain below the start card (design y
+      // 308..362); the name stays whole inside it.
       expect(rect.left, greaterThanOrEqualTo(18));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(170));
-      expect(rect.bottom, lessThanOrEqualTo(230 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(308));
+      expect(rect.bottom, lessThanOrEqualTo(362 + 0.5));
       expect(tester.takeException(), isNull);
     });
 
@@ -467,7 +468,7 @@ void main() {
     HomeLayoutKind.stack: Size(411, 730),
     HomeLayoutKind.duo: Size(764, 556),
     HomeLayoutKind.trio: Size(1156, 346),
-    HomeLayoutKind.wide: Size(2242, 1277),
+    HomeLayoutKind.wide: Size(2336, 1277),
   };
   for (final entry in kindDesigns.entries) {
     for (final brightness in Brightness.values) {

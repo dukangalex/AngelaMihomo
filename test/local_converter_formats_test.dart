@@ -52,6 +52,31 @@ void main() {
 ''';
   final sbDoc = jsonEncode({'outbounds': jsonDecode(sbArray)});
 
+  group('single node recognition (converter v1.1.38 align)', () {
+    test('single YAML node, fields retained', () async {
+      final r = await converter().convert(
+        'name: solo\ntype: wireguard\nserver: wg.example.com\nport: 51820\nprivate-key: k\npublic-key: p\ndns: [1.1.1.1]\nremote-dns-resolve: true\nudp: true\n',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.yaml, contains('remote-dns-resolve: true'));
+      expect(r.yaml, contains('dns:'));
+    });
+    test('single JSON node, fields retained', () async {
+      final r = await converter().convert(
+        '{"name":"solo","type":"trojan","server":"t.example.com","port":443,"password":"pw","sni":"t.example.com","udp":true}',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.yaml, contains('sni: t.example.com'));
+    });
+    test('JSON list of Mihomo nodes retained raw', () async {
+      final r = await converter().convert(
+        '[{"name":"a","type":"ss","server":"a.example.com","port":8388,"cipher":"aes-256-gcm","password":"pw","udp":true}]',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.yaml, contains('cipher: aes-256-gcm'));
+    });
+  });
+
   group('format tolerance', () {
     test('YAML fragment converts like the full document', () async {
       final fromFragment = await converter().convert(fragment);
@@ -330,7 +355,8 @@ proxies:
       expect(dl['path'], '/dl-example');
       expect(dl['host'], 'dl.example.com');
       expect((dl['headers'] as Map)['X-Example'], '1');
-      // Native emission (now the default) keeps both fields.
+      // Native opt-in emission keeps both fields; the
+      // default policy still degrades to ws (opt-in not flipped).
       final native = applyXhttpPolicy([node], xhttpNative: true).first;
       expect(
         (native['xhttp-opts'] as Map)['max-receive-buffer-per-stream'],
@@ -340,37 +366,6 @@ proxies:
         ((native['xhttp-opts'] as Map)['download-settings'] as Map)['path'],
         '/dl-example',
       );
-    });
-
-    test('splithttp alias parses as xhttp, mode preserved natively', () {
-      for (final mode in ['packet-up', 'stream-up', 'stream-one']) {
-        final node = parseUri(
-          'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
-          '?security=tls&type=splithttp&path=/xh-example'
-          '&host=cdn.example.com&mode=$mode#香港 XHTTP',
-        );
-        expect(node!['network'], 'xhttp');
-        final out = applyXhttpPolicy([node]).first;
-        expect(out['network'], 'xhttp');
-        expect((out['xhttp-opts'] as Map)['mode'], mode);
-        expect((out['xhttp-opts'] as Map)['host'], 'cdn.example.com');
-        if (mode == 'packet-up') {
-          expect(out['name'], '香港 XHTTP');
-        } else {
-          expect(out['name'], '香港 XHTTP（stream模式，CF后需packet-up）');
-        }
-      }
-    });
-
-    test('fixStream converts stream modes and marks fixed', () {
-      final node = parseUri(
-        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
-        '?security=tls&type=xhttp&path=/xh-example&mode=stream-up'
-        '#香港 XHTTP',
-      );
-      final out = applyXhttpPolicy([node!], fixStream: true).first;
-      expect((out['xhttp-opts'] as Map)['mode'], 'packet-up');
-      expect(out['name'], '香港 XHTTP（已修正为packet-up）');
     });
 
     test('xhttp query window kept, out-of-range dropped', () {
@@ -394,6 +389,255 @@ proxies:
         ),
         isFalse,
       );
+    });
+
+    test('native policy keeps the node mode, defaults only when absent', () {
+      ConvNode nodeWithMode(String? mode) => {
+        'name': 'xh-example',
+        'type': 'vless',
+        'network': 'xhttp',
+        'xhttp-opts': {'mode': ?mode, 'path': '/xh-example'},
+      };
+      for (final mode in ['stream-one', 'stream-up', 'packet-up', 'auto']) {
+        final native = applyXhttpPolicy([
+          nodeWithMode(mode),
+        ], xhttpNative: true).first;
+        expect((native['xhttp-opts'] as Map)['mode'], mode, reason: mode);
+      }
+      // No mode at all: default is auto (kernel picks by
+      // transport), never a forced packet-up that stream
+      // endpoints answer with 400.
+      final native = applyXhttpPolicy([
+        nodeWithMode(null),
+      ], xhttpNative: true).first;
+      expect((native['xhttp-opts'] as Map)['mode'], 'auto');
+      // A share link's own mode survives parsing + native policy.
+      final linked = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&mode=stream-one&path=/xh-example#香港 XHTTP',
+      );
+      final linkedNative = applyXhttpPolicy([linked!], xhttpNative: true).first;
+      expect((linkedNative['xhttp-opts'] as Map)['mode'], 'stream-one');
+    });
+
+    test('xhttp extra passes every kernel field through', () {
+      final extra = Uri.encodeComponent(
+        jsonEncode({
+          'headers': {'X-Example': '1', 'User-Agent': 'ExampleUA/1.0'},
+          'noGRPCHeader': false,
+          'xPaddingBytes': '100-1000',
+          'xPaddingObfsMode': true,
+          'xPaddingKey': 'pad-key-example',
+          'xPaddingHeader': 'X-Pad-Example',
+          'xPaddingPlacement': 'header',
+          'xPaddingMethod': 'tokenish',
+          'uplinkHTTPMethod': 'PUT',
+          'sessionPlacement': 'header',
+          'sessionKey': 'X-Session-Example',
+          'seqPlacement': 'header',
+          'seqKey': 'X-Seq-Example',
+          'uplinkDataPlacement': 'header',
+          'uplinkDataKey': 'X-Data-Example',
+          'uplinkChunkSize': 4096,
+          'scMaxEachPostBytes': '100000-200000',
+          'scMinPostsIntervalMs': 30,
+          'downloadSettings': {
+            'address': 'dl.example.com',
+            'port': 8443,
+            'security': 'reality',
+            'tlsSettings': {
+              'serverName': 'dl-sni.example.com',
+              'fingerprint': 'chrome',
+              'alpn': ['h2'],
+            },
+            'realitySettings': {
+              'publicKey': 'example-public-key',
+              'shortId': 'abcd',
+            },
+            'xhttpSettings': {
+              'path': '/dl-example',
+              'host': 'dl-host.example.com',
+              'headers': {'X-Dl': '2'},
+              'extra': {
+                'xmux': {'maxConcurrency': '4', 'hKeepAlivePeriod': 15},
+              },
+            },
+          },
+        }),
+      );
+      final node = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&mode=packet-up&path=/xh-example'
+        '&extra=$extra#香港 XHTTP',
+      );
+      final xh = node!['xhttp-opts'] as Map;
+      expect(xh['mode'], 'packet-up');
+      expect((xh['headers'] as Map)['X-Example'], '1');
+      expect(xh['no-grpc-header'], isFalse);
+      expect(xh['x-padding-bytes'], '100-1000');
+      expect(xh['x-padding-obfs-mode'], isTrue);
+      expect(xh['x-padding-key'], 'pad-key-example');
+      expect(xh['x-padding-header'], 'X-Pad-Example');
+      expect(xh['x-padding-placement'], 'header');
+      expect(xh['x-padding-method'], 'tokenish');
+      expect(xh['uplink-http-method'], 'PUT');
+      expect(xh['session-placement'], 'header');
+      expect(xh['session-key'], 'X-Session-Example');
+      expect(xh['seq-placement'], 'header');
+      expect(xh['seq-key'], 'X-Seq-Example');
+      expect(xh['uplink-data-placement'], 'header');
+      expect(xh['uplink-data-key'], 'X-Data-Example');
+      expect(xh['uplink-chunk-size'], 4096);
+      expect(xh['sc-max-each-post-bytes'], '100000-200000');
+      expect(xh['sc-min-posts-interval-ms'], 30);
+      final ds = xh['download-settings'] as Map;
+      expect(ds['server'], 'dl.example.com');
+      expect(ds['port'], 8443);
+      expect(ds['tls'], isTrue);
+      expect(ds['servername'], 'dl-sni.example.com');
+      expect(ds['client-fingerprint'], 'chrome');
+      expect(ds['alpn'], ['h2']);
+      expect((ds['reality-opts'] as Map)['public-key'], 'example-public-key');
+      expect((ds['reality-opts'] as Map)['short-id'], 'abcd');
+      expect(ds['path'], '/dl-example');
+      expect(ds['host'], 'dl-host.example.com');
+      expect((ds['headers'] as Map)['X-Dl'], '2');
+      expect((ds['reuse-settings'] as Map)['max-concurrency'], '4');
+      expect((ds['reuse-settings'] as Map)['h-keep-alive-period'], 15);
+    });
+  });
+
+  group('sing-box WireGuard mapping', () {
+    test('endpoint form maps peers/private_key/address', () async {
+      final doc = jsonEncode({
+        'outbounds': [
+          {
+            'type': 'shadowsocks',
+            'tag': '香港 01',
+            'server': 'hk.example.com',
+            'server_port': 8388,
+            'method': 'aes-256-gcm',
+            'password': 'pw',
+          },
+        ],
+        'endpoints': [
+          {
+            'type': 'wireguard',
+            'tag': '美国 WG',
+            'address': ['172.16.0.2/32', 'fd00::2/128'],
+            'private_key': 'privkey',
+            'mtu': 1280,
+            'peers': [
+              {
+                'address': 'wg.example.com',
+                'port': 51820,
+                'public_key': 'pubkey',
+                'pre_shared_key': 'psk',
+                'allowed_ips': ['0.0.0.0/0', '::/0'],
+                'persistent_keepalive_interval': 25,
+              },
+            ],
+          },
+        ],
+      });
+      final r = await converter().convert(doc);
+      // The WG endpoint survives instead of being silently
+      // dropped for lack of a server field.
+      expect(r.nodeCount, 2);
+      final parsed = yamlLoadPlain(r.yaml) as Map<String, dynamic>;
+      final wg = (parsed['proxies'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((p) => p['type'] == 'wireguard');
+      expect(wg['server'], 'wg.example.com');
+      expect(wg['port'], 51820);
+      expect(wg['private-key'], 'privkey');
+      expect(wg['public-key'], 'pubkey');
+      expect(wg['pre-shared-key'], 'psk');
+      expect(wg['ip'], '172.16.0.2');
+      expect(wg['ipv6'], 'fd00::2');
+      expect(wg['mtu'], 1280);
+      expect(wg['allowed-ips'], ['0.0.0.0/0', '::/0']);
+      expect(wg['persistent-keepalive'], 25);
+      expect(wg['udp'], isTrue);
+    });
+
+    test('legacy outbound form and multi-peer endpoints', () {
+      final legacy = sbToNode({
+        'type': 'wireguard',
+        'tag': 'wg-legacy',
+        'server': 'wg.example.com',
+        'server_port': 51820,
+        'local_address': ['10.0.0.2/32'],
+        'private_key': 'priv',
+        'peer_public_key': 'pub',
+        'pre_shared_key': 'psk',
+        'reserved': [1, 2, 3],
+      });
+      expect(legacy['server'], 'wg.example.com');
+      expect(legacy['ip'], '10.0.0.2');
+      expect(legacy['private-key'], 'priv');
+      expect(legacy['public-key'], 'pub');
+      expect(legacy['pre-shared-key'], 'psk');
+      expect(legacy['reserved'], [1, 2, 3]);
+
+      final multi = sbToNode({
+        'type': 'wireguard',
+        'tag': 'wg-multi',
+        'address': ['10.0.0.2/32'],
+        'private_key': 'priv',
+        'peers': [
+          {'address': 'a.example.com', 'port': 51820, 'public_key': 'pa'},
+          {'address': 'b.example.com', 'port': 51821, 'public_key': 'pb'},
+        ],
+      });
+      expect(multi['server'], 'a.example.com');
+      expect((multi['peers'] as List).length, 2);
+      expect(((multi['peers'] as List)[1] as Map)['server'], 'b.example.com');
+    });
+  });
+
+  group('chained MASQUE and fail-closed dialer', () {
+    const doc = '''
+proxies:
+  - {name: "入口 香港 01", type: ss, server: hk.example.com, port: 8388, cipher: aes-256-gcm, password: pw}
+  - {name: "出口 美国 MASQUE", type: masque, server: w.example.com, port: 443, private-key: a, public-key: b, ip: 172.16.0.2, network: h3, dialer-proxy: "入口 香港 01"}
+  - {name: "直连 日本 MASQUE", type: masque, server: w2.example.com, port: 443, private-key: a, public-key: b, ip: 172.16.0.2}
+  - {name: "落地 韩国 01", type: trojan, server: kr.example.com, port: 443, password: pw, dialer-proxy: "不存在的入口"}
+''';
+
+    test('chained masque is forced to h2, direct masque untouched', () async {
+      final r = await converter().convert(doc);
+      final parsed = yamlLoadPlain(r.yaml) as Map<String, dynamic>;
+      final byName = {
+        for (final p
+            in (parsed['proxies'] as List).cast<Map<String, dynamic>>())
+          p['name'] as String: p,
+      };
+      expect(byName['🇺🇸 出口 美国 MASQUE']!['network'], 'h2');
+      expect(byName['🇺🇸 出口 美国 MASQUE']!['dialer-proxy'], '🇭🇰 入口 香港 01');
+      expect(byName['🇯🇵 直连 日本 MASQUE']!.containsKey('network'), isFalse);
+    });
+
+    test('dangling dialer-proxy points at REJECT and is counted', () async {
+      final r = await converter().convert(doc);
+      expect(r.failClosedDialerCount, 1);
+      final parsed = yamlLoadPlain(r.yaml) as Map<String, dynamic>;
+      final landing = (parsed['proxies'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((p) => (p['name'] as String).contains('落地'));
+      expect(landing['dialer-proxy'], 'REJECT');
+    });
+
+    test('sing-box detour becomes dialer-proxy', () {
+      final node = sbToNode({
+        'type': 'trojan',
+        'tag': 'exit',
+        'server': 'exit.example.com',
+        'server_port': 443,
+        'password': 'pw',
+        'detour': 'entry',
+      });
+      expect(node['dialer-proxy'], 'entry');
     });
   });
 }

@@ -63,11 +63,18 @@ GENERIC_NETWORK_WORDS = {"mango", "example", "test", "demo", "sample",
                          "private", "virtual", "public", "work", "office",
                          "mobile", "cellular"}
 GENERIC_TSNET_LABELS = {"+", "*", "home", "example", "tailnet",
-                        "your-tailnet", "device", "host", "server", "node"}
+                        "your-tailnet", "device", "host", "server", "node",
+                        # Placeholder suffix in the in-app Tailscale guide
+                        # (my-pc.xxx.ts.net), not a real tailnet name.
+                        "xxx"}
 # Range bounds and long-standing generic fixture addresses. Adding an entry
 # here requires reviewer confirmation that the address is not a real host.
+# 100.64.0.2/.3/.4 confirmed 2026-12-20: sequential synthetic peer
+# addresses in the Tailscale status/entry unit tests, next to the
+# already-allowed 100.64.0.1; no real device uses them in the tree.
 ALLOWED_TAILNET_IPS = {"100.64.0.0", "100.100.0.0", "100.127.255.255",
-                       "100.64.0.1", "100.64.3.2", "100.100.1.1",
+                       "100.64.0.1", "100.64.0.2", "100.64.0.3",
+                       "100.64.0.4", "100.64.3.2", "100.100.1.1",
                        "100.100.100.100"}
 # T647 batch 5 (M9): email detection no longer whitelists TLDs (a
 # real address on .cn/.gg/.link slipped through). Only file-extension
@@ -78,7 +85,8 @@ EMAIL_NON_TLDS = {"png", "jpg", "jpeg", "gif", "svg", "webp", "dart", "go",
                   "rs", "cpp", "h", "mm", "sh", "bat", "ps1",
                   # geosite@cn.mrs rule-set filenames, data files
                   "mrs", "dat", "mmdb", "bin", "zip", "gz", "7z"}
-EMAIL_ALLOWED_DOMAINS = {"example.com", "users.noreply.github.com",
+EMAIL_ALLOWED_DOMAINS = {"example.com", "example.invalid",
+                         "users.noreply.github.com",
                          "github.com", "gitlab.com", "localhost"}
 # Well-known public resolver addresses are infrastructure, not
 # private identifiers; they legitimately appear in DNS fixtures.
@@ -139,7 +147,8 @@ def check_text(text, where, fixture_context=False, image_context=False,
         if tld in EMAIL_NON_TLDS:
             continue
         if domain in EMAIL_ALLOWED_DOMAINS or domain.endswith(".example.com") \
-                or domain.endswith(".example"):
+                or domain.endswith(".example") \
+                or domain.endswith(".example.invalid"):
             continue
         findings.append(("email-address", mask(m.group(0))))
     # UUIDs: fixture files must contain node-shaped data with

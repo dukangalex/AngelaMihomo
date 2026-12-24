@@ -15,6 +15,181 @@ upstream commit noted in its place.
 
 ## Entries
 
+### SmartPick hook in URLTest.fast (2026-12-24, chain.36)
+
+Health-based smart takeover: `adapter/outboundgroup/patch_smartpick.go`
+adds a `SmartPick` hook variable consulted by `URLTest.fast()`
+(after the manual-selection check, before fastest-alive) plus
+`URLTest.ResetPick()`. The hook itself lives outside the
+vendored tree (`core/smart_pick.go`, `core/health_store.go`);
+nil hook or nil return keeps stock kernel choice. Re-sync:
+re-apply the hook file and the three-line consult in
+`urltest.go` unless upstream grows an equivalent member-choice
+hook.
+
+### QUIC InitialPacketSize 1200 on TUIC/Hysteria/Hysteria2/ShadowQUIC (2026-12-24, T699)
+
+Some campus middleboxes drop 1280-byte QUIC Initial packets
+(Bettbox issue #766), so TUIC never connects there. The four
+QUIC outbounds in `adapter/outbound/` (tuic.go, hysteria.go,
+hysteria2.go, shadowquic.go) now set `InitialPacketSize: 1200`
+(the QUIC minimum) explicitly; path MTU discovery still grows
+past it, so throughput on healthy paths is unaffected. MASQUE
+already set 1242. Re-sync: re-apply unless upstream sets an
+explicit initial packet size on these outbounds.
+
+### Memory live-set bounds: MASQUE h2 idle close + classical payload blob (2026-12-23)
+
+Real-device evidence was a 269MB reading with an approximately
+250MB live set and no heap profile naming the owner. Two
+vendored-tree retention paths are bounded here. In
+`adapter/outbound/masque.go`, `Masque.Close()` now calls
+`h2Transport.CloseIdleConnections()` before closing the tun
+device: the h2 transport's `DialTLSContext` closure references
+the outbound, so its idle pool could root a replaced MASQUE
+node and its TLS buffers after the owning config was gone. In
+`rules/provider/classical_strategy.go`, accepted classical
+payload lines are retained as one `[]byte` blob plus `uint32`
+offsets instead of a `[]string`; `DumpPayload()` materialises
+the verbatim lines only for snapshot consumers, `FinishInsert()`
+trims append slack, and exceeding the uint32 offset capacity
+drops the retained payload and returns nil rather than wrapping
+an offset or exporting a partial set; `PayloadOverflow()`
+distinguishes that from an empty set so snapshot/geo consumers
+fall back conservatively (parsed-rule matching is unaffected). Tests:
+`rules/provider/classical_strategy_test.go`; MASQUE close is
+covered by the bridge stale-stateful-outbound sweep tests and
+the env-gated long memory churn regression outside the vendored
+tree. Re-sync: re-apply unless upstream closes MASQUE h2 idle
+connections on `Close()` and stores classical payloads without
+per-line string headers.
+
+### Internal DIRECT storm gate + purpose labels + family fallback (2026-12-20)
+
+Device evidence: 2613 core-internal "mihomo --> DIRECT" i/o
+timeouts in one day. Internal dials now carry a fixed
+desensitized purpose label (`Metadata.InternalPurpose`:
+dns/provider-proxy/provider-rule/geo/core-update/external-ui/
+inner, allowlisted in `tunnel/patch_internal_gate.go`, never a
+URL or provider name) printed in dial log lines. A narrow
+cooldown gate (`tunnel/patch_internal_gate.go`) applies only to
+core-internal (Type INNER) dials already resolved to DIRECT:
+after a timeout-class failure the same (purpose, target) fails
+fast for 30s doubling to 5m (dns) / 2m (fetch); manual fetches
+bypass, user traffic is never gated, routing is unchanged.
+Repeated timeout warnings dedupe to one line per 5m window.
+Provider pull-loop failure retries floor at 5m
+(`component/resource/fetcher.go`), and vehicle/geo downloads no
+longer immediately re-dial after a timeout
+(`component/resource/vehicle.go`, `component/updater/utils.go`).
+Address-family mismatch falls back instead of failing:
+single-stack dials retry in the other family
+(`component/dialer/dialer.go`), outbound resolution retries the
+other family and literals resolve as themselves
+(`adapter/outbound/util.go`). Tests:
+`tunnel/patch_internal_gate_test.go`,
+`component/dialer/patch_family_fallback_test.go`,
+`adapter/outbound/patch_family_fallback_test.go`, resource
+fetcher/vehicle tests.
+### Windows process lookup accepts SYN-SENT sockets (2026-12-20)
+
+Desktop combined-build field numbers: Rust hot path
+decisions=2861 fallbacks=2112 (~74% fallback), all of it
+unknown process identity under `needs-process=true`. Root
+cause in `component/process/process_windows.go`: the
+`GetExtendedTcpTable` search only accepted ESTABLISHED rows.
+That is the system-proxy shape (app socket to the mixed port
+is established at match time), but under TUN the app socket
+is still SYN-SENT when rules match — the stack answers the
+SYN only after the routing decision — so identity lookup
+missed for nearly every TUN connection and PROCESS rules
+silently never matched in the Go scan either. Fix: table
+parsing extracted to `component/process/windows_table.go`
+(platform-neutral, unit-tested with synthetic tables in
+`windows_table_test.go`); TCP search prefers ESTABLISHED,
+then accepts SYN-SENT/SYN-RECEIVED; LISTEN/TIME-WAIT/other
+states stay excluded so a recycled local port cannot
+attribute a connection to a stale owner. The hot-path half
+(empty-identity decisions counted as unknown-identity,
+early-hit lookup skip) lives outside the vendored tree in
+`core/rust_rule_shadow.go`. Re-sync: re-apply unless
+upstream accepts non-ESTABLISHED originating sockets.
+
+### Auto-switch dial-failure recovery window (2026-12-20)
+
+Combined5 spare-device acceptance: after the auto-select group moved
+to a node whose dials timed out, every site returned 000 at ~5.02s
+per dial, three rounds in a row, until the core was restarted.
+`GroupBase.onDialFailed` only accumulated failures inside a window
+of exactly `testTimeout` (5s default, 3s in converter groups), but a
+dead pick fails sequential dials at the 5s dial timeout, so each
+failure expired the previous count (and was itself discarded) and
+the health check that would move the group never fired; only the
+periodic check or a core restart recovered. Fix in
+`adapter/outboundgroup/patch_groupbase.go`: counting extracted to
+`recordDialFailure`, window widened to
+`(maxFailedTimes+1) * testTimeout` so sequential dial timeouts
+accumulate, an expired window counts the current failure as the
+first of a fresh window, and the counter re-arms after triggering.
+`groupbase.go` `onDialFailed` now calls it. Tests:
+`adapter/outboundgroup/patch_groupbase_test.go`
+(`TestRecordDialFailure*`).
+
+### Memory-opt — geosite raw list release + streaming geo verify (2026-12-20)
+
+Memory audit follow-up on `feat/memory-opt`; both changes are in
+`component/geodata/utils.go`:
+
+- `loadGeoSiteMatcherListSF` no longer stores its result. The raw
+  `[]*router.Domain` of a large list (CN ≈ 240k domains, ~14–16MB of
+  heap objects) was pinned for the process lifetime even though the
+  succinct/mph matchers copy what they need. Concurrent variant
+  builds still share one in-flight decode; a later `@attr` variant or
+  a rebuild after `ClearGeoSiteCache` re-decodes from disk. Built
+  matchers stay cached; matching behavior unchanged.
+- `verifyGeoDataStream` (T612) walks the protobuf wire format
+  streaming and schema-aware — every tag, wire type and
+  length-delimited boundary down to Domain/Attribute/CIDR, payload
+  bytes skipped — instead of reading the whole file and fully
+  decoding it at every process start. Transient peak drops from
+  file-plus-object-graph (tens of MB) to one 32KiB buffer.
+  Structural truncation/corruption detection is unchanged (the
+  entry-boundary boundary case from T612 still applies); the one
+  check dropped is UTF-8 validity inside string payloads, which the
+  loader still enforces when a list is actually decoded.
+- Tests: `component/geodata/utils_test.go`
+  (`TestGeoSiteRawListNotRetained`,
+  `TestVerifyGeoDataStreamStreamingTruncationSweep`,
+  `TestVerifyGeoDataStreamStreamingCorruption`) plus the existing
+  T612 tests in `init_test.go`.
+
+
+### Mem65 — DNS cache default cap (2026-12-21)
+
+Core ≤65MB target follow-up; one change in `dns/resolver.go`:
+the unset `cache-max-size` default drops from 4096 to 1024
+entries per resolver. Three resolvers (main/proxy/direct)
+each carried a 4096-entry stale-allowed LRU of full DNS
+messages — up to roughly 10MB of heap on a phone once filled,
+for hit-rate headroom a single-device client does not use.
+An explicit `cache-max-size` in the config is untouched.
+
+### T654 — dependency security floors in vendored go.mod (2026-12-17)
+
+govulncheck showed 14 reachable (symbol-level) findings against the
+2025-era pins (x/net v0.35.0, x/crypto v0.33.0, klauspost/compress
+v1.17.9, andybalholm/brotli v1.1.1, gobwas/ws v1.4.0, x/text v0.22.0).
+Both `core/go.mod` and `core/Clash.Meta/go.mod` were raised together
+(core-only override would leave the kernel module scan and standalone
+kernel builds exposed): x/net v0.64.0, x/crypto v0.60.0, x/text
+v0.44.0, x/sys v0.50.0, x/term v0.48.0, x/sync v0.25.0, x/mod
+v0.42.0, x/tools v0.52.0, klauspost/compress v1.20.2,
+andybalholm/brotli v1.2.7, gobwas/ws v1.6.0 (gobwas/pool dropped by
+tidy). x/net v0.64.0 requires go >= 1.26.0, so both go directives
+moved to 1.26.0 (CI already pins Go 1.26.12). No vendored source
+files changed. Re-sync: keep these floors or higher; only drop this
+entry when the upstream release pins at least these versions.
+
 ### T647 batch 5 — provider/UI/core-update downloads never fall back to direct (2026-12-10)
 
 Extends T614's `WithTunnelRequired` from geo downloads to every
@@ -275,6 +450,20 @@ app-side geo channel. Now:
   same tunnel-required transport.
 - Tests: `component/geodata/verify_patch_test.go`.
 
+### Geo daily channel — updater registration hardening (2026-12-17)
+
+- `config/config.go` — fallback GeoXUrl defaults moved to the
+  `geo-data-2026.12` dated release (runtime consumers resolve
+  the newest dated release app-side; see
+  `lib/common/geo_release.dart`).
+- `component/updater/update_geo.go` — `RegisterGeoUpdater` is
+  idempotent, defaults a non-positive interval to 24 hours
+  (`DefaultGeoUpdateIntervalHours`, the single interval every
+  surface uses), and no longer kills the ticker when no geo
+  file exists yet. The embedded app entry still does not
+  register it: the app daily data task is the embedded
+  scheduler and drives the same signed download paths.
+
 ### Second-pass audit — geo download status/truncation (2026-12-11)
 
 `downloadToPath` and the updater byte download accepted HTTP
@@ -284,3 +473,110 @@ silently truncated chunked payloads past 128 MiB. Both paths
 now reject non-2xx and oversize payloads; the manifest fetch
 checks status too. Tests: `TestDownloadToPathHTTPErrorLeavesNoFile`,
 `TestDownloadToPathOversizeRejected`.
+
+### Geo download EOF retry (2026-12-19)
+
+Manual geo sync surfaced a bare `EOF` for MMDB, GeoSite and the
+ASN manifest signature in one sitting: a single attempt per
+download, so a tunnel connection cut mid-handshake failed the
+whole item while neighbouring downloads succeeded.
+
+- `component/updater/utils.go` — `downloadForBytesWithOptions`
+  retries transient transport failures (EOF/reset/broken pipe,
+  handshake or dial timeout, HTTP 429/5xx) up to three attempts
+  with 0.8s/2s backoff; deterministic failures (4xx, oversize,
+  signature) never retry. Covers the manual geo path, the
+  manifest fetches and the external-UI download.
+- `component/resource/vehicle.go` — `HTTPVehicle.Read` applies
+  the same transient-only retry, covering the kernel auto geo
+  update and rule/proxy provider fetches.
+- Tests: `component/updater/utils_test.go`,
+  `component/resource/vehicle_retry_test.go`.
+
+### WG landing over ws/xhttp entries — UDP entry learning (2026-12-20)
+
+Chained WireGuard landing (WARP) through the auto entry group
+failed on device: `read packet: ws closed: 1005`, xhttp
+packet-up 400, `couldn't find ip`, `dial tcp … canceled`. Root:
+url-test/fallback groups pick by TCP delay only; ws/xhttp entry
+nodes claim `udp:true` while their server/CDN refuses UDP
+streams, and `ListenPacketContext` succeeds, so no dial-failure
+retest ever fired and every WG retry hit the same UDP-dead entry.
+
+- `adapter/outboundgroup/patch_udp.go` — UDP picks skip members
+  that do not claim UDP and members learned UDP-dead; the first
+  packet outcome teaches the group (transport-closed read/write
+  error marks the member for 5 minutes, first read success
+  clears). TCP picks unchanged, manual selection never
+  overridden, all-dead falls back to the normal pick (honest
+  failure, never direct). Wired into `urltest.go`/`fallback.go`
+  `ListenPacketContext`. Tests: `patch_udp_test.go`.
+- `adapter/outbound/wireguard.go` — entry DNS resolvers race
+  concurrently per family (sequential tries cost eight timeouts
+  worst case and surfaced as cancellation), transport-closed
+  fails fast and retries once on the next entry member, and
+  CNAME-only answers are followed through the same entry.
+  Tests: `wireguard_resolve_test.go`
+  (`TestWireGuardResolveRetriesAfterEntryTransportClosed`,
+  `TestWireGuardResolveFollowsCNAMEViaEntry`).
+
+### xhttp auto-mode fallback + first-write rejection (2026-12-21)
+
+Combined11 on device: WG landing through the auto entry group
+still died with `xhttp packet-up bad status: 400` and
+`read packet: http2: response body closed`. Roots: (1)
+`EffectiveMode` guesses packet-up for `mode=auto` without
+Reality/download settings, but the endpoint was stream-mode
+only, and nothing retried another mode; (2) `PacketUpWriter`
+buffered the first write behind its flush timer, so the 400
+surfaced only on a later write and neither fallback nor the
+group's UDP learning fired on the first packet.
+
+- `transport/xhttp/patch_auto_fallback.go` — auto-mode clients
+  whose packet-up guess is rejected retry the same node in
+  stream-up, then stream-one, inside the same connection,
+  replaying unproven bytes (never bytes a packet-up POST
+  already delivered); the accepted mode is learned per client
+  for 30 minutes. Explicit modes are never second-guessed.
+  Tests: `patch_auto_fallback_test.go` (synthetic stream-up-
+  only and stream-one-only echo endpoints).
+- `transport/xhttp/client.go` — `PacketUpWriter` flushes the
+  first write synchronously (10s bound) so a rejected upload
+  is the first write's error; later writes stay buffered.
+- `adapter/outboundgroup/patch_udp.go` +
+  `adapter/outbound/wireguard.go` — transport-closed
+  classification matches any xhttp `bad status` (download and
+  stream forms, 403/404/405 included), not only packet-up 400.
+- `adapter/outboundgroup/loadbalance.go` — UDP entry learning
+  wired in like url-test/fallback: strategy runs over
+  UDP-claiming, not-learned-dead members; TCP picks untouched.
+
+### DNS empty-answer race + AAAA rescue (2026-12-22)
+
+Device log (combined16, pure-IPv6 WG landing): 1982 bare
+`dns resolve failed: couldn't find ip` lines, mostly double
+`connect error` chain wraps, plus ~6000 DIRECT purpose=dns
+failures. Roots, all in resolution rather than routing:
+(1) `dns/util.go` `batchExchange` raced resolvers
+first-success-wins, so an empty NODATA success from one
+domestic bootstrap resolver beat a sibling's real answer,
+cancelled the rest, and negative-cached; IP queries now race
+for the first non-empty answer, empty only as a
+grace-bounded (300ms) fallback. (2) `dns/resolver.go`
+`LookupIP` waited only 100ms for AAAA after A failed, so a
+slow AAAA for an AAAA-only/A-filtered host was discarded;
+with no A answer it now waits for AAAA to settle.
+(3) `component/resolver/resolver.go` — new
+`LookupIPFamilyUngated`; `LookupIPWithResolver` with global
+IPv6 off rescues AAAA-only hosts instead of dying, and
+`adapter/outbound/wireguard.go` endpoint fallback stages use
+the ungated lookup (global IPv6 off previously returned
+`ErrIPv6Disabled` before querying, killing AAAA-only
+endpoints whenever entry DNS was unavailable). The via-entry
+stage is also time-capped (3s) and each resolver stage has
+one budget for both families, so a silent entry cannot
+starve the fallback stages. Tests:
+`dns/patch_empty_answer_test.go`,
+`adapter/outbound/wireguard_resolve_test.go`
+(`TestWireGuardResolveAAAAOnlyWithGlobalIPv6Off`,
+`TestWireGuardResolveSlowEntryDoesNotStarveFallback`).

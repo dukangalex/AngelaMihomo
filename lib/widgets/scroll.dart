@@ -6,6 +6,12 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Marks content that runs underneath the phone's
+/// floating capsule bar, so lists and scrollbars
+/// reserve the bar's height at their bottom. The
+/// desktop dock does not use this scope: its reserve
+/// band is in the shell's layout flow and content
+/// ends above it by construction (see HomePage).
 class FloatingBottomBarScope extends InheritedWidget {
   const FloatingBottomBarScope({super.key, required super.child});
 
@@ -17,6 +23,28 @@ class FloatingBottomBarScope extends InheritedWidget {
   @override
   bool updateShouldNotify(FloatingBottomBarScope oldWidget) => false;
 }
+
+/// Marks content below the integrated frosted top bar
+/// (layout rulings 2026-12-22: integrated form, then the
+/// bar must not cover the page). The bar is in the layout
+/// flow, so content starts under it and owes no reserve.
+class FloatingTopBarScope extends InheritedWidget {
+  const FloatingTopBarScope({super.key, required super.child});
+
+  static bool has(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<FloatingTopBarScope>() != null;
+  }
+
+  @override
+  bool updateShouldNotify(FloatingTopBarScope oldWidget) => false;
+}
+
+/// Top inset a scrolling surface must add for the top bar.
+/// The integrated bar is in-flow (2026-12-22), so the
+/// scaffold zeroes the body's top padding and this is 0;
+/// kept so call sites stay correct if the bar form changes.
+double floatingTopBarReserve(BuildContext context) =>
+    FloatingTopBarScope.has(context) ? MediaQuery.paddingOf(context).top : 0.0;
 
 class CommonScrollBar extends StatelessWidget {
   final ScrollController? controller;

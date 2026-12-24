@@ -30,6 +30,7 @@ type LoadBalance struct {
 	strategyFn     strategyFn
 	testUrl        string
 	expectedStatus string
+	udpDead        udpDeadTracker
 }
 
 type strategyFn = func(proxies []C.Proxy, metadata *C.Metadata, touch bool) C.Proxy
@@ -127,6 +128,7 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 		c.AppendToChains(lb)
 	} else {
 		lb.onDialFailed(proxy.Type(), err, lb.healthCheck)
+		lb.maybeFastRetest(proxy, lb.testUrl, lb.expectedStatus, false, nil)
 	}
 
 	if N.NeedHandshake(c) {
@@ -135,6 +137,7 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 				lb.onDialSuccess()
 			} else {
 				lb.onDialFailed(proxy.Type(), err, lb.healthCheck)
+				lb.maybeFastRetest(proxy, lb.testUrl, lb.expectedStatus, false, nil)
 			}
 		})
 	}
@@ -144,14 +147,49 @@ func (lb *LoadBalance) DialContext(ctx context.Context, metadata *C.Metadata) (c
 
 // ListenPacketContext implements C.ProxyAdapter
 func (lb *LoadBalance) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (pc C.PacketConn, err error) {
-	defer func() {
-		if err == nil {
-			pc.AppendToChains(lb)
+	// AngelaMihomo patch: same UDP carrier grading and entry
+	// learning as url-test/fallback (patch_udp.go) — the
+	// strategy runs over packet-capable members (carrier by
+	// construction, not the udp claim — see patch_udp.go),
+	// not learned unreachable for their carrier, in the best
+	// carrier tier present (native UDP, then XUDP/UoT
+	// encapsulation, then the rest); TCP picks (Unwrap) are
+	// untouched. When every packet-capable member is marked,
+	// picks rotate through them instead of pinning the
+	// strategy's favourite; the normal pick stands only when
+	// no member can carry packets at all.
+	proxies := lb.GetProxies(true)
+	eligible := make([]C.Proxy, 0, len(proxies))
+	claiming := make([]C.Proxy, 0, len(proxies))
+	for _, proxy := range proxies {
+		if !probeCarrier(proxy).CanCarry(requirePacket) {
+			continue
 		}
-	}()
-
-	proxy := lb.Unwrap(metadata, true)
-	return proxy.ListenPacketContext(ctx, metadata)
+		claiming = append(claiming, proxy)
+		if !lb.udpDead.isDeadFamily(proxy, dstFamilyOf(metadata)) {
+			eligible = append(eligible, proxy)
+		}
+	}
+	var proxy C.Proxy
+	switch {
+	case len(eligible) > 0:
+		lb.udpDead.notePoolAvailable()
+		proxy = lb.strategyFn(bestCarrierOnly(eligible), metadata, true)
+	case len(claiming) > 0:
+		lb.udpDead.notePoolExhausted(len(claiming))
+		proxy = lb.udpDead.rotate(byCarrier(claiming))
+	default:
+		lb.udpDead.notePoolExhausted(0)
+		proxy = lb.Unwrap(metadata, true)
+	}
+	pc, err = proxy.ListenPacketContext(ctx, metadata)
+	if err == nil {
+		pc.AppendToChains(lb)
+		pc = wrapUDPFirstPacket(pc, &lb.udpDead, lb.Name(), proxy, nil, dstFamilyOf(metadata))
+	} else if isUDPTransportClosed(err) {
+		lb.udpDead.markProxy(proxy)
+	}
+	return pc, err
 }
 
 // SupportUDP implements C.ProxyAdapter

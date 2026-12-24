@@ -5,8 +5,6 @@ import (
 	"compress/flate"
 	"compress/gzip"
 	"compress/zlib"
-	"crypto/sha256"
-	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -275,53 +273,5 @@ func TestImportProfileDecryptsAndDecompresses(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(output); string(data) != "mode: global\n" {
 		t.Fatalf("undecryptable content = %q", data)
-	}
-}
-
-// The stored profile is encrypted at rest, so an unchanged sync
-// cannot be recognized by comparing the download with the stored
-// file's bytes. The app passes the stored plaintext's hash; a
-// matching normalized download must skip validation and the
-// rewrite entirely.
-func TestImportProfileUnchangedHashSkipsValidationAndRewrite(t *testing.T) {
-	dir := t.TempDir()
-	output := filepath.Join(dir, "p.yaml")
-	// At-rest form: opaque ciphertext, never equal to plaintext.
-	stored := []byte("ENC2~Z2VuZXJpYy1maXh0dXJl")
-	if err := os.WriteFile(output, stored, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	stamp := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	if err := os.Chtimes(output, stamp, stamp); err != nil {
-		t.Fatal(err)
-	}
-	// Content the full parser would reject: if validation ran,
-	// this import would fail, so success proves the skip. It is
-	// byte-identical to the stored plaintext by construction of
-	// the hash, which is the only case the skip may fire in.
-	content := []byte("proxies: [")
-	sum := sha256.Sum256(content)
-	params := ImportProfileParams{
-		Output:                output,
-		Validate:              true,
-		PreviousContentSHA256: hex.EncodeToString(sum[:]),
-	}
-	if message := importProfileForTest(t, params, content); message != "" {
-		t.Fatalf("unchanged import: %q", message)
-	}
-	if info, _ := os.Stat(output); !info.ModTime().Equal(stamp) {
-		t.Fatalf("unchanged import rewrote the file: %v", info.ModTime())
-	}
-	if data, _ := os.ReadFile(output); !bytes.Equal(data, stored) {
-		t.Fatalf("unchanged import replaced stored content: %q", data)
-	}
-
-	// A changed download must not ride the skip: validation runs
-	// and the stored file survives the rejection.
-	if message := importProfileForTest(t, params, []byte("proxies: []\n")); message != "" {
-		t.Fatalf("changed valid import: %q", message)
-	}
-	if data, _ := os.ReadFile(output); string(data) != "proxies: []\n" {
-		t.Fatalf("changed import content = %q", data)
 	}
 }

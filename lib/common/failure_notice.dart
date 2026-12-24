@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
@@ -159,6 +160,101 @@ bool isTunStartFailure(Object error) {
 String? tunStartFailureNoticeOf(Object error) =>
     isTunStartFailure(error) ? appLocalizations.tunStartFailed : null;
 
+/// Whether [error] is a download connection cut mid-flight:
+/// the core reports a bare `EOF` (or reset) when the tunnel
+/// connection to the download source dies during the handshake
+/// or transfer (manual geo sync, 2026-12-19). That is a
+/// connection failure with a known remedy — check the proxy
+/// connection or switch node and retry — not an unidentified
+/// cause.
+bool isConnectionInterrupted(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains(': eof') ||
+      text.endsWith(' eof') ||
+      text.contains('unexpected eof') ||
+      text.contains('connection reset') ||
+      text.contains('server closed idle connection');
+}
+
+/// The dedicated notice for a cut download connection, otherwise
+/// null.
+String? connectionInterruptedNoticeOf(Object error) =>
+    isConnectionInterrupted(error)
+    ? appLocalizations.coreNodeConnectFailed
+    : null;
+
+/// Whether [error] is the entry node's xhttp transport being
+/// rejected by its server: the kernel's packet-up upload /
+/// download answers a non-200 status ("xhttp packet-up bad
+/// status: 400 Bad Request"). Only xhttp-named evidence counts:
+/// a bare "read packet" is the generic packet-conn read wrapper
+/// (a ws entry dying reads "read packet: ws closed: 1005") and
+/// a bare "response body closed" is any h2 stream closing —
+/// neither proves the xhttp transport was refused, and claiming
+/// so sent the user to fix transport settings that were fine.
+bool isXhttpTransportRejected(Object error) {
+  final text = error.toString().toLowerCase();
+  if (text.contains('packet-up bad status')) return true;
+  return text.contains('xhttp') &&
+      (text.contains('bad status') ||
+          text.contains('response body closed') ||
+          text.contains('read packet') ||
+          text.contains('stream reset'));
+}
+
+/// Whether [error] is the node connection being closed by the
+/// far side mid-flight (ws entry closed without a status code,
+/// h2 response body closed): the data never got through, but
+/// nothing proves the transport settings are wrong — the remedy
+/// is retry, then another entry/exit node.
+bool isNodeConnectionClosed(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('ws closed') ||
+      text.contains('websocket: close') ||
+      text.contains('response body closed');
+}
+
+/// Whether [error] is a dial that was cancelled before it
+/// finished (node switch, core restart, race loser): not a
+/// server refusal and not a timeout.
+bool isNodeConnectCanceled(Object error) {
+  final text = error.toString().toLowerCase();
+  final dialing =
+      text.contains('dial tcp') ||
+      text.contains('dial udp') ||
+      text.contains('connect error') ||
+      text.contains('connect to server');
+  return dialing &&
+      (text.contains('context canceled') ||
+          text.contains('context cancelled') ||
+          text.contains('operation was canceled') ||
+          text.contains('operation was cancelled'));
+}
+
+/// Dedicated transport notice (xhttp refused / connection
+/// closed / dial cancelled), otherwise null. Shared by every
+/// generic failure surface so the same original never reads
+/// differently per entry point.
+String? transportNoticeOf(Object error) {
+  if (isXhttpTransportRejected(error)) {
+    return appLocalizations.coreXhttpTransportRejected;
+  }
+  if (isNodeConnectCanceled(error)) {
+    return appLocalizations.coreNodeConnectCanceled;
+  }
+  if (isNodeConnectionClosed(error)) {
+    return appLocalizations.coreNodeConnectionClosed;
+  }
+  return null;
+}
+
+/// The dedicated notice for a rejected entry xhttp transport,
+/// otherwise null.
+String? xhttpTransportRejectedNoticeOf(Object error) =>
+    isXhttpTransportRejected(error)
+    ? appLocalizations.coreXhttpTransportRejected
+    : null;
+
 /// The error's own message with credentials masked out.
 String redactedReasonOf(Object error) => redactSensitiveText(error.formatError);
 
@@ -176,6 +272,16 @@ String failureNoticeOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return dedicated;
+  final transport = transportNoticeOf(error);
+  if (transport != null) {
+    return '$transport\n'
+        '${redactDialTargets(redactedReasonOf(error))}';
+  }
+  final interrupted = connectionInterruptedNoticeOf(error);
+  if (interrupted != null) {
+    return '$interrupted\n'
+        '${redactDialTargets(redactedReasonOf(error))}';
+  }
   // T630 M4: the unclassified fallback used to be the raw (redacted)
   // English reason alone. Lead with the localised summary; the
   // original follows as detail with dial targets masked, since
@@ -230,24 +336,169 @@ String serviceToggleFailureNotice(Object error) {
   return appLocalizations.serviceStartStopFailed(redactedReasonOf(error));
 }
 
-/// Full text for a failed profile update, manual or automatic.
-String profileUpdateFailureNotice(
+/// Short plain-language reason for a profile-update failure, or
+/// null when the cause is not one we can name honestly. Raw
+/// transport text (a DioException's multi-line English —
+/// "HandshakeException: Connection closed during handshake",
+/// socket and timeout dumps) must never be the dialog body.
+String? profileUpdateShortReasonOf(Object error) {
+  final lower = error.toString().toLowerCase();
+  if (lower.contains('status code of')) {
+    // formatError already renders this localised with the code.
+    return redactedReasonOf(error);
+  }
+  const connectionMarkers = [
+    'dioexception',
+    'handshake',
+    'connection closed',
+    'connection reset',
+    'connection refused',
+    'socketexception',
+    'failed host lookup',
+    'timed out',
+    'timeout',
+    'eof',
+  ];
+  if (connectionMarkers.any(lower.contains)) {
+    return appLocalizations.connectivityFailedRemedy;
+  }
+  return null;
+}
+
+/// Summary + folded original for a failed profile update,
+/// manual or automatic: one plain sentence first (what failed,
+/// the named cause when known, what to do), the redacted
+/// original only as expandable detail.
+FailureNoticeParts profileUpdateFailurePartsOf(
   String name,
   Object error, {
   required bool automatic,
 }) {
-  final tun = tunStartFailureNoticeOf(error);
-  if (tun != null) return tun;
-  final stale = chainStaleNoticeOf(error);
-  if (stale != null) return stale;
-  final chainLoad = chainLoadFailureNoticeOf(error);
-  if (chainLoad != null) return chainLoad;
-  final missingRuleSet = missingRuleSetNoticeOf(error);
-  if (missingRuleSet != null) return missingRuleSet;
-  final reason = redactedReasonOf(error);
-  return automatic
-      ? appLocalizations.profileAutoUpdateFailed(name, reason)
-      : appLocalizations.profileUpdateFailed(name, reason);
+  final dedicated =
+      tunStartFailureNoticeOf(error) ??
+      chainStaleNoticeOf(error) ??
+      chainLoadFailureNoticeOf(error) ??
+      missingRuleSetNoticeOf(error) ??
+      ruleSetFileMismatchNoticeOf(error);
+  if (dedicated != null) return FailureNoticeParts(dedicated);
+  final detail = redactDialTargets(redactSensitiveText(error.toString()));
+  final shortReason = profileUpdateShortReasonOf(error);
+  if (shortReason == null) {
+    return FailureNoticeParts(
+      '$name：${appLocalizations.operationFailedDetail}',
+      detail,
+    );
+  }
+  final summary = automatic
+      ? appLocalizations.profileAutoUpdateFailed(name, shortReason)
+      : appLocalizations.profileUpdateFailed(name, shortReason);
+  return FailureNoticeParts(summary, detail);
+}
+
+/// One-sentence text for a failed profile update. Callers with a
+/// detail affordance should use [profileUpdateFailurePartsOf]
+/// and pass the folded original through.
+String profileUpdateFailureNotice(
+  String name,
+  Object error, {
+  required bool automatic,
+}) => profileUpdateFailurePartsOf(name, error, automatic: automatic).summary;
+
+/// Backoff + no-repeat-notice gate for automatic/missed profile
+/// updates. A failed automatic update does not move
+/// lastCheckedDate, so without this gate every missed-update
+/// check (each app resume, throttled to a minute) re-dialed the
+/// subscription and re-popped the same failure. Now: first
+/// failure retries after 30 minutes, doubling to a 12-hour cap,
+/// and the failure notice shows at most once per 12 hours per
+/// profile until a success clears the streak. Manual updates
+/// never pass this gate.
+///
+/// State is persisted (user 2026-12-21): in-memory only, a cold
+/// start zeroed the backoff and the same failure re-dialed and
+/// re-notified on every launch. [encode]/[restore] round-trip
+/// through preferences; [onChanged] fires after every mutation
+/// so the owner can write the new state through.
+class ProfileUpdateFailureGate {
+  final Map<
+    String,
+    ({int failures, DateTime nextRetry, DateTime? lastNotified})
+  >
+  _entries = {};
+
+  static const firstRetryDelay = Duration(minutes: 30);
+  static const maxRetryDelay = Duration(hours: 12);
+  static const notifyCooldown = Duration(hours: 12);
+
+  /// Called with [encode] output after each mutation.
+  void Function(String encoded)? onChanged;
+
+  String encode() => jsonEncode({
+    for (final entry in _entries.entries)
+      entry.key: {
+        'f': entry.value.failures,
+        'next': entry.value.nextRetry.millisecondsSinceEpoch,
+        if (entry.value.lastNotified != null)
+          'notified': entry.value.lastNotified!.millisecondsSinceEpoch,
+      },
+  });
+
+  /// Restores persisted state; malformed input restores nothing
+  /// rather than throwing into the update path.
+  void restore(String? encoded) {
+    if (encoded == null || encoded.isEmpty) return;
+    try {
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map) return;
+      for (final entry in decoded.entries) {
+        final value = entry.value;
+        if (value is! Map) continue;
+        final failures = value['f'];
+        final next = value['next'];
+        if (failures is! int || next is! int) continue;
+        final notified = value['notified'];
+        _entries[entry.key.toString()] = (
+          failures: failures,
+          nextRetry: DateTime.fromMillisecondsSinceEpoch(next),
+          lastNotified: notified is int
+              ? DateTime.fromMillisecondsSinceEpoch(notified)
+              : null,
+        );
+      }
+    } catch (_) {
+      // Corrupt persisted gate: start clean, never block updates.
+    }
+  }
+
+  bool shouldAttempt(String profileId, DateTime now) {
+    final entry = _entries[profileId];
+    return entry == null || !now.isBefore(entry.nextRetry);
+  }
+
+  /// Records a failure; returns true when the user should be
+  /// notified this time.
+  bool recordFailure(String profileId, DateTime now) {
+    final previous = _entries[profileId];
+    final failures = (previous?.failures ?? 0) + 1;
+    var delay = firstRetryDelay * (1 << (failures - 1));
+    if (delay > maxRetryDelay) delay = maxRetryDelay;
+    final lastNotified = previous?.lastNotified;
+    final shouldNotify =
+        lastNotified == null || now.difference(lastNotified) >= notifyCooldown;
+    _entries[profileId] = (
+      failures: failures,
+      nextRetry: now.add(delay),
+      lastNotified: shouldNotify ? now : lastNotified,
+    );
+    onChanged?.call(encode());
+    return shouldNotify;
+  }
+
+  void recordSuccess(String profileId) {
+    if (_entries.remove(profileId) != null) {
+      onChanged?.call(encode());
+    }
+  }
 }
 
 /// A user-facing failure split into a plain-language summary (shown
@@ -259,7 +510,16 @@ class FailureNoticeParts {
   final String summary;
   final String? detail;
 
-  const FailureNoticeParts(this.summary, [this.detail]);
+  /// Failure-class key for toast dedupe: the classified
+  /// sentence without any node-name prefix, so different raw
+  /// lines of one failure (packet-up 400, then response body
+  /// closed) collapse into a single toast. Defaults to
+  /// [summary] for notices that are already one class.
+  final String? noticeKey;
+
+  const FailureNoticeParts(this.summary, [this.detail, this.noticeKey]);
+
+  String get dedupeKey => noticeKey ?? summary;
 }
 
 /// Classifies a core error-log payload (the lines the core streams
@@ -278,10 +538,58 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
   String withName(String summary) =>
       (name == null || name.isEmpty) ? summary : '$name：$summary';
   final String summary;
+  // One transport incident logs several classes in a row
+  // (xhttp packet-up 400, then read packet response body
+  // closed, then the WG handshake giving up): they read as
+  // different sentences but are one failure, so they share
+  // one toast-dedupe key and stack a single toast.
+  String? familyKey;
   if (isTunStartFailure(payload)) {
     // T630 C7: TUN creation failure from the core log stream.
-    return FailureNoticeParts(appLocalizations.tunStartFailed, detail);
+    return FailureNoticeParts(
+      appLocalizations.tunStartFailed,
+      detail,
+      appLocalizations.tunStartFailed,
+    );
+  } else if (isXhttpTransportRejected(payload)) {
+    // Entry xhttp transport refused by its server (packet-up
+    // 400, response body closed, packet read died): one plain
+    // sentence, original kept folded in the detail. Checked
+    // before the timeout/TLS/interrupted classes, whose marker
+    // words these payloads often also carry.
+    summary = appLocalizations.coreXhttpTransportRejected;
+    familyKey = 'core-entry-transport';
+  } else if (lower.contains(
+        'connection closed while writing to ip connection',
+      ) ||
+      lower.contains('error writing to ip connection') ||
+      (lower.contains('masque') &&
+          lower.contains('use of closed network connection'))) {
+    // MASQUE (WARP) tunnel dropped mid-write; chained exits are
+    // switched to h2 by the chain assembly, so the remedy is a
+    // retry or a different entry/exit node.
+    summary = appLocalizations.coreMasqueTunnelClosed;
+  } else if (payload.contains('(⛓') &&
+      (lower.contains('dns resolve failed') ||
+          lower.contains("couldn't find ip"))) {
+    // Chained WireGuard exit whose server hostname did not resolve.
+    summary = appLocalizations.coreWireGuardServerDnsFailed;
+  } else if (isNodeConnectCanceled(payload)) {
+    summary = appLocalizations.coreNodeConnectCanceled;
+    familyKey = 'core-entry-transport';
+  } else if (isNodeConnectionClosed(payload)) {
+    summary = appLocalizations.coreNodeConnectionClosed;
+    familyKey = 'core-entry-transport';
+  } else if (lower.contains('failed to send handshake') ||
+      (lower.contains('wireguard') && lower.contains('connect')) ||
+      lower.contains('wg]') ||
+      payload.contains('(⛓') && lower.contains('handshake')) {
+    // WireGuard exit handshake never completed: one plain
+    // sentence, raw detail stays expandable below.
+    summary = appLocalizations.coreWireGuardHandshakeFailed;
+    familyKey = 'core-entry-transport';
   } else if (lower.contains('dns resolve failed') ||
+      lower.contains("couldn't find ip") ||
       lower.contains('dns resolution') ||
       lower.contains('no such host') ||
       lower.contains('server misbehaving')) {
@@ -293,6 +601,8 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
       lower.contains('timed out') ||
       lower.contains('timeout')) {
     summary = appLocalizations.coreNodeConnectTimeout;
+  } else if (isConnectionInterrupted(payload)) {
+    summary = appLocalizations.coreNodeConnectFailed;
   } else if (lower.contains('connection refused')) {
     summary = appLocalizations.coreNodeConnectRefused;
   } else if (lower.contains('tls') ||
@@ -305,9 +615,13 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
       lower.contains('dial udp')) {
     summary = appLocalizations.coreNodeConnectFailed;
   } else {
-    return FailureNoticeParts(appLocalizations.coreErrorUnknown, detail);
+    return FailureNoticeParts(
+      appLocalizations.coreErrorUnknown,
+      detail,
+      appLocalizations.coreErrorUnknown,
+    );
   }
-  return FailureNoticeParts(withName(summary), detail);
+  return FailureNoticeParts(withName(summary), detail, familyKey ?? summary);
 }
 
 /// Summary + detail for a generic failure: a dedicated notice when
@@ -325,8 +639,83 @@ FailureNoticeParts failureNoticePartsOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return FailureNoticeParts(dedicated);
+  final transport = transportNoticeOf(error);
+  if (transport != null) {
+    return FailureNoticeParts(
+      transport,
+      redactDialTargets(redactedReasonOf(error)),
+    );
+  }
+  final interrupted = connectionInterruptedNoticeOf(error);
+  if (interrupted != null) {
+    return FailureNoticeParts(
+      interrupted,
+      redactDialTargets(redactedReasonOf(error)),
+    );
+  }
   return FailureNoticeParts(
     appLocalizations.operationFailedDetail,
     redactDialTargets(redactedReasonOf(error)),
   );
+}
+
+/// Summary + detail for a failed profile import. The import dialog
+/// used to dump the raw exception — a DioException's multi-line
+/// English text, subscription URL included — as its whole body.
+/// Now it follows the same one-sentence rule as every other
+/// failure surface: a localised summary first (the HTTP-status
+/// wording when the server answered with an error status, the
+/// plain import-failed sentence otherwise, a dedicated notice
+/// when the failure class has one), and the original text folded
+/// away as detail with credentials and dial targets masked.
+FailureNoticeParts profileImportFailurePartsOf(Object error) {
+  final dedicated =
+      tunStartFailureNoticeOf(error) ??
+      chainStaleNoticeOf(error) ??
+      chainLoadFailureNoticeOf(error) ??
+      missingRuleSetNoticeOf(error) ??
+      ruleSetFileMismatchNoticeOf(error);
+  if (dedicated != null) return FailureNoticeParts(dedicated);
+  final detail = redactDialTargets(redactSensitiveText(error.toString()));
+  final statusCode = RegExp(
+    r'status code of (\d+)',
+  ).firstMatch(error.toString())?.group(1);
+  if (statusCode != null) {
+    return FailureNoticeParts(
+      appLocalizations.profileImportFailed(statusCode),
+      detail,
+    );
+  }
+  return FailureNoticeParts(appLocalizations.importFailed, detail);
+}
+
+/// One-sentence summary for a failure recorded as plain text and
+/// shown on a status line with no fold affordance (the managed.js
+/// channel status on the resources page). The recorded text is the
+/// raw exception string — a DioException's multi-line English when
+/// the core was not running — and must never reach the line as-is,
+/// including copies recorded before this wording existed, so the
+/// classification happens at display time: a dedicated or
+/// interrupted-connection summary stands alone, a connection-class
+/// raw error reads as the connectivity remedy, and anything else
+/// falls back to the caller's own one-sentence failure wording.
+/// The recorded original stays in the channel meta for diagnosis.
+String recordedFailureSummaryOf(String recorded, {required String fallback}) {
+  final parts = failureNoticePartsOf(recorded);
+  if (parts.summary != appLocalizations.operationFailedDetail) {
+    return parts.summary;
+  }
+  final lower = recorded.toLowerCase();
+  const connectionMarkers = [
+    'dioexception',
+    'socketexception',
+    'connection',
+    'failed host lookup',
+    'timed out',
+    'timeout',
+  ];
+  if (connectionMarkers.any(lower.contains)) {
+    return appLocalizations.connectivityFailedRemedy;
+  }
+  return fallback;
 }

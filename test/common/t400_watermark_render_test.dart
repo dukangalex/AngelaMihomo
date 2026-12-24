@@ -64,7 +64,7 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     tester.view.physicalSize = Size(width * 2, 1688);
     addTearDown(tester.view.reset);
-    final variant = brightness == Brightness.dark ? def.dark : def.light;
+    final variant = def.dark;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

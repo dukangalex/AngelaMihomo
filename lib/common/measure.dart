@@ -15,12 +15,25 @@ class Measure {
       _textSizeCache = {},
       _textScaler = TextScaler.linear(textScaleFactor);
 
+  /// Heavy-text pre-measure cache (report batch 3):
+  /// bounded at [_maxCachedTextSizes] entries, evicting
+  /// the OLDEST entry (insertion order) instead of
+  /// clearing the whole cache — a long log/proxy scroll
+  /// keeps its hot measurements instead of re-measuring
+  /// everything after every cap hit. Long names' elastic
+  /// shrink reads sizes from here, never re-measuring in
+  /// the scroll hot path.
+  int get cachedTextSizeCount => _textSizeCache.length;
+
   Size cachedTextSize(Text text) {
     final key = (text.data, text.style, text.maxLines, text.textDirection);
-    final cached = _textSizeCache[key];
-    if (cached != null) return cached;
-    if (_textSizeCache.length >= _maxCachedTextSizes) {
-      _textSizeCache.clear();
+    final cached = _textSizeCache.remove(key);
+    if (cached != null) {
+      // Re-insert as most-recently-used.
+      return _textSizeCache[key] = cached;
+    }
+    while (_textSizeCache.length >= _maxCachedTextSizes) {
+      _textSizeCache.remove(_textSizeCache.keys.first);
     }
     return _textSizeCache[key] = computeTextSize(text);
   }

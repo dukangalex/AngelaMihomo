@@ -124,9 +124,8 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       _pendingScrollToTop = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTop());
     }
-    final added = _groupsWithRows(
-      widget,
-    ).difference(_groupsWithRows(oldWidget));
+    final added = _groupsWithRows(widget)
+        .difference(_groupsWithRows(oldWidget));
     if (added.length != 1 || !TickerMode.valuesOf(context).enabled) return;
     _expandingGroup = added.first;
     _expandController.forward(from: 0);
@@ -178,7 +177,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     final collapsedMax =
         top +
         groups.length * headerExtent +
-        _bottomPadding(ref.read(isMobileViewProvider)) -
+        _bottomPadding() -
         position.viewportDimension;
     return anchor.clamp(0.0, math.max(0.0, collapsedMax));
   }
@@ -196,9 +195,12 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     );
   }
 
-  double _bottomPadding(bool isMobileView) {
+  double _bottomPadding() {
     final base =
-        16.0 + (isMobileView ? getFloatingBottomBarReserveHeight(context) : 0);
+        16.0 +
+        (FloatingBottomBarScope.has(context)
+            ? getFloatingBottomBarReserveHeight(context)
+            : 0);
     // T545: the shell guardian watermark floats over this list's
     // lower-right; unless the bottom padding reaches past the
     // watermark's top edge, the last group can never scroll clear of
@@ -330,7 +332,10 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     return Padding(
       key: ValueKey('row_${group.name}_$rowIndex'),
       padding: const EdgeInsets.only(bottom: 8),
-      child: SizedBox(height: itemHeight, child: content),
+      child: SizedBox(
+        height: itemHeight,
+        child: ClipRect(child: RepaintBoundary(child: content)),
+      ),
     );
   }
 
@@ -349,9 +354,11 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       autoStickyHeader,
     );
     final cached = _sliverCache[group.name];
-    if (cached != null &&
-        identical(cached.$1, group) &&
-        cached.$2 == cacheKey) {
+    // Equality, not identity: sortedGroupsState copyWiths
+    // every unfolded group on any unfold change (auto-select
+    // pin), so identity would rebuild every already-open
+    // group's header and cards when a neighbour toggles.
+    if (cached != null && cached.$1 == group && cached.$2 == cacheKey) {
       return cached.$3;
     }
     final sortedProxies = isExpand ? group.all : const <Proxy>[];
@@ -409,7 +416,6 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
 
   @override
   Widget build(BuildContext context) {
-    final isMobileView = ref.watch(isMobileViewProvider);
     final autoStickyHeader = ref.watch(
       proxiesStyleSettingProvider.select((s) => s.autoStickyHeader),
     );
@@ -421,23 +427,34 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
         _rise = rise;
         return CommonScrollBar(
           controller: _scrollController,
-          child: CustomScrollView(
-            key: const PageStorageKey<String>('proxies_list'),
-            controller: _scrollController,
-            clipBehavior: Clip.hardEdge,
-            slivers: [
-              SliverToBoxAdapter(child: SizedBox(height: 16 + rise)),
-              for (final group in widget.groups)
-                _buildGroupSliver(
-                  group,
-                  headerHeight,
-                  itemHeight,
-                  autoStickyHeader,
+          // Working-interval calibration (report batch 3):
+          // same seat as logs/connections — zero cache
+          // during the route transition, one viewport
+          // each side once settled.
+          child: RouteScrollCacheBuilder(
+            builder: (_, cacheExtent) => CustomScrollView(
+              key: const PageStorageKey<String>('proxies_list'),
+              controller: _scrollController,
+              scrollCacheExtent: cacheExtent,
+              clipBehavior: Clip.hardEdge,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 16 + rise + floatingTopBarReserve(context),
+                  ),
                 ),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: _bottomPadding(isMobileView)),
-              ),
-            ],
+                for (final group in widget.groups)
+                  _buildGroupSliver(
+                    group,
+                    headerHeight,
+                    itemHeight,
+                    autoStickyHeader,
+                  ),
+                SliverPadding(
+                  padding: EdgeInsets.only(bottom: _bottomPadding()),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -473,7 +490,16 @@ class _GroupHeader extends ConsumerWidget {
         .watch(getSelectedProxyNameProvider(group.name))
         .getSafeValue('');
 
-    final selectedProxyIcon = ref.watch(proxyIconProvider(selectedProxyName));
+    // Inside a chain entry/landing group the selected member row
+    // carries the chain mark too: a plain 自动选择 member would
+    // otherwise show the subscription's lightning icon.
+    final memberIcon = ref.watch(proxyIconProvider(selectedProxyName));
+    final selectedProxyIcon =
+        isChainGroupName(group.name) &&
+            selectedProxyName.isNotEmpty &&
+            iconStyle != ProxiesIconStyle.none
+        ? (routeIconUrl('Chain.svg') ?? memberIcon)
+        : memberIcon;
 
     final showFilled = iconStyle == ProxiesIconStyle.none;
     final expandIcon = CommonExpandIcon(
@@ -538,15 +564,26 @@ class _GroupHeader extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        appLocalizations.groupNodeCount(group.all.length),
-                        style: labelLightStyle,
-                      ),
+                      ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          appLocalizations.groupNodeCount(group.all.length),
+                          style: labelLightStyle,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(group.type.name, style: labelLightStyle),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      group.type.name,
+                      style: labelLightStyle,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
                   if (selectedProxyName.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     // T514 (three-row header): the selected name
@@ -566,20 +603,24 @@ class _GroupHeader extends ConsumerWidget {
                           const SizedBox(width: 4),
                         ],
                         Flexible(
-                          child: Tooltip(
-                            message: selectedProxyName,
-                            child: EmojiText(
-                              // T362: beside the header's own flag
-                              // icon the name's leading flag segment
-                              // is a repeat — strip it (rule: the
-                              // rendered flag stays). Without an
-                              // icon the name keeps its flag.
-                              selectedProxyIcon.isNotEmpty
-                                  ? stripLeadingFlagSegment(selectedProxyName)
-                                  : selectedProxyName,
-                              style: labelLightStyle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Tooltip(
+                              message: selectedProxyName,
+                              child: EmojiText(
+                                // T362: beside the header's own flag
+                                // icon the name's leading flag segment
+                                // is a repeat — strip it (rule: the
+                                // rendered flag stays). Without an
+                                // icon the name keeps its flag.
+                                selectedProxyIcon.isNotEmpty
+                                    ? stripLeadingFlagSegment(selectedProxyName)
+                                    : selectedProxyName,
+                                style: labelLightStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.visible,
+                              ),
                             ),
                           ),
                         ),

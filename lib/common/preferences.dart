@@ -16,6 +16,7 @@ import 'backup_recovery.dart';
 import 'failure_notice.dart';
 import 'path.dart';
 import 'print.dart';
+import 'tailscale_entry.dart';
 import 'utils.dart';
 
 /// T249 + T647 batch 5 (M7/M8): the config file at rest — and the
@@ -26,6 +27,8 @@ import 'utils.dart';
 ///
 /// - `dav.user` / `dav.password`
 /// - `appSetting.backupPassword` (removed from backups instead)
+/// - `appSetting.tailscale.authKey` (also removed from backups;
+///   a backup never carries it, encrypted or not)
 /// - `profiles[].url` (subscription URLs carry access tokens)
 /// - `profiles[].ageSecretKey` (the age private key; leaking it
 ///   voids the subscription encryption it protects)
@@ -152,6 +155,18 @@ Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
   final appSetting = json['appSetting'];
   if (appSetting is Map<String, dynamic>) {
     await protectMap(appSetting, ['backupPassword']);
+    final tailscale = appSetting['tailscale'];
+    if (tailscale is Map<String, dynamic>) {
+      await protectMap(tailscale, ['authKey']);
+    }
+    final byProfile = appSetting['tailscaleByProfile'];
+    if (byProfile is Map<String, dynamic>) {
+      for (final entry in byProfile.values) {
+        if (entry is Map<String, dynamic>) {
+          await protectMap(entry, ['authKey']);
+        }
+      }
+    }
   }
   final profiles = json['profiles'];
   if (profiles is List) {
@@ -250,6 +265,18 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
   final appSetting = json['appSetting'];
   if (appSetting is Map<String, dynamic>) {
     await unprotectMap(appSetting, {'backupPassword': 'backup password'});
+    final tailscale = appSetting['tailscale'];
+    if (tailscale is Map<String, dynamic>) {
+      await unprotectMap(tailscale, {'authKey': 'Tailscale auth key'});
+    }
+    final byProfile = appSetting['tailscaleByProfile'];
+    if (byProfile is Map<String, dynamic>) {
+      for (final entry in byProfile.values) {
+        if (entry is Map<String, dynamic>) {
+          await unprotectMap(entry, {'authKey': 'Tailscale auth key'});
+        }
+      }
+    }
   }
   final profiles = json['profiles'];
   if (profiles is List) {
@@ -461,15 +488,15 @@ class Preferences {
       selected = await _parseConfig(await _readText('$path.bak'), 'backup');
     }
 
-    // The legacy preference mirror is only a fallback for a
-    // missing/unreadable config file. A readable config with
-    // zero profiles is a real state (the user deleted them
-    // all); resurrecting the mirror's stale profiles over it
-    // undoes that deletion.
-    selected ??= await _parseConfig(
-      preferences?.getString(configKey),
-      'preferences',
-    );
+    if (selected == null || selected.profiles.isEmpty) {
+      final legacy = await _parseConfig(
+        preferences?.getString(configKey),
+        'preferences',
+      );
+      if (legacy != null && (selected == null || legacy.profiles.isNotEmpty)) {
+        selected = legacy;
+      }
+    }
 
     // AngelaMihomo (chain.26, T165): the IP risk alert used to default to
     // on, and while on it sends the current exit IP to a third-party
@@ -607,6 +634,25 @@ class Preferences {
       await preferences?.setBool(nodeLibraryMigratedKey, true);
     }
 
+    // AngelaMihomo (2026-12-19 user ruling): Tailscale is
+    // default off on every start, even when fully configured
+    // and signed in. The switch is session-only; a stored
+    // enabled:true from a previous session is forced off
+    // here (global + every per-profile entry, all other
+    // fields and the sign-in preserved) and persisted by
+    // the save below, so neither the UI nor a tile/boot
+    // service start can resurrect the connection. Turning
+    // it on again is always the user's explicit act.
+    // reloadConfigFromDisk deliberately does not do this:
+    // it runs mid-session, where it must honour a switch
+    // the user just turned on.
+    if (selected != null) {
+      final appSetting = tailscaleDefaultOff(selected.appSetting);
+      if (!identical(appSetting, selected.appSetting)) {
+        selected = selected.copyWith(appSetting: appSetting);
+      }
+    }
+
     if (selected != null && !identical(selected, fileConfig)) {
       await saveConfig(selected);
     } else if (preferences?.containsKey(configKey) == true) {
@@ -628,6 +674,19 @@ class Preferences {
     }
 
     return selected;
+  }
+
+  /// Re-read the persisted config (secrets decrypted) without
+  /// the startup migrations [getConfig] performs. The Android
+  /// service isolate uses this before a tile/boot/quick start:
+  /// it loaded its config once at engine start, so a Tailscale
+  /// switch/key (or any setting) changed afterwards in the UI
+  /// isolate would otherwise be invisible to that start, which
+  /// would rebuild the core from the stale state.
+  Future<Config?> reloadConfigFromDisk() async {
+    final path = await appPath.appConfigPath;
+    return await _parseConfig(await _readText(path), 'file') ??
+        await _parseConfig(await _readText('$path.bak'), 'backup');
   }
 
   Future<bool> saveConfig(Config config) {
@@ -714,6 +773,76 @@ class Preferences {
       }
     }
     return true;
+  }
+
+  /// The per-app access baseline: the effective access
+  /// control the running tunnel was actually built with.
+  /// Persisted so leaving and re-entering the access page
+  /// cannot wash away a pending-reconnect warning while
+  /// the tunnel still runs the old list. Advanced only
+  /// when a tunnel (re)start applies the current config
+  /// (see GlobalState.handleStart) or the access page's
+  /// own reconnect succeeds.
+  static const accessBaselineKey = 'accessAppliedBaseline.v1';
+
+  Future<AccessControl?> getAccessBaseline() async {
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      final raw = prefs?.getString(accessBaselineKey);
+      if (raw == null) return null;
+      return decodeAccessBaseline(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setAccessBaseline(AccessControl value) async {
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      await prefs?.setString(accessBaselineKey, encodeAccessBaseline(value));
+    } catch (_) {
+      // Best-effort bookkeeping: a failed write only means
+      // the pending warning may need one reconnect to
+      // re-sync; it must never break a tunnel start.
+    }
+  }
+
+  /// Exit-node frecency (T695): peer name/dnsName -> last
+  /// chosen epoch seconds, so the picker can rank recently
+  /// used exits first inside one reachability class.
+  /// Device-local bookkeeping only; never leaves the device
+  /// and carries no credential.
+  static const tailscaleExitLastUsedKey = 'tailscaleExitLastUsed.v1';
+
+  Future<Map<String, int>> getTailscaleExitLastUsed() async {
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      final raw = prefs?.getString(tailscaleExitLastUsedKey);
+      final decoded = raw == null ? null : json.decode(raw);
+      if (decoded is! Map) return const {};
+      return {
+        for (final entry in decoded.entries)
+          if (entry.key is String && entry.value is num)
+            entry.key as String: (entry.value as num).toInt(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> recordTailscaleExitUsed(String name) async {
+    if (name.trim().isEmpty) return;
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      final current = await getTailscaleExitLastUsed();
+      final next = {
+        ...current,
+        name.trim(): DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      };
+      await prefs?.setString(tailscaleExitLastUsedKey, json.encode(next));
+    } catch (_) {
+      // Best-effort ranking bookkeeping; never block a switch.
+    }
   }
 
   Future<void> clearClashConfig() async {
@@ -822,4 +951,46 @@ class _FilePreferencesStore extends SharedPreferencesStorePlatform {
     data.removeWhere((key, _) => !_matches(key, parameters.filter));
     return data;
   }
+}
+
+/// Effective-field encoding of the access baseline: only
+/// the fields that need a reconnect to take effect
+/// (switch / mode / lists), never sort or filters.
+String encodeAccessBaseline(AccessControl value) => json.encode({
+  'enable': value.enable,
+  'mode': value.mode.name,
+  'acceptList': value.acceptList,
+  'rejectList': value.rejectList,
+});
+
+AccessControl? decodeAccessBaseline(String raw) {
+  try {
+    final map = json.decode(raw);
+    if (map is! Map) return null;
+    List<String> strings(Object? v) => [
+      for (final e in (v as List? ?? const [])) e.toString(),
+    ];
+    return AccessControl(
+      enable: map['enable'] == true,
+      mode: AccessControlMode.values.firstWhere(
+        (m) => m.name == map['mode'],
+        orElse: () => AccessControlMode.rejectSelected,
+      ),
+      acceptList: strings(map['acceptList']),
+      rejectList: strings(map['rejectList']),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Whether two access controls are effectively the same
+/// for the running tunnel (list order does not matter).
+bool sameEffectiveAccess(AccessControl a, AccessControl b) {
+  bool sameSet(List<String> x, List<String> y) =>
+      x.length == y.length && x.toSet().containsAll(y);
+  return a.enable == b.enable &&
+      a.mode == b.mode &&
+      sameSet(a.acceptList, b.acceptList) &&
+      sameSet(a.rejectList, b.rejectList);
 }

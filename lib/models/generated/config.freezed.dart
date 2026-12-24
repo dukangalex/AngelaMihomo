@@ -14,9 +14,346 @@ part of '../config.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
+mixin _$TailscaleProps {
+
+ bool get enabled; String get authKey;/// When the auth key was last saved (unix ms). The core
+/// retires a spent key by hash; a save newer than the
+/// retirement is the explicit act that un-retires it.
+ int get authKeySavedAt;/// Empty = automatic device name (platform-derived).
+ String get hostname;/// Empty = Tailscale's own control plane. A custom URL is
+/// for self-hosted control servers (e.g. Headscale).
+ String get controlUrl; bool get acceptRoutes;/// Empty = no exit node (tailnet access only). Otherwise a
+/// peer name or tailnet IP chosen from the live list, or
+/// typed manually in the advanced section.
+ String get exitNode;/// Front proxy for Tailscale's own control/DERP connection
+/// (dialer-proxy). Empty (or DIRECT-FIRST) = direct first
+/// with the profile's default proxy group raced in as
+/// fallback, the default; AUTO = proxy only via that
+/// group; DIRECT = explicit direct; anything else names
+/// a proxy or group. Stored '' from older versions meant
+/// automatic and now reads as direct-first (migration by
+/// reinterpretation, no data rewrite).
+ String get frontProxy; bool get ephemeral; bool get exitNodeAllowLan;
+/// Create a copy of TailscaleProps
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TailscalePropsCopyWith<TailscaleProps> get copyWith => _$TailscalePropsCopyWithImpl<TailscaleProps>(this as TailscaleProps, _$identity);
+
+  /// Serializes this TailscaleProps to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TailscaleProps;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleProps&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.authKey, _this.authKey) || other.authKey == _this.authKey)&&(identical(other.authKeySavedAt, _this.authKeySavedAt) || other.authKeySavedAt == _this.authKeySavedAt)&&(identical(other.hostname, _this.hostname) || other.hostname == _this.hostname)&&(identical(other.controlUrl, _this.controlUrl) || other.controlUrl == _this.controlUrl)&&(identical(other.acceptRoutes, _this.acceptRoutes) || other.acceptRoutes == _this.acceptRoutes)&&(identical(other.exitNode, _this.exitNode) || other.exitNode == _this.exitNode)&&(identical(other.frontProxy, _this.frontProxy) || other.frontProxy == _this.frontProxy)&&(identical(other.ephemeral, _this.ephemeral) || other.ephemeral == _this.ephemeral)&&(identical(other.exitNodeAllowLan, _this.exitNodeAllowLan) || other.exitNodeAllowLan == _this.exitNodeAllowLan));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as TailscaleProps;
+  return Object.hash(runtimeType,_this.enabled,_this.authKey,_this.authKeySavedAt,_this.hostname,_this.controlUrl,_this.acceptRoutes,_this.exitNode,_this.frontProxy,_this.ephemeral,_this.exitNodeAllowLan);
+}
+
+@override
+String toString() {
+  final _this = this as TailscaleProps;
+  return 'TailscaleProps(enabled: ${_this.enabled}, authKey: ${_this.authKey}, authKeySavedAt: ${_this.authKeySavedAt}, hostname: ${_this.hostname}, controlUrl: ${_this.controlUrl}, acceptRoutes: ${_this.acceptRoutes}, exitNode: ${_this.exitNode}, frontProxy: ${_this.frontProxy}, ephemeral: ${_this.ephemeral}, exitNodeAllowLan: ${_this.exitNodeAllowLan})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TailscalePropsCopyWith<$Res>  {
+  factory $TailscalePropsCopyWith(TailscaleProps value, $Res Function(TailscaleProps) _then) = _$TailscalePropsCopyWithImpl;
+@useResult
+$Res call({
+ bool enabled, String authKey, int authKeySavedAt, String hostname, String controlUrl, bool acceptRoutes, String exitNode, String frontProxy, bool ephemeral, bool exitNodeAllowLan
+});
+
+
+
+
+}
+/// @nodoc
+class _$TailscalePropsCopyWithImpl<$Res>
+    implements $TailscalePropsCopyWith<$Res> {
+  _$TailscalePropsCopyWithImpl(this._self, this._then);
+
+  final TailscaleProps _self;
+  final $Res Function(TailscaleProps) _then;
+
+/// Create a copy of TailscaleProps
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? authKey = null,Object? authKeySavedAt = null,Object? hostname = null,Object? controlUrl = null,Object? acceptRoutes = null,Object? exitNode = null,Object? frontProxy = null,Object? ephemeral = null,Object? exitNodeAllowLan = null,}) {
+  return _then(TailscaleProps(
+enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
+as bool,authKey: null == authKey ? _self.authKey : authKey // ignore: cast_nullable_to_non_nullable
+as String,authKeySavedAt: null == authKeySavedAt ? _self.authKeySavedAt : authKeySavedAt // ignore: cast_nullable_to_non_nullable
+as int,hostname: null == hostname ? _self.hostname : hostname // ignore: cast_nullable_to_non_nullable
+as String,controlUrl: null == controlUrl ? _self.controlUrl : controlUrl // ignore: cast_nullable_to_non_nullable
+as String,acceptRoutes: null == acceptRoutes ? _self.acceptRoutes : acceptRoutes // ignore: cast_nullable_to_non_nullable
+as bool,exitNode: null == exitNode ? _self.exitNode : exitNode // ignore: cast_nullable_to_non_nullable
+as String,frontProxy: null == frontProxy ? _self.frontProxy : frontProxy // ignore: cast_nullable_to_non_nullable
+as String,ephemeral: null == ephemeral ? _self.ephemeral : ephemeral // ignore: cast_nullable_to_non_nullable
+as bool,exitNodeAllowLan: null == exitNodeAllowLan ? _self.exitNodeAllowLan : exitNodeAllowLan // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TailscaleProps].
+extension TailscalePropsPatterns on TailscaleProps {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TailscaleProps value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TailscaleProps() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TailscaleProps value)  $default,){
+final _that = this;
+switch (_that) {
+case _TailscaleProps():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TailscaleProps value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TailscaleProps() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enabled,  String authKey,  int authKeySavedAt,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TailscaleProps() when $default != null:
+return $default(_that.enabled,_that.authKey,_that.authKeySavedAt,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enabled,  String authKey,  int authKeySavedAt,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)  $default,) {final _that = this;
+switch (_that) {
+case _TailscaleProps():
+return $default(_that.enabled,_that.authKey,_that.authKeySavedAt,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enabled,  String authKey,  int authKeySavedAt,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)?  $default,) {final _that = this;
+switch (_that) {
+case _TailscaleProps() when $default != null:
+return $default(_that.enabled,_that.authKey,_that.authKeySavedAt,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _TailscaleProps implements TailscaleProps {
+  const _TailscaleProps({this.enabled = false, this.authKey = '', this.authKeySavedAt = 0, this.hostname = '', this.controlUrl = '', this.acceptRoutes = false, this.exitNode = '', this.frontProxy = '', this.ephemeral = false, this.exitNodeAllowLan = true});
+  factory _TailscaleProps.fromJson(Map<String, dynamic> json) => _$TailscalePropsFromJson(json);
+
+@override@JsonKey() final  bool enabled;
+@override@JsonKey() final  String authKey;
+/// When the auth key was last saved (unix ms). The core
+/// retires a spent key by hash; a save newer than the
+/// retirement is the explicit act that un-retires it.
+@override@JsonKey() final  int authKeySavedAt;
+/// Empty = automatic device name (platform-derived).
+@override@JsonKey() final  String hostname;
+/// Empty = Tailscale's own control plane. A custom URL is
+/// for self-hosted control servers (e.g. Headscale).
+@override@JsonKey() final  String controlUrl;
+@override@JsonKey() final  bool acceptRoutes;
+/// Empty = no exit node (tailnet access only). Otherwise a
+/// peer name or tailnet IP chosen from the live list, or
+/// typed manually in the advanced section.
+@override@JsonKey() final  String exitNode;
+/// Front proxy for Tailscale's own control/DERP connection
+/// (dialer-proxy). Empty (or DIRECT-FIRST) = direct first
+/// with the profile's default proxy group raced in as
+/// fallback, the default; AUTO = proxy only via that
+/// group; DIRECT = explicit direct; anything else names
+/// a proxy or group. Stored '' from older versions meant
+/// automatic and now reads as direct-first (migration by
+/// reinterpretation, no data rewrite).
+@override@JsonKey() final  String frontProxy;
+@override@JsonKey() final  bool ephemeral;
+@override@JsonKey() final  bool exitNodeAllowLan;
+
+/// Create a copy of TailscaleProps
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TailscalePropsCopyWith<_TailscaleProps> get copyWith => __$TailscalePropsCopyWithImpl<_TailscaleProps>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$TailscalePropsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleProps&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.authKey, authKey) || other.authKey == authKey)&&(identical(other.authKeySavedAt, authKeySavedAt) || other.authKeySavedAt == authKeySavedAt)&&(identical(other.hostname, hostname) || other.hostname == hostname)&&(identical(other.controlUrl, controlUrl) || other.controlUrl == controlUrl)&&(identical(other.acceptRoutes, acceptRoutes) || other.acceptRoutes == acceptRoutes)&&(identical(other.exitNode, exitNode) || other.exitNode == exitNode)&&(identical(other.frontProxy, frontProxy) || other.frontProxy == frontProxy)&&(identical(other.ephemeral, ephemeral) || other.ephemeral == ephemeral)&&(identical(other.exitNodeAllowLan, exitNodeAllowLan) || other.exitNodeAllowLan == exitNodeAllowLan));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,enabled,authKey,authKeySavedAt,hostname,controlUrl,acceptRoutes,exitNode,frontProxy,ephemeral,exitNodeAllowLan);
+}
+
+@override
+String toString() {
+    return 'TailscaleProps(enabled: $enabled, authKey: $authKey, authKeySavedAt: $authKeySavedAt, hostname: $hostname, controlUrl: $controlUrl, acceptRoutes: $acceptRoutes, exitNode: $exitNode, frontProxy: $frontProxy, ephemeral: $ephemeral, exitNodeAllowLan: $exitNodeAllowLan)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TailscalePropsCopyWith<$Res> implements $TailscalePropsCopyWith<$Res> {
+  factory _$TailscalePropsCopyWith(_TailscaleProps value, $Res Function(_TailscaleProps) _then) = __$TailscalePropsCopyWithImpl;
+@override @useResult
+$Res call({
+ bool enabled, String authKey, int authKeySavedAt, String hostname, String controlUrl, bool acceptRoutes, String exitNode, String frontProxy, bool ephemeral, bool exitNodeAllowLan
+});
+
+
+
+
+}
+/// @nodoc
+class __$TailscalePropsCopyWithImpl<$Res>
+    implements _$TailscalePropsCopyWith<$Res> {
+  __$TailscalePropsCopyWithImpl(this._self, this._then);
+
+  final _TailscaleProps _self;
+  final $Res Function(_TailscaleProps) _then;
+
+/// Create a copy of TailscaleProps
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? enabled = null,Object? authKey = null,Object? authKeySavedAt = null,Object? hostname = null,Object? controlUrl = null,Object? acceptRoutes = null,Object? exitNode = null,Object? frontProxy = null,Object? ephemeral = null,Object? exitNodeAllowLan = null,}) {
+  return _then(_TailscaleProps(
+enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
+as bool,authKey: null == authKey ? _self.authKey : authKey // ignore: cast_nullable_to_non_nullable
+as String,authKeySavedAt: null == authKeySavedAt ? _self.authKeySavedAt : authKeySavedAt // ignore: cast_nullable_to_non_nullable
+as int,hostname: null == hostname ? _self.hostname : hostname // ignore: cast_nullable_to_non_nullable
+as String,controlUrl: null == controlUrl ? _self.controlUrl : controlUrl // ignore: cast_nullable_to_non_nullable
+as String,acceptRoutes: null == acceptRoutes ? _self.acceptRoutes : acceptRoutes // ignore: cast_nullable_to_non_nullable
+as bool,exitNode: null == exitNode ? _self.exitNode : exitNode // ignore: cast_nullable_to_non_nullable
+as String,frontProxy: null == frontProxy ? _self.frontProxy : frontProxy // ignore: cast_nullable_to_non_nullable
+as String,ephemeral: null == ephemeral ? _self.ephemeral : ephemeral // ignore: cast_nullable_to_non_nullable
+as bool,exitNodeAllowLan: null == exitNodeAllowLan ? _self.exitNodeAllowLan : exitNodeAllowLan // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$AppSettingProps {
 
- String? get locale;@JsonKey(fromJson: dashboardWidgetsSafeFromJson) List<DashboardWidget> get dashboardWidgets;@JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson) List<DashboardWidget> get mobileDashboardWidgets;@JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson) List<DashboardWidget> get desktopDashboardWidgets;@JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson) List<MediaPlatform> get pinnedMediaPlatforms; bool get mediaUnlockMoreStreamingPlatforms; bool get mediaUnlockExtraDetails; bool get mediaUnlockRefreshOnNodeChange; bool get mediaUnlockColorfulIcons; bool get mediaUnlockRefreshByCategory; bool get onlyStatisticsProxy; bool get autoLaunch; bool get silentLaunch; bool get smartDelayLaunch; bool get autoRun; bool get openLogs; bool get closeConnections; String get testUrl; bool get showStartSwitch; StartSwitchStyle get startSwitchStyle; String? get startSwitchOnLabel; String? get startSwitchOffLabel; bool get enableNavBarHapticFeedback; bool get autoCheckUpdate; bool get dataAutoUpdate; bool get showLabel; bool get disclaimerAccepted; bool get minimizeOnExit; bool get hidden; bool get keepDockIcon; bool get developerMode; RecoveryStrategy get recoveryStrategy; String get backupPassword; bool get enableHighPriority; bool get sidebarCollapsed; bool get sidebarFlyout; bool get sidebarFlyoutOutsideTools; SidebarFlyoutDelay get sidebarFlyoutDelay;@JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson) List<SidebarFlyoutEntry> get sidebarFlyoutEntries; String? get dashboardTitle; bool get dashboardWatermark; List<String> get toolboxTiles; bool get mrsCopyRawLink;@JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) MrsRawSource get mrsRawSource;@JsonKey(unknownEnumValue: MrsTapAction.viewRules) MrsTapAction get mrsTapAction; bool get mrsResolveDns; bool get ipRiskDetail; bool get ipRiskAlert; IperfOptions get iperfOptions; LocalPingOptions get localPingOptions; Map<String, String> get mobileDashboardSizes; Map<String, String> get desktopDashboardSizes; double get homeLayoutOpacity; double get homeModuleGap; double get homeFontScale; String? get homeLabelColorId; String? get homeBackgroundName;
+ String? get locale;@JsonKey(fromJson: dashboardWidgetsSafeFromJson) List<DashboardWidget> get dashboardWidgets;@JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson) List<DashboardWidget> get mobileDashboardWidgets;@JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson) List<DashboardWidget> get desktopDashboardWidgets;@JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson) List<MediaPlatform> get pinnedMediaPlatforms; bool get mediaUnlockMoreStreamingPlatforms; bool get mediaUnlockExtraDetails; bool get mediaUnlockRefreshOnNodeChange; bool get mediaUnlockColorfulIcons; bool get mediaUnlockRefreshByCategory; bool get onlyStatisticsProxy; bool get autoLaunch; bool get silentLaunch; bool get smartDelayLaunch; bool get autoRun; bool get openLogs; bool get closeConnections; String get testUrl; bool get showStartSwitch; StartSwitchStyle get startSwitchStyle; String? get startSwitchOnLabel; String? get startSwitchOffLabel; bool get enableNavBarHapticFeedback; bool get autoCheckUpdate; bool get dataAutoUpdate; bool get showLabel; bool get disclaimerAccepted; bool get minimizeOnExit; bool get hidden; bool get keepDockIcon; bool get developerMode; RecoveryStrategy get recoveryStrategy; String get backupPassword; bool get enableHighPriority; bool get sidebarCollapsed; bool get sidebarFlyout; bool get sidebarFlyoutOutsideTools; SidebarFlyoutDelay get sidebarFlyoutDelay;@JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson) List<SidebarFlyoutEntry> get sidebarFlyoutEntries; String? get dashboardTitle; bool get dashboardWatermark; List<String> get toolboxTiles; bool get mrsCopyRawLink;@JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) MrsRawSource get mrsRawSource;@JsonKey(unknownEnumValue: MrsTapAction.viewRules) MrsTapAction get mrsTapAction; bool get mrsResolveDns; bool get ipRiskDetail; bool get ipRiskAlert; IperfOptions get iperfOptions; LocalPingOptions get localPingOptions; Map<String, String> get mobileDashboardSizes; Map<String, String> get desktopDashboardSizes; double get homeLayoutOpacity; double get homeModuleGap; double get homeFontScale; String? get homeLabelColorId; String? get homeBackgroundName; TailscaleProps get tailscale;/// Per-profile Tailscale settings (FlClash scope): keyed by
+/// profile id. A profile with no entry falls back to the
+/// legacy global [tailscale] only until it is first edited,
+/// then its own entry governs. Auth keys inside are
+/// encrypted at rest and stripped from backups like the
+/// legacy one.
+ Map<String, TailscaleProps> get tailscaleByProfile;
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +367,20 @@ $AppSettingPropsCopyWith<AppSettingProps> get copyWith => _$AppSettingPropsCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as AppSettingProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettingProps&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&const DeepCollectionEquality().equals(other.dashboardWidgets, _this.dashboardWidgets)&&const DeepCollectionEquality().equals(other.mobileDashboardWidgets, _this.mobileDashboardWidgets)&&const DeepCollectionEquality().equals(other.desktopDashboardWidgets, _this.desktopDashboardWidgets)&&const DeepCollectionEquality().equals(other.pinnedMediaPlatforms, _this.pinnedMediaPlatforms)&&(identical(other.mediaUnlockMoreStreamingPlatforms, _this.mediaUnlockMoreStreamingPlatforms) || other.mediaUnlockMoreStreamingPlatforms == _this.mediaUnlockMoreStreamingPlatforms)&&(identical(other.mediaUnlockExtraDetails, _this.mediaUnlockExtraDetails) || other.mediaUnlockExtraDetails == _this.mediaUnlockExtraDetails)&&(identical(other.mediaUnlockRefreshOnNodeChange, _this.mediaUnlockRefreshOnNodeChange) || other.mediaUnlockRefreshOnNodeChange == _this.mediaUnlockRefreshOnNodeChange)&&(identical(other.mediaUnlockColorfulIcons, _this.mediaUnlockColorfulIcons) || other.mediaUnlockColorfulIcons == _this.mediaUnlockColorfulIcons)&&(identical(other.mediaUnlockRefreshByCategory, _this.mediaUnlockRefreshByCategory) || other.mediaUnlockRefreshByCategory == _this.mediaUnlockRefreshByCategory)&&(identical(other.onlyStatisticsProxy, _this.onlyStatisticsProxy) || other.onlyStatisticsProxy == _this.onlyStatisticsProxy)&&(identical(other.autoLaunch, _this.autoLaunch) || other.autoLaunch == _this.autoLaunch)&&(identical(other.silentLaunch, _this.silentLaunch) || other.silentLaunch == _this.silentLaunch)&&(identical(other.smartDelayLaunch, _this.smartDelayLaunch) || other.smartDelayLaunch == _this.smartDelayLaunch)&&(identical(other.autoRun, _this.autoRun) || other.autoRun == _this.autoRun)&&(identical(other.openLogs, _this.openLogs) || other.openLogs == _this.openLogs)&&(identical(other.closeConnections, _this.closeConnections) || other.closeConnections == _this.closeConnections)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.showStartSwitch, _this.showStartSwitch) || other.showStartSwitch == _this.showStartSwitch)&&(identical(other.startSwitchStyle, _this.startSwitchStyle) || other.startSwitchStyle == _this.startSwitchStyle)&&(identical(other.startSwitchOnLabel, _this.startSwitchOnLabel) || other.startSwitchOnLabel == _this.startSwitchOnLabel)&&(identical(other.startSwitchOffLabel, _this.startSwitchOffLabel) || other.startSwitchOffLabel == _this.startSwitchOffLabel)&&(identical(other.enableNavBarHapticFeedback, _this.enableNavBarHapticFeedback) || other.enableNavBarHapticFeedback == _this.enableNavBarHapticFeedback)&&(identical(other.autoCheckUpdate, _this.autoCheckUpdate) || other.autoCheckUpdate == _this.autoCheckUpdate)&&(identical(other.dataAutoUpdate, _this.dataAutoUpdate) || other.dataAutoUpdate == _this.dataAutoUpdate)&&(identical(other.showLabel, _this.showLabel) || other.showLabel == _this.showLabel)&&(identical(other.disclaimerAccepted, _this.disclaimerAccepted) || other.disclaimerAccepted == _this.disclaimerAccepted)&&(identical(other.minimizeOnExit, _this.minimizeOnExit) || other.minimizeOnExit == _this.minimizeOnExit)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.keepDockIcon, _this.keepDockIcon) || other.keepDockIcon == _this.keepDockIcon)&&(identical(other.developerMode, _this.developerMode) || other.developerMode == _this.developerMode)&&(identical(other.recoveryStrategy, _this.recoveryStrategy) || other.recoveryStrategy == _this.recoveryStrategy)&&(identical(other.backupPassword, _this.backupPassword) || other.backupPassword == _this.backupPassword)&&(identical(other.enableHighPriority, _this.enableHighPriority) || other.enableHighPriority == _this.enableHighPriority)&&(identical(other.sidebarCollapsed, _this.sidebarCollapsed) || other.sidebarCollapsed == _this.sidebarCollapsed)&&(identical(other.sidebarFlyout, _this.sidebarFlyout) || other.sidebarFlyout == _this.sidebarFlyout)&&(identical(other.sidebarFlyoutOutsideTools, _this.sidebarFlyoutOutsideTools) || other.sidebarFlyoutOutsideTools == _this.sidebarFlyoutOutsideTools)&&(identical(other.sidebarFlyoutDelay, _this.sidebarFlyoutDelay) || other.sidebarFlyoutDelay == _this.sidebarFlyoutDelay)&&const DeepCollectionEquality().equals(other.sidebarFlyoutEntries, _this.sidebarFlyoutEntries)&&(identical(other.dashboardTitle, _this.dashboardTitle) || other.dashboardTitle == _this.dashboardTitle)&&(identical(other.dashboardWatermark, _this.dashboardWatermark) || other.dashboardWatermark == _this.dashboardWatermark)&&const DeepCollectionEquality().equals(other.toolboxTiles, _this.toolboxTiles)&&(identical(other.mrsCopyRawLink, _this.mrsCopyRawLink) || other.mrsCopyRawLink == _this.mrsCopyRawLink)&&(identical(other.mrsRawSource, _this.mrsRawSource) || other.mrsRawSource == _this.mrsRawSource)&&(identical(other.mrsTapAction, _this.mrsTapAction) || other.mrsTapAction == _this.mrsTapAction)&&(identical(other.mrsResolveDns, _this.mrsResolveDns) || other.mrsResolveDns == _this.mrsResolveDns)&&(identical(other.ipRiskDetail, _this.ipRiskDetail) || other.ipRiskDetail == _this.ipRiskDetail)&&(identical(other.ipRiskAlert, _this.ipRiskAlert) || other.ipRiskAlert == _this.ipRiskAlert)&&(identical(other.iperfOptions, _this.iperfOptions) || other.iperfOptions == _this.iperfOptions)&&(identical(other.localPingOptions, _this.localPingOptions) || other.localPingOptions == _this.localPingOptions)&&const DeepCollectionEquality().equals(other.mobileDashboardSizes, _this.mobileDashboardSizes)&&const DeepCollectionEquality().equals(other.desktopDashboardSizes, _this.desktopDashboardSizes)&&(identical(other.homeLayoutOpacity, _this.homeLayoutOpacity) || other.homeLayoutOpacity == _this.homeLayoutOpacity)&&(identical(other.homeModuleGap, _this.homeModuleGap) || other.homeModuleGap == _this.homeModuleGap)&&(identical(other.homeFontScale, _this.homeFontScale) || other.homeFontScale == _this.homeFontScale)&&(identical(other.homeLabelColorId, _this.homeLabelColorId) || other.homeLabelColorId == _this.homeLabelColorId)&&(identical(other.homeBackgroundName, _this.homeBackgroundName) || other.homeBackgroundName == _this.homeBackgroundName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppSettingProps&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&const DeepCollectionEquality().equals(other.dashboardWidgets, _this.dashboardWidgets)&&const DeepCollectionEquality().equals(other.mobileDashboardWidgets, _this.mobileDashboardWidgets)&&const DeepCollectionEquality().equals(other.desktopDashboardWidgets, _this.desktopDashboardWidgets)&&const DeepCollectionEquality().equals(other.pinnedMediaPlatforms, _this.pinnedMediaPlatforms)&&(identical(other.mediaUnlockMoreStreamingPlatforms, _this.mediaUnlockMoreStreamingPlatforms) || other.mediaUnlockMoreStreamingPlatforms == _this.mediaUnlockMoreStreamingPlatforms)&&(identical(other.mediaUnlockExtraDetails, _this.mediaUnlockExtraDetails) || other.mediaUnlockExtraDetails == _this.mediaUnlockExtraDetails)&&(identical(other.mediaUnlockRefreshOnNodeChange, _this.mediaUnlockRefreshOnNodeChange) || other.mediaUnlockRefreshOnNodeChange == _this.mediaUnlockRefreshOnNodeChange)&&(identical(other.mediaUnlockColorfulIcons, _this.mediaUnlockColorfulIcons) || other.mediaUnlockColorfulIcons == _this.mediaUnlockColorfulIcons)&&(identical(other.mediaUnlockRefreshByCategory, _this.mediaUnlockRefreshByCategory) || other.mediaUnlockRefreshByCategory == _this.mediaUnlockRefreshByCategory)&&(identical(other.onlyStatisticsProxy, _this.onlyStatisticsProxy) || other.onlyStatisticsProxy == _this.onlyStatisticsProxy)&&(identical(other.autoLaunch, _this.autoLaunch) || other.autoLaunch == _this.autoLaunch)&&(identical(other.silentLaunch, _this.silentLaunch) || other.silentLaunch == _this.silentLaunch)&&(identical(other.smartDelayLaunch, _this.smartDelayLaunch) || other.smartDelayLaunch == _this.smartDelayLaunch)&&(identical(other.autoRun, _this.autoRun) || other.autoRun == _this.autoRun)&&(identical(other.openLogs, _this.openLogs) || other.openLogs == _this.openLogs)&&(identical(other.closeConnections, _this.closeConnections) || other.closeConnections == _this.closeConnections)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.showStartSwitch, _this.showStartSwitch) || other.showStartSwitch == _this.showStartSwitch)&&(identical(other.startSwitchStyle, _this.startSwitchStyle) || other.startSwitchStyle == _this.startSwitchStyle)&&(identical(other.startSwitchOnLabel, _this.startSwitchOnLabel) || other.startSwitchOnLabel == _this.startSwitchOnLabel)&&(identical(other.startSwitchOffLabel, _this.startSwitchOffLabel) || other.startSwitchOffLabel == _this.startSwitchOffLabel)&&(identical(other.enableNavBarHapticFeedback, _this.enableNavBarHapticFeedback) || other.enableNavBarHapticFeedback == _this.enableNavBarHapticFeedback)&&(identical(other.autoCheckUpdate, _this.autoCheckUpdate) || other.autoCheckUpdate == _this.autoCheckUpdate)&&(identical(other.dataAutoUpdate, _this.dataAutoUpdate) || other.dataAutoUpdate == _this.dataAutoUpdate)&&(identical(other.showLabel, _this.showLabel) || other.showLabel == _this.showLabel)&&(identical(other.disclaimerAccepted, _this.disclaimerAccepted) || other.disclaimerAccepted == _this.disclaimerAccepted)&&(identical(other.minimizeOnExit, _this.minimizeOnExit) || other.minimizeOnExit == _this.minimizeOnExit)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.keepDockIcon, _this.keepDockIcon) || other.keepDockIcon == _this.keepDockIcon)&&(identical(other.developerMode, _this.developerMode) || other.developerMode == _this.developerMode)&&(identical(other.recoveryStrategy, _this.recoveryStrategy) || other.recoveryStrategy == _this.recoveryStrategy)&&(identical(other.backupPassword, _this.backupPassword) || other.backupPassword == _this.backupPassword)&&(identical(other.enableHighPriority, _this.enableHighPriority) || other.enableHighPriority == _this.enableHighPriority)&&(identical(other.sidebarCollapsed, _this.sidebarCollapsed) || other.sidebarCollapsed == _this.sidebarCollapsed)&&(identical(other.sidebarFlyout, _this.sidebarFlyout) || other.sidebarFlyout == _this.sidebarFlyout)&&(identical(other.sidebarFlyoutOutsideTools, _this.sidebarFlyoutOutsideTools) || other.sidebarFlyoutOutsideTools == _this.sidebarFlyoutOutsideTools)&&(identical(other.sidebarFlyoutDelay, _this.sidebarFlyoutDelay) || other.sidebarFlyoutDelay == _this.sidebarFlyoutDelay)&&const DeepCollectionEquality().equals(other.sidebarFlyoutEntries, _this.sidebarFlyoutEntries)&&(identical(other.dashboardTitle, _this.dashboardTitle) || other.dashboardTitle == _this.dashboardTitle)&&(identical(other.dashboardWatermark, _this.dashboardWatermark) || other.dashboardWatermark == _this.dashboardWatermark)&&const DeepCollectionEquality().equals(other.toolboxTiles, _this.toolboxTiles)&&(identical(other.mrsCopyRawLink, _this.mrsCopyRawLink) || other.mrsCopyRawLink == _this.mrsCopyRawLink)&&(identical(other.mrsRawSource, _this.mrsRawSource) || other.mrsRawSource == _this.mrsRawSource)&&(identical(other.mrsTapAction, _this.mrsTapAction) || other.mrsTapAction == _this.mrsTapAction)&&(identical(other.mrsResolveDns, _this.mrsResolveDns) || other.mrsResolveDns == _this.mrsResolveDns)&&(identical(other.ipRiskDetail, _this.ipRiskDetail) || other.ipRiskDetail == _this.ipRiskDetail)&&(identical(other.ipRiskAlert, _this.ipRiskAlert) || other.ipRiskAlert == _this.ipRiskAlert)&&(identical(other.iperfOptions, _this.iperfOptions) || other.iperfOptions == _this.iperfOptions)&&(identical(other.localPingOptions, _this.localPingOptions) || other.localPingOptions == _this.localPingOptions)&&const DeepCollectionEquality().equals(other.mobileDashboardSizes, _this.mobileDashboardSizes)&&const DeepCollectionEquality().equals(other.desktopDashboardSizes, _this.desktopDashboardSizes)&&(identical(other.homeLayoutOpacity, _this.homeLayoutOpacity) || other.homeLayoutOpacity == _this.homeLayoutOpacity)&&(identical(other.homeModuleGap, _this.homeModuleGap) || other.homeModuleGap == _this.homeModuleGap)&&(identical(other.homeFontScale, _this.homeFontScale) || other.homeFontScale == _this.homeFontScale)&&(identical(other.homeLabelColorId, _this.homeLabelColorId) || other.homeLabelColorId == _this.homeLabelColorId)&&(identical(other.homeBackgroundName, _this.homeBackgroundName) || other.homeBackgroundName == _this.homeBackgroundName)&&(identical(other.tailscale, _this.tailscale) || other.tailscale == _this.tailscale)&&const DeepCollectionEquality().equals(other.tailscaleByProfile, _this.tailscaleByProfile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AppSettingProps;
-  return Object.hashAll([runtimeType,_this.locale,const DeepCollectionEquality().hash(_this.dashboardWidgets),const DeepCollectionEquality().hash(_this.mobileDashboardWidgets),const DeepCollectionEquality().hash(_this.desktopDashboardWidgets),const DeepCollectionEquality().hash(_this.pinnedMediaPlatforms),_this.mediaUnlockMoreStreamingPlatforms,_this.mediaUnlockExtraDetails,_this.mediaUnlockRefreshOnNodeChange,_this.mediaUnlockColorfulIcons,_this.mediaUnlockRefreshByCategory,_this.onlyStatisticsProxy,_this.autoLaunch,_this.silentLaunch,_this.smartDelayLaunch,_this.autoRun,_this.openLogs,_this.closeConnections,_this.testUrl,_this.showStartSwitch,_this.startSwitchStyle,_this.startSwitchOnLabel,_this.startSwitchOffLabel,_this.enableNavBarHapticFeedback,_this.autoCheckUpdate,_this.dataAutoUpdate,_this.showLabel,_this.disclaimerAccepted,_this.minimizeOnExit,_this.hidden,_this.keepDockIcon,_this.developerMode,_this.recoveryStrategy,_this.backupPassword,_this.enableHighPriority,_this.sidebarCollapsed,_this.sidebarFlyout,_this.sidebarFlyoutOutsideTools,_this.sidebarFlyoutDelay,const DeepCollectionEquality().hash(_this.sidebarFlyoutEntries),_this.dashboardTitle,_this.dashboardWatermark,const DeepCollectionEquality().hash(_this.toolboxTiles),_this.mrsCopyRawLink,_this.mrsRawSource,_this.mrsTapAction,_this.mrsResolveDns,_this.ipRiskDetail,_this.ipRiskAlert,_this.iperfOptions,_this.localPingOptions,const DeepCollectionEquality().hash(_this.mobileDashboardSizes),const DeepCollectionEquality().hash(_this.desktopDashboardSizes),_this.homeLayoutOpacity,_this.homeModuleGap,_this.homeFontScale,_this.homeLabelColorId,_this.homeBackgroundName]);
+  return Object.hashAll([runtimeType,_this.locale,const DeepCollectionEquality().hash(_this.dashboardWidgets),const DeepCollectionEquality().hash(_this.mobileDashboardWidgets),const DeepCollectionEquality().hash(_this.desktopDashboardWidgets),const DeepCollectionEquality().hash(_this.pinnedMediaPlatforms),_this.mediaUnlockMoreStreamingPlatforms,_this.mediaUnlockExtraDetails,_this.mediaUnlockRefreshOnNodeChange,_this.mediaUnlockColorfulIcons,_this.mediaUnlockRefreshByCategory,_this.onlyStatisticsProxy,_this.autoLaunch,_this.silentLaunch,_this.smartDelayLaunch,_this.autoRun,_this.openLogs,_this.closeConnections,_this.testUrl,_this.showStartSwitch,_this.startSwitchStyle,_this.startSwitchOnLabel,_this.startSwitchOffLabel,_this.enableNavBarHapticFeedback,_this.autoCheckUpdate,_this.dataAutoUpdate,_this.showLabel,_this.disclaimerAccepted,_this.minimizeOnExit,_this.hidden,_this.keepDockIcon,_this.developerMode,_this.recoveryStrategy,_this.backupPassword,_this.enableHighPriority,_this.sidebarCollapsed,_this.sidebarFlyout,_this.sidebarFlyoutOutsideTools,_this.sidebarFlyoutDelay,const DeepCollectionEquality().hash(_this.sidebarFlyoutEntries),_this.dashboardTitle,_this.dashboardWatermark,const DeepCollectionEquality().hash(_this.toolboxTiles),_this.mrsCopyRawLink,_this.mrsRawSource,_this.mrsTapAction,_this.mrsResolveDns,_this.ipRiskDetail,_this.ipRiskAlert,_this.iperfOptions,_this.localPingOptions,const DeepCollectionEquality().hash(_this.mobileDashboardSizes),const DeepCollectionEquality().hash(_this.desktopDashboardSizes),_this.homeLayoutOpacity,_this.homeModuleGap,_this.homeFontScale,_this.homeLabelColorId,_this.homeBackgroundName,_this.tailscale,const DeepCollectionEquality().hash(_this.tailscaleByProfile)]);
 }
 
 @override
 String toString() {
   final _this = this as AppSettingProps;
-  return 'AppSettingProps(locale: ${_this.locale}, dashboardWidgets: ${_this.dashboardWidgets}, mobileDashboardWidgets: ${_this.mobileDashboardWidgets}, desktopDashboardWidgets: ${_this.desktopDashboardWidgets}, pinnedMediaPlatforms: ${_this.pinnedMediaPlatforms}, mediaUnlockMoreStreamingPlatforms: ${_this.mediaUnlockMoreStreamingPlatforms}, mediaUnlockExtraDetails: ${_this.mediaUnlockExtraDetails}, mediaUnlockRefreshOnNodeChange: ${_this.mediaUnlockRefreshOnNodeChange}, mediaUnlockColorfulIcons: ${_this.mediaUnlockColorfulIcons}, mediaUnlockRefreshByCategory: ${_this.mediaUnlockRefreshByCategory}, onlyStatisticsProxy: ${_this.onlyStatisticsProxy}, autoLaunch: ${_this.autoLaunch}, silentLaunch: ${_this.silentLaunch}, smartDelayLaunch: ${_this.smartDelayLaunch}, autoRun: ${_this.autoRun}, openLogs: ${_this.openLogs}, closeConnections: ${_this.closeConnections}, testUrl: ${_this.testUrl}, showStartSwitch: ${_this.showStartSwitch}, startSwitchStyle: ${_this.startSwitchStyle}, startSwitchOnLabel: ${_this.startSwitchOnLabel}, startSwitchOffLabel: ${_this.startSwitchOffLabel}, enableNavBarHapticFeedback: ${_this.enableNavBarHapticFeedback}, autoCheckUpdate: ${_this.autoCheckUpdate}, dataAutoUpdate: ${_this.dataAutoUpdate}, showLabel: ${_this.showLabel}, disclaimerAccepted: ${_this.disclaimerAccepted}, minimizeOnExit: ${_this.minimizeOnExit}, hidden: ${_this.hidden}, keepDockIcon: ${_this.keepDockIcon}, developerMode: ${_this.developerMode}, recoveryStrategy: ${_this.recoveryStrategy}, backupPassword: ${_this.backupPassword}, enableHighPriority: ${_this.enableHighPriority}, sidebarCollapsed: ${_this.sidebarCollapsed}, sidebarFlyout: ${_this.sidebarFlyout}, sidebarFlyoutOutsideTools: ${_this.sidebarFlyoutOutsideTools}, sidebarFlyoutDelay: ${_this.sidebarFlyoutDelay}, sidebarFlyoutEntries: ${_this.sidebarFlyoutEntries}, dashboardTitle: ${_this.dashboardTitle}, dashboardWatermark: ${_this.dashboardWatermark}, toolboxTiles: ${_this.toolboxTiles}, mrsCopyRawLink: ${_this.mrsCopyRawLink}, mrsRawSource: ${_this.mrsRawSource}, mrsTapAction: ${_this.mrsTapAction}, mrsResolveDns: ${_this.mrsResolveDns}, ipRiskDetail: ${_this.ipRiskDetail}, ipRiskAlert: ${_this.ipRiskAlert}, iperfOptions: ${_this.iperfOptions}, localPingOptions: ${_this.localPingOptions}, mobileDashboardSizes: ${_this.mobileDashboardSizes}, desktopDashboardSizes: ${_this.desktopDashboardSizes}, homeLayoutOpacity: ${_this.homeLayoutOpacity}, homeModuleGap: ${_this.homeModuleGap}, homeFontScale: ${_this.homeFontScale}, homeLabelColorId: ${_this.homeLabelColorId}, homeBackgroundName: ${_this.homeBackgroundName})';
+  return 'AppSettingProps(locale: ${_this.locale}, dashboardWidgets: ${_this.dashboardWidgets}, mobileDashboardWidgets: ${_this.mobileDashboardWidgets}, desktopDashboardWidgets: ${_this.desktopDashboardWidgets}, pinnedMediaPlatforms: ${_this.pinnedMediaPlatforms}, mediaUnlockMoreStreamingPlatforms: ${_this.mediaUnlockMoreStreamingPlatforms}, mediaUnlockExtraDetails: ${_this.mediaUnlockExtraDetails}, mediaUnlockRefreshOnNodeChange: ${_this.mediaUnlockRefreshOnNodeChange}, mediaUnlockColorfulIcons: ${_this.mediaUnlockColorfulIcons}, mediaUnlockRefreshByCategory: ${_this.mediaUnlockRefreshByCategory}, onlyStatisticsProxy: ${_this.onlyStatisticsProxy}, autoLaunch: ${_this.autoLaunch}, silentLaunch: ${_this.silentLaunch}, smartDelayLaunch: ${_this.smartDelayLaunch}, autoRun: ${_this.autoRun}, openLogs: ${_this.openLogs}, closeConnections: ${_this.closeConnections}, testUrl: ${_this.testUrl}, showStartSwitch: ${_this.showStartSwitch}, startSwitchStyle: ${_this.startSwitchStyle}, startSwitchOnLabel: ${_this.startSwitchOnLabel}, startSwitchOffLabel: ${_this.startSwitchOffLabel}, enableNavBarHapticFeedback: ${_this.enableNavBarHapticFeedback}, autoCheckUpdate: ${_this.autoCheckUpdate}, dataAutoUpdate: ${_this.dataAutoUpdate}, showLabel: ${_this.showLabel}, disclaimerAccepted: ${_this.disclaimerAccepted}, minimizeOnExit: ${_this.minimizeOnExit}, hidden: ${_this.hidden}, keepDockIcon: ${_this.keepDockIcon}, developerMode: ${_this.developerMode}, recoveryStrategy: ${_this.recoveryStrategy}, backupPassword: ${_this.backupPassword}, enableHighPriority: ${_this.enableHighPriority}, sidebarCollapsed: ${_this.sidebarCollapsed}, sidebarFlyout: ${_this.sidebarFlyout}, sidebarFlyoutOutsideTools: ${_this.sidebarFlyoutOutsideTools}, sidebarFlyoutDelay: ${_this.sidebarFlyoutDelay}, sidebarFlyoutEntries: ${_this.sidebarFlyoutEntries}, dashboardTitle: ${_this.dashboardTitle}, dashboardWatermark: ${_this.dashboardWatermark}, toolboxTiles: ${_this.toolboxTiles}, mrsCopyRawLink: ${_this.mrsCopyRawLink}, mrsRawSource: ${_this.mrsRawSource}, mrsTapAction: ${_this.mrsTapAction}, mrsResolveDns: ${_this.mrsResolveDns}, ipRiskDetail: ${_this.ipRiskDetail}, ipRiskAlert: ${_this.ipRiskAlert}, iperfOptions: ${_this.iperfOptions}, localPingOptions: ${_this.localPingOptions}, mobileDashboardSizes: ${_this.mobileDashboardSizes}, desktopDashboardSizes: ${_this.desktopDashboardSizes}, homeLayoutOpacity: ${_this.homeLayoutOpacity}, homeModuleGap: ${_this.homeModuleGap}, homeFontScale: ${_this.homeFontScale}, homeLabelColorId: ${_this.homeLabelColorId}, homeBackgroundName: ${_this.homeBackgroundName}, tailscale: ${_this.tailscale}, tailscaleByProfile: ${_this.tailscaleByProfile})';
 }
 
 
@@ -54,11 +391,11 @@ abstract mixin class $AppSettingPropsCopyWith<$Res>  {
   factory $AppSettingPropsCopyWith(AppSettingProps value, $Res Function(AppSettingProps) _then) = _$AppSettingPropsCopyWithImpl;
 @useResult
 $Res call({
- String? locale,@JsonKey(fromJson: dashboardWidgetsSafeFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson) List<DashboardWidget> mobileDashboardWidgets,@JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson) List<DashboardWidget> desktopDashboardWidgets,@JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson) List<MediaPlatform> pinnedMediaPlatforms, bool mediaUnlockMoreStreamingPlatforms, bool mediaUnlockExtraDetails, bool mediaUnlockRefreshOnNodeChange, bool mediaUnlockColorfulIcons, bool mediaUnlockRefreshByCategory, bool onlyStatisticsProxy, bool autoLaunch, bool silentLaunch, bool smartDelayLaunch, bool autoRun, bool openLogs, bool closeConnections, String testUrl, bool showStartSwitch, StartSwitchStyle startSwitchStyle, String? startSwitchOnLabel, String? startSwitchOffLabel, bool enableNavBarHapticFeedback, bool autoCheckUpdate, bool dataAutoUpdate, bool showLabel, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool keepDockIcon, bool developerMode, RecoveryStrategy recoveryStrategy, String backupPassword, bool enableHighPriority, bool sidebarCollapsed, bool sidebarFlyout, bool sidebarFlyoutOutsideTools, SidebarFlyoutDelay sidebarFlyoutDelay,@JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson) List<SidebarFlyoutEntry> sidebarFlyoutEntries, String? dashboardTitle, bool dashboardWatermark, List<String> toolboxTiles, bool mrsCopyRawLink,@JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) MrsRawSource mrsRawSource,@JsonKey(unknownEnumValue: MrsTapAction.viewRules) MrsTapAction mrsTapAction, bool mrsResolveDns, bool ipRiskDetail, bool ipRiskAlert, IperfOptions iperfOptions, LocalPingOptions localPingOptions, Map<String, String> mobileDashboardSizes, Map<String, String> desktopDashboardSizes, double homeLayoutOpacity, double homeModuleGap, double homeFontScale, String? homeLabelColorId, String? homeBackgroundName
+ String? locale,@JsonKey(fromJson: dashboardWidgetsSafeFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson) List<DashboardWidget> mobileDashboardWidgets,@JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson) List<DashboardWidget> desktopDashboardWidgets,@JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson) List<MediaPlatform> pinnedMediaPlatforms, bool mediaUnlockMoreStreamingPlatforms, bool mediaUnlockExtraDetails, bool mediaUnlockRefreshOnNodeChange, bool mediaUnlockColorfulIcons, bool mediaUnlockRefreshByCategory, bool onlyStatisticsProxy, bool autoLaunch, bool silentLaunch, bool smartDelayLaunch, bool autoRun, bool openLogs, bool closeConnections, String testUrl, bool showStartSwitch, StartSwitchStyle startSwitchStyle, String? startSwitchOnLabel, String? startSwitchOffLabel, bool enableNavBarHapticFeedback, bool autoCheckUpdate, bool dataAutoUpdate, bool showLabel, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool keepDockIcon, bool developerMode, RecoveryStrategy recoveryStrategy, String backupPassword, bool enableHighPriority, bool sidebarCollapsed, bool sidebarFlyout, bool sidebarFlyoutOutsideTools, SidebarFlyoutDelay sidebarFlyoutDelay,@JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson) List<SidebarFlyoutEntry> sidebarFlyoutEntries, String? dashboardTitle, bool dashboardWatermark, List<String> toolboxTiles, bool mrsCopyRawLink,@JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) MrsRawSource mrsRawSource,@JsonKey(unknownEnumValue: MrsTapAction.viewRules) MrsTapAction mrsTapAction, bool mrsResolveDns, bool ipRiskDetail, bool ipRiskAlert, IperfOptions iperfOptions, LocalPingOptions localPingOptions, Map<String, String> mobileDashboardSizes, Map<String, String> desktopDashboardSizes, double homeLayoutOpacity, double homeModuleGap, double homeFontScale, String? homeLabelColorId, String? homeBackgroundName, TailscaleProps tailscale, Map<String, TailscaleProps> tailscaleByProfile
 });
 
 
-$IperfOptionsCopyWith<$Res> get iperfOptions;$LocalPingOptionsCopyWith<$Res> get localPingOptions;
+$IperfOptionsCopyWith<$Res> get iperfOptions;$LocalPingOptionsCopyWith<$Res> get localPingOptions;$TailscalePropsCopyWith<$Res> get tailscale;
 
 }
 /// @nodoc
@@ -71,7 +408,7 @@ class _$AppSettingPropsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? locale = freezed,Object? dashboardWidgets = null,Object? mobileDashboardWidgets = null,Object? desktopDashboardWidgets = null,Object? pinnedMediaPlatforms = null,Object? mediaUnlockMoreStreamingPlatforms = null,Object? mediaUnlockExtraDetails = null,Object? mediaUnlockRefreshOnNodeChange = null,Object? mediaUnlockColorfulIcons = null,Object? mediaUnlockRefreshByCategory = null,Object? onlyStatisticsProxy = null,Object? autoLaunch = null,Object? silentLaunch = null,Object? smartDelayLaunch = null,Object? autoRun = null,Object? openLogs = null,Object? closeConnections = null,Object? testUrl = null,Object? showStartSwitch = null,Object? startSwitchStyle = null,Object? startSwitchOnLabel = freezed,Object? startSwitchOffLabel = freezed,Object? enableNavBarHapticFeedback = null,Object? autoCheckUpdate = null,Object? dataAutoUpdate = null,Object? showLabel = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? keepDockIcon = null,Object? developerMode = null,Object? recoveryStrategy = null,Object? backupPassword = null,Object? enableHighPriority = null,Object? sidebarCollapsed = null,Object? sidebarFlyout = null,Object? sidebarFlyoutOutsideTools = null,Object? sidebarFlyoutDelay = null,Object? sidebarFlyoutEntries = null,Object? dashboardTitle = freezed,Object? dashboardWatermark = null,Object? toolboxTiles = null,Object? mrsCopyRawLink = null,Object? mrsRawSource = null,Object? mrsTapAction = null,Object? mrsResolveDns = null,Object? ipRiskDetail = null,Object? ipRiskAlert = null,Object? iperfOptions = null,Object? localPingOptions = null,Object? mobileDashboardSizes = null,Object? desktopDashboardSizes = null,Object? homeLayoutOpacity = null,Object? homeModuleGap = null,Object? homeFontScale = null,Object? homeLabelColorId = freezed,Object? homeBackgroundName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? locale = freezed,Object? dashboardWidgets = null,Object? mobileDashboardWidgets = null,Object? desktopDashboardWidgets = null,Object? pinnedMediaPlatforms = null,Object? mediaUnlockMoreStreamingPlatforms = null,Object? mediaUnlockExtraDetails = null,Object? mediaUnlockRefreshOnNodeChange = null,Object? mediaUnlockColorfulIcons = null,Object? mediaUnlockRefreshByCategory = null,Object? onlyStatisticsProxy = null,Object? autoLaunch = null,Object? silentLaunch = null,Object? smartDelayLaunch = null,Object? autoRun = null,Object? openLogs = null,Object? closeConnections = null,Object? testUrl = null,Object? showStartSwitch = null,Object? startSwitchStyle = null,Object? startSwitchOnLabel = freezed,Object? startSwitchOffLabel = freezed,Object? enableNavBarHapticFeedback = null,Object? autoCheckUpdate = null,Object? dataAutoUpdate = null,Object? showLabel = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? keepDockIcon = null,Object? developerMode = null,Object? recoveryStrategy = null,Object? backupPassword = null,Object? enableHighPriority = null,Object? sidebarCollapsed = null,Object? sidebarFlyout = null,Object? sidebarFlyoutOutsideTools = null,Object? sidebarFlyoutDelay = null,Object? sidebarFlyoutEntries = null,Object? dashboardTitle = freezed,Object? dashboardWatermark = null,Object? toolboxTiles = null,Object? mrsCopyRawLink = null,Object? mrsRawSource = null,Object? mrsTapAction = null,Object? mrsResolveDns = null,Object? ipRiskDetail = null,Object? ipRiskAlert = null,Object? iperfOptions = null,Object? localPingOptions = null,Object? mobileDashboardSizes = null,Object? desktopDashboardSizes = null,Object? homeLayoutOpacity = null,Object? homeModuleGap = null,Object? homeFontScale = null,Object? homeLabelColorId = freezed,Object? homeBackgroundName = freezed,Object? tailscale = null,Object? tailscaleByProfile = null,}) {
   return _then(AppSettingProps(
 locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,dashboardWidgets: null == dashboardWidgets ? _self.dashboardWidgets : dashboardWidgets // ignore: cast_nullable_to_non_nullable
@@ -130,7 +467,9 @@ as double,homeModuleGap: null == homeModuleGap ? _self.homeModuleGap : homeModul
 as double,homeFontScale: null == homeFontScale ? _self.homeFontScale : homeFontScale // ignore: cast_nullable_to_non_nullable
 as double,homeLabelColorId: freezed == homeLabelColorId ? _self.homeLabelColorId : homeLabelColorId // ignore: cast_nullable_to_non_nullable
 as String?,homeBackgroundName: freezed == homeBackgroundName ? _self.homeBackgroundName : homeBackgroundName // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,tailscale: null == tailscale ? _self.tailscale : tailscale // ignore: cast_nullable_to_non_nullable
+as TailscaleProps,tailscaleByProfile: null == tailscaleByProfile ? _self.tailscaleByProfile : tailscaleByProfile // ignore: cast_nullable_to_non_nullable
+as Map<String, TailscaleProps>,
   ));
 }
 /// Create a copy of AppSettingProps
@@ -150,6 +489,15 @@ $LocalPingOptionsCopyWith<$Res> get localPingOptions {
   
   return $LocalPingOptionsCopyWith<$Res>(_self.localPingOptions, (value) {
     return _then(_self.copyWith(localPingOptions: value));
+  });
+}/// Create a copy of AppSettingProps
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TailscalePropsCopyWith<$Res> get tailscale {
+  
+  return $TailscalePropsCopyWith<$Res>(_self.tailscale, (value) {
+    return _then(_self.copyWith(tailscale: value));
   });
 }
 }
@@ -233,10 +581,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms,  bool mediaUnlockMoreStreamingPlatforms,  bool mediaUnlockExtraDetails,  bool mediaUnlockRefreshOnNodeChange,  bool mediaUnlockColorfulIcons,  bool mediaUnlockRefreshByCategory,  bool onlyStatisticsProxy,  bool autoLaunch,  bool silentLaunch,  bool smartDelayLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  String testUrl,  bool showStartSwitch,  StartSwitchStyle startSwitchStyle,  String? startSwitchOnLabel,  String? startSwitchOffLabel,  bool enableNavBarHapticFeedback,  bool autoCheckUpdate,  bool dataAutoUpdate,  bool showLabel,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool keepDockIcon,  bool developerMode,  RecoveryStrategy recoveryStrategy,  String backupPassword,  bool enableHighPriority,  bool sidebarCollapsed,  bool sidebarFlyout,  bool sidebarFlyoutOutsideTools,  SidebarFlyoutDelay sidebarFlyoutDelay, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries,  String? dashboardTitle,  bool dashboardWatermark,  List<String> toolboxTiles,  bool mrsCopyRawLink, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)  MrsRawSource mrsRawSource, @JsonKey(unknownEnumValue: MrsTapAction.viewRules)  MrsTapAction mrsTapAction,  bool mrsResolveDns,  bool ipRiskDetail,  bool ipRiskAlert,  IperfOptions iperfOptions,  LocalPingOptions localPingOptions,  Map<String, String> mobileDashboardSizes,  Map<String, String> desktopDashboardSizes,  double homeLayoutOpacity,  double homeModuleGap,  double homeFontScale,  String? homeLabelColorId,  String? homeBackgroundName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms,  bool mediaUnlockMoreStreamingPlatforms,  bool mediaUnlockExtraDetails,  bool mediaUnlockRefreshOnNodeChange,  bool mediaUnlockColorfulIcons,  bool mediaUnlockRefreshByCategory,  bool onlyStatisticsProxy,  bool autoLaunch,  bool silentLaunch,  bool smartDelayLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  String testUrl,  bool showStartSwitch,  StartSwitchStyle startSwitchStyle,  String? startSwitchOnLabel,  String? startSwitchOffLabel,  bool enableNavBarHapticFeedback,  bool autoCheckUpdate,  bool dataAutoUpdate,  bool showLabel,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool keepDockIcon,  bool developerMode,  RecoveryStrategy recoveryStrategy,  String backupPassword,  bool enableHighPriority,  bool sidebarCollapsed,  bool sidebarFlyout,  bool sidebarFlyoutOutsideTools,  SidebarFlyoutDelay sidebarFlyoutDelay, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries,  String? dashboardTitle,  bool dashboardWatermark,  List<String> toolboxTiles,  bool mrsCopyRawLink, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)  MrsRawSource mrsRawSource, @JsonKey(unknownEnumValue: MrsTapAction.viewRules)  MrsTapAction mrsTapAction,  bool mrsResolveDns,  bool ipRiskDetail,  bool ipRiskAlert,  IperfOptions iperfOptions,  LocalPingOptions localPingOptions,  Map<String, String> mobileDashboardSizes,  Map<String, String> desktopDashboardSizes,  double homeLayoutOpacity,  double homeModuleGap,  double homeFontScale,  String? homeLabelColorId,  String? homeBackgroundName,  TailscaleProps tailscale,  Map<String, TailscaleProps> tailscaleByProfile)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppSettingProps() when $default != null:
-return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets,_that.desktopDashboardWidgets,_that.pinnedMediaPlatforms,_that.mediaUnlockMoreStreamingPlatforms,_that.mediaUnlockExtraDetails,_that.mediaUnlockRefreshOnNodeChange,_that.mediaUnlockColorfulIcons,_that.mediaUnlockRefreshByCategory,_that.onlyStatisticsProxy,_that.autoLaunch,_that.silentLaunch,_that.smartDelayLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.testUrl,_that.showStartSwitch,_that.startSwitchStyle,_that.startSwitchOnLabel,_that.startSwitchOffLabel,_that.enableNavBarHapticFeedback,_that.autoCheckUpdate,_that.dataAutoUpdate,_that.showLabel,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.keepDockIcon,_that.developerMode,_that.recoveryStrategy,_that.backupPassword,_that.enableHighPriority,_that.sidebarCollapsed,_that.sidebarFlyout,_that.sidebarFlyoutOutsideTools,_that.sidebarFlyoutDelay,_that.sidebarFlyoutEntries,_that.dashboardTitle,_that.dashboardWatermark,_that.toolboxTiles,_that.mrsCopyRawLink,_that.mrsRawSource,_that.mrsTapAction,_that.mrsResolveDns,_that.ipRiskDetail,_that.ipRiskAlert,_that.iperfOptions,_that.localPingOptions,_that.mobileDashboardSizes,_that.desktopDashboardSizes,_that.homeLayoutOpacity,_that.homeModuleGap,_that.homeFontScale,_that.homeLabelColorId,_that.homeBackgroundName);case _:
+return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets,_that.desktopDashboardWidgets,_that.pinnedMediaPlatforms,_that.mediaUnlockMoreStreamingPlatforms,_that.mediaUnlockExtraDetails,_that.mediaUnlockRefreshOnNodeChange,_that.mediaUnlockColorfulIcons,_that.mediaUnlockRefreshByCategory,_that.onlyStatisticsProxy,_that.autoLaunch,_that.silentLaunch,_that.smartDelayLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.testUrl,_that.showStartSwitch,_that.startSwitchStyle,_that.startSwitchOnLabel,_that.startSwitchOffLabel,_that.enableNavBarHapticFeedback,_that.autoCheckUpdate,_that.dataAutoUpdate,_that.showLabel,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.keepDockIcon,_that.developerMode,_that.recoveryStrategy,_that.backupPassword,_that.enableHighPriority,_that.sidebarCollapsed,_that.sidebarFlyout,_that.sidebarFlyoutOutsideTools,_that.sidebarFlyoutDelay,_that.sidebarFlyoutEntries,_that.dashboardTitle,_that.dashboardWatermark,_that.toolboxTiles,_that.mrsCopyRawLink,_that.mrsRawSource,_that.mrsTapAction,_that.mrsResolveDns,_that.ipRiskDetail,_that.ipRiskAlert,_that.iperfOptions,_that.localPingOptions,_that.mobileDashboardSizes,_that.desktopDashboardSizes,_that.homeLayoutOpacity,_that.homeModuleGap,_that.homeFontScale,_that.homeLabelColorId,_that.homeBackgroundName,_that.tailscale,_that.tailscaleByProfile);case _:
   return orElse();
 
 }
@@ -254,10 +602,10 @@ return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms,  bool mediaUnlockMoreStreamingPlatforms,  bool mediaUnlockExtraDetails,  bool mediaUnlockRefreshOnNodeChange,  bool mediaUnlockColorfulIcons,  bool mediaUnlockRefreshByCategory,  bool onlyStatisticsProxy,  bool autoLaunch,  bool silentLaunch,  bool smartDelayLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  String testUrl,  bool showStartSwitch,  StartSwitchStyle startSwitchStyle,  String? startSwitchOnLabel,  String? startSwitchOffLabel,  bool enableNavBarHapticFeedback,  bool autoCheckUpdate,  bool dataAutoUpdate,  bool showLabel,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool keepDockIcon,  bool developerMode,  RecoveryStrategy recoveryStrategy,  String backupPassword,  bool enableHighPriority,  bool sidebarCollapsed,  bool sidebarFlyout,  bool sidebarFlyoutOutsideTools,  SidebarFlyoutDelay sidebarFlyoutDelay, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries,  String? dashboardTitle,  bool dashboardWatermark,  List<String> toolboxTiles,  bool mrsCopyRawLink, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)  MrsRawSource mrsRawSource, @JsonKey(unknownEnumValue: MrsTapAction.viewRules)  MrsTapAction mrsTapAction,  bool mrsResolveDns,  bool ipRiskDetail,  bool ipRiskAlert,  IperfOptions iperfOptions,  LocalPingOptions localPingOptions,  Map<String, String> mobileDashboardSizes,  Map<String, String> desktopDashboardSizes,  double homeLayoutOpacity,  double homeModuleGap,  double homeFontScale,  String? homeLabelColorId,  String? homeBackgroundName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms,  bool mediaUnlockMoreStreamingPlatforms,  bool mediaUnlockExtraDetails,  bool mediaUnlockRefreshOnNodeChange,  bool mediaUnlockColorfulIcons,  bool mediaUnlockRefreshByCategory,  bool onlyStatisticsProxy,  bool autoLaunch,  bool silentLaunch,  bool smartDelayLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  String testUrl,  bool showStartSwitch,  StartSwitchStyle startSwitchStyle,  String? startSwitchOnLabel,  String? startSwitchOffLabel,  bool enableNavBarHapticFeedback,  bool autoCheckUpdate,  bool dataAutoUpdate,  bool showLabel,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool keepDockIcon,  bool developerMode,  RecoveryStrategy recoveryStrategy,  String backupPassword,  bool enableHighPriority,  bool sidebarCollapsed,  bool sidebarFlyout,  bool sidebarFlyoutOutsideTools,  SidebarFlyoutDelay sidebarFlyoutDelay, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries,  String? dashboardTitle,  bool dashboardWatermark,  List<String> toolboxTiles,  bool mrsCopyRawLink, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)  MrsRawSource mrsRawSource, @JsonKey(unknownEnumValue: MrsTapAction.viewRules)  MrsTapAction mrsTapAction,  bool mrsResolveDns,  bool ipRiskDetail,  bool ipRiskAlert,  IperfOptions iperfOptions,  LocalPingOptions localPingOptions,  Map<String, String> mobileDashboardSizes,  Map<String, String> desktopDashboardSizes,  double homeLayoutOpacity,  double homeModuleGap,  double homeFontScale,  String? homeLabelColorId,  String? homeBackgroundName,  TailscaleProps tailscale,  Map<String, TailscaleProps> tailscaleByProfile)  $default,) {final _that = this;
 switch (_that) {
 case _AppSettingProps():
-return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets,_that.desktopDashboardWidgets,_that.pinnedMediaPlatforms,_that.mediaUnlockMoreStreamingPlatforms,_that.mediaUnlockExtraDetails,_that.mediaUnlockRefreshOnNodeChange,_that.mediaUnlockColorfulIcons,_that.mediaUnlockRefreshByCategory,_that.onlyStatisticsProxy,_that.autoLaunch,_that.silentLaunch,_that.smartDelayLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.testUrl,_that.showStartSwitch,_that.startSwitchStyle,_that.startSwitchOnLabel,_that.startSwitchOffLabel,_that.enableNavBarHapticFeedback,_that.autoCheckUpdate,_that.dataAutoUpdate,_that.showLabel,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.keepDockIcon,_that.developerMode,_that.recoveryStrategy,_that.backupPassword,_that.enableHighPriority,_that.sidebarCollapsed,_that.sidebarFlyout,_that.sidebarFlyoutOutsideTools,_that.sidebarFlyoutDelay,_that.sidebarFlyoutEntries,_that.dashboardTitle,_that.dashboardWatermark,_that.toolboxTiles,_that.mrsCopyRawLink,_that.mrsRawSource,_that.mrsTapAction,_that.mrsResolveDns,_that.ipRiskDetail,_that.ipRiskAlert,_that.iperfOptions,_that.localPingOptions,_that.mobileDashboardSizes,_that.desktopDashboardSizes,_that.homeLayoutOpacity,_that.homeModuleGap,_that.homeFontScale,_that.homeLabelColorId,_that.homeBackgroundName);case _:
+return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets,_that.desktopDashboardWidgets,_that.pinnedMediaPlatforms,_that.mediaUnlockMoreStreamingPlatforms,_that.mediaUnlockExtraDetails,_that.mediaUnlockRefreshOnNodeChange,_that.mediaUnlockColorfulIcons,_that.mediaUnlockRefreshByCategory,_that.onlyStatisticsProxy,_that.autoLaunch,_that.silentLaunch,_that.smartDelayLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.testUrl,_that.showStartSwitch,_that.startSwitchStyle,_that.startSwitchOnLabel,_that.startSwitchOffLabel,_that.enableNavBarHapticFeedback,_that.autoCheckUpdate,_that.dataAutoUpdate,_that.showLabel,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.keepDockIcon,_that.developerMode,_that.recoveryStrategy,_that.backupPassword,_that.enableHighPriority,_that.sidebarCollapsed,_that.sidebarFlyout,_that.sidebarFlyoutOutsideTools,_that.sidebarFlyoutDelay,_that.sidebarFlyoutEntries,_that.dashboardTitle,_that.dashboardWatermark,_that.toolboxTiles,_that.mrsCopyRawLink,_that.mrsRawSource,_that.mrsTapAction,_that.mrsResolveDns,_that.ipRiskDetail,_that.ipRiskAlert,_that.iperfOptions,_that.localPingOptions,_that.mobileDashboardSizes,_that.desktopDashboardSizes,_that.homeLayoutOpacity,_that.homeModuleGap,_that.homeFontScale,_that.homeLabelColorId,_that.homeBackgroundName,_that.tailscale,_that.tailscaleByProfile);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -274,10 +622,10 @@ return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms,  bool mediaUnlockMoreStreamingPlatforms,  bool mediaUnlockExtraDetails,  bool mediaUnlockRefreshOnNodeChange,  bool mediaUnlockColorfulIcons,  bool mediaUnlockRefreshByCategory,  bool onlyStatisticsProxy,  bool autoLaunch,  bool silentLaunch,  bool smartDelayLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  String testUrl,  bool showStartSwitch,  StartSwitchStyle startSwitchStyle,  String? startSwitchOnLabel,  String? startSwitchOffLabel,  bool enableNavBarHapticFeedback,  bool autoCheckUpdate,  bool dataAutoUpdate,  bool showLabel,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool keepDockIcon,  bool developerMode,  RecoveryStrategy recoveryStrategy,  String backupPassword,  bool enableHighPriority,  bool sidebarCollapsed,  bool sidebarFlyout,  bool sidebarFlyoutOutsideTools,  SidebarFlyoutDelay sidebarFlyoutDelay, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries,  String? dashboardTitle,  bool dashboardWatermark,  List<String> toolboxTiles,  bool mrsCopyRawLink, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)  MrsRawSource mrsRawSource, @JsonKey(unknownEnumValue: MrsTapAction.viewRules)  MrsTapAction mrsTapAction,  bool mrsResolveDns,  bool ipRiskDetail,  bool ipRiskAlert,  IperfOptions iperfOptions,  LocalPingOptions localPingOptions,  Map<String, String> mobileDashboardSizes,  Map<String, String> desktopDashboardSizes,  double homeLayoutOpacity,  double homeModuleGap,  double homeFontScale,  String? homeLabelColorId,  String? homeBackgroundName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms,  bool mediaUnlockMoreStreamingPlatforms,  bool mediaUnlockExtraDetails,  bool mediaUnlockRefreshOnNodeChange,  bool mediaUnlockColorfulIcons,  bool mediaUnlockRefreshByCategory,  bool onlyStatisticsProxy,  bool autoLaunch,  bool silentLaunch,  bool smartDelayLaunch,  bool autoRun,  bool openLogs,  bool closeConnections,  String testUrl,  bool showStartSwitch,  StartSwitchStyle startSwitchStyle,  String? startSwitchOnLabel,  String? startSwitchOffLabel,  bool enableNavBarHapticFeedback,  bool autoCheckUpdate,  bool dataAutoUpdate,  bool showLabel,  bool disclaimerAccepted,  bool minimizeOnExit,  bool hidden,  bool keepDockIcon,  bool developerMode,  RecoveryStrategy recoveryStrategy,  String backupPassword,  bool enableHighPriority,  bool sidebarCollapsed,  bool sidebarFlyout,  bool sidebarFlyoutOutsideTools,  SidebarFlyoutDelay sidebarFlyoutDelay, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries,  String? dashboardTitle,  bool dashboardWatermark,  List<String> toolboxTiles,  bool mrsCopyRawLink, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)  MrsRawSource mrsRawSource, @JsonKey(unknownEnumValue: MrsTapAction.viewRules)  MrsTapAction mrsTapAction,  bool mrsResolveDns,  bool ipRiskDetail,  bool ipRiskAlert,  IperfOptions iperfOptions,  LocalPingOptions localPingOptions,  Map<String, String> mobileDashboardSizes,  Map<String, String> desktopDashboardSizes,  double homeLayoutOpacity,  double homeModuleGap,  double homeFontScale,  String? homeLabelColorId,  String? homeBackgroundName,  TailscaleProps tailscale,  Map<String, TailscaleProps> tailscaleByProfile)?  $default,) {final _that = this;
 switch (_that) {
 case _AppSettingProps() when $default != null:
-return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets,_that.desktopDashboardWidgets,_that.pinnedMediaPlatforms,_that.mediaUnlockMoreStreamingPlatforms,_that.mediaUnlockExtraDetails,_that.mediaUnlockRefreshOnNodeChange,_that.mediaUnlockColorfulIcons,_that.mediaUnlockRefreshByCategory,_that.onlyStatisticsProxy,_that.autoLaunch,_that.silentLaunch,_that.smartDelayLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.testUrl,_that.showStartSwitch,_that.startSwitchStyle,_that.startSwitchOnLabel,_that.startSwitchOffLabel,_that.enableNavBarHapticFeedback,_that.autoCheckUpdate,_that.dataAutoUpdate,_that.showLabel,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.keepDockIcon,_that.developerMode,_that.recoveryStrategy,_that.backupPassword,_that.enableHighPriority,_that.sidebarCollapsed,_that.sidebarFlyout,_that.sidebarFlyoutOutsideTools,_that.sidebarFlyoutDelay,_that.sidebarFlyoutEntries,_that.dashboardTitle,_that.dashboardWatermark,_that.toolboxTiles,_that.mrsCopyRawLink,_that.mrsRawSource,_that.mrsTapAction,_that.mrsResolveDns,_that.ipRiskDetail,_that.ipRiskAlert,_that.iperfOptions,_that.localPingOptions,_that.mobileDashboardSizes,_that.desktopDashboardSizes,_that.homeLayoutOpacity,_that.homeModuleGap,_that.homeFontScale,_that.homeLabelColorId,_that.homeBackgroundName);case _:
+return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets,_that.desktopDashboardWidgets,_that.pinnedMediaPlatforms,_that.mediaUnlockMoreStreamingPlatforms,_that.mediaUnlockExtraDetails,_that.mediaUnlockRefreshOnNodeChange,_that.mediaUnlockColorfulIcons,_that.mediaUnlockRefreshByCategory,_that.onlyStatisticsProxy,_that.autoLaunch,_that.silentLaunch,_that.smartDelayLaunch,_that.autoRun,_that.openLogs,_that.closeConnections,_that.testUrl,_that.showStartSwitch,_that.startSwitchStyle,_that.startSwitchOnLabel,_that.startSwitchOffLabel,_that.enableNavBarHapticFeedback,_that.autoCheckUpdate,_that.dataAutoUpdate,_that.showLabel,_that.disclaimerAccepted,_that.minimizeOnExit,_that.hidden,_that.keepDockIcon,_that.developerMode,_that.recoveryStrategy,_that.backupPassword,_that.enableHighPriority,_that.sidebarCollapsed,_that.sidebarFlyout,_that.sidebarFlyoutOutsideTools,_that.sidebarFlyoutDelay,_that.sidebarFlyoutEntries,_that.dashboardTitle,_that.dashboardWatermark,_that.toolboxTiles,_that.mrsCopyRawLink,_that.mrsRawSource,_that.mrsTapAction,_that.mrsResolveDns,_that.ipRiskDetail,_that.ipRiskAlert,_that.iperfOptions,_that.localPingOptions,_that.mobileDashboardSizes,_that.desktopDashboardSizes,_that.homeLayoutOpacity,_that.homeModuleGap,_that.homeFontScale,_that.homeLabelColorId,_that.homeBackgroundName,_that.tailscale,_that.tailscaleByProfile);case _:
   return null;
 
 }
@@ -289,7 +637,7 @@ return $default(_that.locale,_that.dashboardWidgets,_that.mobileDashboardWidgets
 @JsonSerializable()
 
 class _AppSettingProps implements AppSettingProps {
-  const _AppSettingProps({this.locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets = defaultDashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets = defaultAndroidDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets = defaultDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms = defaultPinnedMediaPlatforms, this.mediaUnlockMoreStreamingPlatforms = false, this.mediaUnlockExtraDetails = false, this.mediaUnlockRefreshOnNodeChange = true, this.mediaUnlockColorfulIcons = true, this.mediaUnlockRefreshByCategory = true, this.onlyStatisticsProxy = true, this.autoLaunch = false, this.silentLaunch = false, this.smartDelayLaunch = false, this.autoRun = false, this.openLogs = true, this.closeConnections = true, this.testUrl = defaultTestUrl, this.showStartSwitch = true, this.startSwitchStyle = StartSwitchStyle.outlined, this.startSwitchOnLabel, this.startSwitchOffLabel, this.enableNavBarHapticFeedback = true, this.autoCheckUpdate = true, this.dataAutoUpdate = true, this.showLabel = false, this.disclaimerAccepted = false, this.minimizeOnExit = true, this.hidden = false, this.keepDockIcon = true, this.developerMode = false, this.recoveryStrategy = RecoveryStrategy.compatible, this.backupPassword = '', this.enableHighPriority = false, this.sidebarCollapsed = true, this.sidebarFlyout = false, this.sidebarFlyoutOutsideTools = false, this.sidebarFlyoutDelay = SidebarFlyoutDelay.standard, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries = defaultSidebarFlyoutEntries, this.dashboardTitle, this.dashboardWatermark = true,  List<String> toolboxTiles = const <String>[], this.mrsCopyRawLink = false, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) this.mrsRawSource = MrsRawSource.angelamihomoGeo, @JsonKey(unknownEnumValue: MrsTapAction.viewRules) this.mrsTapAction = MrsTapAction.viewRules, this.mrsResolveDns = true, this.ipRiskDetail = false, this.ipRiskAlert = false, this.iperfOptions = const IperfOptions(), this.localPingOptions = const LocalPingOptions(),  Map<String, String> mobileDashboardSizes = const <String, String>{},  Map<String, String> desktopDashboardSizes = const <String, String>{}, this.homeLayoutOpacity = 0.5, this.homeModuleGap = 1.0, this.homeFontScale = 1.0, this.homeLabelColorId, this.homeBackgroundName}): _dashboardWidgets = dashboardWidgets,_mobileDashboardWidgets = mobileDashboardWidgets,_desktopDashboardWidgets = desktopDashboardWidgets,_pinnedMediaPlatforms = pinnedMediaPlatforms,_sidebarFlyoutEntries = sidebarFlyoutEntries,_toolboxTiles = toolboxTiles,_mobileDashboardSizes = mobileDashboardSizes,_desktopDashboardSizes = desktopDashboardSizes;
+  const _AppSettingProps({this.locale, @JsonKey(fromJson: dashboardWidgetsSafeFromJson)  List<DashboardWidget> dashboardWidgets = defaultDashboardWidgets, @JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson)  List<DashboardWidget> mobileDashboardWidgets = defaultAndroidDashboardWidgets, @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)  List<DashboardWidget> desktopDashboardWidgets = defaultDashboardWidgets, @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)  List<MediaPlatform> pinnedMediaPlatforms = defaultPinnedMediaPlatforms, this.mediaUnlockMoreStreamingPlatforms = false, this.mediaUnlockExtraDetails = false, this.mediaUnlockRefreshOnNodeChange = true, this.mediaUnlockColorfulIcons = true, this.mediaUnlockRefreshByCategory = true, this.onlyStatisticsProxy = true, this.autoLaunch = false, this.silentLaunch = false, this.smartDelayLaunch = false, this.autoRun = false, this.openLogs = true, this.closeConnections = true, this.testUrl = defaultTestUrl, this.showStartSwitch = true, this.startSwitchStyle = StartSwitchStyle.outlined, this.startSwitchOnLabel, this.startSwitchOffLabel, this.enableNavBarHapticFeedback = true, this.autoCheckUpdate = true, this.dataAutoUpdate = true, this.showLabel = false, this.disclaimerAccepted = false, this.minimizeOnExit = true, this.hidden = false, this.keepDockIcon = true, this.developerMode = false, this.recoveryStrategy = RecoveryStrategy.compatible, this.backupPassword = '', this.enableHighPriority = false, this.sidebarCollapsed = false, this.sidebarFlyout = false, this.sidebarFlyoutOutsideTools = false, this.sidebarFlyoutDelay = SidebarFlyoutDelay.standard, @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)  List<SidebarFlyoutEntry> sidebarFlyoutEntries = defaultSidebarFlyoutEntries, this.dashboardTitle, this.dashboardWatermark = true,  List<String> toolboxTiles = const <String>[], this.mrsCopyRawLink = false, @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) this.mrsRawSource = MrsRawSource.angelamihomoGeo, @JsonKey(unknownEnumValue: MrsTapAction.viewRules) this.mrsTapAction = MrsTapAction.viewRules, this.mrsResolveDns = true, this.ipRiskDetail = false, this.ipRiskAlert = false, this.iperfOptions = const IperfOptions(), this.localPingOptions = const LocalPingOptions(),  Map<String, String> mobileDashboardSizes = const <String, String>{},  Map<String, String> desktopDashboardSizes = const <String, String>{}, this.homeLayoutOpacity = 0.0, this.homeModuleGap = 1.0, this.homeFontScale = 1.0, this.homeLabelColorId, this.homeBackgroundName, this.tailscale = const TailscaleProps(),  Map<String, TailscaleProps> tailscaleByProfile = const {}}): _dashboardWidgets = dashboardWidgets,_mobileDashboardWidgets = mobileDashboardWidgets,_desktopDashboardWidgets = desktopDashboardWidgets,_pinnedMediaPlatforms = pinnedMediaPlatforms,_sidebarFlyoutEntries = sidebarFlyoutEntries,_toolboxTiles = toolboxTiles,_mobileDashboardSizes = mobileDashboardSizes,_desktopDashboardSizes = desktopDashboardSizes,_tailscaleByProfile = tailscaleByProfile;
   factory _AppSettingProps.fromJson(Map<String, dynamic> json) => _$AppSettingPropsFromJson(json);
 
 @override final  String? locale;
@@ -397,6 +745,26 @@ class _AppSettingProps implements AppSettingProps {
 @override@JsonKey() final  double homeFontScale;
 @override final  String? homeLabelColorId;
 @override final  String? homeBackgroundName;
+@override@JsonKey() final  TailscaleProps tailscale;
+/// Per-profile Tailscale settings (FlClash scope): keyed by
+/// profile id. A profile with no entry falls back to the
+/// legacy global [tailscale] only until it is first edited,
+/// then its own entry governs. Auth keys inside are
+/// encrypted at rest and stripped from backups like the
+/// legacy one.
+ final  Map<String, TailscaleProps> _tailscaleByProfile;
+/// Per-profile Tailscale settings (FlClash scope): keyed by
+/// profile id. A profile with no entry falls back to the
+/// legacy global [tailscale] only until it is first edited,
+/// then its own entry governs. Auth keys inside are
+/// encrypted at rest and stripped from backups like the
+/// legacy one.
+@override@JsonKey() Map<String, TailscaleProps> get tailscaleByProfile {
+  if (_tailscaleByProfile is EqualUnmodifiableMapView) return _tailscaleByProfile;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_tailscaleByProfile);
+}
+
 
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
@@ -411,18 +779,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&const DeepCollectionEquality().equals(other.dashboardWidgets, _dashboardWidgets)&&const DeepCollectionEquality().equals(other.mobileDashboardWidgets, _mobileDashboardWidgets)&&const DeepCollectionEquality().equals(other.desktopDashboardWidgets, _desktopDashboardWidgets)&&const DeepCollectionEquality().equals(other.pinnedMediaPlatforms, _pinnedMediaPlatforms)&&(identical(other.mediaUnlockMoreStreamingPlatforms, mediaUnlockMoreStreamingPlatforms) || other.mediaUnlockMoreStreamingPlatforms == mediaUnlockMoreStreamingPlatforms)&&(identical(other.mediaUnlockExtraDetails, mediaUnlockExtraDetails) || other.mediaUnlockExtraDetails == mediaUnlockExtraDetails)&&(identical(other.mediaUnlockRefreshOnNodeChange, mediaUnlockRefreshOnNodeChange) || other.mediaUnlockRefreshOnNodeChange == mediaUnlockRefreshOnNodeChange)&&(identical(other.mediaUnlockColorfulIcons, mediaUnlockColorfulIcons) || other.mediaUnlockColorfulIcons == mediaUnlockColorfulIcons)&&(identical(other.mediaUnlockRefreshByCategory, mediaUnlockRefreshByCategory) || other.mediaUnlockRefreshByCategory == mediaUnlockRefreshByCategory)&&(identical(other.onlyStatisticsProxy, onlyStatisticsProxy) || other.onlyStatisticsProxy == onlyStatisticsProxy)&&(identical(other.autoLaunch, autoLaunch) || other.autoLaunch == autoLaunch)&&(identical(other.silentLaunch, silentLaunch) || other.silentLaunch == silentLaunch)&&(identical(other.smartDelayLaunch, smartDelayLaunch) || other.smartDelayLaunch == smartDelayLaunch)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.openLogs, openLogs) || other.openLogs == openLogs)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.showStartSwitch, showStartSwitch) || other.showStartSwitch == showStartSwitch)&&(identical(other.startSwitchStyle, startSwitchStyle) || other.startSwitchStyle == startSwitchStyle)&&(identical(other.startSwitchOnLabel, startSwitchOnLabel) || other.startSwitchOnLabel == startSwitchOnLabel)&&(identical(other.startSwitchOffLabel, startSwitchOffLabel) || other.startSwitchOffLabel == startSwitchOffLabel)&&(identical(other.enableNavBarHapticFeedback, enableNavBarHapticFeedback) || other.enableNavBarHapticFeedback == enableNavBarHapticFeedback)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate)&&(identical(other.dataAutoUpdate, dataAutoUpdate) || other.dataAutoUpdate == dataAutoUpdate)&&(identical(other.showLabel, showLabel) || other.showLabel == showLabel)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.keepDockIcon, keepDockIcon) || other.keepDockIcon == keepDockIcon)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.recoveryStrategy, recoveryStrategy) || other.recoveryStrategy == recoveryStrategy)&&(identical(other.backupPassword, backupPassword) || other.backupPassword == backupPassword)&&(identical(other.enableHighPriority, enableHighPriority) || other.enableHighPriority == enableHighPriority)&&(identical(other.sidebarCollapsed, sidebarCollapsed) || other.sidebarCollapsed == sidebarCollapsed)&&(identical(other.sidebarFlyout, sidebarFlyout) || other.sidebarFlyout == sidebarFlyout)&&(identical(other.sidebarFlyoutOutsideTools, sidebarFlyoutOutsideTools) || other.sidebarFlyoutOutsideTools == sidebarFlyoutOutsideTools)&&(identical(other.sidebarFlyoutDelay, sidebarFlyoutDelay) || other.sidebarFlyoutDelay == sidebarFlyoutDelay)&&const DeepCollectionEquality().equals(other.sidebarFlyoutEntries, _sidebarFlyoutEntries)&&(identical(other.dashboardTitle, dashboardTitle) || other.dashboardTitle == dashboardTitle)&&(identical(other.dashboardWatermark, dashboardWatermark) || other.dashboardWatermark == dashboardWatermark)&&const DeepCollectionEquality().equals(other.toolboxTiles, _toolboxTiles)&&(identical(other.mrsCopyRawLink, mrsCopyRawLink) || other.mrsCopyRawLink == mrsCopyRawLink)&&(identical(other.mrsRawSource, mrsRawSource) || other.mrsRawSource == mrsRawSource)&&(identical(other.mrsTapAction, mrsTapAction) || other.mrsTapAction == mrsTapAction)&&(identical(other.mrsResolveDns, mrsResolveDns) || other.mrsResolveDns == mrsResolveDns)&&(identical(other.ipRiskDetail, ipRiskDetail) || other.ipRiskDetail == ipRiskDetail)&&(identical(other.ipRiskAlert, ipRiskAlert) || other.ipRiskAlert == ipRiskAlert)&&(identical(other.iperfOptions, iperfOptions) || other.iperfOptions == iperfOptions)&&(identical(other.localPingOptions, localPingOptions) || other.localPingOptions == localPingOptions)&&const DeepCollectionEquality().equals(other.mobileDashboardSizes, _mobileDashboardSizes)&&const DeepCollectionEquality().equals(other.desktopDashboardSizes, _desktopDashboardSizes)&&(identical(other.homeLayoutOpacity, homeLayoutOpacity) || other.homeLayoutOpacity == homeLayoutOpacity)&&(identical(other.homeModuleGap, homeModuleGap) || other.homeModuleGap == homeModuleGap)&&(identical(other.homeFontScale, homeFontScale) || other.homeFontScale == homeFontScale)&&(identical(other.homeLabelColorId, homeLabelColorId) || other.homeLabelColorId == homeLabelColorId)&&(identical(other.homeBackgroundName, homeBackgroundName) || other.homeBackgroundName == homeBackgroundName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppSettingProps&&(identical(other.locale, locale) || other.locale == locale)&&const DeepCollectionEquality().equals(other.dashboardWidgets, _dashboardWidgets)&&const DeepCollectionEquality().equals(other.mobileDashboardWidgets, _mobileDashboardWidgets)&&const DeepCollectionEquality().equals(other.desktopDashboardWidgets, _desktopDashboardWidgets)&&const DeepCollectionEquality().equals(other.pinnedMediaPlatforms, _pinnedMediaPlatforms)&&(identical(other.mediaUnlockMoreStreamingPlatforms, mediaUnlockMoreStreamingPlatforms) || other.mediaUnlockMoreStreamingPlatforms == mediaUnlockMoreStreamingPlatforms)&&(identical(other.mediaUnlockExtraDetails, mediaUnlockExtraDetails) || other.mediaUnlockExtraDetails == mediaUnlockExtraDetails)&&(identical(other.mediaUnlockRefreshOnNodeChange, mediaUnlockRefreshOnNodeChange) || other.mediaUnlockRefreshOnNodeChange == mediaUnlockRefreshOnNodeChange)&&(identical(other.mediaUnlockColorfulIcons, mediaUnlockColorfulIcons) || other.mediaUnlockColorfulIcons == mediaUnlockColorfulIcons)&&(identical(other.mediaUnlockRefreshByCategory, mediaUnlockRefreshByCategory) || other.mediaUnlockRefreshByCategory == mediaUnlockRefreshByCategory)&&(identical(other.onlyStatisticsProxy, onlyStatisticsProxy) || other.onlyStatisticsProxy == onlyStatisticsProxy)&&(identical(other.autoLaunch, autoLaunch) || other.autoLaunch == autoLaunch)&&(identical(other.silentLaunch, silentLaunch) || other.silentLaunch == silentLaunch)&&(identical(other.smartDelayLaunch, smartDelayLaunch) || other.smartDelayLaunch == smartDelayLaunch)&&(identical(other.autoRun, autoRun) || other.autoRun == autoRun)&&(identical(other.openLogs, openLogs) || other.openLogs == openLogs)&&(identical(other.closeConnections, closeConnections) || other.closeConnections == closeConnections)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.showStartSwitch, showStartSwitch) || other.showStartSwitch == showStartSwitch)&&(identical(other.startSwitchStyle, startSwitchStyle) || other.startSwitchStyle == startSwitchStyle)&&(identical(other.startSwitchOnLabel, startSwitchOnLabel) || other.startSwitchOnLabel == startSwitchOnLabel)&&(identical(other.startSwitchOffLabel, startSwitchOffLabel) || other.startSwitchOffLabel == startSwitchOffLabel)&&(identical(other.enableNavBarHapticFeedback, enableNavBarHapticFeedback) || other.enableNavBarHapticFeedback == enableNavBarHapticFeedback)&&(identical(other.autoCheckUpdate, autoCheckUpdate) || other.autoCheckUpdate == autoCheckUpdate)&&(identical(other.dataAutoUpdate, dataAutoUpdate) || other.dataAutoUpdate == dataAutoUpdate)&&(identical(other.showLabel, showLabel) || other.showLabel == showLabel)&&(identical(other.disclaimerAccepted, disclaimerAccepted) || other.disclaimerAccepted == disclaimerAccepted)&&(identical(other.minimizeOnExit, minimizeOnExit) || other.minimizeOnExit == minimizeOnExit)&&(identical(other.hidden, hidden) || other.hidden == hidden)&&(identical(other.keepDockIcon, keepDockIcon) || other.keepDockIcon == keepDockIcon)&&(identical(other.developerMode, developerMode) || other.developerMode == developerMode)&&(identical(other.recoveryStrategy, recoveryStrategy) || other.recoveryStrategy == recoveryStrategy)&&(identical(other.backupPassword, backupPassword) || other.backupPassword == backupPassword)&&(identical(other.enableHighPriority, enableHighPriority) || other.enableHighPriority == enableHighPriority)&&(identical(other.sidebarCollapsed, sidebarCollapsed) || other.sidebarCollapsed == sidebarCollapsed)&&(identical(other.sidebarFlyout, sidebarFlyout) || other.sidebarFlyout == sidebarFlyout)&&(identical(other.sidebarFlyoutOutsideTools, sidebarFlyoutOutsideTools) || other.sidebarFlyoutOutsideTools == sidebarFlyoutOutsideTools)&&(identical(other.sidebarFlyoutDelay, sidebarFlyoutDelay) || other.sidebarFlyoutDelay == sidebarFlyoutDelay)&&const DeepCollectionEquality().equals(other.sidebarFlyoutEntries, _sidebarFlyoutEntries)&&(identical(other.dashboardTitle, dashboardTitle) || other.dashboardTitle == dashboardTitle)&&(identical(other.dashboardWatermark, dashboardWatermark) || other.dashboardWatermark == dashboardWatermark)&&const DeepCollectionEquality().equals(other.toolboxTiles, _toolboxTiles)&&(identical(other.mrsCopyRawLink, mrsCopyRawLink) || other.mrsCopyRawLink == mrsCopyRawLink)&&(identical(other.mrsRawSource, mrsRawSource) || other.mrsRawSource == mrsRawSource)&&(identical(other.mrsTapAction, mrsTapAction) || other.mrsTapAction == mrsTapAction)&&(identical(other.mrsResolveDns, mrsResolveDns) || other.mrsResolveDns == mrsResolveDns)&&(identical(other.ipRiskDetail, ipRiskDetail) || other.ipRiskDetail == ipRiskDetail)&&(identical(other.ipRiskAlert, ipRiskAlert) || other.ipRiskAlert == ipRiskAlert)&&(identical(other.iperfOptions, iperfOptions) || other.iperfOptions == iperfOptions)&&(identical(other.localPingOptions, localPingOptions) || other.localPingOptions == localPingOptions)&&const DeepCollectionEquality().equals(other.mobileDashboardSizes, _mobileDashboardSizes)&&const DeepCollectionEquality().equals(other.desktopDashboardSizes, _desktopDashboardSizes)&&(identical(other.homeLayoutOpacity, homeLayoutOpacity) || other.homeLayoutOpacity == homeLayoutOpacity)&&(identical(other.homeModuleGap, homeModuleGap) || other.homeModuleGap == homeModuleGap)&&(identical(other.homeFontScale, homeFontScale) || other.homeFontScale == homeFontScale)&&(identical(other.homeLabelColorId, homeLabelColorId) || other.homeLabelColorId == homeLabelColorId)&&(identical(other.homeBackgroundName, homeBackgroundName) || other.homeBackgroundName == homeBackgroundName)&&(identical(other.tailscale, tailscale) || other.tailscale == tailscale)&&const DeepCollectionEquality().equals(other.tailscaleByProfile, _tailscaleByProfile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,locale,const DeepCollectionEquality().hash(_dashboardWidgets),const DeepCollectionEquality().hash(_mobileDashboardWidgets),const DeepCollectionEquality().hash(_desktopDashboardWidgets),const DeepCollectionEquality().hash(_pinnedMediaPlatforms),mediaUnlockMoreStreamingPlatforms,mediaUnlockExtraDetails,mediaUnlockRefreshOnNodeChange,mediaUnlockColorfulIcons,mediaUnlockRefreshByCategory,onlyStatisticsProxy,autoLaunch,silentLaunch,smartDelayLaunch,autoRun,openLogs,closeConnections,testUrl,showStartSwitch,startSwitchStyle,startSwitchOnLabel,startSwitchOffLabel,enableNavBarHapticFeedback,autoCheckUpdate,dataAutoUpdate,showLabel,disclaimerAccepted,minimizeOnExit,hidden,keepDockIcon,developerMode,recoveryStrategy,backupPassword,enableHighPriority,sidebarCollapsed,sidebarFlyout,sidebarFlyoutOutsideTools,sidebarFlyoutDelay,const DeepCollectionEquality().hash(_sidebarFlyoutEntries),dashboardTitle,dashboardWatermark,const DeepCollectionEquality().hash(_toolboxTiles),mrsCopyRawLink,mrsRawSource,mrsTapAction,mrsResolveDns,ipRiskDetail,ipRiskAlert,iperfOptions,localPingOptions,const DeepCollectionEquality().hash(_mobileDashboardSizes),const DeepCollectionEquality().hash(_desktopDashboardSizes),homeLayoutOpacity,homeModuleGap,homeFontScale,homeLabelColorId,homeBackgroundName]);
+    return Object.hashAll([runtimeType,locale,const DeepCollectionEquality().hash(_dashboardWidgets),const DeepCollectionEquality().hash(_mobileDashboardWidgets),const DeepCollectionEquality().hash(_desktopDashboardWidgets),const DeepCollectionEquality().hash(_pinnedMediaPlatforms),mediaUnlockMoreStreamingPlatforms,mediaUnlockExtraDetails,mediaUnlockRefreshOnNodeChange,mediaUnlockColorfulIcons,mediaUnlockRefreshByCategory,onlyStatisticsProxy,autoLaunch,silentLaunch,smartDelayLaunch,autoRun,openLogs,closeConnections,testUrl,showStartSwitch,startSwitchStyle,startSwitchOnLabel,startSwitchOffLabel,enableNavBarHapticFeedback,autoCheckUpdate,dataAutoUpdate,showLabel,disclaimerAccepted,minimizeOnExit,hidden,keepDockIcon,developerMode,recoveryStrategy,backupPassword,enableHighPriority,sidebarCollapsed,sidebarFlyout,sidebarFlyoutOutsideTools,sidebarFlyoutDelay,const DeepCollectionEquality().hash(_sidebarFlyoutEntries),dashboardTitle,dashboardWatermark,const DeepCollectionEquality().hash(_toolboxTiles),mrsCopyRawLink,mrsRawSource,mrsTapAction,mrsResolveDns,ipRiskDetail,ipRiskAlert,iperfOptions,localPingOptions,const DeepCollectionEquality().hash(_mobileDashboardSizes),const DeepCollectionEquality().hash(_desktopDashboardSizes),homeLayoutOpacity,homeModuleGap,homeFontScale,homeLabelColorId,homeBackgroundName,tailscale,const DeepCollectionEquality().hash(_tailscaleByProfile)]);
 }
 
 @override
 String toString() {
-    return 'AppSettingProps(locale: $locale, dashboardWidgets: $dashboardWidgets, mobileDashboardWidgets: $mobileDashboardWidgets, desktopDashboardWidgets: $desktopDashboardWidgets, pinnedMediaPlatforms: $pinnedMediaPlatforms, mediaUnlockMoreStreamingPlatforms: $mediaUnlockMoreStreamingPlatforms, mediaUnlockExtraDetails: $mediaUnlockExtraDetails, mediaUnlockRefreshOnNodeChange: $mediaUnlockRefreshOnNodeChange, mediaUnlockColorfulIcons: $mediaUnlockColorfulIcons, mediaUnlockRefreshByCategory: $mediaUnlockRefreshByCategory, onlyStatisticsProxy: $onlyStatisticsProxy, autoLaunch: $autoLaunch, silentLaunch: $silentLaunch, smartDelayLaunch: $smartDelayLaunch, autoRun: $autoRun, openLogs: $openLogs, closeConnections: $closeConnections, testUrl: $testUrl, showStartSwitch: $showStartSwitch, startSwitchStyle: $startSwitchStyle, startSwitchOnLabel: $startSwitchOnLabel, startSwitchOffLabel: $startSwitchOffLabel, enableNavBarHapticFeedback: $enableNavBarHapticFeedback, autoCheckUpdate: $autoCheckUpdate, dataAutoUpdate: $dataAutoUpdate, showLabel: $showLabel, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, keepDockIcon: $keepDockIcon, developerMode: $developerMode, recoveryStrategy: $recoveryStrategy, backupPassword: $backupPassword, enableHighPriority: $enableHighPriority, sidebarCollapsed: $sidebarCollapsed, sidebarFlyout: $sidebarFlyout, sidebarFlyoutOutsideTools: $sidebarFlyoutOutsideTools, sidebarFlyoutDelay: $sidebarFlyoutDelay, sidebarFlyoutEntries: $sidebarFlyoutEntries, dashboardTitle: $dashboardTitle, dashboardWatermark: $dashboardWatermark, toolboxTiles: $toolboxTiles, mrsCopyRawLink: $mrsCopyRawLink, mrsRawSource: $mrsRawSource, mrsTapAction: $mrsTapAction, mrsResolveDns: $mrsResolveDns, ipRiskDetail: $ipRiskDetail, ipRiskAlert: $ipRiskAlert, iperfOptions: $iperfOptions, localPingOptions: $localPingOptions, mobileDashboardSizes: $mobileDashboardSizes, desktopDashboardSizes: $desktopDashboardSizes, homeLayoutOpacity: $homeLayoutOpacity, homeModuleGap: $homeModuleGap, homeFontScale: $homeFontScale, homeLabelColorId: $homeLabelColorId, homeBackgroundName: $homeBackgroundName)';
+    return 'AppSettingProps(locale: $locale, dashboardWidgets: $dashboardWidgets, mobileDashboardWidgets: $mobileDashboardWidgets, desktopDashboardWidgets: $desktopDashboardWidgets, pinnedMediaPlatforms: $pinnedMediaPlatforms, mediaUnlockMoreStreamingPlatforms: $mediaUnlockMoreStreamingPlatforms, mediaUnlockExtraDetails: $mediaUnlockExtraDetails, mediaUnlockRefreshOnNodeChange: $mediaUnlockRefreshOnNodeChange, mediaUnlockColorfulIcons: $mediaUnlockColorfulIcons, mediaUnlockRefreshByCategory: $mediaUnlockRefreshByCategory, onlyStatisticsProxy: $onlyStatisticsProxy, autoLaunch: $autoLaunch, silentLaunch: $silentLaunch, smartDelayLaunch: $smartDelayLaunch, autoRun: $autoRun, openLogs: $openLogs, closeConnections: $closeConnections, testUrl: $testUrl, showStartSwitch: $showStartSwitch, startSwitchStyle: $startSwitchStyle, startSwitchOnLabel: $startSwitchOnLabel, startSwitchOffLabel: $startSwitchOffLabel, enableNavBarHapticFeedback: $enableNavBarHapticFeedback, autoCheckUpdate: $autoCheckUpdate, dataAutoUpdate: $dataAutoUpdate, showLabel: $showLabel, disclaimerAccepted: $disclaimerAccepted, minimizeOnExit: $minimizeOnExit, hidden: $hidden, keepDockIcon: $keepDockIcon, developerMode: $developerMode, recoveryStrategy: $recoveryStrategy, backupPassword: $backupPassword, enableHighPriority: $enableHighPriority, sidebarCollapsed: $sidebarCollapsed, sidebarFlyout: $sidebarFlyout, sidebarFlyoutOutsideTools: $sidebarFlyoutOutsideTools, sidebarFlyoutDelay: $sidebarFlyoutDelay, sidebarFlyoutEntries: $sidebarFlyoutEntries, dashboardTitle: $dashboardTitle, dashboardWatermark: $dashboardWatermark, toolboxTiles: $toolboxTiles, mrsCopyRawLink: $mrsCopyRawLink, mrsRawSource: $mrsRawSource, mrsTapAction: $mrsTapAction, mrsResolveDns: $mrsResolveDns, ipRiskDetail: $ipRiskDetail, ipRiskAlert: $ipRiskAlert, iperfOptions: $iperfOptions, localPingOptions: $localPingOptions, mobileDashboardSizes: $mobileDashboardSizes, desktopDashboardSizes: $desktopDashboardSizes, homeLayoutOpacity: $homeLayoutOpacity, homeModuleGap: $homeModuleGap, homeFontScale: $homeFontScale, homeLabelColorId: $homeLabelColorId, homeBackgroundName: $homeBackgroundName, tailscale: $tailscale, tailscaleByProfile: $tailscaleByProfile)';
 }
 
 
@@ -433,11 +801,11 @@ abstract mixin class _$AppSettingPropsCopyWith<$Res> implements $AppSettingProps
   factory _$AppSettingPropsCopyWith(_AppSettingProps value, $Res Function(_AppSettingProps) _then) = __$AppSettingPropsCopyWithImpl;
 @override @useResult
 $Res call({
- String? locale,@JsonKey(fromJson: dashboardWidgetsSafeFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson) List<DashboardWidget> mobileDashboardWidgets,@JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson) List<DashboardWidget> desktopDashboardWidgets,@JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson) List<MediaPlatform> pinnedMediaPlatforms, bool mediaUnlockMoreStreamingPlatforms, bool mediaUnlockExtraDetails, bool mediaUnlockRefreshOnNodeChange, bool mediaUnlockColorfulIcons, bool mediaUnlockRefreshByCategory, bool onlyStatisticsProxy, bool autoLaunch, bool silentLaunch, bool smartDelayLaunch, bool autoRun, bool openLogs, bool closeConnections, String testUrl, bool showStartSwitch, StartSwitchStyle startSwitchStyle, String? startSwitchOnLabel, String? startSwitchOffLabel, bool enableNavBarHapticFeedback, bool autoCheckUpdate, bool dataAutoUpdate, bool showLabel, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool keepDockIcon, bool developerMode, RecoveryStrategy recoveryStrategy, String backupPassword, bool enableHighPriority, bool sidebarCollapsed, bool sidebarFlyout, bool sidebarFlyoutOutsideTools, SidebarFlyoutDelay sidebarFlyoutDelay,@JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson) List<SidebarFlyoutEntry> sidebarFlyoutEntries, String? dashboardTitle, bool dashboardWatermark, List<String> toolboxTiles, bool mrsCopyRawLink,@JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) MrsRawSource mrsRawSource,@JsonKey(unknownEnumValue: MrsTapAction.viewRules) MrsTapAction mrsTapAction, bool mrsResolveDns, bool ipRiskDetail, bool ipRiskAlert, IperfOptions iperfOptions, LocalPingOptions localPingOptions, Map<String, String> mobileDashboardSizes, Map<String, String> desktopDashboardSizes, double homeLayoutOpacity, double homeModuleGap, double homeFontScale, String? homeLabelColorId, String? homeBackgroundName
+ String? locale,@JsonKey(fromJson: dashboardWidgetsSafeFromJson) List<DashboardWidget> dashboardWidgets,@JsonKey(fromJson: mobileDashboardWidgetsSafeFromJson) List<DashboardWidget> mobileDashboardWidgets,@JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson) List<DashboardWidget> desktopDashboardWidgets,@JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson) List<MediaPlatform> pinnedMediaPlatforms, bool mediaUnlockMoreStreamingPlatforms, bool mediaUnlockExtraDetails, bool mediaUnlockRefreshOnNodeChange, bool mediaUnlockColorfulIcons, bool mediaUnlockRefreshByCategory, bool onlyStatisticsProxy, bool autoLaunch, bool silentLaunch, bool smartDelayLaunch, bool autoRun, bool openLogs, bool closeConnections, String testUrl, bool showStartSwitch, StartSwitchStyle startSwitchStyle, String? startSwitchOnLabel, String? startSwitchOffLabel, bool enableNavBarHapticFeedback, bool autoCheckUpdate, bool dataAutoUpdate, bool showLabel, bool disclaimerAccepted, bool minimizeOnExit, bool hidden, bool keepDockIcon, bool developerMode, RecoveryStrategy recoveryStrategy, String backupPassword, bool enableHighPriority, bool sidebarCollapsed, bool sidebarFlyout, bool sidebarFlyoutOutsideTools, SidebarFlyoutDelay sidebarFlyoutDelay,@JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson) List<SidebarFlyoutEntry> sidebarFlyoutEntries, String? dashboardTitle, bool dashboardWatermark, List<String> toolboxTiles, bool mrsCopyRawLink,@JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo) MrsRawSource mrsRawSource,@JsonKey(unknownEnumValue: MrsTapAction.viewRules) MrsTapAction mrsTapAction, bool mrsResolveDns, bool ipRiskDetail, bool ipRiskAlert, IperfOptions iperfOptions, LocalPingOptions localPingOptions, Map<String, String> mobileDashboardSizes, Map<String, String> desktopDashboardSizes, double homeLayoutOpacity, double homeModuleGap, double homeFontScale, String? homeLabelColorId, String? homeBackgroundName, TailscaleProps tailscale, Map<String, TailscaleProps> tailscaleByProfile
 });
 
 
-@override $IperfOptionsCopyWith<$Res> get iperfOptions;@override $LocalPingOptionsCopyWith<$Res> get localPingOptions;
+@override $IperfOptionsCopyWith<$Res> get iperfOptions;@override $LocalPingOptionsCopyWith<$Res> get localPingOptions;@override $TailscalePropsCopyWith<$Res> get tailscale;
 
 }
 /// @nodoc
@@ -450,7 +818,7 @@ class __$AppSettingPropsCopyWithImpl<$Res>
 
 /// Create a copy of AppSettingProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? locale = freezed,Object? dashboardWidgets = null,Object? mobileDashboardWidgets = null,Object? desktopDashboardWidgets = null,Object? pinnedMediaPlatforms = null,Object? mediaUnlockMoreStreamingPlatforms = null,Object? mediaUnlockExtraDetails = null,Object? mediaUnlockRefreshOnNodeChange = null,Object? mediaUnlockColorfulIcons = null,Object? mediaUnlockRefreshByCategory = null,Object? onlyStatisticsProxy = null,Object? autoLaunch = null,Object? silentLaunch = null,Object? smartDelayLaunch = null,Object? autoRun = null,Object? openLogs = null,Object? closeConnections = null,Object? testUrl = null,Object? showStartSwitch = null,Object? startSwitchStyle = null,Object? startSwitchOnLabel = freezed,Object? startSwitchOffLabel = freezed,Object? enableNavBarHapticFeedback = null,Object? autoCheckUpdate = null,Object? dataAutoUpdate = null,Object? showLabel = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? keepDockIcon = null,Object? developerMode = null,Object? recoveryStrategy = null,Object? backupPassword = null,Object? enableHighPriority = null,Object? sidebarCollapsed = null,Object? sidebarFlyout = null,Object? sidebarFlyoutOutsideTools = null,Object? sidebarFlyoutDelay = null,Object? sidebarFlyoutEntries = null,Object? dashboardTitle = freezed,Object? dashboardWatermark = null,Object? toolboxTiles = null,Object? mrsCopyRawLink = null,Object? mrsRawSource = null,Object? mrsTapAction = null,Object? mrsResolveDns = null,Object? ipRiskDetail = null,Object? ipRiskAlert = null,Object? iperfOptions = null,Object? localPingOptions = null,Object? mobileDashboardSizes = null,Object? desktopDashboardSizes = null,Object? homeLayoutOpacity = null,Object? homeModuleGap = null,Object? homeFontScale = null,Object? homeLabelColorId = freezed,Object? homeBackgroundName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? locale = freezed,Object? dashboardWidgets = null,Object? mobileDashboardWidgets = null,Object? desktopDashboardWidgets = null,Object? pinnedMediaPlatforms = null,Object? mediaUnlockMoreStreamingPlatforms = null,Object? mediaUnlockExtraDetails = null,Object? mediaUnlockRefreshOnNodeChange = null,Object? mediaUnlockColorfulIcons = null,Object? mediaUnlockRefreshByCategory = null,Object? onlyStatisticsProxy = null,Object? autoLaunch = null,Object? silentLaunch = null,Object? smartDelayLaunch = null,Object? autoRun = null,Object? openLogs = null,Object? closeConnections = null,Object? testUrl = null,Object? showStartSwitch = null,Object? startSwitchStyle = null,Object? startSwitchOnLabel = freezed,Object? startSwitchOffLabel = freezed,Object? enableNavBarHapticFeedback = null,Object? autoCheckUpdate = null,Object? dataAutoUpdate = null,Object? showLabel = null,Object? disclaimerAccepted = null,Object? minimizeOnExit = null,Object? hidden = null,Object? keepDockIcon = null,Object? developerMode = null,Object? recoveryStrategy = null,Object? backupPassword = null,Object? enableHighPriority = null,Object? sidebarCollapsed = null,Object? sidebarFlyout = null,Object? sidebarFlyoutOutsideTools = null,Object? sidebarFlyoutDelay = null,Object? sidebarFlyoutEntries = null,Object? dashboardTitle = freezed,Object? dashboardWatermark = null,Object? toolboxTiles = null,Object? mrsCopyRawLink = null,Object? mrsRawSource = null,Object? mrsTapAction = null,Object? mrsResolveDns = null,Object? ipRiskDetail = null,Object? ipRiskAlert = null,Object? iperfOptions = null,Object? localPingOptions = null,Object? mobileDashboardSizes = null,Object? desktopDashboardSizes = null,Object? homeLayoutOpacity = null,Object? homeModuleGap = null,Object? homeFontScale = null,Object? homeLabelColorId = freezed,Object? homeBackgroundName = freezed,Object? tailscale = null,Object? tailscaleByProfile = null,}) {
   return _then(_AppSettingProps(
 locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String?,dashboardWidgets: null == dashboardWidgets ? _self._dashboardWidgets : dashboardWidgets // ignore: cast_nullable_to_non_nullable
@@ -509,7 +877,9 @@ as double,homeModuleGap: null == homeModuleGap ? _self.homeModuleGap : homeModul
 as double,homeFontScale: null == homeFontScale ? _self.homeFontScale : homeFontScale // ignore: cast_nullable_to_non_nullable
 as double,homeLabelColorId: freezed == homeLabelColorId ? _self.homeLabelColorId : homeLabelColorId // ignore: cast_nullable_to_non_nullable
 as String?,homeBackgroundName: freezed == homeBackgroundName ? _self.homeBackgroundName : homeBackgroundName // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,tailscale: null == tailscale ? _self.tailscale : tailscale // ignore: cast_nullable_to_non_nullable
+as TailscaleProps,tailscaleByProfile: null == tailscaleByProfile ? _self._tailscaleByProfile : tailscaleByProfile // ignore: cast_nullable_to_non_nullable
+as Map<String, TailscaleProps>,
   ));
 }
 
@@ -530,6 +900,15 @@ $LocalPingOptionsCopyWith<$Res> get localPingOptions {
   
   return $LocalPingOptionsCopyWith<$Res>(_self.localPingOptions, (value) {
     return _then(_self.copyWith(localPingOptions: value));
+  });
+}/// Create a copy of AppSettingProps
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TailscalePropsCopyWith<$Res> get tailscale {
+  
+  return $TailscalePropsCopyWith<$Res>(_self.tailscale, (value) {
+    return _then(_self.copyWith(tailscale: value));
   });
 }
 }
@@ -744,7 +1123,7 @@ return $default(_that.enable,_that.mode,_that.acceptList,_that.rejectList,_that.
 @JsonSerializable()
 
 class _AccessControl implements AccessControl {
-  const _AccessControl({this.enable = false, this.mode = AccessControlMode.rejectSelected,  List<String> acceptList = const [],  List<String> rejectList = const [],  List<String> manualList = const [], @JsonKey(unknownEnumValue: AccessSortType.none) this.sort = AccessSortType.none, this.isFilterSystemApp = false, this.isFilterNonInternetApp = false}): _acceptList = acceptList,_rejectList = rejectList,_manualList = manualList;
+  const _AccessControl({this.enable = false, this.mode = AccessControlMode.rejectSelected,  List<String> acceptList = const [],  List<String> rejectList = const [],  List<String> manualList = const [], @JsonKey(unknownEnumValue: AccessSortType.none) this.sort = AccessSortType.none, this.isFilterSystemApp = true, this.isFilterNonInternetApp = true}): _acceptList = acceptList,_rejectList = rejectList,_manualList = manualList;
   factory _AccessControl.fromJson(Map<String, dynamic> json) => _$AccessControlFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -1132,7 +1511,7 @@ as double,
 /// @nodoc
 mixin _$VpnProps {
 
- bool get enable; bool get systemProxy; bool get allowBypass; bool get bypassPrivateRoute; bool get dozeSuspend; bool get smartAutoStop; String get smartAutoStopNetworks; bool get storeFix; bool get networkFix; bool get loopbackProtection; bool get disableQuic; bool get highPriorityNotification; bool get networkSpeedNotification; bool get trayEnhancement; TrayClickBehavior get trayLeftClickBehavior; TrayClickBehavior get trayRightClickBehavior; bool get enableTraySpeed; bool get alwaysShowTitleBar; bool get quickResponse; AccessControl get accessControl;
+ bool get enable; bool get systemProxy; bool get allowBypass; bool get bypassPrivateRoute; bool get dozeSuspend; bool get smartAutoStop; String get smartAutoStopNetworks; bool get storeFix; bool get networkFix; bool get loopbackProtection; bool get disableQuic; bool get allowDirectQuic; bool get highPriorityNotification; bool get networkSpeedNotification; bool get trayEnhancement; TrayClickBehavior get trayLeftClickBehavior; TrayClickBehavior get trayRightClickBehavior; bool get enableTraySpeed; bool get alwaysShowTitleBar; bool get quickResponse; AccessControl get accessControl;
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1146,20 +1525,20 @@ $VpnPropsCopyWith<VpnProps> get copyWith => _$VpnPropsCopyWithImpl<VpnProps>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as VpnProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.bypassPrivateRoute, _this.bypassPrivateRoute) || other.bypassPrivateRoute == _this.bypassPrivateRoute)&&(identical(other.dozeSuspend, _this.dozeSuspend) || other.dozeSuspend == _this.dozeSuspend)&&(identical(other.smartAutoStop, _this.smartAutoStop) || other.smartAutoStop == _this.smartAutoStop)&&(identical(other.smartAutoStopNetworks, _this.smartAutoStopNetworks) || other.smartAutoStopNetworks == _this.smartAutoStopNetworks)&&(identical(other.storeFix, _this.storeFix) || other.storeFix == _this.storeFix)&&(identical(other.networkFix, _this.networkFix) || other.networkFix == _this.networkFix)&&(identical(other.loopbackProtection, _this.loopbackProtection) || other.loopbackProtection == _this.loopbackProtection)&&(identical(other.disableQuic, _this.disableQuic) || other.disableQuic == _this.disableQuic)&&(identical(other.highPriorityNotification, _this.highPriorityNotification) || other.highPriorityNotification == _this.highPriorityNotification)&&(identical(other.networkSpeedNotification, _this.networkSpeedNotification) || other.networkSpeedNotification == _this.networkSpeedNotification)&&(identical(other.trayEnhancement, _this.trayEnhancement) || other.trayEnhancement == _this.trayEnhancement)&&(identical(other.trayLeftClickBehavior, _this.trayLeftClickBehavior) || other.trayLeftClickBehavior == _this.trayLeftClickBehavior)&&(identical(other.trayRightClickBehavior, _this.trayRightClickBehavior) || other.trayRightClickBehavior == _this.trayRightClickBehavior)&&(identical(other.enableTraySpeed, _this.enableTraySpeed) || other.enableTraySpeed == _this.enableTraySpeed)&&(identical(other.alwaysShowTitleBar, _this.alwaysShowTitleBar) || other.alwaysShowTitleBar == _this.alwaysShowTitleBar)&&(identical(other.quickResponse, _this.quickResponse) || other.quickResponse == _this.quickResponse)&&(identical(other.accessControl, _this.accessControl) || other.accessControl == _this.accessControl));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.bypassPrivateRoute, _this.bypassPrivateRoute) || other.bypassPrivateRoute == _this.bypassPrivateRoute)&&(identical(other.dozeSuspend, _this.dozeSuspend) || other.dozeSuspend == _this.dozeSuspend)&&(identical(other.smartAutoStop, _this.smartAutoStop) || other.smartAutoStop == _this.smartAutoStop)&&(identical(other.smartAutoStopNetworks, _this.smartAutoStopNetworks) || other.smartAutoStopNetworks == _this.smartAutoStopNetworks)&&(identical(other.storeFix, _this.storeFix) || other.storeFix == _this.storeFix)&&(identical(other.networkFix, _this.networkFix) || other.networkFix == _this.networkFix)&&(identical(other.loopbackProtection, _this.loopbackProtection) || other.loopbackProtection == _this.loopbackProtection)&&(identical(other.disableQuic, _this.disableQuic) || other.disableQuic == _this.disableQuic)&&(identical(other.allowDirectQuic, _this.allowDirectQuic) || other.allowDirectQuic == _this.allowDirectQuic)&&(identical(other.highPriorityNotification, _this.highPriorityNotification) || other.highPriorityNotification == _this.highPriorityNotification)&&(identical(other.networkSpeedNotification, _this.networkSpeedNotification) || other.networkSpeedNotification == _this.networkSpeedNotification)&&(identical(other.trayEnhancement, _this.trayEnhancement) || other.trayEnhancement == _this.trayEnhancement)&&(identical(other.trayLeftClickBehavior, _this.trayLeftClickBehavior) || other.trayLeftClickBehavior == _this.trayLeftClickBehavior)&&(identical(other.trayRightClickBehavior, _this.trayRightClickBehavior) || other.trayRightClickBehavior == _this.trayRightClickBehavior)&&(identical(other.enableTraySpeed, _this.enableTraySpeed) || other.enableTraySpeed == _this.enableTraySpeed)&&(identical(other.alwaysShowTitleBar, _this.alwaysShowTitleBar) || other.alwaysShowTitleBar == _this.alwaysShowTitleBar)&&(identical(other.quickResponse, _this.quickResponse) || other.quickResponse == _this.quickResponse)&&(identical(other.accessControl, _this.accessControl) || other.accessControl == _this.accessControl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VpnProps;
-  return Object.hashAll([runtimeType,_this.enable,_this.systemProxy,_this.allowBypass,_this.bypassPrivateRoute,_this.dozeSuspend,_this.smartAutoStop,_this.smartAutoStopNetworks,_this.storeFix,_this.networkFix,_this.loopbackProtection,_this.disableQuic,_this.highPriorityNotification,_this.networkSpeedNotification,_this.trayEnhancement,_this.trayLeftClickBehavior,_this.trayRightClickBehavior,_this.enableTraySpeed,_this.alwaysShowTitleBar,_this.quickResponse,_this.accessControl]);
+  return Object.hashAll([runtimeType,_this.enable,_this.systemProxy,_this.allowBypass,_this.bypassPrivateRoute,_this.dozeSuspend,_this.smartAutoStop,_this.smartAutoStopNetworks,_this.storeFix,_this.networkFix,_this.loopbackProtection,_this.disableQuic,_this.allowDirectQuic,_this.highPriorityNotification,_this.networkSpeedNotification,_this.trayEnhancement,_this.trayLeftClickBehavior,_this.trayRightClickBehavior,_this.enableTraySpeed,_this.alwaysShowTitleBar,_this.quickResponse,_this.accessControl]);
 }
 
 @override
 String toString() {
   final _this = this as VpnProps;
-  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, allowBypass: ${_this.allowBypass}, bypassPrivateRoute: ${_this.bypassPrivateRoute}, dozeSuspend: ${_this.dozeSuspend}, smartAutoStop: ${_this.smartAutoStop}, smartAutoStopNetworks: ${_this.smartAutoStopNetworks}, storeFix: ${_this.storeFix}, networkFix: ${_this.networkFix}, loopbackProtection: ${_this.loopbackProtection}, disableQuic: ${_this.disableQuic}, highPriorityNotification: ${_this.highPriorityNotification}, networkSpeedNotification: ${_this.networkSpeedNotification}, trayEnhancement: ${_this.trayEnhancement}, trayLeftClickBehavior: ${_this.trayLeftClickBehavior}, trayRightClickBehavior: ${_this.trayRightClickBehavior}, enableTraySpeed: ${_this.enableTraySpeed}, alwaysShowTitleBar: ${_this.alwaysShowTitleBar}, quickResponse: ${_this.quickResponse}, accessControl: ${_this.accessControl})';
+  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, allowBypass: ${_this.allowBypass}, bypassPrivateRoute: ${_this.bypassPrivateRoute}, dozeSuspend: ${_this.dozeSuspend}, smartAutoStop: ${_this.smartAutoStop}, smartAutoStopNetworks: ${_this.smartAutoStopNetworks}, storeFix: ${_this.storeFix}, networkFix: ${_this.networkFix}, loopbackProtection: ${_this.loopbackProtection}, disableQuic: ${_this.disableQuic}, allowDirectQuic: ${_this.allowDirectQuic}, highPriorityNotification: ${_this.highPriorityNotification}, networkSpeedNotification: ${_this.networkSpeedNotification}, trayEnhancement: ${_this.trayEnhancement}, trayLeftClickBehavior: ${_this.trayLeftClickBehavior}, trayRightClickBehavior: ${_this.trayRightClickBehavior}, enableTraySpeed: ${_this.enableTraySpeed}, alwaysShowTitleBar: ${_this.alwaysShowTitleBar}, quickResponse: ${_this.quickResponse}, accessControl: ${_this.accessControl})';
 }
 
 
@@ -1170,7 +1549,7 @@ abstract mixin class $VpnPropsCopyWith<$Res>  {
   factory $VpnPropsCopyWith(VpnProps value, $Res Function(VpnProps) _then) = _$VpnPropsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, bool systemProxy, bool allowBypass, bool bypassPrivateRoute, bool dozeSuspend, bool smartAutoStop, String smartAutoStopNetworks, bool storeFix, bool networkFix, bool loopbackProtection, bool disableQuic, bool highPriorityNotification, bool networkSpeedNotification, bool trayEnhancement, TrayClickBehavior trayLeftClickBehavior, TrayClickBehavior trayRightClickBehavior, bool enableTraySpeed, bool alwaysShowTitleBar, bool quickResponse, AccessControl accessControl
+ bool enable, bool systemProxy, bool allowBypass, bool bypassPrivateRoute, bool dozeSuspend, bool smartAutoStop, String smartAutoStopNetworks, bool storeFix, bool networkFix, bool loopbackProtection, bool disableQuic, bool allowDirectQuic, bool highPriorityNotification, bool networkSpeedNotification, bool trayEnhancement, TrayClickBehavior trayLeftClickBehavior, TrayClickBehavior trayRightClickBehavior, bool enableTraySpeed, bool alwaysShowTitleBar, bool quickResponse, AccessControl accessControl
 });
 
 
@@ -1187,7 +1566,7 @@ class _$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? allowBypass = null,Object? bypassPrivateRoute = null,Object? dozeSuspend = null,Object? smartAutoStop = null,Object? smartAutoStopNetworks = null,Object? storeFix = null,Object? networkFix = null,Object? loopbackProtection = null,Object? disableQuic = null,Object? highPriorityNotification = null,Object? networkSpeedNotification = null,Object? trayEnhancement = null,Object? trayLeftClickBehavior = null,Object? trayRightClickBehavior = null,Object? enableTraySpeed = null,Object? alwaysShowTitleBar = null,Object? quickResponse = null,Object? accessControl = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? allowBypass = null,Object? bypassPrivateRoute = null,Object? dozeSuspend = null,Object? smartAutoStop = null,Object? smartAutoStopNetworks = null,Object? storeFix = null,Object? networkFix = null,Object? loopbackProtection = null,Object? disableQuic = null,Object? allowDirectQuic = null,Object? highPriorityNotification = null,Object? networkSpeedNotification = null,Object? trayEnhancement = null,Object? trayLeftClickBehavior = null,Object? trayRightClickBehavior = null,Object? enableTraySpeed = null,Object? alwaysShowTitleBar = null,Object? quickResponse = null,Object? accessControl = null,}) {
   return _then(VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
@@ -1200,6 +1579,7 @@ as String,storeFix: null == storeFix ? _self.storeFix : storeFix // ignore: cast
 as bool,networkFix: null == networkFix ? _self.networkFix : networkFix // ignore: cast_nullable_to_non_nullable
 as bool,loopbackProtection: null == loopbackProtection ? _self.loopbackProtection : loopbackProtection // ignore: cast_nullable_to_non_nullable
 as bool,disableQuic: null == disableQuic ? _self.disableQuic : disableQuic // ignore: cast_nullable_to_non_nullable
+as bool,allowDirectQuic: null == allowDirectQuic ? _self.allowDirectQuic : allowDirectQuic // ignore: cast_nullable_to_non_nullable
 as bool,highPriorityNotification: null == highPriorityNotification ? _self.highPriorityNotification : highPriorityNotification // ignore: cast_nullable_to_non_nullable
 as bool,networkSpeedNotification: null == networkSpeedNotification ? _self.networkSpeedNotification : networkSpeedNotification // ignore: cast_nullable_to_non_nullable
 as bool,trayEnhancement: null == trayEnhancement ? _self.trayEnhancement : trayEnhancement // ignore: cast_nullable_to_non_nullable
@@ -1303,10 +1683,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool allowBypass,  bool bypassPrivateRoute,  bool dozeSuspend,  bool smartAutoStop,  String smartAutoStopNetworks,  bool storeFix,  bool networkFix,  bool loopbackProtection,  bool disableQuic,  bool highPriorityNotification,  bool networkSpeedNotification,  bool trayEnhancement,  TrayClickBehavior trayLeftClickBehavior,  TrayClickBehavior trayRightClickBehavior,  bool enableTraySpeed,  bool alwaysShowTitleBar,  bool quickResponse,  AccessControl accessControl)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool allowBypass,  bool bypassPrivateRoute,  bool dozeSuspend,  bool smartAutoStop,  String smartAutoStopNetworks,  bool storeFix,  bool networkFix,  bool loopbackProtection,  bool disableQuic,  bool allowDirectQuic,  bool highPriorityNotification,  bool networkSpeedNotification,  bool trayEnhancement,  TrayClickBehavior trayLeftClickBehavior,  TrayClickBehavior trayRightClickBehavior,  bool enableTraySpeed,  bool alwaysShowTitleBar,  bool quickResponse,  AccessControl accessControl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPrivateRoute,_that.dozeSuspend,_that.smartAutoStop,_that.smartAutoStopNetworks,_that.storeFix,_that.networkFix,_that.loopbackProtection,_that.disableQuic,_that.highPriorityNotification,_that.networkSpeedNotification,_that.trayEnhancement,_that.trayLeftClickBehavior,_that.trayRightClickBehavior,_that.enableTraySpeed,_that.alwaysShowTitleBar,_that.quickResponse,_that.accessControl);case _:
+return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPrivateRoute,_that.dozeSuspend,_that.smartAutoStop,_that.smartAutoStopNetworks,_that.storeFix,_that.networkFix,_that.loopbackProtection,_that.disableQuic,_that.allowDirectQuic,_that.highPriorityNotification,_that.networkSpeedNotification,_that.trayEnhancement,_that.trayLeftClickBehavior,_that.trayRightClickBehavior,_that.enableTraySpeed,_that.alwaysShowTitleBar,_that.quickResponse,_that.accessControl);case _:
   return orElse();
 
 }
@@ -1324,10 +1704,10 @@ return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPri
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool allowBypass,  bool bypassPrivateRoute,  bool dozeSuspend,  bool smartAutoStop,  String smartAutoStopNetworks,  bool storeFix,  bool networkFix,  bool loopbackProtection,  bool disableQuic,  bool highPriorityNotification,  bool networkSpeedNotification,  bool trayEnhancement,  TrayClickBehavior trayLeftClickBehavior,  TrayClickBehavior trayRightClickBehavior,  bool enableTraySpeed,  bool alwaysShowTitleBar,  bool quickResponse,  AccessControl accessControl)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool allowBypass,  bool bypassPrivateRoute,  bool dozeSuspend,  bool smartAutoStop,  String smartAutoStopNetworks,  bool storeFix,  bool networkFix,  bool loopbackProtection,  bool disableQuic,  bool allowDirectQuic,  bool highPriorityNotification,  bool networkSpeedNotification,  bool trayEnhancement,  TrayClickBehavior trayLeftClickBehavior,  TrayClickBehavior trayRightClickBehavior,  bool enableTraySpeed,  bool alwaysShowTitleBar,  bool quickResponse,  AccessControl accessControl)  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps():
-return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPrivateRoute,_that.dozeSuspend,_that.smartAutoStop,_that.smartAutoStopNetworks,_that.storeFix,_that.networkFix,_that.loopbackProtection,_that.disableQuic,_that.highPriorityNotification,_that.networkSpeedNotification,_that.trayEnhancement,_that.trayLeftClickBehavior,_that.trayRightClickBehavior,_that.enableTraySpeed,_that.alwaysShowTitleBar,_that.quickResponse,_that.accessControl);case _:
+return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPrivateRoute,_that.dozeSuspend,_that.smartAutoStop,_that.smartAutoStopNetworks,_that.storeFix,_that.networkFix,_that.loopbackProtection,_that.disableQuic,_that.allowDirectQuic,_that.highPriorityNotification,_that.networkSpeedNotification,_that.trayEnhancement,_that.trayLeftClickBehavior,_that.trayRightClickBehavior,_that.enableTraySpeed,_that.alwaysShowTitleBar,_that.quickResponse,_that.accessControl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1344,10 +1724,10 @@ return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPri
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool allowBypass,  bool bypassPrivateRoute,  bool dozeSuspend,  bool smartAutoStop,  String smartAutoStopNetworks,  bool storeFix,  bool networkFix,  bool loopbackProtection,  bool disableQuic,  bool highPriorityNotification,  bool networkSpeedNotification,  bool trayEnhancement,  TrayClickBehavior trayLeftClickBehavior,  TrayClickBehavior trayRightClickBehavior,  bool enableTraySpeed,  bool alwaysShowTitleBar,  bool quickResponse,  AccessControl accessControl)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool allowBypass,  bool bypassPrivateRoute,  bool dozeSuspend,  bool smartAutoStop,  String smartAutoStopNetworks,  bool storeFix,  bool networkFix,  bool loopbackProtection,  bool disableQuic,  bool allowDirectQuic,  bool highPriorityNotification,  bool networkSpeedNotification,  bool trayEnhancement,  TrayClickBehavior trayLeftClickBehavior,  TrayClickBehavior trayRightClickBehavior,  bool enableTraySpeed,  bool alwaysShowTitleBar,  bool quickResponse,  AccessControl accessControl)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPrivateRoute,_that.dozeSuspend,_that.smartAutoStop,_that.smartAutoStopNetworks,_that.storeFix,_that.networkFix,_that.loopbackProtection,_that.disableQuic,_that.highPriorityNotification,_that.networkSpeedNotification,_that.trayEnhancement,_that.trayLeftClickBehavior,_that.trayRightClickBehavior,_that.enableTraySpeed,_that.alwaysShowTitleBar,_that.quickResponse,_that.accessControl);case _:
+return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPrivateRoute,_that.dozeSuspend,_that.smartAutoStop,_that.smartAutoStopNetworks,_that.storeFix,_that.networkFix,_that.loopbackProtection,_that.disableQuic,_that.allowDirectQuic,_that.highPriorityNotification,_that.networkSpeedNotification,_that.trayEnhancement,_that.trayLeftClickBehavior,_that.trayRightClickBehavior,_that.enableTraySpeed,_that.alwaysShowTitleBar,_that.quickResponse,_that.accessControl);case _:
   return null;
 
 }
@@ -1359,7 +1739,7 @@ return $default(_that.enable,_that.systemProxy,_that.allowBypass,_that.bypassPri
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = true, this.allowBypass = false, this.bypassPrivateRoute = true, this.dozeSuspend = true, this.smartAutoStop = false, this.smartAutoStopNetworks = '', this.storeFix = false, this.networkFix = false, this.loopbackProtection = false, this.disableQuic = false, this.highPriorityNotification = false, this.networkSpeedNotification = false, this.trayEnhancement = false, this.trayLeftClickBehavior = TrayClickBehavior.showPanel, this.trayRightClickBehavior = TrayClickBehavior.showMenu, this.enableTraySpeed = false, this.alwaysShowTitleBar = true, this.quickResponse = true, this.accessControl = defaultAccessControl});
+  const _VpnProps({this.enable = true, this.systemProxy = true, this.allowBypass = false, this.bypassPrivateRoute = true, this.dozeSuspend = true, this.smartAutoStop = false, this.smartAutoStopNetworks = '', this.storeFix = false, this.networkFix = false, this.loopbackProtection = false, this.disableQuic = false, this.allowDirectQuic = true, this.highPriorityNotification = false, this.networkSpeedNotification = false, this.trayEnhancement = false, this.trayLeftClickBehavior = TrayClickBehavior.showPanel, this.trayRightClickBehavior = TrayClickBehavior.showMenu, this.enableTraySpeed = false, this.alwaysShowTitleBar = true, this.quickResponse = true, this.accessControl = defaultAccessControl});
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
 @override@JsonKey() final  bool enable;
@@ -1373,6 +1753,7 @@ class _VpnProps implements VpnProps {
 @override@JsonKey() final  bool networkFix;
 @override@JsonKey() final  bool loopbackProtection;
 @override@JsonKey() final  bool disableQuic;
+@override@JsonKey() final  bool allowDirectQuic;
 @override@JsonKey() final  bool highPriorityNotification;
 @override@JsonKey() final  bool networkSpeedNotification;
 @override@JsonKey() final  bool trayEnhancement;
@@ -1396,18 +1777,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.bypassPrivateRoute, bypassPrivateRoute) || other.bypassPrivateRoute == bypassPrivateRoute)&&(identical(other.dozeSuspend, dozeSuspend) || other.dozeSuspend == dozeSuspend)&&(identical(other.smartAutoStop, smartAutoStop) || other.smartAutoStop == smartAutoStop)&&(identical(other.smartAutoStopNetworks, smartAutoStopNetworks) || other.smartAutoStopNetworks == smartAutoStopNetworks)&&(identical(other.storeFix, storeFix) || other.storeFix == storeFix)&&(identical(other.networkFix, networkFix) || other.networkFix == networkFix)&&(identical(other.loopbackProtection, loopbackProtection) || other.loopbackProtection == loopbackProtection)&&(identical(other.disableQuic, disableQuic) || other.disableQuic == disableQuic)&&(identical(other.highPriorityNotification, highPriorityNotification) || other.highPriorityNotification == highPriorityNotification)&&(identical(other.networkSpeedNotification, networkSpeedNotification) || other.networkSpeedNotification == networkSpeedNotification)&&(identical(other.trayEnhancement, trayEnhancement) || other.trayEnhancement == trayEnhancement)&&(identical(other.trayLeftClickBehavior, trayLeftClickBehavior) || other.trayLeftClickBehavior == trayLeftClickBehavior)&&(identical(other.trayRightClickBehavior, trayRightClickBehavior) || other.trayRightClickBehavior == trayRightClickBehavior)&&(identical(other.enableTraySpeed, enableTraySpeed) || other.enableTraySpeed == enableTraySpeed)&&(identical(other.alwaysShowTitleBar, alwaysShowTitleBar) || other.alwaysShowTitleBar == alwaysShowTitleBar)&&(identical(other.quickResponse, quickResponse) || other.quickResponse == quickResponse)&&(identical(other.accessControl, accessControl) || other.accessControl == accessControl));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.bypassPrivateRoute, bypassPrivateRoute) || other.bypassPrivateRoute == bypassPrivateRoute)&&(identical(other.dozeSuspend, dozeSuspend) || other.dozeSuspend == dozeSuspend)&&(identical(other.smartAutoStop, smartAutoStop) || other.smartAutoStop == smartAutoStop)&&(identical(other.smartAutoStopNetworks, smartAutoStopNetworks) || other.smartAutoStopNetworks == smartAutoStopNetworks)&&(identical(other.storeFix, storeFix) || other.storeFix == storeFix)&&(identical(other.networkFix, networkFix) || other.networkFix == networkFix)&&(identical(other.loopbackProtection, loopbackProtection) || other.loopbackProtection == loopbackProtection)&&(identical(other.disableQuic, disableQuic) || other.disableQuic == disableQuic)&&(identical(other.allowDirectQuic, allowDirectQuic) || other.allowDirectQuic == allowDirectQuic)&&(identical(other.highPriorityNotification, highPriorityNotification) || other.highPriorityNotification == highPriorityNotification)&&(identical(other.networkSpeedNotification, networkSpeedNotification) || other.networkSpeedNotification == networkSpeedNotification)&&(identical(other.trayEnhancement, trayEnhancement) || other.trayEnhancement == trayEnhancement)&&(identical(other.trayLeftClickBehavior, trayLeftClickBehavior) || other.trayLeftClickBehavior == trayLeftClickBehavior)&&(identical(other.trayRightClickBehavior, trayRightClickBehavior) || other.trayRightClickBehavior == trayRightClickBehavior)&&(identical(other.enableTraySpeed, enableTraySpeed) || other.enableTraySpeed == enableTraySpeed)&&(identical(other.alwaysShowTitleBar, alwaysShowTitleBar) || other.alwaysShowTitleBar == alwaysShowTitleBar)&&(identical(other.quickResponse, quickResponse) || other.quickResponse == quickResponse)&&(identical(other.accessControl, accessControl) || other.accessControl == accessControl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,enable,systemProxy,allowBypass,bypassPrivateRoute,dozeSuspend,smartAutoStop,smartAutoStopNetworks,storeFix,networkFix,loopbackProtection,disableQuic,highPriorityNotification,networkSpeedNotification,trayEnhancement,trayLeftClickBehavior,trayRightClickBehavior,enableTraySpeed,alwaysShowTitleBar,quickResponse,accessControl]);
+    return Object.hashAll([runtimeType,enable,systemProxy,allowBypass,bypassPrivateRoute,dozeSuspend,smartAutoStop,smartAutoStopNetworks,storeFix,networkFix,loopbackProtection,disableQuic,allowDirectQuic,highPriorityNotification,networkSpeedNotification,trayEnhancement,trayLeftClickBehavior,trayRightClickBehavior,enableTraySpeed,alwaysShowTitleBar,quickResponse,accessControl]);
 }
 
 @override
 String toString() {
-    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, allowBypass: $allowBypass, bypassPrivateRoute: $bypassPrivateRoute, dozeSuspend: $dozeSuspend, smartAutoStop: $smartAutoStop, smartAutoStopNetworks: $smartAutoStopNetworks, storeFix: $storeFix, networkFix: $networkFix, loopbackProtection: $loopbackProtection, disableQuic: $disableQuic, highPriorityNotification: $highPriorityNotification, networkSpeedNotification: $networkSpeedNotification, trayEnhancement: $trayEnhancement, trayLeftClickBehavior: $trayLeftClickBehavior, trayRightClickBehavior: $trayRightClickBehavior, enableTraySpeed: $enableTraySpeed, alwaysShowTitleBar: $alwaysShowTitleBar, quickResponse: $quickResponse, accessControl: $accessControl)';
+    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, allowBypass: $allowBypass, bypassPrivateRoute: $bypassPrivateRoute, dozeSuspend: $dozeSuspend, smartAutoStop: $smartAutoStop, smartAutoStopNetworks: $smartAutoStopNetworks, storeFix: $storeFix, networkFix: $networkFix, loopbackProtection: $loopbackProtection, disableQuic: $disableQuic, allowDirectQuic: $allowDirectQuic, highPriorityNotification: $highPriorityNotification, networkSpeedNotification: $networkSpeedNotification, trayEnhancement: $trayEnhancement, trayLeftClickBehavior: $trayLeftClickBehavior, trayRightClickBehavior: $trayRightClickBehavior, enableTraySpeed: $enableTraySpeed, alwaysShowTitleBar: $alwaysShowTitleBar, quickResponse: $quickResponse, accessControl: $accessControl)';
 }
 
 
@@ -1418,7 +1799,7 @@ abstract mixin class _$VpnPropsCopyWith<$Res> implements $VpnPropsCopyWith<$Res>
   factory _$VpnPropsCopyWith(_VpnProps value, $Res Function(_VpnProps) _then) = __$VpnPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, bool systemProxy, bool allowBypass, bool bypassPrivateRoute, bool dozeSuspend, bool smartAutoStop, String smartAutoStopNetworks, bool storeFix, bool networkFix, bool loopbackProtection, bool disableQuic, bool highPriorityNotification, bool networkSpeedNotification, bool trayEnhancement, TrayClickBehavior trayLeftClickBehavior, TrayClickBehavior trayRightClickBehavior, bool enableTraySpeed, bool alwaysShowTitleBar, bool quickResponse, AccessControl accessControl
+ bool enable, bool systemProxy, bool allowBypass, bool bypassPrivateRoute, bool dozeSuspend, bool smartAutoStop, String smartAutoStopNetworks, bool storeFix, bool networkFix, bool loopbackProtection, bool disableQuic, bool allowDirectQuic, bool highPriorityNotification, bool networkSpeedNotification, bool trayEnhancement, TrayClickBehavior trayLeftClickBehavior, TrayClickBehavior trayRightClickBehavior, bool enableTraySpeed, bool alwaysShowTitleBar, bool quickResponse, AccessControl accessControl
 });
 
 
@@ -1435,7 +1816,7 @@ class __$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? allowBypass = null,Object? bypassPrivateRoute = null,Object? dozeSuspend = null,Object? smartAutoStop = null,Object? smartAutoStopNetworks = null,Object? storeFix = null,Object? networkFix = null,Object? loopbackProtection = null,Object? disableQuic = null,Object? highPriorityNotification = null,Object? networkSpeedNotification = null,Object? trayEnhancement = null,Object? trayLeftClickBehavior = null,Object? trayRightClickBehavior = null,Object? enableTraySpeed = null,Object? alwaysShowTitleBar = null,Object? quickResponse = null,Object? accessControl = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? allowBypass = null,Object? bypassPrivateRoute = null,Object? dozeSuspend = null,Object? smartAutoStop = null,Object? smartAutoStopNetworks = null,Object? storeFix = null,Object? networkFix = null,Object? loopbackProtection = null,Object? disableQuic = null,Object? allowDirectQuic = null,Object? highPriorityNotification = null,Object? networkSpeedNotification = null,Object? trayEnhancement = null,Object? trayLeftClickBehavior = null,Object? trayRightClickBehavior = null,Object? enableTraySpeed = null,Object? alwaysShowTitleBar = null,Object? quickResponse = null,Object? accessControl = null,}) {
   return _then(_VpnProps(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
@@ -1448,6 +1829,7 @@ as String,storeFix: null == storeFix ? _self.storeFix : storeFix // ignore: cast
 as bool,networkFix: null == networkFix ? _self.networkFix : networkFix // ignore: cast_nullable_to_non_nullable
 as bool,loopbackProtection: null == loopbackProtection ? _self.loopbackProtection : loopbackProtection // ignore: cast_nullable_to_non_nullable
 as bool,disableQuic: null == disableQuic ? _self.disableQuic : disableQuic // ignore: cast_nullable_to_non_nullable
+as bool,allowDirectQuic: null == allowDirectQuic ? _self.allowDirectQuic : allowDirectQuic // ignore: cast_nullable_to_non_nullable
 as bool,highPriorityNotification: null == highPriorityNotification ? _self.highPriorityNotification : highPriorityNotification // ignore: cast_nullable_to_non_nullable
 as bool,networkSpeedNotification: null == networkSpeedNotification ? _self.networkSpeedNotification : networkSpeedNotification // ignore: cast_nullable_to_non_nullable
 as bool,trayEnhancement: null == trayEnhancement ? _self.trayEnhancement : trayEnhancement // ignore: cast_nullable_to_non_nullable
@@ -1771,7 +2153,7 @@ as ProfileSwitchMode,
 /// @nodoc
 mixin _$ProxiesStyle {
 
- ProxiesType get type; ProxiesSortType get sortType; ProxiesLayout get layout; ProxiesIconStyle get iconStyle; ProxyCardType get cardType; DelayAnimationType get delayAnimation; bool get syncDelayAnimation; Map<String, String> get iconMap;@JsonKey(fromJson: concurrencyLimitFromJson) int get concurrencyLimit; bool get autoStickyHeader; bool get showHiddenItems; bool get hideTimeoutProxies; bool get hasCustomizedStyle;
+ ProxiesSortType get sortType; ProxiesLayout get layout; ProxiesIconStyle get iconStyle; ProxyCardType get cardType; DelayAnimationType get delayAnimation; bool get syncDelayAnimation; Map<String, String> get iconMap;@JsonKey(fromJson: concurrencyLimitFromJson) int get concurrencyLimit; bool get autoStickyHeader; bool get showHiddenItems; bool get hideTimeoutProxies; bool get hasCustomizedStyle;
 /// Create a copy of ProxiesStyle
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1785,20 +2167,20 @@ $ProxiesStyleCopyWith<ProxiesStyle> get copyWith => _$ProxiesStyleCopyWithImpl<P
 @override
 bool operator ==(Object other) {
   final _this = this as ProxiesStyle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxiesStyle&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.sortType, _this.sortType) || other.sortType == _this.sortType)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.iconStyle, _this.iconStyle) || other.iconStyle == _this.iconStyle)&&(identical(other.cardType, _this.cardType) || other.cardType == _this.cardType)&&(identical(other.delayAnimation, _this.delayAnimation) || other.delayAnimation == _this.delayAnimation)&&(identical(other.syncDelayAnimation, _this.syncDelayAnimation) || other.syncDelayAnimation == _this.syncDelayAnimation)&&const DeepCollectionEquality().equals(other.iconMap, _this.iconMap)&&(identical(other.concurrencyLimit, _this.concurrencyLimit) || other.concurrencyLimit == _this.concurrencyLimit)&&(identical(other.autoStickyHeader, _this.autoStickyHeader) || other.autoStickyHeader == _this.autoStickyHeader)&&(identical(other.showHiddenItems, _this.showHiddenItems) || other.showHiddenItems == _this.showHiddenItems)&&(identical(other.hideTimeoutProxies, _this.hideTimeoutProxies) || other.hideTimeoutProxies == _this.hideTimeoutProxies)&&(identical(other.hasCustomizedStyle, _this.hasCustomizedStyle) || other.hasCustomizedStyle == _this.hasCustomizedStyle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxiesStyle&&(identical(other.sortType, _this.sortType) || other.sortType == _this.sortType)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.iconStyle, _this.iconStyle) || other.iconStyle == _this.iconStyle)&&(identical(other.cardType, _this.cardType) || other.cardType == _this.cardType)&&(identical(other.delayAnimation, _this.delayAnimation) || other.delayAnimation == _this.delayAnimation)&&(identical(other.syncDelayAnimation, _this.syncDelayAnimation) || other.syncDelayAnimation == _this.syncDelayAnimation)&&const DeepCollectionEquality().equals(other.iconMap, _this.iconMap)&&(identical(other.concurrencyLimit, _this.concurrencyLimit) || other.concurrencyLimit == _this.concurrencyLimit)&&(identical(other.autoStickyHeader, _this.autoStickyHeader) || other.autoStickyHeader == _this.autoStickyHeader)&&(identical(other.showHiddenItems, _this.showHiddenItems) || other.showHiddenItems == _this.showHiddenItems)&&(identical(other.hideTimeoutProxies, _this.hideTimeoutProxies) || other.hideTimeoutProxies == _this.hideTimeoutProxies)&&(identical(other.hasCustomizedStyle, _this.hasCustomizedStyle) || other.hasCustomizedStyle == _this.hasCustomizedStyle));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ProxiesStyle;
-  return Object.hash(runtimeType,_this.type,_this.sortType,_this.layout,_this.iconStyle,_this.cardType,_this.delayAnimation,_this.syncDelayAnimation,const DeepCollectionEquality().hash(_this.iconMap),_this.concurrencyLimit,_this.autoStickyHeader,_this.showHiddenItems,_this.hideTimeoutProxies,_this.hasCustomizedStyle);
+  return Object.hash(runtimeType,_this.sortType,_this.layout,_this.iconStyle,_this.cardType,_this.delayAnimation,_this.syncDelayAnimation,const DeepCollectionEquality().hash(_this.iconMap),_this.concurrencyLimit,_this.autoStickyHeader,_this.showHiddenItems,_this.hideTimeoutProxies,_this.hasCustomizedStyle);
 }
 
 @override
 String toString() {
   final _this = this as ProxiesStyle;
-  return 'ProxiesStyle(type: ${_this.type}, sortType: ${_this.sortType}, layout: ${_this.layout}, iconStyle: ${_this.iconStyle}, cardType: ${_this.cardType}, delayAnimation: ${_this.delayAnimation}, syncDelayAnimation: ${_this.syncDelayAnimation}, iconMap: ${_this.iconMap}, concurrencyLimit: ${_this.concurrencyLimit}, autoStickyHeader: ${_this.autoStickyHeader}, showHiddenItems: ${_this.showHiddenItems}, hideTimeoutProxies: ${_this.hideTimeoutProxies}, hasCustomizedStyle: ${_this.hasCustomizedStyle})';
+  return 'ProxiesStyle(sortType: ${_this.sortType}, layout: ${_this.layout}, iconStyle: ${_this.iconStyle}, cardType: ${_this.cardType}, delayAnimation: ${_this.delayAnimation}, syncDelayAnimation: ${_this.syncDelayAnimation}, iconMap: ${_this.iconMap}, concurrencyLimit: ${_this.concurrencyLimit}, autoStickyHeader: ${_this.autoStickyHeader}, showHiddenItems: ${_this.showHiddenItems}, hideTimeoutProxies: ${_this.hideTimeoutProxies}, hasCustomizedStyle: ${_this.hasCustomizedStyle})';
 }
 
 
@@ -1809,7 +2191,7 @@ abstract mixin class $ProxiesStyleCopyWith<$Res>  {
   factory $ProxiesStyleCopyWith(ProxiesStyle value, $Res Function(ProxiesStyle) _then) = _$ProxiesStyleCopyWithImpl;
 @useResult
 $Res call({
- ProxiesType type, ProxiesSortType sortType, ProxiesLayout layout, ProxiesIconStyle iconStyle, ProxyCardType cardType, DelayAnimationType delayAnimation, bool syncDelayAnimation, Map<String, String> iconMap,@JsonKey(fromJson: concurrencyLimitFromJson) int concurrencyLimit, bool autoStickyHeader, bool showHiddenItems, bool hideTimeoutProxies, bool hasCustomizedStyle
+ ProxiesSortType sortType, ProxiesLayout layout, ProxiesIconStyle iconStyle, ProxyCardType cardType, DelayAnimationType delayAnimation, bool syncDelayAnimation, Map<String, String> iconMap,@JsonKey(fromJson: concurrencyLimitFromJson) int concurrencyLimit, bool autoStickyHeader, bool showHiddenItems, bool hideTimeoutProxies, bool hasCustomizedStyle
 });
 
 
@@ -1826,10 +2208,9 @@ class _$ProxiesStyleCopyWithImpl<$Res>
 
 /// Create a copy of ProxiesStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? sortType = null,Object? layout = null,Object? iconStyle = null,Object? cardType = null,Object? delayAnimation = null,Object? syncDelayAnimation = null,Object? iconMap = null,Object? concurrencyLimit = null,Object? autoStickyHeader = null,Object? showHiddenItems = null,Object? hideTimeoutProxies = null,Object? hasCustomizedStyle = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? sortType = null,Object? layout = null,Object? iconStyle = null,Object? cardType = null,Object? delayAnimation = null,Object? syncDelayAnimation = null,Object? iconMap = null,Object? concurrencyLimit = null,Object? autoStickyHeader = null,Object? showHiddenItems = null,Object? hideTimeoutProxies = null,Object? hasCustomizedStyle = null,}) {
   return _then(ProxiesStyle(
-type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as ProxiesType,sortType: null == sortType ? _self.sortType : sortType // ignore: cast_nullable_to_non_nullable
+sortType: null == sortType ? _self.sortType : sortType // ignore: cast_nullable_to_non_nullable
 as ProxiesSortType,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as ProxiesLayout,iconStyle: null == iconStyle ? _self.iconStyle : iconStyle // ignore: cast_nullable_to_non_nullable
 as ProxiesIconStyle,cardType: null == cardType ? _self.cardType : cardType // ignore: cast_nullable_to_non_nullable
@@ -1926,10 +2307,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProxiesType type,  ProxiesSortType sortType,  ProxiesLayout layout,  ProxiesIconStyle iconStyle,  ProxyCardType cardType,  DelayAnimationType delayAnimation,  bool syncDelayAnimation,  Map<String, String> iconMap, @JsonKey(fromJson: concurrencyLimitFromJson)  int concurrencyLimit,  bool autoStickyHeader,  bool showHiddenItems,  bool hideTimeoutProxies,  bool hasCustomizedStyle)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ProxiesSortType sortType,  ProxiesLayout layout,  ProxiesIconStyle iconStyle,  ProxyCardType cardType,  DelayAnimationType delayAnimation,  bool syncDelayAnimation,  Map<String, String> iconMap, @JsonKey(fromJson: concurrencyLimitFromJson)  int concurrencyLimit,  bool autoStickyHeader,  bool showHiddenItems,  bool hideTimeoutProxies,  bool hasCustomizedStyle)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProxiesStyle() when $default != null:
-return $default(_that.type,_that.sortType,_that.layout,_that.iconStyle,_that.cardType,_that.delayAnimation,_that.syncDelayAnimation,_that.iconMap,_that.concurrencyLimit,_that.autoStickyHeader,_that.showHiddenItems,_that.hideTimeoutProxies,_that.hasCustomizedStyle);case _:
+return $default(_that.sortType,_that.layout,_that.iconStyle,_that.cardType,_that.delayAnimation,_that.syncDelayAnimation,_that.iconMap,_that.concurrencyLimit,_that.autoStickyHeader,_that.showHiddenItems,_that.hideTimeoutProxies,_that.hasCustomizedStyle);case _:
   return orElse();
 
 }
@@ -1947,10 +2328,10 @@ return $default(_that.type,_that.sortType,_that.layout,_that.iconStyle,_that.car
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProxiesType type,  ProxiesSortType sortType,  ProxiesLayout layout,  ProxiesIconStyle iconStyle,  ProxyCardType cardType,  DelayAnimationType delayAnimation,  bool syncDelayAnimation,  Map<String, String> iconMap, @JsonKey(fromJson: concurrencyLimitFromJson)  int concurrencyLimit,  bool autoStickyHeader,  bool showHiddenItems,  bool hideTimeoutProxies,  bool hasCustomizedStyle)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ProxiesSortType sortType,  ProxiesLayout layout,  ProxiesIconStyle iconStyle,  ProxyCardType cardType,  DelayAnimationType delayAnimation,  bool syncDelayAnimation,  Map<String, String> iconMap, @JsonKey(fromJson: concurrencyLimitFromJson)  int concurrencyLimit,  bool autoStickyHeader,  bool showHiddenItems,  bool hideTimeoutProxies,  bool hasCustomizedStyle)  $default,) {final _that = this;
 switch (_that) {
 case _ProxiesStyle():
-return $default(_that.type,_that.sortType,_that.layout,_that.iconStyle,_that.cardType,_that.delayAnimation,_that.syncDelayAnimation,_that.iconMap,_that.concurrencyLimit,_that.autoStickyHeader,_that.showHiddenItems,_that.hideTimeoutProxies,_that.hasCustomizedStyle);case _:
+return $default(_that.sortType,_that.layout,_that.iconStyle,_that.cardType,_that.delayAnimation,_that.syncDelayAnimation,_that.iconMap,_that.concurrencyLimit,_that.autoStickyHeader,_that.showHiddenItems,_that.hideTimeoutProxies,_that.hasCustomizedStyle);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1967,10 +2348,10 @@ return $default(_that.type,_that.sortType,_that.layout,_that.iconStyle,_that.car
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProxiesType type,  ProxiesSortType sortType,  ProxiesLayout layout,  ProxiesIconStyle iconStyle,  ProxyCardType cardType,  DelayAnimationType delayAnimation,  bool syncDelayAnimation,  Map<String, String> iconMap, @JsonKey(fromJson: concurrencyLimitFromJson)  int concurrencyLimit,  bool autoStickyHeader,  bool showHiddenItems,  bool hideTimeoutProxies,  bool hasCustomizedStyle)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ProxiesSortType sortType,  ProxiesLayout layout,  ProxiesIconStyle iconStyle,  ProxyCardType cardType,  DelayAnimationType delayAnimation,  bool syncDelayAnimation,  Map<String, String> iconMap, @JsonKey(fromJson: concurrencyLimitFromJson)  int concurrencyLimit,  bool autoStickyHeader,  bool showHiddenItems,  bool hideTimeoutProxies,  bool hasCustomizedStyle)?  $default,) {final _that = this;
 switch (_that) {
 case _ProxiesStyle() when $default != null:
-return $default(_that.type,_that.sortType,_that.layout,_that.iconStyle,_that.cardType,_that.delayAnimation,_that.syncDelayAnimation,_that.iconMap,_that.concurrencyLimit,_that.autoStickyHeader,_that.showHiddenItems,_that.hideTimeoutProxies,_that.hasCustomizedStyle);case _:
+return $default(_that.sortType,_that.layout,_that.iconStyle,_that.cardType,_that.delayAnimation,_that.syncDelayAnimation,_that.iconMap,_that.concurrencyLimit,_that.autoStickyHeader,_that.showHiddenItems,_that.hideTimeoutProxies,_that.hasCustomizedStyle);case _:
   return null;
 
 }
@@ -1982,10 +2363,9 @@ return $default(_that.type,_that.sortType,_that.layout,_that.iconStyle,_that.car
 @JsonSerializable()
 
 class _ProxiesStyle implements ProxiesStyle {
-  const _ProxiesStyle({this.type = ProxiesType.tab, this.sortType = ProxiesSortType.none, this.layout = ProxiesLayout.standard, this.iconStyle = ProxiesIconStyle.none, this.cardType = ProxyCardType.expand, this.delayAnimation = DelayAnimationType.pulse, this.syncDelayAnimation = true,  Map<String, String> iconMap = const {}, @JsonKey(fromJson: concurrencyLimitFromJson) this.concurrencyLimit = maxDelayTestConcurrency, this.autoStickyHeader = false, this.showHiddenItems = false, this.hideTimeoutProxies = false, this.hasCustomizedStyle = false}): _iconMap = iconMap;
+  const _ProxiesStyle({this.sortType = ProxiesSortType.none, this.layout = ProxiesLayout.standard, this.iconStyle = ProxiesIconStyle.none, this.cardType = ProxyCardType.expand, this.delayAnimation = DelayAnimationType.pulse, this.syncDelayAnimation = true,  Map<String, String> iconMap = const {}, @JsonKey(fromJson: concurrencyLimitFromJson) this.concurrencyLimit = maxDelayTestConcurrency, this.autoStickyHeader = false, this.showHiddenItems = false, this.hideTimeoutProxies = false, this.hasCustomizedStyle = false}): _iconMap = iconMap;
   factory _ProxiesStyle.fromJson(Map<String, dynamic> json) => _$ProxiesStyleFromJson(json);
 
-@override@JsonKey() final  ProxiesType type;
 @override@JsonKey() final  ProxiesSortType sortType;
 @override@JsonKey() final  ProxiesLayout layout;
 @override@JsonKey() final  ProxiesIconStyle iconStyle;
@@ -2018,18 +2398,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxiesStyle&&(identical(other.type, type) || other.type == type)&&(identical(other.sortType, sortType) || other.sortType == sortType)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.iconStyle, iconStyle) || other.iconStyle == iconStyle)&&(identical(other.cardType, cardType) || other.cardType == cardType)&&(identical(other.delayAnimation, delayAnimation) || other.delayAnimation == delayAnimation)&&(identical(other.syncDelayAnimation, syncDelayAnimation) || other.syncDelayAnimation == syncDelayAnimation)&&const DeepCollectionEquality().equals(other.iconMap, _iconMap)&&(identical(other.concurrencyLimit, concurrencyLimit) || other.concurrencyLimit == concurrencyLimit)&&(identical(other.autoStickyHeader, autoStickyHeader) || other.autoStickyHeader == autoStickyHeader)&&(identical(other.showHiddenItems, showHiddenItems) || other.showHiddenItems == showHiddenItems)&&(identical(other.hideTimeoutProxies, hideTimeoutProxies) || other.hideTimeoutProxies == hideTimeoutProxies)&&(identical(other.hasCustomizedStyle, hasCustomizedStyle) || other.hasCustomizedStyle == hasCustomizedStyle));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProxiesStyle&&(identical(other.sortType, sortType) || other.sortType == sortType)&&(identical(other.layout, layout) || other.layout == layout)&&(identical(other.iconStyle, iconStyle) || other.iconStyle == iconStyle)&&(identical(other.cardType, cardType) || other.cardType == cardType)&&(identical(other.delayAnimation, delayAnimation) || other.delayAnimation == delayAnimation)&&(identical(other.syncDelayAnimation, syncDelayAnimation) || other.syncDelayAnimation == syncDelayAnimation)&&const DeepCollectionEquality().equals(other.iconMap, _iconMap)&&(identical(other.concurrencyLimit, concurrencyLimit) || other.concurrencyLimit == concurrencyLimit)&&(identical(other.autoStickyHeader, autoStickyHeader) || other.autoStickyHeader == autoStickyHeader)&&(identical(other.showHiddenItems, showHiddenItems) || other.showHiddenItems == showHiddenItems)&&(identical(other.hideTimeoutProxies, hideTimeoutProxies) || other.hideTimeoutProxies == hideTimeoutProxies)&&(identical(other.hasCustomizedStyle, hasCustomizedStyle) || other.hasCustomizedStyle == hasCustomizedStyle));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,type,sortType,layout,iconStyle,cardType,delayAnimation,syncDelayAnimation,const DeepCollectionEquality().hash(_iconMap),concurrencyLimit,autoStickyHeader,showHiddenItems,hideTimeoutProxies,hasCustomizedStyle);
+    return Object.hash(runtimeType,sortType,layout,iconStyle,cardType,delayAnimation,syncDelayAnimation,const DeepCollectionEquality().hash(_iconMap),concurrencyLimit,autoStickyHeader,showHiddenItems,hideTimeoutProxies,hasCustomizedStyle);
 }
 
 @override
 String toString() {
-    return 'ProxiesStyle(type: $type, sortType: $sortType, layout: $layout, iconStyle: $iconStyle, cardType: $cardType, delayAnimation: $delayAnimation, syncDelayAnimation: $syncDelayAnimation, iconMap: $iconMap, concurrencyLimit: $concurrencyLimit, autoStickyHeader: $autoStickyHeader, showHiddenItems: $showHiddenItems, hideTimeoutProxies: $hideTimeoutProxies, hasCustomizedStyle: $hasCustomizedStyle)';
+    return 'ProxiesStyle(sortType: $sortType, layout: $layout, iconStyle: $iconStyle, cardType: $cardType, delayAnimation: $delayAnimation, syncDelayAnimation: $syncDelayAnimation, iconMap: $iconMap, concurrencyLimit: $concurrencyLimit, autoStickyHeader: $autoStickyHeader, showHiddenItems: $showHiddenItems, hideTimeoutProxies: $hideTimeoutProxies, hasCustomizedStyle: $hasCustomizedStyle)';
 }
 
 
@@ -2040,7 +2420,7 @@ abstract mixin class _$ProxiesStyleCopyWith<$Res> implements $ProxiesStyleCopyWi
   factory _$ProxiesStyleCopyWith(_ProxiesStyle value, $Res Function(_ProxiesStyle) _then) = __$ProxiesStyleCopyWithImpl;
 @override @useResult
 $Res call({
- ProxiesType type, ProxiesSortType sortType, ProxiesLayout layout, ProxiesIconStyle iconStyle, ProxyCardType cardType, DelayAnimationType delayAnimation, bool syncDelayAnimation, Map<String, String> iconMap,@JsonKey(fromJson: concurrencyLimitFromJson) int concurrencyLimit, bool autoStickyHeader, bool showHiddenItems, bool hideTimeoutProxies, bool hasCustomizedStyle
+ ProxiesSortType sortType, ProxiesLayout layout, ProxiesIconStyle iconStyle, ProxyCardType cardType, DelayAnimationType delayAnimation, bool syncDelayAnimation, Map<String, String> iconMap,@JsonKey(fromJson: concurrencyLimitFromJson) int concurrencyLimit, bool autoStickyHeader, bool showHiddenItems, bool hideTimeoutProxies, bool hasCustomizedStyle
 });
 
 
@@ -2057,10 +2437,9 @@ class __$ProxiesStyleCopyWithImpl<$Res>
 
 /// Create a copy of ProxiesStyle
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? sortType = null,Object? layout = null,Object? iconStyle = null,Object? cardType = null,Object? delayAnimation = null,Object? syncDelayAnimation = null,Object? iconMap = null,Object? concurrencyLimit = null,Object? autoStickyHeader = null,Object? showHiddenItems = null,Object? hideTimeoutProxies = null,Object? hasCustomizedStyle = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? sortType = null,Object? layout = null,Object? iconStyle = null,Object? cardType = null,Object? delayAnimation = null,Object? syncDelayAnimation = null,Object? iconMap = null,Object? concurrencyLimit = null,Object? autoStickyHeader = null,Object? showHiddenItems = null,Object? hideTimeoutProxies = null,Object? hasCustomizedStyle = null,}) {
   return _then(_ProxiesStyle(
-type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
-as ProxiesType,sortType: null == sortType ? _self.sortType : sortType // ignore: cast_nullable_to_non_nullable
+sortType: null == sortType ? _self.sortType : sortType // ignore: cast_nullable_to_non_nullable
 as ProxiesSortType,layout: null == layout ? _self.layout : layout // ignore: cast_nullable_to_non_nullable
 as ProxiesLayout,iconStyle: null == iconStyle ? _self.iconStyle : iconStyle // ignore: cast_nullable_to_non_nullable
 as ProxiesIconStyle,cardType: null == cardType ? _self.cardType : cardType // ignore: cast_nullable_to_non_nullable
@@ -2580,7 +2959,7 @@ return $default(_that.primaryColor,_that.primaryColors,_that.themeMode,_that.sch
 @JsonSerializable()
 
 class _ThemeProps implements ThemeProps {
-  const _ThemeProps({this.primaryColor,  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.system, this.schemeVariant = DynamicSchemeVariant.content, this.textScale = const TextScale(), this.useDarkIcon = false, this.pureBlack = false, this.useHarmonyFont = false, this.invertTrayIcon = false, this.zodiacTheme = zodiacDefaultThemeId}): _primaryColors = primaryColors;
+  const _ThemeProps({this.primaryColor,  List<int> primaryColors = defaultPrimaryColors, this.themeMode = ThemeMode.dark, this.schemeVariant = DynamicSchemeVariant.content, this.textScale = const TextScale(), this.useDarkIcon = false, this.pureBlack = false, this.useHarmonyFont = false, this.invertTrayIcon = false, this.zodiacTheme = zodiacDefaultThemeId}): _primaryColors = primaryColors;
   factory _ThemeProps.fromJson(Map<String, dynamic> json) => _$ThemePropsFromJson(json);
 
 @override final  int? primaryColor;
@@ -3857,7 +4236,7 @@ as List<CustomRegion>,
 /// @nodoc
 mixin _$Config {
 
-@JsonKey(fromJson: AppSettingProps.safeFromJson) AppSettingProps get appSetting; List<Profile> get profiles; List<HotKeyAction> get hotKeyActions; String? get currentProfileId; bool get overrideDns; bool get overrideNtp; bool get overrideSniffer; bool get overrideTunnel; bool get overrideExperimental; DAV? get dav; NetworkProps get networkProps;@JsonKey(fromJson: VpnProps.safeFromJson) VpnProps get vpnProps;@JsonKey(fromJson: ThemeProps.safeFromJson) ThemeProps get themeProps; ProxiesStyle get proxiesStyle; TrafficStatsProps get trafficStatsProps; WindowProps get windowProps;@JsonKey(fromJson: ClashConfig.safeFormJson) ClashConfig get patchClashConfig; ScriptProps get scriptProps; ManagedProps get managedProps; List<ProxyNode> get nodes; String get nodeExcludeFilter; int get healthCheckTimeout;
+@JsonKey(fromJson: AppSettingProps.safeFromJson) AppSettingProps get appSetting; List<Profile> get profiles; List<HotKeyAction> get hotKeyActions; String? get currentProfileId; bool get overrideDns; bool get overrideNtp; bool get overrideSniffer; bool get overrideTunnel; bool get overrideExperimental; DAV? get dav; NetworkProps get networkProps;@JsonKey(fromJson: VpnProps.safeFromJson) VpnProps get vpnProps;@JsonKey(fromJson: ThemeProps.safeFromJson) ThemeProps get themeProps; ProxiesStyle get proxiesStyle; TrafficStatsProps get trafficStatsProps; WindowProps get windowProps;@JsonKey(fromJson: ClashConfig.safeFormJson) ClashConfig get patchClashConfig; ScriptProps get scriptProps; ManagedProps get managedProps; List<ProxyNode> get nodes; String get nodeExcludeFilter; int get healthCheckTimeout; int? get testInterval; int? get testTolerance; bool get delayHistoryEnabled; bool get smartTakeoverEnabled; bool get smartNetworkEnabled; String get smartSensitivity; bool get weakNetworkEnabled;
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3871,20 +4250,20 @@ $ConfigCopyWith<Config> get copyWith => _$ConfigCopyWithImpl<Config>(this as Con
 @override
 bool operator ==(Object other) {
   final _this = this as Config;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Config&&(identical(other.appSetting, _this.appSetting) || other.appSetting == _this.appSetting)&&const DeepCollectionEquality().equals(other.profiles, _this.profiles)&&const DeepCollectionEquality().equals(other.hotKeyActions, _this.hotKeyActions)&&(identical(other.currentProfileId, _this.currentProfileId) || other.currentProfileId == _this.currentProfileId)&&(identical(other.overrideDns, _this.overrideDns) || other.overrideDns == _this.overrideDns)&&(identical(other.overrideNtp, _this.overrideNtp) || other.overrideNtp == _this.overrideNtp)&&(identical(other.overrideSniffer, _this.overrideSniffer) || other.overrideSniffer == _this.overrideSniffer)&&(identical(other.overrideTunnel, _this.overrideTunnel) || other.overrideTunnel == _this.overrideTunnel)&&(identical(other.overrideExperimental, _this.overrideExperimental) || other.overrideExperimental == _this.overrideExperimental)&&(identical(other.dav, _this.dav) || other.dav == _this.dav)&&(identical(other.networkProps, _this.networkProps) || other.networkProps == _this.networkProps)&&(identical(other.vpnProps, _this.vpnProps) || other.vpnProps == _this.vpnProps)&&(identical(other.themeProps, _this.themeProps) || other.themeProps == _this.themeProps)&&(identical(other.proxiesStyle, _this.proxiesStyle) || other.proxiesStyle == _this.proxiesStyle)&&(identical(other.trafficStatsProps, _this.trafficStatsProps) || other.trafficStatsProps == _this.trafficStatsProps)&&(identical(other.windowProps, _this.windowProps) || other.windowProps == _this.windowProps)&&(identical(other.patchClashConfig, _this.patchClashConfig) || other.patchClashConfig == _this.patchClashConfig)&&(identical(other.scriptProps, _this.scriptProps) || other.scriptProps == _this.scriptProps)&&(identical(other.managedProps, _this.managedProps) || other.managedProps == _this.managedProps)&&const DeepCollectionEquality().equals(other.nodes, _this.nodes)&&(identical(other.nodeExcludeFilter, _this.nodeExcludeFilter) || other.nodeExcludeFilter == _this.nodeExcludeFilter)&&(identical(other.healthCheckTimeout, _this.healthCheckTimeout) || other.healthCheckTimeout == _this.healthCheckTimeout));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Config&&(identical(other.appSetting, _this.appSetting) || other.appSetting == _this.appSetting)&&const DeepCollectionEquality().equals(other.profiles, _this.profiles)&&const DeepCollectionEquality().equals(other.hotKeyActions, _this.hotKeyActions)&&(identical(other.currentProfileId, _this.currentProfileId) || other.currentProfileId == _this.currentProfileId)&&(identical(other.overrideDns, _this.overrideDns) || other.overrideDns == _this.overrideDns)&&(identical(other.overrideNtp, _this.overrideNtp) || other.overrideNtp == _this.overrideNtp)&&(identical(other.overrideSniffer, _this.overrideSniffer) || other.overrideSniffer == _this.overrideSniffer)&&(identical(other.overrideTunnel, _this.overrideTunnel) || other.overrideTunnel == _this.overrideTunnel)&&(identical(other.overrideExperimental, _this.overrideExperimental) || other.overrideExperimental == _this.overrideExperimental)&&(identical(other.dav, _this.dav) || other.dav == _this.dav)&&(identical(other.networkProps, _this.networkProps) || other.networkProps == _this.networkProps)&&(identical(other.vpnProps, _this.vpnProps) || other.vpnProps == _this.vpnProps)&&(identical(other.themeProps, _this.themeProps) || other.themeProps == _this.themeProps)&&(identical(other.proxiesStyle, _this.proxiesStyle) || other.proxiesStyle == _this.proxiesStyle)&&(identical(other.trafficStatsProps, _this.trafficStatsProps) || other.trafficStatsProps == _this.trafficStatsProps)&&(identical(other.windowProps, _this.windowProps) || other.windowProps == _this.windowProps)&&(identical(other.patchClashConfig, _this.patchClashConfig) || other.patchClashConfig == _this.patchClashConfig)&&(identical(other.scriptProps, _this.scriptProps) || other.scriptProps == _this.scriptProps)&&(identical(other.managedProps, _this.managedProps) || other.managedProps == _this.managedProps)&&const DeepCollectionEquality().equals(other.nodes, _this.nodes)&&(identical(other.nodeExcludeFilter, _this.nodeExcludeFilter) || other.nodeExcludeFilter == _this.nodeExcludeFilter)&&(identical(other.healthCheckTimeout, _this.healthCheckTimeout) || other.healthCheckTimeout == _this.healthCheckTimeout)&&(identical(other.testInterval, _this.testInterval) || other.testInterval == _this.testInterval)&&(identical(other.testTolerance, _this.testTolerance) || other.testTolerance == _this.testTolerance)&&(identical(other.delayHistoryEnabled, _this.delayHistoryEnabled) || other.delayHistoryEnabled == _this.delayHistoryEnabled)&&(identical(other.smartTakeoverEnabled, _this.smartTakeoverEnabled) || other.smartTakeoverEnabled == _this.smartTakeoverEnabled)&&(identical(other.smartNetworkEnabled, _this.smartNetworkEnabled) || other.smartNetworkEnabled == _this.smartNetworkEnabled)&&(identical(other.smartSensitivity, _this.smartSensitivity) || other.smartSensitivity == _this.smartSensitivity)&&(identical(other.weakNetworkEnabled, _this.weakNetworkEnabled) || other.weakNetworkEnabled == _this.weakNetworkEnabled));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Config;
-  return Object.hashAll([runtimeType,_this.appSetting,const DeepCollectionEquality().hash(_this.profiles),const DeepCollectionEquality().hash(_this.hotKeyActions),_this.currentProfileId,_this.overrideDns,_this.overrideNtp,_this.overrideSniffer,_this.overrideTunnel,_this.overrideExperimental,_this.dav,_this.networkProps,_this.vpnProps,_this.themeProps,_this.proxiesStyle,_this.trafficStatsProps,_this.windowProps,_this.patchClashConfig,_this.scriptProps,_this.managedProps,const DeepCollectionEquality().hash(_this.nodes),_this.nodeExcludeFilter,_this.healthCheckTimeout]);
+  return Object.hashAll([runtimeType,_this.appSetting,const DeepCollectionEquality().hash(_this.profiles),const DeepCollectionEquality().hash(_this.hotKeyActions),_this.currentProfileId,_this.overrideDns,_this.overrideNtp,_this.overrideSniffer,_this.overrideTunnel,_this.overrideExperimental,_this.dav,_this.networkProps,_this.vpnProps,_this.themeProps,_this.proxiesStyle,_this.trafficStatsProps,_this.windowProps,_this.patchClashConfig,_this.scriptProps,_this.managedProps,const DeepCollectionEquality().hash(_this.nodes),_this.nodeExcludeFilter,_this.healthCheckTimeout,_this.testInterval,_this.testTolerance,_this.delayHistoryEnabled,_this.smartTakeoverEnabled,_this.smartNetworkEnabled,_this.smartSensitivity,_this.weakNetworkEnabled]);
 }
 
 @override
 String toString() {
   final _this = this as Config;
-  return 'Config(appSetting: ${_this.appSetting}, profiles: ${_this.profiles}, hotKeyActions: ${_this.hotKeyActions}, currentProfileId: ${_this.currentProfileId}, overrideDns: ${_this.overrideDns}, overrideNtp: ${_this.overrideNtp}, overrideSniffer: ${_this.overrideSniffer}, overrideTunnel: ${_this.overrideTunnel}, overrideExperimental: ${_this.overrideExperimental}, dav: ${_this.dav}, networkProps: ${_this.networkProps}, vpnProps: ${_this.vpnProps}, themeProps: ${_this.themeProps}, proxiesStyle: ${_this.proxiesStyle}, trafficStatsProps: ${_this.trafficStatsProps}, windowProps: ${_this.windowProps}, patchClashConfig: ${_this.patchClashConfig}, scriptProps: ${_this.scriptProps}, managedProps: ${_this.managedProps}, nodes: ${_this.nodes}, nodeExcludeFilter: ${_this.nodeExcludeFilter}, healthCheckTimeout: ${_this.healthCheckTimeout})';
+  return 'Config(appSetting: ${_this.appSetting}, profiles: ${_this.profiles}, hotKeyActions: ${_this.hotKeyActions}, currentProfileId: ${_this.currentProfileId}, overrideDns: ${_this.overrideDns}, overrideNtp: ${_this.overrideNtp}, overrideSniffer: ${_this.overrideSniffer}, overrideTunnel: ${_this.overrideTunnel}, overrideExperimental: ${_this.overrideExperimental}, dav: ${_this.dav}, networkProps: ${_this.networkProps}, vpnProps: ${_this.vpnProps}, themeProps: ${_this.themeProps}, proxiesStyle: ${_this.proxiesStyle}, trafficStatsProps: ${_this.trafficStatsProps}, windowProps: ${_this.windowProps}, patchClashConfig: ${_this.patchClashConfig}, scriptProps: ${_this.scriptProps}, managedProps: ${_this.managedProps}, nodes: ${_this.nodes}, nodeExcludeFilter: ${_this.nodeExcludeFilter}, healthCheckTimeout: ${_this.healthCheckTimeout}, testInterval: ${_this.testInterval}, testTolerance: ${_this.testTolerance}, delayHistoryEnabled: ${_this.delayHistoryEnabled}, smartTakeoverEnabled: ${_this.smartTakeoverEnabled}, smartNetworkEnabled: ${_this.smartNetworkEnabled}, smartSensitivity: ${_this.smartSensitivity}, weakNetworkEnabled: ${_this.weakNetworkEnabled})';
 }
 
 
@@ -3895,7 +4274,7 @@ abstract mixin class $ConfigCopyWith<$Res>  {
   factory $ConfigCopyWith(Config value, $Res Function(Config) _then) = _$ConfigCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: AppSettingProps.safeFromJson) AppSettingProps appSetting, List<Profile> profiles, List<HotKeyAction> hotKeyActions, String? currentProfileId, bool overrideDns, bool overrideNtp, bool overrideSniffer, bool overrideTunnel, bool overrideExperimental, DAV? dav, NetworkProps networkProps,@JsonKey(fromJson: VpnProps.safeFromJson) VpnProps vpnProps,@JsonKey(fromJson: ThemeProps.safeFromJson) ThemeProps themeProps, ProxiesStyle proxiesStyle, TrafficStatsProps trafficStatsProps, WindowProps windowProps,@JsonKey(fromJson: ClashConfig.safeFormJson) ClashConfig patchClashConfig, ScriptProps scriptProps, ManagedProps managedProps, List<ProxyNode> nodes, String nodeExcludeFilter, int healthCheckTimeout
+@JsonKey(fromJson: AppSettingProps.safeFromJson) AppSettingProps appSetting, List<Profile> profiles, List<HotKeyAction> hotKeyActions, String? currentProfileId, bool overrideDns, bool overrideNtp, bool overrideSniffer, bool overrideTunnel, bool overrideExperimental, DAV? dav, NetworkProps networkProps,@JsonKey(fromJson: VpnProps.safeFromJson) VpnProps vpnProps,@JsonKey(fromJson: ThemeProps.safeFromJson) ThemeProps themeProps, ProxiesStyle proxiesStyle, TrafficStatsProps trafficStatsProps, WindowProps windowProps,@JsonKey(fromJson: ClashConfig.safeFormJson) ClashConfig patchClashConfig, ScriptProps scriptProps, ManagedProps managedProps, List<ProxyNode> nodes, String nodeExcludeFilter, int healthCheckTimeout, int? testInterval, int? testTolerance, bool delayHistoryEnabled, bool smartTakeoverEnabled, bool smartNetworkEnabled, String smartSensitivity, bool weakNetworkEnabled
 });
 
 
@@ -3912,7 +4291,7 @@ class _$ConfigCopyWithImpl<$Res>
 
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? appSetting = null,Object? profiles = null,Object? hotKeyActions = null,Object? currentProfileId = freezed,Object? overrideDns = null,Object? overrideNtp = null,Object? overrideSniffer = null,Object? overrideTunnel = null,Object? overrideExperimental = null,Object? dav = freezed,Object? networkProps = null,Object? vpnProps = null,Object? themeProps = null,Object? proxiesStyle = null,Object? trafficStatsProps = null,Object? windowProps = null,Object? patchClashConfig = null,Object? scriptProps = null,Object? managedProps = null,Object? nodes = null,Object? nodeExcludeFilter = null,Object? healthCheckTimeout = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? appSetting = null,Object? profiles = null,Object? hotKeyActions = null,Object? currentProfileId = freezed,Object? overrideDns = null,Object? overrideNtp = null,Object? overrideSniffer = null,Object? overrideTunnel = null,Object? overrideExperimental = null,Object? dav = freezed,Object? networkProps = null,Object? vpnProps = null,Object? themeProps = null,Object? proxiesStyle = null,Object? trafficStatsProps = null,Object? windowProps = null,Object? patchClashConfig = null,Object? scriptProps = null,Object? managedProps = null,Object? nodes = null,Object? nodeExcludeFilter = null,Object? healthCheckTimeout = null,Object? testInterval = freezed,Object? testTolerance = freezed,Object? delayHistoryEnabled = null,Object? smartTakeoverEnabled = null,Object? smartNetworkEnabled = null,Object? smartSensitivity = null,Object? weakNetworkEnabled = null,}) {
   return _then(Config(
 appSetting: null == appSetting ? _self.appSetting : appSetting // ignore: cast_nullable_to_non_nullable
 as AppSettingProps,profiles: null == profiles ? _self.profiles : profiles // ignore: cast_nullable_to_non_nullable
@@ -3936,7 +4315,14 @@ as ScriptProps,managedProps: null == managedProps ? _self.managedProps : managed
 as ManagedProps,nodes: null == nodes ? _self.nodes : nodes // ignore: cast_nullable_to_non_nullable
 as List<ProxyNode>,nodeExcludeFilter: null == nodeExcludeFilter ? _self.nodeExcludeFilter : nodeExcludeFilter // ignore: cast_nullable_to_non_nullable
 as String,healthCheckTimeout: null == healthCheckTimeout ? _self.healthCheckTimeout : healthCheckTimeout // ignore: cast_nullable_to_non_nullable
-as int,
+as int,testInterval: freezed == testInterval ? _self.testInterval : testInterval // ignore: cast_nullable_to_non_nullable
+as int?,testTolerance: freezed == testTolerance ? _self.testTolerance : testTolerance // ignore: cast_nullable_to_non_nullable
+as int?,delayHistoryEnabled: null == delayHistoryEnabled ? _self.delayHistoryEnabled : delayHistoryEnabled // ignore: cast_nullable_to_non_nullable
+as bool,smartTakeoverEnabled: null == smartTakeoverEnabled ? _self.smartTakeoverEnabled : smartTakeoverEnabled // ignore: cast_nullable_to_non_nullable
+as bool,smartNetworkEnabled: null == smartNetworkEnabled ? _self.smartNetworkEnabled : smartNetworkEnabled // ignore: cast_nullable_to_non_nullable
+as bool,smartSensitivity: null == smartSensitivity ? _self.smartSensitivity : smartSensitivity // ignore: cast_nullable_to_non_nullable
+as String,weakNetworkEnabled: null == weakNetworkEnabled ? _self.weakNetworkEnabled : weakNetworkEnabled // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of Config
@@ -4123,10 +4509,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: AppSettingProps.safeFromJson)  AppSettingProps appSetting,  List<Profile> profiles,  List<HotKeyAction> hotKeyActions,  String? currentProfileId,  bool overrideDns,  bool overrideNtp,  bool overrideSniffer,  bool overrideTunnel,  bool overrideExperimental,  DAV? dav,  NetworkProps networkProps, @JsonKey(fromJson: VpnProps.safeFromJson)  VpnProps vpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson)  ThemeProps themeProps,  ProxiesStyle proxiesStyle,  TrafficStatsProps trafficStatsProps,  WindowProps windowProps, @JsonKey(fromJson: ClashConfig.safeFormJson)  ClashConfig patchClashConfig,  ScriptProps scriptProps,  ManagedProps managedProps,  List<ProxyNode> nodes,  String nodeExcludeFilter,  int healthCheckTimeout)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: AppSettingProps.safeFromJson)  AppSettingProps appSetting,  List<Profile> profiles,  List<HotKeyAction> hotKeyActions,  String? currentProfileId,  bool overrideDns,  bool overrideNtp,  bool overrideSniffer,  bool overrideTunnel,  bool overrideExperimental,  DAV? dav,  NetworkProps networkProps, @JsonKey(fromJson: VpnProps.safeFromJson)  VpnProps vpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson)  ThemeProps themeProps,  ProxiesStyle proxiesStyle,  TrafficStatsProps trafficStatsProps,  WindowProps windowProps, @JsonKey(fromJson: ClashConfig.safeFormJson)  ClashConfig patchClashConfig,  ScriptProps scriptProps,  ManagedProps managedProps,  List<ProxyNode> nodes,  String nodeExcludeFilter,  int healthCheckTimeout,  int? testInterval,  int? testTolerance,  bool delayHistoryEnabled,  bool smartTakeoverEnabled,  bool smartNetworkEnabled,  String smartSensitivity,  bool weakNetworkEnabled)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Config() when $default != null:
-return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.currentProfileId,_that.overrideDns,_that.overrideNtp,_that.overrideSniffer,_that.overrideTunnel,_that.overrideExperimental,_that.dav,_that.networkProps,_that.vpnProps,_that.themeProps,_that.proxiesStyle,_that.trafficStatsProps,_that.windowProps,_that.patchClashConfig,_that.scriptProps,_that.managedProps,_that.nodes,_that.nodeExcludeFilter,_that.healthCheckTimeout);case _:
+return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.currentProfileId,_that.overrideDns,_that.overrideNtp,_that.overrideSniffer,_that.overrideTunnel,_that.overrideExperimental,_that.dav,_that.networkProps,_that.vpnProps,_that.themeProps,_that.proxiesStyle,_that.trafficStatsProps,_that.windowProps,_that.patchClashConfig,_that.scriptProps,_that.managedProps,_that.nodes,_that.nodeExcludeFilter,_that.healthCheckTimeout,_that.testInterval,_that.testTolerance,_that.delayHistoryEnabled,_that.smartTakeoverEnabled,_that.smartNetworkEnabled,_that.smartSensitivity,_that.weakNetworkEnabled);case _:
   return orElse();
 
 }
@@ -4144,10 +4530,10 @@ return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.curren
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: AppSettingProps.safeFromJson)  AppSettingProps appSetting,  List<Profile> profiles,  List<HotKeyAction> hotKeyActions,  String? currentProfileId,  bool overrideDns,  bool overrideNtp,  bool overrideSniffer,  bool overrideTunnel,  bool overrideExperimental,  DAV? dav,  NetworkProps networkProps, @JsonKey(fromJson: VpnProps.safeFromJson)  VpnProps vpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson)  ThemeProps themeProps,  ProxiesStyle proxiesStyle,  TrafficStatsProps trafficStatsProps,  WindowProps windowProps, @JsonKey(fromJson: ClashConfig.safeFormJson)  ClashConfig patchClashConfig,  ScriptProps scriptProps,  ManagedProps managedProps,  List<ProxyNode> nodes,  String nodeExcludeFilter,  int healthCheckTimeout)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: AppSettingProps.safeFromJson)  AppSettingProps appSetting,  List<Profile> profiles,  List<HotKeyAction> hotKeyActions,  String? currentProfileId,  bool overrideDns,  bool overrideNtp,  bool overrideSniffer,  bool overrideTunnel,  bool overrideExperimental,  DAV? dav,  NetworkProps networkProps, @JsonKey(fromJson: VpnProps.safeFromJson)  VpnProps vpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson)  ThemeProps themeProps,  ProxiesStyle proxiesStyle,  TrafficStatsProps trafficStatsProps,  WindowProps windowProps, @JsonKey(fromJson: ClashConfig.safeFormJson)  ClashConfig patchClashConfig,  ScriptProps scriptProps,  ManagedProps managedProps,  List<ProxyNode> nodes,  String nodeExcludeFilter,  int healthCheckTimeout,  int? testInterval,  int? testTolerance,  bool delayHistoryEnabled,  bool smartTakeoverEnabled,  bool smartNetworkEnabled,  String smartSensitivity,  bool weakNetworkEnabled)  $default,) {final _that = this;
 switch (_that) {
 case _Config():
-return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.currentProfileId,_that.overrideDns,_that.overrideNtp,_that.overrideSniffer,_that.overrideTunnel,_that.overrideExperimental,_that.dav,_that.networkProps,_that.vpnProps,_that.themeProps,_that.proxiesStyle,_that.trafficStatsProps,_that.windowProps,_that.patchClashConfig,_that.scriptProps,_that.managedProps,_that.nodes,_that.nodeExcludeFilter,_that.healthCheckTimeout);case _:
+return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.currentProfileId,_that.overrideDns,_that.overrideNtp,_that.overrideSniffer,_that.overrideTunnel,_that.overrideExperimental,_that.dav,_that.networkProps,_that.vpnProps,_that.themeProps,_that.proxiesStyle,_that.trafficStatsProps,_that.windowProps,_that.patchClashConfig,_that.scriptProps,_that.managedProps,_that.nodes,_that.nodeExcludeFilter,_that.healthCheckTimeout,_that.testInterval,_that.testTolerance,_that.delayHistoryEnabled,_that.smartTakeoverEnabled,_that.smartNetworkEnabled,_that.smartSensitivity,_that.weakNetworkEnabled);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4164,10 +4550,10 @@ return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.curren
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: AppSettingProps.safeFromJson)  AppSettingProps appSetting,  List<Profile> profiles,  List<HotKeyAction> hotKeyActions,  String? currentProfileId,  bool overrideDns,  bool overrideNtp,  bool overrideSniffer,  bool overrideTunnel,  bool overrideExperimental,  DAV? dav,  NetworkProps networkProps, @JsonKey(fromJson: VpnProps.safeFromJson)  VpnProps vpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson)  ThemeProps themeProps,  ProxiesStyle proxiesStyle,  TrafficStatsProps trafficStatsProps,  WindowProps windowProps, @JsonKey(fromJson: ClashConfig.safeFormJson)  ClashConfig patchClashConfig,  ScriptProps scriptProps,  ManagedProps managedProps,  List<ProxyNode> nodes,  String nodeExcludeFilter,  int healthCheckTimeout)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: AppSettingProps.safeFromJson)  AppSettingProps appSetting,  List<Profile> profiles,  List<HotKeyAction> hotKeyActions,  String? currentProfileId,  bool overrideDns,  bool overrideNtp,  bool overrideSniffer,  bool overrideTunnel,  bool overrideExperimental,  DAV? dav,  NetworkProps networkProps, @JsonKey(fromJson: VpnProps.safeFromJson)  VpnProps vpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson)  ThemeProps themeProps,  ProxiesStyle proxiesStyle,  TrafficStatsProps trafficStatsProps,  WindowProps windowProps, @JsonKey(fromJson: ClashConfig.safeFormJson)  ClashConfig patchClashConfig,  ScriptProps scriptProps,  ManagedProps managedProps,  List<ProxyNode> nodes,  String nodeExcludeFilter,  int healthCheckTimeout,  int? testInterval,  int? testTolerance,  bool delayHistoryEnabled,  bool smartTakeoverEnabled,  bool smartNetworkEnabled,  String smartSensitivity,  bool weakNetworkEnabled)?  $default,) {final _that = this;
 switch (_that) {
 case _Config() when $default != null:
-return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.currentProfileId,_that.overrideDns,_that.overrideNtp,_that.overrideSniffer,_that.overrideTunnel,_that.overrideExperimental,_that.dav,_that.networkProps,_that.vpnProps,_that.themeProps,_that.proxiesStyle,_that.trafficStatsProps,_that.windowProps,_that.patchClashConfig,_that.scriptProps,_that.managedProps,_that.nodes,_that.nodeExcludeFilter,_that.healthCheckTimeout);case _:
+return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.currentProfileId,_that.overrideDns,_that.overrideNtp,_that.overrideSniffer,_that.overrideTunnel,_that.overrideExperimental,_that.dav,_that.networkProps,_that.vpnProps,_that.themeProps,_that.proxiesStyle,_that.trafficStatsProps,_that.windowProps,_that.patchClashConfig,_that.scriptProps,_that.managedProps,_that.nodes,_that.nodeExcludeFilter,_that.healthCheckTimeout,_that.testInterval,_that.testTolerance,_that.delayHistoryEnabled,_that.smartTakeoverEnabled,_that.smartNetworkEnabled,_that.smartSensitivity,_that.weakNetworkEnabled);case _:
   return null;
 
 }
@@ -4179,7 +4565,7 @@ return $default(_that.appSetting,_that.profiles,_that.hotKeyActions,_that.curren
 @JsonSerializable()
 
 class _Config implements Config {
-  const _Config({@JsonKey(fromJson: AppSettingProps.safeFromJson) this.appSetting = defaultAppSettingProps,  List<Profile> profiles = const [],  List<HotKeyAction> hotKeyActions = const [], this.currentProfileId, this.overrideDns = false, this.overrideNtp = false, this.overrideSniffer = false, this.overrideTunnel = false, this.overrideExperimental = false, this.dav, this.networkProps = defaultNetworkProps, @JsonKey(fromJson: VpnProps.safeFromJson) this.vpnProps = defaultVpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson) required this.themeProps, this.proxiesStyle = defaultProxiesStyle, this.trafficStatsProps = defaultTrafficStatsProps, this.windowProps = defaultWindowProps, @JsonKey(fromJson: ClashConfig.safeFormJson) this.patchClashConfig = defaultClashConfig, this.scriptProps = const ScriptProps(), this.managedProps = const ManagedProps(),  List<ProxyNode> nodes = const [], this.nodeExcludeFilter = '', this.healthCheckTimeout = 5000}): _profiles = profiles,_hotKeyActions = hotKeyActions,_nodes = nodes;
+  const _Config({@JsonKey(fromJson: AppSettingProps.safeFromJson) this.appSetting = defaultAppSettingProps,  List<Profile> profiles = const [],  List<HotKeyAction> hotKeyActions = const [], this.currentProfileId, this.overrideDns = false, this.overrideNtp = false, this.overrideSniffer = false, this.overrideTunnel = false, this.overrideExperimental = false, this.dav, this.networkProps = defaultNetworkProps, @JsonKey(fromJson: VpnProps.safeFromJson) this.vpnProps = defaultVpnProps, @JsonKey(fromJson: ThemeProps.safeFromJson) required this.themeProps, this.proxiesStyle = defaultProxiesStyle, this.trafficStatsProps = defaultTrafficStatsProps, this.windowProps = defaultWindowProps, @JsonKey(fromJson: ClashConfig.safeFormJson) this.patchClashConfig = defaultClashConfig, this.scriptProps = const ScriptProps(), this.managedProps = const ManagedProps(),  List<ProxyNode> nodes = const [], this.nodeExcludeFilter = '', this.healthCheckTimeout = 5000, this.testInterval, this.testTolerance, this.delayHistoryEnabled = false, this.smartTakeoverEnabled = false, this.smartNetworkEnabled = true, this.smartSensitivity = 'balanced', this.weakNetworkEnabled = true}): _profiles = profiles,_hotKeyActions = hotKeyActions,_nodes = nodes;
   factory _Config.fromJson(Map<String, dynamic> json) => _$ConfigFromJson(json);
 
 @override@JsonKey(fromJson: AppSettingProps.safeFromJson) final  AppSettingProps appSetting;
@@ -4222,6 +4608,13 @@ class _Config implements Config {
 
 @override@JsonKey() final  String nodeExcludeFilter;
 @override@JsonKey() final  int healthCheckTimeout;
+@override final  int? testInterval;
+@override final  int? testTolerance;
+@override@JsonKey() final  bool delayHistoryEnabled;
+@override@JsonKey() final  bool smartTakeoverEnabled;
+@override@JsonKey() final  bool smartNetworkEnabled;
+@override@JsonKey() final  String smartSensitivity;
+@override@JsonKey() final  bool weakNetworkEnabled;
 
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
@@ -4236,18 +4629,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Config&&(identical(other.appSetting, appSetting) || other.appSetting == appSetting)&&const DeepCollectionEquality().equals(other.profiles, _profiles)&&const DeepCollectionEquality().equals(other.hotKeyActions, _hotKeyActions)&&(identical(other.currentProfileId, currentProfileId) || other.currentProfileId == currentProfileId)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.overrideNtp, overrideNtp) || other.overrideNtp == overrideNtp)&&(identical(other.overrideSniffer, overrideSniffer) || other.overrideSniffer == overrideSniffer)&&(identical(other.overrideTunnel, overrideTunnel) || other.overrideTunnel == overrideTunnel)&&(identical(other.overrideExperimental, overrideExperimental) || other.overrideExperimental == overrideExperimental)&&(identical(other.dav, dav) || other.dav == dav)&&(identical(other.networkProps, networkProps) || other.networkProps == networkProps)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.themeProps, themeProps) || other.themeProps == themeProps)&&(identical(other.proxiesStyle, proxiesStyle) || other.proxiesStyle == proxiesStyle)&&(identical(other.trafficStatsProps, trafficStatsProps) || other.trafficStatsProps == trafficStatsProps)&&(identical(other.windowProps, windowProps) || other.windowProps == windowProps)&&(identical(other.patchClashConfig, patchClashConfig) || other.patchClashConfig == patchClashConfig)&&(identical(other.scriptProps, scriptProps) || other.scriptProps == scriptProps)&&(identical(other.managedProps, managedProps) || other.managedProps == managedProps)&&const DeepCollectionEquality().equals(other.nodes, _nodes)&&(identical(other.nodeExcludeFilter, nodeExcludeFilter) || other.nodeExcludeFilter == nodeExcludeFilter)&&(identical(other.healthCheckTimeout, healthCheckTimeout) || other.healthCheckTimeout == healthCheckTimeout));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Config&&(identical(other.appSetting, appSetting) || other.appSetting == appSetting)&&const DeepCollectionEquality().equals(other.profiles, _profiles)&&const DeepCollectionEquality().equals(other.hotKeyActions, _hotKeyActions)&&(identical(other.currentProfileId, currentProfileId) || other.currentProfileId == currentProfileId)&&(identical(other.overrideDns, overrideDns) || other.overrideDns == overrideDns)&&(identical(other.overrideNtp, overrideNtp) || other.overrideNtp == overrideNtp)&&(identical(other.overrideSniffer, overrideSniffer) || other.overrideSniffer == overrideSniffer)&&(identical(other.overrideTunnel, overrideTunnel) || other.overrideTunnel == overrideTunnel)&&(identical(other.overrideExperimental, overrideExperimental) || other.overrideExperimental == overrideExperimental)&&(identical(other.dav, dav) || other.dav == dav)&&(identical(other.networkProps, networkProps) || other.networkProps == networkProps)&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.themeProps, themeProps) || other.themeProps == themeProps)&&(identical(other.proxiesStyle, proxiesStyle) || other.proxiesStyle == proxiesStyle)&&(identical(other.trafficStatsProps, trafficStatsProps) || other.trafficStatsProps == trafficStatsProps)&&(identical(other.windowProps, windowProps) || other.windowProps == windowProps)&&(identical(other.patchClashConfig, patchClashConfig) || other.patchClashConfig == patchClashConfig)&&(identical(other.scriptProps, scriptProps) || other.scriptProps == scriptProps)&&(identical(other.managedProps, managedProps) || other.managedProps == managedProps)&&const DeepCollectionEquality().equals(other.nodes, _nodes)&&(identical(other.nodeExcludeFilter, nodeExcludeFilter) || other.nodeExcludeFilter == nodeExcludeFilter)&&(identical(other.healthCheckTimeout, healthCheckTimeout) || other.healthCheckTimeout == healthCheckTimeout)&&(identical(other.testInterval, testInterval) || other.testInterval == testInterval)&&(identical(other.testTolerance, testTolerance) || other.testTolerance == testTolerance)&&(identical(other.delayHistoryEnabled, delayHistoryEnabled) || other.delayHistoryEnabled == delayHistoryEnabled)&&(identical(other.smartTakeoverEnabled, smartTakeoverEnabled) || other.smartTakeoverEnabled == smartTakeoverEnabled)&&(identical(other.smartNetworkEnabled, smartNetworkEnabled) || other.smartNetworkEnabled == smartNetworkEnabled)&&(identical(other.smartSensitivity, smartSensitivity) || other.smartSensitivity == smartSensitivity)&&(identical(other.weakNetworkEnabled, weakNetworkEnabled) || other.weakNetworkEnabled == weakNetworkEnabled));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,appSetting,const DeepCollectionEquality().hash(_profiles),const DeepCollectionEquality().hash(_hotKeyActions),currentProfileId,overrideDns,overrideNtp,overrideSniffer,overrideTunnel,overrideExperimental,dav,networkProps,vpnProps,themeProps,proxiesStyle,trafficStatsProps,windowProps,patchClashConfig,scriptProps,managedProps,const DeepCollectionEquality().hash(_nodes),nodeExcludeFilter,healthCheckTimeout]);
+    return Object.hashAll([runtimeType,appSetting,const DeepCollectionEquality().hash(_profiles),const DeepCollectionEquality().hash(_hotKeyActions),currentProfileId,overrideDns,overrideNtp,overrideSniffer,overrideTunnel,overrideExperimental,dav,networkProps,vpnProps,themeProps,proxiesStyle,trafficStatsProps,windowProps,patchClashConfig,scriptProps,managedProps,const DeepCollectionEquality().hash(_nodes),nodeExcludeFilter,healthCheckTimeout,testInterval,testTolerance,delayHistoryEnabled,smartTakeoverEnabled,smartNetworkEnabled,smartSensitivity,weakNetworkEnabled]);
 }
 
 @override
 String toString() {
-    return 'Config(appSetting: $appSetting, profiles: $profiles, hotKeyActions: $hotKeyActions, currentProfileId: $currentProfileId, overrideDns: $overrideDns, overrideNtp: $overrideNtp, overrideSniffer: $overrideSniffer, overrideTunnel: $overrideTunnel, overrideExperimental: $overrideExperimental, dav: $dav, networkProps: $networkProps, vpnProps: $vpnProps, themeProps: $themeProps, proxiesStyle: $proxiesStyle, trafficStatsProps: $trafficStatsProps, windowProps: $windowProps, patchClashConfig: $patchClashConfig, scriptProps: $scriptProps, managedProps: $managedProps, nodes: $nodes, nodeExcludeFilter: $nodeExcludeFilter, healthCheckTimeout: $healthCheckTimeout)';
+    return 'Config(appSetting: $appSetting, profiles: $profiles, hotKeyActions: $hotKeyActions, currentProfileId: $currentProfileId, overrideDns: $overrideDns, overrideNtp: $overrideNtp, overrideSniffer: $overrideSniffer, overrideTunnel: $overrideTunnel, overrideExperimental: $overrideExperimental, dav: $dav, networkProps: $networkProps, vpnProps: $vpnProps, themeProps: $themeProps, proxiesStyle: $proxiesStyle, trafficStatsProps: $trafficStatsProps, windowProps: $windowProps, patchClashConfig: $patchClashConfig, scriptProps: $scriptProps, managedProps: $managedProps, nodes: $nodes, nodeExcludeFilter: $nodeExcludeFilter, healthCheckTimeout: $healthCheckTimeout, testInterval: $testInterval, testTolerance: $testTolerance, delayHistoryEnabled: $delayHistoryEnabled, smartTakeoverEnabled: $smartTakeoverEnabled, smartNetworkEnabled: $smartNetworkEnabled, smartSensitivity: $smartSensitivity, weakNetworkEnabled: $weakNetworkEnabled)';
 }
 
 
@@ -4258,7 +4651,7 @@ abstract mixin class _$ConfigCopyWith<$Res> implements $ConfigCopyWith<$Res> {
   factory _$ConfigCopyWith(_Config value, $Res Function(_Config) _then) = __$ConfigCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: AppSettingProps.safeFromJson) AppSettingProps appSetting, List<Profile> profiles, List<HotKeyAction> hotKeyActions, String? currentProfileId, bool overrideDns, bool overrideNtp, bool overrideSniffer, bool overrideTunnel, bool overrideExperimental, DAV? dav, NetworkProps networkProps,@JsonKey(fromJson: VpnProps.safeFromJson) VpnProps vpnProps,@JsonKey(fromJson: ThemeProps.safeFromJson) ThemeProps themeProps, ProxiesStyle proxiesStyle, TrafficStatsProps trafficStatsProps, WindowProps windowProps,@JsonKey(fromJson: ClashConfig.safeFormJson) ClashConfig patchClashConfig, ScriptProps scriptProps, ManagedProps managedProps, List<ProxyNode> nodes, String nodeExcludeFilter, int healthCheckTimeout
+@JsonKey(fromJson: AppSettingProps.safeFromJson) AppSettingProps appSetting, List<Profile> profiles, List<HotKeyAction> hotKeyActions, String? currentProfileId, bool overrideDns, bool overrideNtp, bool overrideSniffer, bool overrideTunnel, bool overrideExperimental, DAV? dav, NetworkProps networkProps,@JsonKey(fromJson: VpnProps.safeFromJson) VpnProps vpnProps,@JsonKey(fromJson: ThemeProps.safeFromJson) ThemeProps themeProps, ProxiesStyle proxiesStyle, TrafficStatsProps trafficStatsProps, WindowProps windowProps,@JsonKey(fromJson: ClashConfig.safeFormJson) ClashConfig patchClashConfig, ScriptProps scriptProps, ManagedProps managedProps, List<ProxyNode> nodes, String nodeExcludeFilter, int healthCheckTimeout, int? testInterval, int? testTolerance, bool delayHistoryEnabled, bool smartTakeoverEnabled, bool smartNetworkEnabled, String smartSensitivity, bool weakNetworkEnabled
 });
 
 
@@ -4275,7 +4668,7 @@ class __$ConfigCopyWithImpl<$Res>
 
 /// Create a copy of Config
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? appSetting = null,Object? profiles = null,Object? hotKeyActions = null,Object? currentProfileId = freezed,Object? overrideDns = null,Object? overrideNtp = null,Object? overrideSniffer = null,Object? overrideTunnel = null,Object? overrideExperimental = null,Object? dav = freezed,Object? networkProps = null,Object? vpnProps = null,Object? themeProps = null,Object? proxiesStyle = null,Object? trafficStatsProps = null,Object? windowProps = null,Object? patchClashConfig = null,Object? scriptProps = null,Object? managedProps = null,Object? nodes = null,Object? nodeExcludeFilter = null,Object? healthCheckTimeout = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? appSetting = null,Object? profiles = null,Object? hotKeyActions = null,Object? currentProfileId = freezed,Object? overrideDns = null,Object? overrideNtp = null,Object? overrideSniffer = null,Object? overrideTunnel = null,Object? overrideExperimental = null,Object? dav = freezed,Object? networkProps = null,Object? vpnProps = null,Object? themeProps = null,Object? proxiesStyle = null,Object? trafficStatsProps = null,Object? windowProps = null,Object? patchClashConfig = null,Object? scriptProps = null,Object? managedProps = null,Object? nodes = null,Object? nodeExcludeFilter = null,Object? healthCheckTimeout = null,Object? testInterval = freezed,Object? testTolerance = freezed,Object? delayHistoryEnabled = null,Object? smartTakeoverEnabled = null,Object? smartNetworkEnabled = null,Object? smartSensitivity = null,Object? weakNetworkEnabled = null,}) {
   return _then(_Config(
 appSetting: null == appSetting ? _self.appSetting : appSetting // ignore: cast_nullable_to_non_nullable
 as AppSettingProps,profiles: null == profiles ? _self._profiles : profiles // ignore: cast_nullable_to_non_nullable
@@ -4299,7 +4692,14 @@ as ScriptProps,managedProps: null == managedProps ? _self.managedProps : managed
 as ManagedProps,nodes: null == nodes ? _self._nodes : nodes // ignore: cast_nullable_to_non_nullable
 as List<ProxyNode>,nodeExcludeFilter: null == nodeExcludeFilter ? _self.nodeExcludeFilter : nodeExcludeFilter // ignore: cast_nullable_to_non_nullable
 as String,healthCheckTimeout: null == healthCheckTimeout ? _self.healthCheckTimeout : healthCheckTimeout // ignore: cast_nullable_to_non_nullable
-as int,
+as int,testInterval: freezed == testInterval ? _self.testInterval : testInterval // ignore: cast_nullable_to_non_nullable
+as int?,testTolerance: freezed == testTolerance ? _self.testTolerance : testTolerance // ignore: cast_nullable_to_non_nullable
+as int?,delayHistoryEnabled: null == delayHistoryEnabled ? _self.delayHistoryEnabled : delayHistoryEnabled // ignore: cast_nullable_to_non_nullable
+as bool,smartTakeoverEnabled: null == smartTakeoverEnabled ? _self.smartTakeoverEnabled : smartTakeoverEnabled // ignore: cast_nullable_to_non_nullable
+as bool,smartNetworkEnabled: null == smartNetworkEnabled ? _self.smartNetworkEnabled : smartNetworkEnabled // ignore: cast_nullable_to_non_nullable
+as bool,smartSensitivity: null == smartSensitivity ? _self.smartSensitivity : smartSensitivity // ignore: cast_nullable_to_non_nullable
+as String,weakNetworkEnabled: null == weakNetworkEnabled ? _self.weakNetworkEnabled : weakNetworkEnabled // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

@@ -790,10 +790,10 @@ class AppLocalizations {
     );
   }
 
-  /// `How long the pointer hovers over the sidebar before the flyout opens.`
+  /// `How long the pointer hovers over the navigation before the flyout opens.`
   String get sidebarFlyoutDelayDesc {
     return Intl.message(
-      'How long the pointer hovers over the sidebar before the flyout opens.',
+      'How long the pointer hovers over the navigation before the flyout opens.',
       name: 'sidebarFlyoutDelayDesc',
       desc: '',
       args: [],
@@ -905,10 +905,10 @@ class AppLocalizations {
     );
   }
 
-  /// `A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.`
+  /// `A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed) creates the TUN device; nothing else to install.`
   String get tun2socksGuidePrereq {
     return Intl.message(
-      'A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.',
+      'A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed) creates the TUN device; nothing else to install.',
       name: 'tun2socksGuidePrereq',
       desc: '',
       args: [],
@@ -1095,6 +1095,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Mesh Networking`
+  String get toolsSectionMesh {
+    return Intl.message(
+      'Mesh Networking',
+      name: 'toolsSectionMesh',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `App`
   String get toolsSectionApp {
     return Intl.message('App', name: 'toolsSectionApp', desc: '', args: []);
@@ -1103,6 +1113,16 @@ class AppLocalizations {
   /// `Profile`
   String get profile {
     return Intl.message('Profile', name: 'profile', desc: '', args: []);
+  }
+
+  /// `Profile management`
+  String get profileManage {
+    return Intl.message(
+      'Profile management',
+      name: 'profileManage',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Profiles`
@@ -1540,6 +1560,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Allow direct QUIC`
+  String get allowDirectQuic {
+    return Intl.message(
+      'Allow direct QUIC',
+      name: 'allowDirectQuic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow direct QUIC, block proxied QUIC`
+  String get allowDirectQuicDesc {
+    return Intl.message(
+      'Allow direct QUIC, block proxied QUIC',
+      name: 'allowDirectQuicDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `High Priority`
   String get notificationHighPriority {
     return Intl.message(
@@ -1875,10 +1915,10 @@ class AppLocalizations {
     return Intl.message('VPN', name: 'vpn', desc: '', args: []);
   }
 
-  /// `Use TUN to take over device traffic`
+  /// `On with system proxy by default`
   String get tunDesc {
     return Intl.message(
-      'Use TUN to take over device traffic',
+      'On with system proxy by default',
       name: 'tunDesc',
       desc: '',
       args: [],
@@ -2350,10 +2390,10 @@ class AppLocalizations {
     return Intl.message('Auto Update', name: 'autoUpdate', desc: '', args: []);
   }
 
-  /// `Update this subscription automatically at the set interval`
+  /// `Auto-update at the set interval`
   String get autoUpdateDesc {
     return Intl.message(
-      'Update this subscription automatically at the set interval',
+      'Auto-update at the set interval',
       name: 'autoUpdateDesc',
       desc: '',
       args: [],
@@ -2545,6 +2585,16 @@ class AppLocalizations {
     return Intl.message('Sort by Name', name: 'nameSort', desc: '', args: []);
   }
 
+  /// `Sort by Health`
+  String get healthSort {
+    return Intl.message(
+      'Sort by Health',
+      name: 'healthSort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Please upload a file`
   String get pleaseUploadFile {
     return Intl.message(
@@ -2640,6 +2690,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Changes take effect after reconnecting`
+  String get accessPendingReconnect {
+    return Intl.message(
+      'Changes take effect after reconnecting',
+      name: 'accessPendingReconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reconnect now`
+  String get accessReconnectNow {
+    return Intl.message(
+      'Reconnect now',
+      name: 'accessReconnectNow',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Per-App Routing Guide`
   String get accessGuideTitle {
     return Intl.message(
@@ -2660,10 +2730,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Per-app routing lets you choose, app by app, whether an app's traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode's default.`
+  /// `Per-app routing lets you choose, app by app, whether an app's traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode's default. If the VPN is already running, changes to the switch, mode or lists take effect only after you reconnect — the page shows a reminder with a one-tap reconnect.`
   String get accessGuideWhatBody {
     return Intl.message(
-      'Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.',
+      'Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default. If the VPN is already running, changes to the switch, mode or lists take effect only after you reconnect — the page shows a reminder with a one-tap reconnect.',
       name: 'accessGuideWhatBody',
       desc: '',
       args: [],
@@ -2685,6 +2755,56 @@ class AppLocalizations {
     return Intl.message(
       'To build the app list on the previous screen, this app declares Android\'s QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.',
       name: 'accessGuideAppListBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Permissions`
+  String get privacyPermissionsTitle {
+    return Intl.message(
+      'Permissions',
+      name: 'privacyPermissionsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install updates (Android)`
+  String get privacyPermInstallTitle {
+    return Intl.message(
+      'Install updates (Android)',
+      name: 'privacyPermInstallTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This app declares Android's REQUEST_INSTALL_PACKAGES permission only so it can hand a downloaded, verified update package to the system installer when you choose to update in the app. It never installs anything silently: Android shows its own confirmation, and you can decline. No other package is installed by this permission.`
+  String get privacyPermInstallBody {
+    return Intl.message(
+      'This app declares Android\'s REQUEST_INSTALL_PACKAGES permission only so it can hand a downloaded, verified update package to the system installer when you choose to update in the app. It never installs anything silently: Android shows its own confirmation, and you can decline. No other package is installed by this permission.',
+      name: 'privacyPermInstallBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local network access (Android)`
+  String get privacyPermLocalNetworkTitle {
+    return Intl.message(
+      'Local network access (Android)',
+      name: 'privacyPermLocalNetworkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This app declares Android's ACCESS_LOCAL_NETWORK permission so the core can reach devices on your own local network — for example a home router, NAS, printer or another device on your tailnet — when your rules send that traffic direct or through the built-in Tailscale entry. It is not used to scan or inventory your network, and nothing about your local devices is uploaded or written into backups or logs.`
+  String get privacyPermLocalNetworkBody {
+    return Intl.message(
+      'This app declares Android\'s ACCESS_LOCAL_NETWORK permission so the core can reach devices on your own local network — for example a home router, NAS, printer or another device on your tailnet — when your rules send that traffic direct or through the built-in Tailscale entry. It is not used to scan or inventory your network, and nothing about your local devices is uploaded or written into backups or logs.',
+      name: 'privacyPermLocalNetworkBody',
       desc: '',
       args: [],
     );
@@ -2890,10 +3010,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Show sidebar settings hover card`
+  /// `Show navigation settings hover card`
   String get sidebarFlyoutDesc {
     return Intl.message(
-      'Show sidebar settings hover card',
+      'Show navigation settings hover card',
       name: 'sidebarFlyoutDesc',
       desc: '',
       args: [],
@@ -3100,6 +3220,56 @@ class AppLocalizations {
     );
   }
 
+  /// `Fetching the backup list from the server…`
+  String get restoreStageListing {
+    return Intl.message(
+      'Fetching the backup list from the server…',
+      name: 'restoreStageListing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloading the backup ({size})…`
+  String restoreStageDownloading(Object size) {
+    return Intl.message(
+      'Downloading the backup ($size)…',
+      name: 'restoreStageDownloading',
+      desc: '',
+      args: [size],
+    );
+  }
+
+  /// `Decrypting and reading the backup…`
+  String get restoreStageDecrypting {
+    return Intl.message(
+      'Decrypting and reading the backup…',
+      name: 'restoreStageDecrypting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applying the backup, please keep the app open…`
+  String get restoreStageApplying {
+    return Intl.message(
+      'Applying the backup, please keep the app open…',
+      name: 'restoreStageApplying',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A restore is already in progress. Please wait for it to finish.`
+  String get restoreInProgress {
+    return Intl.message(
+      'A restore is already in progress. Please wait for it to finish.',
+      name: 'restoreInProgress',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Backup Successful`
   String get backupSuccess {
     return Intl.message(
@@ -3120,10 +3290,10 @@ class AppLocalizations {
     );
   }
 
-  /// `AES-256 encrypted, leave blank for none`
+  /// `AES-256 encrypted; blank for none`
   String get backupPasswordDesc {
     return Intl.message(
-      'AES-256 encrypted, leave blank for none',
+      'AES-256 encrypted; blank for none',
       name: 'backupPasswordDesc',
       desc: '',
       args: [],
@@ -3355,6 +3525,26 @@ class AppLocalizations {
     return Intl.message(
       'Enable Anyway',
       name: 'backupEnableAnyway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export Anyway`
+  String get backupExportAnyway {
+    return Intl.message(
+      'Export Anyway',
+      name: 'backupExportAnyway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No backup password is set, so this backup file will not be encrypted. The backup contains your subscription URLs and account credentials — anyone who can read the file can read them. If the file may leave this device or be stored somewhere not fully trusted, cancel and set a backup password first.`
+  String get backupUnencryptedLocalWarning {
+    return Intl.message(
+      'No backup password is set, so this backup file will not be encrypted. The backup contains your subscription URLs and account credentials — anyone who can read the file can read them. If the file may leave this device or be stored somewhere not fully trusted, cancel and set a backup password first.',
+      name: 'backupUnencryptedLocalWarning',
       desc: '',
       args: [],
     );
@@ -3720,10 +3910,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Allow DNS answers with IPv6 addresses; turn off if your network has no IPv6`
+  /// `Allow IPv6 addresses in DNS answers`
   String get dnsIpv6Desc {
     return Intl.message(
-      'Allow DNS answers with IPv6 addresses; turn off if your network has no IPv6',
+      'Allow IPv6 addresses in DNS answers',
       name: 'dnsIpv6Desc',
       desc: '',
       args: [],
@@ -3740,21 +3930,61 @@ class AppLocalizations {
     return Intl.message('General', name: 'general', desc: '', args: []);
   }
 
-  /// `Attach HTTP proxy to VpnService`
+  /// `On with VPN by default`
   String get vpnSystemProxyDesc {
     return Intl.message(
-      'Attach HTTP proxy to VpnService',
+      'On with VPN by default',
       name: 'vpnSystemProxyDesc',
       desc: '',
       args: [],
     );
   }
 
-  /// `Set system proxy`
+  /// `System proxy on Android`
+  String get vpnSystemProxyGuideTitle {
+    return Intl.message(
+      'System proxy on Android',
+      name: 'vpnSystemProxyGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device's mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nIt only takes effect while the VPN is running (Android 10+). If the VPN is off, this switch is just remembered and does nothing on its own, unlike the desktop system proxy which works without TUN. Changing it while running needs a VPN restart to apply.`
+  String get vpnSystemProxyGuideBody {
+    return Intl.message(
+      'On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device\'s mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nIt only takes effect while the VPN is running (Android 10+). If the VPN is off, this switch is just remembered and does nothing on its own, unlike the desktop system proxy which works without TUN. Changing it while running needs a VPN restart to apply.',
+      name: 'vpnSystemProxyGuideBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On with TUN by default`
   String get systemProxyDesc {
     return Intl.message(
-      'Set system proxy',
+      'On with TUN by default',
       name: 'systemProxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN and system proxy: why both on`
+  String get dualSwitchGuideTitle {
+    return Intl.message(
+      'TUN and system proxy: why both on',
+      name: 'dualSwitchGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device's mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy is attached to the VPN (VpnService) and only takes effect while the VPN runs. With the VPN off, that switch is just remembered and does nothing on its own.`
+  String get dualSwitchGuideBody {
+    return Intl.message(
+      'On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device\'s mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy is attached to the VPN (VpnService) and only takes effect while the VPN runs. With the VPN off, that switch is just remembered and does nothing on its own.',
+      name: 'dualSwitchGuideBody',
       desc: '',
       args: [],
     );
@@ -4090,24 +4320,14 @@ class AppLocalizations {
     return Intl.message('Min', name: 'min', desc: '', args: []);
   }
 
-  /// `Tab`
-  String get tab {
-    return Intl.message('Tab', name: 'tab', desc: '', args: []);
-  }
-
-  /// `List`
-  String get list {
-    return Intl.message('List', name: 'list', desc: '', args: []);
-  }
-
   /// `Delay`
   String get delay {
     return Intl.message('Delay', name: 'delay', desc: '', args: []);
   }
 
-  /// `Style`
-  String get style {
-    return Intl.message('Style', name: 'style', desc: '', args: []);
+  /// `Health`
+  String get health {
+    return Intl.message('Health', name: 'health', desc: '', args: []);
   }
 
   /// `Size`
@@ -5454,10 +5674,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Maps sniffed domains back to connections using DNS results for more accurate routing`
+  /// `Map domains back to connections via DNS`
   String get forceDnsMappingDesc {
     return Intl.message(
-      'Maps sniffed domains back to connections using DNS results for more accurate routing',
+      'Map domains back to connections via DNS',
       name: 'forceDnsMappingDesc',
       desc: '',
       args: [],
@@ -5474,10 +5694,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When a connection has only an IP and no domain, still try to identify its target`
+  /// `Identify targets even with IP only`
   String get parsePureIpDesc {
     return Intl.message(
-      'When a connection has only an IP and no domain, still try to identify its target',
+      'Identify targets even with IP only',
       name: 'parsePureIpDesc',
       desc: '',
       args: [],
@@ -5494,10 +5714,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Route by the sniffed real domain instead of only the destination IP`
+  /// `Route by the sniffed real domain`
   String get overrideDestinationDesc {
     return Intl.message(
-      'Route by the sniffed real domain instead of only the destination IP',
+      'Route by the sniffed real domain',
       name: 'overrideDestinationDesc',
       desc: '',
       args: [],
@@ -5544,10 +5764,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Always inspect traffic for these domains to see where it really goes`
+  /// `Always inspect listed domains`
   String get forceDomainDesc {
     return Intl.message(
-      'Always inspect traffic for these domains to see where it really goes',
+      'Always inspect listed domains',
       name: 'forceDomainDesc',
       desc: '',
       args: [],
@@ -5844,10 +6064,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Stops QUIC from using segmentation offload; helps on network cards with compatibility issues`
+  /// `QUIC without segmentation offload`
   String get quicGoDisableGsoDesc {
     return Intl.message(
-      'Stops QUIC from using segmentation offload; helps on network cards with compatibility issues',
+      'QUIC without segmentation offload',
       name: 'quicGoDisableGsoDesc',
       desc: '',
       args: [],
@@ -5864,10 +6084,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Stops QUIC from using congestion-notification marks; can steady connections on some networks`
+  /// `QUIC without congestion marks`
   String get quicGoDisableEcnDesc {
     return Intl.message(
-      'Stops QUIC from using congestion-notification marks; can steady connections on some networks',
+      'QUIC without congestion marks',
       name: 'quicGoDisableEcnDesc',
       desc: '',
       args: [],
@@ -5884,10 +6104,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Converts IP4P-format addresses to plain IPv6 before dialing; rarely needs changing`
+  /// `Convert IP4P addresses to plain IPv6`
   String get dialerIp4pConvertDesc {
     return Intl.message(
-      'Converts IP4P-format addresses to plain IPv6 before dialing; rarely needs changing',
+      'Convert IP4P addresses to plain IPv6',
       name: 'dialerIp4pConvertDesc',
       desc: '',
       args: [],
@@ -5914,10 +6134,10 @@ class AppLocalizations {
     return Intl.message('IP/CIDR', name: 'ipcidr', desc: '', args: []);
   }
 
-  /// `Answers in these ranges from the default DNS count as polluted; the fallback DNS is used instead`
+  /// `These ranges count as polluted; use fallback DNS`
   String get fallbackIpcidrDesc {
     return Intl.message(
-      'Answers in these ranges from the default DNS count as polluted; the fallback DNS is used instead',
+      'These ranges count as polluted; use fallback DNS',
       name: 'fallbackIpcidrDesc',
       desc: '',
       args: [],
@@ -6239,6 +6459,46 @@ class AppLocalizations {
     return Intl.message(
       'Active only when System Proxy is on',
       name: 'bypassDomainDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No bypass domains. Matching hosts will go through the system proxy. Tap below to restore the built-in defaults, or add your own with +.`
+  String get bypassDomainEmptyDesc {
+    return Intl.message(
+      'No bypass domains. Matching hosts will go through the system proxy. Tap below to restore the built-in defaults, or add your own with +.',
+      name: 'bypassDomainEmptyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hosts listed here skip the system proxy and connect directly; this only applies while System Proxy is on. The built-in defaults cover localhost and private LAN ranges so local services keep working. Use * as a wildcard, e.g. *.example.com. Clearing the list is respected and never refilled automatically; use Restore defaults to bring the built-in list back.`
+  String get bypassDomainGuideBody {
+    return Intl.message(
+      'Hosts listed here skip the system proxy and connect directly; this only applies while System Proxy is on. The built-in defaults cover localhost and private LAN ranges so local services keep working. Use * as a wildcard, e.g. *.example.com. Clearing the list is respected and never refilled automatically; use Restore defaults to bring the built-in list back.',
+      name: 'bypassDomainGuideBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore defaults`
+  String get restoreDefaults {
+    return Intl.message(
+      'Restore defaults',
+      name: 'restoreDefaults',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This list is empty. Tap + at the bottom right to add an entry.`
+  String get listEmptyDesc {
+    return Intl.message(
+      'This list is empty. Tap + at the bottom right to add an entry.',
+      name: 'listEmptyDesc',
       desc: '',
       args: [],
     );
@@ -6724,10 +6984,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Apply the override below to this profile before the core runs it`
+  /// `Apply overrides before the core runs`
   String get enableOverrideDesc {
     return Intl.message(
-      'Apply the override below to this profile before the core runs it',
+      'Apply overrides before the core runs',
       name: 'enableOverrideDesc',
       desc: '',
       args: [],
@@ -7984,6 +8244,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Live Heap`
+  String get liveHeap {
+    return Intl.message('Live Heap', name: 'liveHeap', desc: '', args: []);
+  }
+
+  /// `GC Runs / CPU`
+  String get gcStats {
+    return Intl.message('GC Runs / CPU', name: 'gcStats', desc: '', args: []);
+  }
+
   /// `Freed {size}`
   String memoryFreed(Object size) {
     return Intl.message(
@@ -8057,6 +8327,46 @@ class AppLocalizations {
   /// `GEO Load`
   String get geodataUse {
     return Intl.message('GEO Load', name: 'geodataUse', desc: '', args: []);
+  }
+
+  /// `Rule Entries`
+  String get ruleProviderEntries {
+    return Intl.message(
+      'Rule Entries',
+      name: 'ruleProviderEntries',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Provider Nodes`
+  String get proxyProviderNodes {
+    return Intl.message(
+      'Provider Nodes',
+      name: 'proxyProviderNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Live Connections`
+  String get liveConnections {
+    return Intl.message(
+      'Live Connections',
+      name: 'liveConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log / Request History`
+  String get historyEntries {
+    return Intl.message(
+      'Log / Request History',
+      name: 'historyEntries',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `{count}`
@@ -12858,10 +13168,10 @@ class AppLocalizations {
     );
   }
 
-  /// `DNS resolution also picks its server by the routing rules, same as traffic`
+  /// `DNS follows the routing rules too`
   String get respectRulesDesc {
     return Intl.message(
-      'DNS resolution also picks its server by the routing rules, same as traffic',
+      'DNS follows the routing rules too',
       name: 'respectRulesDesc',
       desc: '',
       args: [],
@@ -12908,10 +13218,10 @@ class AppLocalizations {
     );
   }
 
-  /// `In FakeIP mode, stop recording which domain each fake IP belongs to`
+  /// `Stop recording FakeIP domain mapping`
   String get fakeIpDisableMappingDesc {
     return Intl.message(
-      'In FakeIP mode, stop recording which domain each fake IP belongs to',
+      'Stop recording FakeIP domain mapping',
       name: 'fakeIpDisableMappingDesc',
       desc: '',
       args: [],
@@ -12938,10 +13248,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Domains on this list skip FakeIP and connect with their real addresses (needed for LAN devices and some games)`
+  /// `Listed domains skip FakeIP`
   String get fakeipFilterDesc {
     return Intl.message(
-      'Domains on this list skip FakeIP and connect with their real addresses (needed for LAN devices and some games)',
+      'Listed domains skip FakeIP',
       name: 'fakeipFilterDesc',
       desc: '',
       args: [],
@@ -12993,10 +13303,10 @@ class AppLocalizations {
     return Intl.message('Use Hosts', name: 'useHosts', desc: '', args: []);
   }
 
-  /// `When resolving, first check the fixed mappings in the hosts file`
+  /// `Check the hosts file first`
   String get useHostsDesc {
     return Intl.message(
-      'When resolving, first check the fixed mappings in the hosts file',
+      'Check the hosts file first',
       name: 'useHostsDesc',
       desc: '',
       args: [],
@@ -13093,10 +13403,10 @@ class AppLocalizations {
     );
   }
 
-  /// `When on, DNS for direct traffic also picks its server by the routing rules`
+  /// `Direct DNS follows routing rules too`
   String get directNameserverFollowPolicyDesc {
     return Intl.message(
-      'When on, DNS for direct traffic also picks its server by the routing rules',
+      'Direct DNS follows routing rules too',
       name: 'directNameserverFollowPolicyDesc',
       desc: '',
       args: [],
@@ -13153,10 +13463,10 @@ class AppLocalizations {
     return Intl.message('GeoIP Code', name: 'geoipCode', desc: '', args: []);
   }
 
-  /// `Judge fallback DNS answers by IP location to guard against polluted results`
+  /// `Check fallback DNS by IP location`
   String get geoipFilterDesc {
     return Intl.message(
-      'Judge fallback DNS answers by IP location to guard against polluted results',
+      'Check fallback DNS by IP location',
       name: 'geoipFilterDesc',
       desc: '',
       args: [],
@@ -13273,11 +13583,31 @@ class AppLocalizations {
     return Intl.message('Enable', name: 'chainEnable', desc: '', args: []);
   }
 
-  /// `Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.`
+  /// `True chained proxy, entry to exit`
   String get chainEnableDesc {
     return Intl.message(
-      'Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.',
+      'True chained proxy, entry to exit',
       name: 'chainEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv4 via public NAT64 gateways`
+  String get chainPublicNat64 {
+    return Intl.message(
+      'IPv4 via public NAT64 gateways',
+      name: 'chainPublicNat64',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.`
+  String get chainPublicNat64Desc {
+    return Intl.message(
+      'Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.',
+      name: 'chainPublicNat64Desc',
       desc: '',
       args: [],
     );
@@ -13408,10 +13738,10 @@ class AppLocalizations {
     );
   }
 
-  /// `The exit must come from another profile. Add one to configure it.`
+  /// `Exit must come from another profile`
   String get chainNoOtherProfilesDesc {
     return Intl.message(
-      'The exit must come from another profile. Add one to configure it.',
+      'Exit must come from another profile',
       name: 'chainNoOtherProfilesDesc',
       desc: '',
       args: [],
@@ -13568,26 +13898,6 @@ class AppLocalizations {
     return Intl.message(
       'Uses Mihomo GEOIP/GEOSITE China rules. Replaces only same-category China IP/domain rules; unrelated rules remain.',
       name: 'systemExplicitChinaDirectDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `China public DNS direct (privacy exception)`
-  String get systemExplicitChinaDnsDirect {
-    return Intl.message(
-      'China public DNS direct (privacy exception)',
-      name: 'systemExplicitChinaDnsDirect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.`
-  String get systemExplicitChinaDnsDirectDesc {
-    return Intl.message(
-      'Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.',
-      name: 'systemExplicitChinaDnsDirectDesc',
       desc: '',
       args: [],
     );
@@ -13813,10 +14123,10 @@ class AppLocalizations {
     );
   }
 
-  /// `China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.`
+  /// `China direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.`
   String get systemExplicitDirectExceptionModeDesc {
     return Intl.message(
-      'China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.',
+      'China direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.',
       name: 'systemExplicitDirectExceptionModeDesc',
       desc: '',
       args: [],
@@ -13833,10 +14143,10 @@ class AppLocalizations {
     );
   }
 
-  /// `China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.`
+  /// `China direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.`
   String get systemExplicitExceptionsInactiveDesc {
     return Intl.message(
-      'China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.',
+      'China direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.',
       name: 'systemExplicitExceptionsInactiveDesc',
       desc: '',
       args: [],
@@ -14538,10 +14848,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Add from the clipboard, a QR code, a file or manual input, or register WARP`
+  /// `Clipboard, QR code, file or manual`
   String get addNodeDesc {
     return Intl.message(
-      'Add from the clipboard, a QR code, a file or manual input, or register WARP',
+      'Clipboard, QR code, file or manual',
       name: 'addNodeDesc',
       desc: '',
       args: [],
@@ -15513,11 +15823,111 @@ class AppLocalizations {
     );
   }
 
+  /// `Chained nodes blocked (entry missing)`
+  String get converterPreviewFailClosedDialerLabel {
+    return Intl.message(
+      'Chained nodes blocked (entry missing)',
+      name: 'converterPreviewFailClosedDialerLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Proxy groups`
   String get converterPreviewGroupsLabel {
     return Intl.message(
       'Proxy groups',
       name: 'converterPreviewGroupsLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Readiness check: passed — nodes, groups and rule references are complete.`
+  String get converterReadinessOk {
+    return Intl.message(
+      'Readiness check: passed — nodes, groups and rule references are complete.',
+      name: 'converterReadinessOk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Readiness check found issues:`
+  String get converterReadinessIssues {
+    return Intl.message(
+      'Readiness check found issues:',
+      name: 'converterReadinessIssues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `no usable nodes`
+  String get converterReadinessNoProxies {
+    return Intl.message(
+      'no usable nodes',
+      name: 'converterReadinessNoProxies',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `duplicate node names`
+  String get converterReadinessDuplicate {
+    return Intl.message(
+      'duplicate node names',
+      name: 'converterReadinessDuplicate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `an empty group`
+  String get converterReadinessEmptyGroup {
+    return Intl.message(
+      'an empty group',
+      name: 'converterReadinessEmptyGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `a group references a missing member`
+  String get converterReadinessDanglingMember {
+    return Intl.message(
+      'a group references a missing member',
+      name: 'converterReadinessDanglingMember',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `a rule targets a missing group`
+  String get converterReadinessDanglingTarget {
+    return Intl.message(
+      'a rule targets a missing group',
+      name: 'converterReadinessDanglingTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `a rule references a missing rule set`
+  String get converterReadinessDanglingProvider {
+    return Intl.message(
+      'a rule references a missing rule set',
+      name: 'converterReadinessDanglingProvider',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `missing MATCH fallback rule`
+  String get converterReadinessMissingMatch {
+    return Intl.message(
+      'missing MATCH fallback rule',
+      name: 'converterReadinessMissingMatch',
       desc: '',
       args: [],
     );
@@ -15598,6 +16008,171 @@ class AppLocalizations {
     return Intl.message(
       'Connection failed: could not reach the server. Check your network, or try another node.',
       name: 'coreNodeConnectFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.`
+  String get coreMasqueTunnelClosed {
+    return Intl.message(
+      'Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.',
+      name: 'coreMasqueTunnelClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.`
+  String get coreWireGuardHandshakeFailed {
+    return Intl.message(
+      'Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.',
+      name: 'coreWireGuardHandshakeFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).`
+  String get chainWarnWgNoUdp {
+    return Intl.message(
+      'This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).',
+      name: 'chainWarnWgNoUdp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.`
+  String get chainWarnWgUdpUnknown {
+    return Intl.message(
+      'Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.',
+      name: 'chainWarnWgUdpUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.`
+  String get chainWarnIpv6OnlyOff {
+    return Intl.message(
+      'This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.',
+      name: 'chainWarnIpv6OnlyOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TCP entry with a UDP exit: WARP relay enabled automatically. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP); use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit.`
+  String get chainWarnEntryTcpOnly {
+    return Intl.message(
+      'TCP entry with a UDP exit: WARP relay enabled automatically. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP); use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit.',
+      name: 'chainWarnEntryTcpOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unsupported: self-built Cloudflare front + WireGuard/IPv6 exit. Cloudflare entries do not forward UDP, so the handshake cannot pass; the chain fell back to direct and may not connect. Use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit.`
+  String get chainWarnCfEntryWgUnsupported {
+    return Intl.message(
+      'Unsupported: self-built Cloudflare front + WireGuard/IPv6 exit. Cloudflare entries do not forward UDP, so the handshake cannot pass; the chain fell back to direct and may not connect. Use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit.',
+      name: 'chainWarnCfEntryWgUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP relay registration failed; the chain fell back to direct and may not connect. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP). Use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit; tap to retry manually — there is no automatic periodic retry.`
+  String get chainWarnWarpRelayFailed {
+    return Intl.message(
+      'WARP relay registration failed; the chain fell back to direct and may not connect. If the entry is a self-built Cloudflare front, pairing it with a WireGuard/IPv6 exit is unsupported (Cloudflare entries do not forward UDP). Use an airport / native-UDP entry, or pair the Cloudflare front with a TCP exit; tap to retry manually — there is no automatic periodic retry.',
+      name: 'chainWarnWarpRelayFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain form`
+  String get chainForm {
+    return Intl.message('Chain form', name: 'chainForm', desc: '', args: []);
+  }
+
+  /// `Direct (entry → exit)`
+  String get chainFormDirect {
+    return Intl.message(
+      'Direct (entry → exit)',
+      name: 'chainFormDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Translation relay (entry → WARP relay → exit)`
+  String get chainFormWarpRelay {
+    return Intl.message(
+      'Translation relay (entry → WARP relay → exit)',
+      name: 'chainFormWarpRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unsupported (self-built Cloudflare front → WireGuard/IPv6 exit)`
+  String get chainFormUnsupported {
+    return Intl.message(
+      'Unsupported (self-built Cloudflare front → WireGuard/IPv6 exit)',
+      name: 'chainFormUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP relay registration failed; fell back to direct, may not connect. If the entry is a self-built Cloudflare front, this combination is unsupported`
+  String get chainWarpRelayRegisterFailed {
+    return Intl.message(
+      'WARP relay registration failed; fell back to direct, may not connect. If the entry is a self-built Cloudflare front, this combination is unsupported',
+      name: 'chainWarpRelayRegisterFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.`
+  String get coreWireGuardServerDnsFailed {
+    return Intl.message(
+      'Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.',
+      name: 'coreWireGuardServerDnsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the entry node's transport was rejected by its server (the xhttp request was not accepted). Try another entry node, or check this node's transport settings.`
+  String get coreXhttpTransportRejected {
+    return Intl.message(
+      'Connection failed: the entry node\'s transport was rejected by its server (the xhttp request was not accepted). Try another entry node, or check this node\'s transport settings.',
+      name: 'coreXhttpTransportRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the connection to the node was closed before the data got through. Try again; if it keeps happening, try another entry or exit node.`
+  String get coreNodeConnectionClosed {
+    return Intl.message(
+      'Connection failed: the connection to the node was closed before the data got through. Try again; if it keeps happening, try another entry or exit node.',
+      name: 'coreNodeConnectionClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: this connection attempt was cancelled. Try again; if it keeps happening, try another entry or exit node.`
+  String get coreNodeConnectCanceled {
+    return Intl.message(
+      'Connection failed: this connection attempt was cancelled. Try again; if it keeps happening, try another entry or exit node.',
+      name: 'coreNodeConnectCanceled',
       desc: '',
       args: [],
     );
@@ -15858,96 +16433,6 @@ class AppLocalizations {
     return Intl.message('Timeout', name: 'timeoutLabel', desc: '', args: []);
   }
 
-  /// `XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended.`
-  String get xhttpStreamModeHint {
-    return Intl.message(
-      'XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended.',
-      name: 'xhttpStreamModeHint',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `fixed to packet-up`
-  String get xhttpStreamFixedMark {
-    return Intl.message(
-      'fixed to packet-up',
-      name: 'xhttpStreamFixedMark',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Ask each time`
-  String get xhttpStreamAsk {
-    return Intl.message(
-      'Ask each time',
-      name: 'xhttpStreamAsk',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `XHTTP stream mode handling`
-  String get xhttpStreamSetting {
-    return Intl.message(
-      'XHTTP stream mode handling',
-      name: 'xhttpStreamSetting',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Remember my choice`
-  String get xhttpStreamRemember {
-    return Intl.message(
-      'Remember my choice',
-      name: 'xhttpStreamRemember',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Keep stream mode`
-  String get xhttpStreamKeep {
-    return Intl.message(
-      'Keep stream mode',
-      name: 'xhttpStreamKeep',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Convert to packet-up`
-  String get xhttpStreamFix {
-    return Intl.message(
-      'Convert to packet-up',
-      name: 'xhttpStreamFix',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Some nodes use XHTTP stream-up/stream-one, which may stall on long uploads behind Cloudflare. Convert them to packet-up?`
-  String get xhttpStreamDialogBody {
-    return Intl.message(
-      'Some nodes use XHTTP stream-up/stream-one, which may stall on long uploads behind Cloudflare. Convert them to packet-up?',
-      name: 'xhttpStreamDialogBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `XHTTP stream mode detected`
-  String get xhttpStreamDialogTitle {
-    return Intl.message(
-      'XHTTP stream mode detected',
-      name: 'xhttpStreamDialogTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Have fun with Angela Mihomo`
   String get homeSloganHint {
     return Intl.message(
@@ -15988,16 +16473,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Updated {age}`
-  String updatedAtAgo(Object age) {
-    return Intl.message(
-      'Updated $age',
-      name: 'updatedAtAgo',
-      desc: '',
-      args: [age],
-    );
-  }
-
   /// `Node switch failed; the previous node was restored. Update the subscription, then switch again.`
   String get nodeSwitchFailedRestored {
     return Intl.message(
@@ -16018,10 +16493,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.`
+  /// `Global or direct mode pauses the system explicit direct exceptions (China direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.`
   String get changeRoutingModeDesc {
     return Intl.message(
-      'Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.',
+      'Global or direct mode pauses the system explicit direct exceptions (China direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.',
       name: 'changeRoutingModeDesc',
       desc: '',
       args: [],
@@ -16058,6 +16533,3806 @@ class AppLocalizations {
     return Intl.message(
       'Use at least 12 characters for the backup password, or leave it blank for no encryption.',
       name: 'backupPasswordTooShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain Path`
+  String get chainPath {
+    return Intl.message('Chain Path', name: 'chainPath', desc: '', args: []);
+  }
+
+  /// `Live paths`
+  String get chainLivePaths {
+    return Intl.message(
+      'Live paths',
+      name: 'chainLivePaths',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent records`
+  String get chainRecentRecords {
+    return Intl.message(
+      'Recent records',
+      name: 'chainRecentRecords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No active connections`
+  String get chainNoActive {
+    return Intl.message(
+      'No active connections',
+      name: 'chainNoActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No records yet`
+  String get chainNoRecent {
+    return Intl.message(
+      'No records yet',
+      name: 'chainNoRecent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device`
+  String get chainLocalDevice {
+    return Intl.message(
+      'This device',
+      name: 'chainLocalDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Target`
+  String get chainTarget {
+    return Intl.message('Target', name: 'chainTarget', desc: '', args: []);
+  }
+
+  /// `User traffic`
+  String get chainUserTraffic {
+    return Intl.message(
+      'User traffic',
+      name: 'chainUserTraffic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core internal`
+  String get chainCoreInternal {
+    return Intl.message(
+      'Core internal',
+      name: 'chainCoreInternal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updated {time}`
+  String chainUpdatedAt(Object time) {
+    return Intl.message(
+      'Updated $time',
+      name: 'chainUpdatedAt',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Tailscale`
+  String get tailscale {
+    return Intl.message('Tailscale', name: 'tailscale', desc: '', args: []);
+  }
+
+  /// `Join your tailnet`
+  String get tailscaleDesc {
+    return Intl.message(
+      'Join your tailnet',
+      name: 'tailscaleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect to Tailscale`
+  String get tailscaleEnable {
+    return Intl.message(
+      'Connect to Tailscale',
+      name: 'tailscaleEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Join your device network. Off by default.`
+  String get tailscaleEnableDesc {
+    return Intl.message(
+      'Join your device network. Off by default.',
+      name: 'tailscaleEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auth Key`
+  String get tailscaleAuthKey {
+    return Intl.message(
+      'Auth Key',
+      name: 'tailscaleAuthKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Alternative sign-in, rarely needed.`
+  String get tailscaleAuthKeyDesc {
+    return Intl.message(
+      'Alternative sign-in, rarely needed.',
+      name: 'tailscaleAuthKeyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste the auth key (tskey-auth-...)`
+  String get tailscaleAuthKeyHint {
+    return Intl.message(
+      'Paste the auth key (tskey-auth-...)',
+      name: 'tailscaleAuthKeyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.`
+  String get tailscaleAuthKeyEmpty {
+    return Intl.message(
+      'Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.',
+      name: 'tailscaleAuthKeyEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This does not look like a Tailscale auth key (tskey-auth-...). It was saved as-is; if connecting fails, check the key.`
+  String get tailscaleAuthKeyFormatWarn {
+    return Intl.message(
+      'This does not look like a Tailscale auth key (tskey-auth-...). It was saved as-is; if connecting fails, check the key.',
+      name: 'tailscaleAuthKeyFormatWarn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status`
+  String get tailscaleStatus {
+    return Intl.message('Status', name: 'tailscaleStatus', desc: '', args: []);
+  }
+
+  /// `Off`
+  String get tailscaleStatusOff {
+    return Intl.message('Off', name: 'tailscaleStatusOff', desc: '', args: []);
+  }
+
+  /// `Connecting...`
+  String get tailscaleStatusConnecting {
+    return Intl.message(
+      'Connecting...',
+      name: 'tailscaleStatusConnecting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected`
+  String get tailscaleStatusConnected {
+    return Intl.message(
+      'Connected',
+      name: 'tailscaleStatusConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needs login: open the login link below and sign in; this page connects automatically afterwards.`
+  String get tailscaleStatusNeedsLogin {
+    return Intl.message(
+      'Needs login: open the login link below and sign in; this page connects automatically afterwards.',
+      name: 'tailscaleStatusNeedsLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for approval: an admin must approve this device in the Tailscale admin console.`
+  String get tailscaleStatusNeedsApproval {
+    return Intl.message(
+      'Waiting for approval: an admin must approve this device in the Tailscale admin console.',
+      name: 'tailscaleStatusNeedsApproval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not confirm the connection (timed out). Check the network and the auth key, then check again.`
+  String get tailscaleStatusUnreachable {
+    return Intl.message(
+      'Could not confirm the connection (timed out). Check the network and the auth key, then check again.',
+      name: 'tailscaleStatusUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not running yet: start the proxy, then check again.`
+  String get tailscaleStatusNotRunning {
+    return Intl.message(
+      'Not running yet: start the proxy, then check again.',
+      name: 'tailscaleStatusNotRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check now`
+  String get tailscaleStatusCheck {
+    return Intl.message(
+      'Check now',
+      name: 'tailscaleStatusCheck',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device: {ip}`
+  String tailscaleSelfIp(Object ip) {
+    return Intl.message(
+      'This device: $ip',
+      name: 'tailscaleSelfIp',
+      desc: '',
+      args: [ip],
+    );
+  }
+
+  /// `MagicDNS names end with .{suffix}`
+  String tailscaleMagicDnsSuffix(Object suffix) {
+    return Intl.message(
+      'MagicDNS names end with .$suffix',
+      name: 'tailscaleMagicDnsSuffix',
+      desc: '',
+      args: [suffix],
+    );
+  }
+
+  /// `Exit Node`
+  String get tailscaleExitNode {
+    return Intl.message(
+      'Exit Node',
+      name: 'tailscaleExitNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Optional. Send internet traffic out through one of your tailnet devices instead of the proxy`
+  String get tailscaleExitNodeDesc {
+    return Intl.message(
+      'Optional. Send internet traffic out through one of your tailnet devices instead of the proxy',
+      name: 'tailscaleExitNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `None (tailnet access only)`
+  String get tailscaleExitNodeNone {
+    return Intl.message(
+      'None (tailnet access only)',
+      name: 'tailscaleExitNodeNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Advanced`
+  String get tailscaleAdvanced {
+    return Intl.message(
+      'Advanced',
+      name: 'tailscaleAdvanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device Name`
+  String get tailscaleHostname {
+    return Intl.message(
+      'Device Name',
+      name: 'tailscaleHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Empty = automatic ({name}). Leave it.`
+  String tailscaleHostnameDesc(Object name) {
+    return Intl.message(
+      'Empty = automatic ($name). Leave it.',
+      name: 'tailscaleHostnameDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Control Server URL`
+  String get tailscaleControlUrl {
+    return Intl.message(
+      'Control Server URL',
+      name: 'tailscaleControlUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign-in server. Official by default.`
+  String get tailscaleControlUrlDesc {
+    return Intl.message(
+      'Sign-in server. Official by default.',
+      name: 'tailscaleControlUrlDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept Subnet Routes`
+  String get tailscaleAcceptRoutes {
+    return Intl.message(
+      'Accept Subnet Routes',
+      name: 'tailscaleAcceptRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reach networks behind devices. Off by default.`
+  String get tailscaleAcceptRoutesDesc {
+    return Intl.message(
+      'Reach networks behind devices. Off by default.',
+      name: 'tailscaleAcceptRoutesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device names use letters, digits and hyphens, and cannot start or end with a hyphen.`
+  String get tailscaleInvalidHostname {
+    return Intl.message(
+      'Device names use letters, digits and hyphens, and cannot start or end with a hyphen.',
+      name: 'tailscaleInvalidHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a full http(s) URL, or leave it empty for Tailscale.`
+  String get tailscaleInvalidControlUrl {
+    return Intl.message(
+      'Enter a full http(s) URL, or leave it empty for Tailscale.',
+      name: 'tailscaleInvalidControlUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not apply the Tailscale settings: {error}`
+  String tailscaleApplyFailed(Object error) {
+    return Intl.message(
+      'Could not apply the Tailscale settings: $error',
+      name: 'tailscaleApplyFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Tailscale Guide`
+  String get tailscaleGuideTitle {
+    return Intl.message(
+      'Tailscale Guide',
+      name: 'tailscaleGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reach your own devices, no extra app`
+  String get tailscaleGuideOverviewTitle {
+    return Intl.message(
+      'Reach your own devices, no extra app',
+      name: 'tailscaleGuideOverviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Three steps to connect · everything else keeps your proxy · defaults just work`
+  String get tailscaleGuideOverviewSubtitle {
+    return Intl.message(
+      'Three steps to connect · everything else keeps your proxy · defaults just work',
+      name: 'tailscaleGuideOverviewSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What this does`
+  String get tailscaleGuideWhatTitle {
+    return Intl.message(
+      'What this does',
+      name: 'tailscaleGuideWhatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: without installing the Tailscale app, this device joins your own device network so you can reach your home computer and other devices.\nDefault: off. While off, nothing is sent.\nHow to use it: 1. Turn on the Connect to Tailscale switch. 2. Tap the status row, open the browser login link, and sign in. 3. Come back and wait until the status says Connected.\nWhat changes: turning it off disconnects this device; your settings and sign-in are kept, so next time it reconnects without signing in again. Changing settings while connected asks first, because Tailscale reconnects.\nCommon issues: if this device already runs the Tailscale app, use one or the other, not both. Credentials stay encrypted on this device only, never in backups, and are masked in logs.`
+  String get tailscaleGuideWhatBody {
+    return Intl.message(
+      'What it is: without installing the Tailscale app, this device joins your own device network so you can reach your home computer and other devices.\nDefault: off. While off, nothing is sent.\nHow to use it: 1. Turn on the Connect to Tailscale switch. 2. Tap the status row, open the browser login link, and sign in. 3. Come back and wait until the status says Connected.\nWhat changes: turning it off disconnects this device; your settings and sign-in are kept, so next time it reconnects without signing in again. Changing settings while connected asks first, because Tailscale reconnects.\nCommon issues: if this device already runs the Tailscale app, use one or the other, not both. Credentials stay encrypted on this device only, never in backups, and are masked in logs.',
+      name: 'tailscaleGuideWhatBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Alternative: sign in with a key (rarely needed)`
+  String get tailscaleGuideCreateKeyTitle {
+    return Intl.message(
+      'Alternative: sign in with a key (rarely needed)',
+      name: 'tailscaleGuideCreateKeyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: an alternative sign-in using a key instead of the browser. Most people never need it.\nDefault: empty — browser login is the normal way.\nHow to use it: 1. Sign in at login.tailscale.com. 2. Open Settings, then Keys, then Generate auth key. 3. Turn Reusable on and Ephemeral off, generate, and copy the key (shown once). 4. Come back here, tap Auth Key, paste it, and confirm.\nWhat changes: saving a key reconnects Tailscale and signs in with that key. After it signs in once, the key is retired and never sent again; paste it again only if you want to use it again.\nCommon issues: a key that is expired, revoked, or already spent leaves the status at Needs Login — sign in with the browser instead, or generate a fresh key. The key is stored encrypted on this device only.`
+  String get tailscaleGuideCreateKeyBody {
+    return Intl.message(
+      'What it is: an alternative sign-in using a key instead of the browser. Most people never need it.\nDefault: empty — browser login is the normal way.\nHow to use it: 1. Sign in at login.tailscale.com. 2. Open Settings, then Keys, then Generate auth key. 3. Turn Reusable on and Ephemeral off, generate, and copy the key (shown once). 4. Come back here, tap Auth Key, paste it, and confirm.\nWhat changes: saving a key reconnects Tailscale and signs in with that key. After it signs in once, the key is retired and never sent again; paste it again only if you want to use it again.\nCommon issues: a key that is expired, revoked, or already spent leaves the status at Needs Login — sign in with the browser instead, or generate a fresh key. The key is stored encrypted on this device only.',
+      name: 'tailscaleGuideCreateKeyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect in three steps (recommended)`
+  String get tailscaleGuidePasteTitle {
+    return Intl.message(
+      'Connect in three steps (recommended)',
+      name: 'tailscaleGuidePasteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Turn on the Tailscale switch. 2. Tap "Open in browser and sign in", sign in with your Tailscale account and confirm. 3. Come back and wait for "Connected". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.`
+  String get tailscaleGuidePasteBody {
+    return Intl.message(
+      '1. Turn on the Tailscale switch. 2. Tap "Open in browser and sign in", sign in with your Tailscale account and confirm. 3. Come back and wait for "Connected". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.',
+      name: 'tailscaleGuidePasteBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Optional: exit node`
+  String get tailscaleGuideExitNodeTitle {
+    return Intl.message(
+      'Optional: exit node',
+      name: 'tailscaleGuideExitNodeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `To send internet traffic out through one of your own devices: 1. Enable "Run as exit node" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {"src": ["this-device-name"], "dst": ["autogroup:internet"], "ip": ["*"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device's address, never your traffic content or domain names. No exit selected, no probes.`
+  String get tailscaleGuideExitNodeBody {
+    return Intl.message(
+      'To send internet traffic out through one of your own devices: 1. Enable "Run as exit node" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {"src": ["this-device-name"], "dst": ["autogroup:internet"], "ip": ["*"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device\'s address, never your traffic content or domain names. No exit selected, no probes.',
+      name: 'tailscaleGuideExitNodeBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reach devices by name`
+  String get tailscaleGuideMagicDnsTitle {
+    return Intl.message(
+      'Reach devices by name',
+      name: 'tailscaleGuideMagicDnsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Once connected, use device names (like my-pc.xxx.ts.net) instead of addresses. If a name does not resolve, check MagicDNS is on in the admin console and the device is online.`
+  String get tailscaleGuideMagicDnsBody {
+    return Intl.message(
+      'Once connected, use device names (like my-pc.xxx.ts.net) instead of addresses. If a name does not resolve, check MagicDNS is on in the admin console and the device is online.',
+      name: 'tailscaleGuideMagicDnsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If it does not connect`
+  String get tailscaleGuideTroubleTitle {
+    return Intl.message(
+      'If it does not connect',
+      name: 'tailscaleGuideTroubleTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign-in does nothing: get a fresh login link and open it again.\nWaiting for approval: approve this device under Machines.\nTimeout: get your proxy connected first, then tap Check now.\nA device does not respond: make sure it is online.\nTurning the switch off disconnects; next time no sign-in is needed.`
+  String get tailscaleGuideTroubleBody {
+    return Intl.message(
+      'Sign-in does nothing: get a fresh login link and open it again.\nWaiting for approval: approve this device under Machines.\nTimeout: get your proxy connected first, then tap Check now.\nA device does not respond: make sure it is online.\nTurning the switch off disconnects; next time no sign-in is needed.',
+      name: 'tailscaleGuideTroubleBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct`
+  String get tailscalePeerPathDirect {
+    return Intl.message(
+      'Direct',
+      name: 'tailscalePeerPathDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Via peer relay`
+  String get tailscalePeerPathPeerRelay {
+    return Intl.message(
+      'Via peer relay',
+      name: 'tailscalePeerPathPeerRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Via DERP relay`
+  String get tailscalePeerPathRelay {
+    return Intl.message(
+      'Via DERP relay',
+      name: 'tailscalePeerPathRelay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No path yet`
+  String get tailscalePeerPathUnknown {
+    return Intl.message(
+      'No path yet',
+      name: 'tailscalePeerPathUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device key expires in {days} days and the device will drop off. Disable key expiry for this device in the admin console, or sign in again before then.`
+  String tailscaleKeyExpirySoon(String days) {
+    return Intl.message(
+      'This device key expires in $days days and the device will drop off. Disable key expiry for this device in the admin console, or sign in again before then.',
+      name: 'tailscaleKeyExpirySoon',
+      desc: '',
+      args: [days],
+    );
+  }
+
+  /// `This device key has expired. Sign in again, or disable key expiry in the admin console.`
+  String get tailscaleKeyExpiryExpired {
+    return Intl.message(
+      'This device key has expired. Sign in again, or disable key expiry in the admin console.',
+      name: 'tailscaleKeyExpiryExpired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Self-hosted DERP / Headscale`
+  String get tailscaleGuideSelfHostTitle {
+    return Intl.message(
+      'Self-hosted DERP / Headscale',
+      name: 'tailscaleGuideSelfHostTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: if connections always relay with high latency, you can run your own DERP relay; if you do not want an official account, you can run your own Headscale control server.\nDefault: neither is needed — the official relays and server work out of the box.\nHow to use it: deploy DERP from the official derper docs on a server with a domain and certificate, then add it to the DERP map in the admin console. Deploy Headscale from its docs, then pick Custom under Control Server here, enter its https address, and sign in with the browser or an auth key.\nWhat changes: a self-hosted DERP only changes the relay path, not the device identity. Switching control servers means a different device network: sign in again there, and devices from the old network are not visible.\nCommon issues: only use a server you run or trust; it coordinates your whole device network. Backups never contain this device key or sign-in state, and logging out clears them; after switching devices or reinstalling, sign in again — with the same device name the address usually stays the same.`
+  String get tailscaleGuideSelfHostBody {
+    return Intl.message(
+      'What it is: if connections always relay with high latency, you can run your own DERP relay; if you do not want an official account, you can run your own Headscale control server.\nDefault: neither is needed — the official relays and server work out of the box.\nHow to use it: deploy DERP from the official derper docs on a server with a domain and certificate, then add it to the DERP map in the admin console. Deploy Headscale from its docs, then pick Custom under Control Server here, enter its https address, and sign in with the browser or an auth key.\nWhat changes: a self-hosted DERP only changes the relay path, not the device identity. Switching control servers means a different device network: sign in again there, and devices from the old network are not visible.\nCommon issues: only use a server you run or trust; it coordinates your whole device network. Backups never contain this device key or sign-in state, and logging out clears them; after switching devices or reinstalling, sign in again — with the same device name the address usually stays the same.',
+      name: 'tailscaleGuideSelfHostBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everyday uses: local AI, files, remote desktop, home LAN`
+  String get tailscaleGuideUsesTitle {
+    return Intl.message(
+      'Everyday uses: local AI, files, remote desktop, home LAN',
+      name: 'tailscaleGuideUsesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `First, two different things: reaching your own computer needs no exit node — once connected, just use its device name or address. Choosing an exit node sends all your internet traffic out through that device. Tap a device on the status detail page to see its name and address; if the name fails, try the address.\n1. Use a local AI model on your computer: start Ollama, LM Studio, or similar on the computer and allow access from other devices in its settings (listening only on 127.0.0.1 means the phone cannot reach it); allow it in the firewall prompt. On the phone, enter http://computer-name:11434 (Ollama), or http://computer-name:11434/v1 for an OpenAI-compatible API. LM Studio commonly uses port 1234 — follow what its window shows. The model runs on the computer; the phone only sends questions and receives answers, nothing goes to a cloud service.\n2. Files: share a folder on the computer (Windows: right-click folder → Properties → Sharing; Mac: System Settings → General → Sharing → File Sharing), then in the phone's file manager choose SMB/network storage and enter smb://computer-name/share-name with the computer account and password. A NAS works the same way with its device name.\n3. Remote desktop: enable Remote Desktop in Windows Pro settings, install a remote desktop app on the phone, enter the computer name, and sign in with the computer account. On a Mac, turn on Screen Sharing and connect with a VNC app. Keep the computer awake.\n4. Home LAN devices: for a router, printer, camera, or NAS behind the computer, have the computer share its subnet route, then turn on "Accept subnet routes" here (see that chapter) and use their usual LAN addresses.\n5. Prefer a nearby exit node: pick a device that is close, reliably online, and ideally wired, such as the computer beside you. Even if the final exit IP is the same as a far-away server's, the short first leg makes it faster and smoother. Keep far servers as backup. For the fastest everyday browsing, choose "None" to restore proxy routing.\n6. More: preview a website you are developing at http://computer-name:port; SSH into the computer, join a home game server, or back up photos to a NAS — just replace the address with the device name.\nSafety: connect only your own devices; use strong passwords for sharing and remote desktop and turn off shares you no longer use; never port-forward these services to the public internet — Tailscale access is enough.\nIf it won't open, check in order: both devices online → service running and allowing other devices → firewall allows it → correct port → try the address instead of the name.`
+  String get tailscaleGuideUsesBody {
+    return Intl.message(
+      'First, two different things: reaching your own computer needs no exit node — once connected, just use its device name or address. Choosing an exit node sends all your internet traffic out through that device. Tap a device on the status detail page to see its name and address; if the name fails, try the address.\n1. Use a local AI model on your computer: start Ollama, LM Studio, or similar on the computer and allow access from other devices in its settings (listening only on 127.0.0.1 means the phone cannot reach it); allow it in the firewall prompt. On the phone, enter http://computer-name:11434 (Ollama), or http://computer-name:11434/v1 for an OpenAI-compatible API. LM Studio commonly uses port 1234 — follow what its window shows. The model runs on the computer; the phone only sends questions and receives answers, nothing goes to a cloud service.\n2. Files: share a folder on the computer (Windows: right-click folder → Properties → Sharing; Mac: System Settings → General → Sharing → File Sharing), then in the phone\'s file manager choose SMB/network storage and enter smb://computer-name/share-name with the computer account and password. A NAS works the same way with its device name.\n3. Remote desktop: enable Remote Desktop in Windows Pro settings, install a remote desktop app on the phone, enter the computer name, and sign in with the computer account. On a Mac, turn on Screen Sharing and connect with a VNC app. Keep the computer awake.\n4. Home LAN devices: for a router, printer, camera, or NAS behind the computer, have the computer share its subnet route, then turn on "Accept subnet routes" here (see that chapter) and use their usual LAN addresses.\n5. Prefer a nearby exit node: pick a device that is close, reliably online, and ideally wired, such as the computer beside you. Even if the final exit IP is the same as a far-away server\'s, the short first leg makes it faster and smoother. Keep far servers as backup. For the fastest everyday browsing, choose "None" to restore proxy routing.\n6. More: preview a website you are developing at http://computer-name:port; SSH into the computer, join a home game server, or back up photos to a NAS — just replace the address with the device name.\nSafety: connect only your own devices; use strong passwords for sharing and remote desktop and turn off shares you no longer use; never port-forward these services to the public internet — Tailscale access is enough.\nIf it won\'t open, check in order: both devices online → service running and allowing other devices → firewall allows it → correct port → try the address instead of the name.',
+      name: 'tailscaleGuideUsesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.`
+  String get tailscaleGuideLogoutBody {
+    return Intl.message(
+      'What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.',
+      name: 'tailscaleGuideLogoutBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log Out`
+  String get tailscaleGuideLogoutTitle {
+    return Intl.message(
+      'Log Out',
+      name: 'tailscaleGuideLogoutTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: which server coordinates your device network — Tailscale's official one, or your own self-hosted server (for example Headscale).\nDefault: Official (Tailscale). Almost everyone leaves this alone.\nHow to use it: tap the row and pick Official, or Custom and enter your server's https address exactly as your server provides it.\nWhat changes: switching servers reconnects and needs a fresh sign-in on that server; devices from the other server will not be visible.\nCommon issues: a wrong address leaves the status stuck before sign-in — switch back to Official. Only use a custom server you run or trust; it coordinates your whole device network.`
+  String get tailscaleGuideControlServerBody {
+    return Intl.message(
+      'What it is: which server coordinates your device network — Tailscale\'s official one, or your own self-hosted server (for example Headscale).\nDefault: Official (Tailscale). Almost everyone leaves this alone.\nHow to use it: tap the row and pick Official, or Custom and enter your server\'s https address exactly as your server provides it.\nWhat changes: switching servers reconnects and needs a fresh sign-in on that server; devices from the other server will not be visible.\nCommon issues: a wrong address leaves the status stuck before sign-in — switch back to Official. Only use a custom server you run or trust; it coordinates your whole device network.',
+      name: 'tailscaleGuideControlServerBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Control Server`
+  String get tailscaleGuideControlServerTitle {
+    return Intl.message(
+      'Control Server',
+      name: 'tailscaleGuideControlServerTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: while an exit node carries your internet traffic, whether this device can still reach your local network directly (router page, printer, NAS).\nDefault: on. Leave it on.\nHow to use it: it only matters when an exit node is selected on the status detail page. Turn it off only if you want even local addresses to go through the exit node.\nWhat changes: with it off, local devices may become unreachable while the exit node is active. Changing it while connected reconnects Tailscale.\nCommon issues: if the router page stops opening after picking an exit node, turn this back on. It has no effect when no exit node is selected.`
+  String get tailscaleGuideExitNodeAllowLanBody {
+    return Intl.message(
+      'What it is: while an exit node carries your internet traffic, whether this device can still reach your local network directly (router page, printer, NAS).\nDefault: on. Leave it on.\nHow to use it: it only matters when an exit node is selected on the status detail page. Turn it off only if you want even local addresses to go through the exit node.\nWhat changes: with it off, local devices may become unreachable while the exit node is active. Changing it while connected reconnects Tailscale.\nCommon issues: if the router page stops opening after picking an exit node, turn this back on. It has no effect when no exit node is selected.',
+      name: 'tailscaleGuideExitNodeAllowLanBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit Node: Allow LAN Access`
+  String get tailscaleGuideExitNodeAllowLanTitle {
+    return Intl.message(
+      'Exit Node: Allow LAN Access',
+      name: 'tailscaleGuideExitNodeAllowLanTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: whether this device can reach whole local networks that another device shares, for example your home LAN through a computer at home.\nDefault: off. Turn it on only if you set up subnet sharing on another device.\nHow to use it: 1. On the sharing device, advertise the subnet route. 2. Approve the route under Machines in the admin console. 3. Turn this switch on here.\nWhat changes: addresses in the shared subnet become reachable from this device. Changing it while connected reconnects Tailscale.\nCommon issues: if the shared network still does not respond, check the route is approved and the sharing device is online. If Bypass Private Routes is also on, private subnet routes may be bypassed and stay unreachable — the page warns about this combination.`
+  String get tailscaleGuideAcceptRoutesBody {
+    return Intl.message(
+      'What it is: whether this device can reach whole local networks that another device shares, for example your home LAN through a computer at home.\nDefault: off. Turn it on only if you set up subnet sharing on another device.\nHow to use it: 1. On the sharing device, advertise the subnet route. 2. Approve the route under Machines in the admin console. 3. Turn this switch on here.\nWhat changes: addresses in the shared subnet become reachable from this device. Changing it while connected reconnects Tailscale.\nCommon issues: if the shared network still does not respond, check the route is approved and the sharing device is online. If Bypass Private Routes is also on, private subnet routes may be bypassed and stay unreachable — the page warns about this combination.',
+      name: 'tailscaleGuideAcceptRoutesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept Subnet Routes`
+  String get tailscaleGuideAcceptRoutesTitle {
+    return Intl.message(
+      'Accept Subnet Routes',
+      name: 'tailscaleGuideAcceptRoutesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: whether this device is temporary in your device list.\nDefault: off — the device is kept, which is what you want for your own phone or computer. Leave it off.\nHow to use it: only turn it on for a throwaway device you do not want to clean up later; tap the switch and confirm the reconnect.\nWhat changes: with it on, the device disappears from the list when it goes offline, and every reconnect is a brand-new device that may need approval again. Turning it on or off reconnects and needs a fresh sign-in.\nCommon issues: if this device keeps reappearing as new and asking for approval, this switch is probably on — turn it off and sign in once more.`
+  String get tailscaleGuideEphemeralBody {
+    return Intl.message(
+      'What it is: whether this device is temporary in your device list.\nDefault: off — the device is kept, which is what you want for your own phone or computer. Leave it off.\nHow to use it: only turn it on for a throwaway device you do not want to clean up later; tap the switch and confirm the reconnect.\nWhat changes: with it on, the device disappears from the list when it goes offline, and every reconnect is a brand-new device that may need approval again. Turning it on or off reconnects and needs a fresh sign-in.\nCommon issues: if this device keeps reappearing as new and asking for approval, this switch is probably on — turn it off and sign in once more.',
+      name: 'tailscaleGuideEphemeralBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ephemeral Device`
+  String get tailscaleGuideEphemeralTitle {
+    return Intl.message(
+      'Ephemeral Device',
+      name: 'tailscaleGuideEphemeralTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: the name this device shows in your device list and the name other devices use to reach it.\nDefault: automatic, based on the platform (for example angelamihomo-android). Leave it unless you want a recognisable name.\nHow to use it: tap the row, type a name using letters, digits, and hyphens (not starting or ending with a hyphen), and confirm. Clear it to go back to automatic.\nWhat changes: renaming reconnects Tailscale and needs a fresh sign-in, and the device may appear as a new entry in the admin console; the old entry can be deleted there.\nCommon issues: a name already used by another device gets a suffix added by the server. If other devices cannot reach this one by name afterwards, check the new name on the status detail page.`
+  String get tailscaleGuideHostnameBody {
+    return Intl.message(
+      'What it is: the name this device shows in your device list and the name other devices use to reach it.\nDefault: automatic, based on the platform (for example angelamihomo-android). Leave it unless you want a recognisable name.\nHow to use it: tap the row, type a name using letters, digits, and hyphens (not starting or ending with a hyphen), and confirm. Clear it to go back to automatic.\nWhat changes: renaming reconnects Tailscale and needs a fresh sign-in, and the device may appear as a new entry in the admin console; the old entry can be deleted there.\nCommon issues: a name already used by another device gets a suffix added by the server. If other devices cannot reach this one by name afterwards, check the new name on the status detail page.',
+      name: 'tailscaleGuideHostnameBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device Name`
+  String get tailscaleGuideHostnameTitle {
+    return Intl.message(
+      'Device Name',
+      name: 'tailscaleGuideHostnameTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: the road Tailscale's own connection to its server (sign-in and relay) takes. It does not change where your normal traffic goes.\nDefault: Direct first, proxy fallback. It tries to connect directly; if direct does not land within about a second, your default proxy group takes over automatically. Whichever lands first is used, so sign-in works either way.\nHow to use it: leave the default. Only change it if you know why: Automatic (proxy only) always rides the default proxy group; Direct never uses a proxy; picking a group or node always rides that one. Tap the row and choose; changing it while connected reconnects Tailscale.\nWhat changes: the status detail page shows the road actually in use (direct, or the proxy name), not just the setting. Direct-first can sign in faster and keeps Tailscale's own connection off your proxy when direct works.\nCommon issues: stuck on Needs Login or Connecting after changing this means the chosen road cannot reach the server — go back to Direct first. Direct only fails where the server is unreachable directly; that is exactly what the fallback is for.`
+  String get tailscaleGuideFrontProxyBody {
+    return Intl.message(
+      'What it is: the road Tailscale\'s own connection to its server (sign-in and relay) takes. It does not change where your normal traffic goes.\nDefault: Direct first, proxy fallback. It tries to connect directly; if direct does not land within about a second, your default proxy group takes over automatically. Whichever lands first is used, so sign-in works either way.\nHow to use it: leave the default. Only change it if you know why: Automatic (proxy only) always rides the default proxy group; Direct never uses a proxy; picking a group or node always rides that one. Tap the row and choose; changing it while connected reconnects Tailscale.\nWhat changes: the status detail page shows the road actually in use (direct, or the proxy name), not just the setting. Direct-first can sign in faster and keeps Tailscale\'s own connection off your proxy when direct works.\nCommon issues: stuck on Needs Login or Connecting after changing this means the chosen road cannot reach the server — go back to Direct first. Direct only fails where the server is unreachable directly; that is exactly what the fallback is for.',
+      name: 'tailscaleGuideFrontProxyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Front Proxy: how Tailscale itself connects`
+  String get tailscaleGuideFrontProxyTitle {
+    return Intl.message(
+      'Front Proxy: how Tailscale itself connects',
+      name: 'tailscaleGuideFrontProxyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.`
+  String get tailscaleGuideStatusBody {
+    return Intl.message(
+      'What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.',
+      name: 'tailscaleGuideStatusBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status: what it means`
+  String get tailscaleGuideStatusTitle {
+    return Intl.message(
+      'Status: what it means',
+      name: 'tailscaleGuideStatusTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Browser Login Link`
+  String get tailscaleLoginLink {
+    return Intl.message(
+      'Browser Login Link',
+      name: 'tailscaleLoginLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap refresh to get a login link, then open it and sign in`
+  String get tailscaleLoginLinkDesc {
+    return Intl.message(
+      'Tap refresh to get a login link, then open it and sign in',
+      name: 'tailscaleLoginLinkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get / re-get login link`
+  String get tailscaleLoginLinkGet {
+    return Intl.message(
+      'Get / re-get login link',
+      name: 'tailscaleLoginLinkGet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy login link`
+  String get tailscaleLoginLinkCopy {
+    return Intl.message(
+      'Copy login link',
+      name: 'tailscaleLoginLinkCopy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open in browser and sign in`
+  String get tailscaleLoginLinkOpen {
+    return Intl.message(
+      'Open in browser and sign in',
+      name: 'tailscaleLoginLinkOpen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login link copied`
+  String get tailscaleLoginLinkCopied {
+    return Intl.message(
+      'Login link copied',
+      name: 'tailscaleLoginLinkCopied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Front Proxy`
+  String get tailscaleFrontProxy {
+    return Intl.message(
+      'Front Proxy',
+      name: 'tailscaleFrontProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How it reaches its server. Leave the default.`
+  String get tailscaleFrontProxyDesc {
+    return Intl.message(
+      'How it reaches its server. Leave the default.',
+      name: 'tailscaleFrontProxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct (no front proxy)`
+  String get tailscaleFrontProxyDirect {
+    return Intl.message(
+      'Direct (no front proxy)',
+      name: 'tailscaleFrontProxyDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct first, proxy fallback (default)`
+  String get tailscaleFrontProxyDirectFirst {
+    return Intl.message(
+      'Direct first, proxy fallback (default)',
+      name: 'tailscaleFrontProxyDirectFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ephemeral Device`
+  String get tailscaleEphemeral {
+    return Intl.message(
+      'Ephemeral Device',
+      name: 'tailscaleEphemeral',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off by default, device kept. Leave it.`
+  String get tailscaleEphemeralDesc {
+    return Intl.message(
+      'Off by default, device kept. Leave it.',
+      name: 'tailscaleEphemeralDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit Node: Allow LAN Access`
+  String get tailscaleExitNodeAllowLan {
+    return Intl.message(
+      'Exit Node: Allow LAN Access',
+      name: 'tailscaleExitNodeAllowLan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local network stays reachable. On by default.`
+  String get tailscaleExitNodeAllowLanDesc {
+    return Intl.message(
+      'Local network stays reachable. On by default.',
+      name: 'tailscaleExitNodeAllowLanDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Control Server`
+  String get tailscaleControlServer {
+    return Intl.message(
+      'Control Server',
+      name: 'tailscaleControlServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Official (Tailscale)`
+  String get tailscaleControlOfficial {
+    return Intl.message(
+      'Official (Tailscale)',
+      name: 'tailscaleControlOfficial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom (set URL below)`
+  String get tailscaleControlCustom {
+    return Intl.message(
+      'Custom (set URL below)',
+      name: 'tailscaleControlCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not log out: {error}`
+  String tailscaleLogoutFailed(String error) {
+    return Intl.message(
+      'Could not log out: $error',
+      name: 'tailscaleLogoutFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `{count} subnet routes`
+  String tailscaleSubnetRoutesCount(int count) {
+    return Intl.message(
+      '$count subnet routes',
+      name: 'tailscaleSubnetRoutesCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Online {count}`
+  String tailscaleOnlineCount(int count) {
+    return Intl.message(
+      'Online $count',
+      name: 'tailscaleOnlineCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Offline {count}`
+  String tailscaleOfflineCount(int count) {
+    return Intl.message(
+      'Offline $count',
+      name: 'tailscaleOfflineCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Direct - {ms} ms`
+  String tailscalePingDirect(String ms) {
+    return Intl.message(
+      'Direct - $ms ms',
+      name: 'tailscalePingDirect',
+      desc: '',
+      args: [ms],
+    );
+  }
+
+  /// `Via DERP {region} - {ms} ms`
+  String tailscalePingDerp(String region, String ms) {
+    return Intl.message(
+      'Via DERP $region - $ms ms',
+      name: 'tailscalePingDerp',
+      desc: '',
+      args: [region, ms],
+    );
+  }
+
+  /// `Via peer relay - {ms} ms`
+  String tailscalePingPeerRelay(String ms) {
+    return Intl.message(
+      'Via peer relay - $ms ms',
+      name: 'tailscalePingPeerRelay',
+      desc: '',
+      args: [ms],
+    );
+  }
+
+  /// `Exit active: internet traffic goes through {name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing`
+  String tailscaleExitActiveDesc(String name) {
+    return Intl.message(
+      'Exit active: internet traffic goes through $name; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing',
+      name: 'tailscaleExitActiveDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers.`
+  String get tailscaleExitRelayUnreachableDesc {
+    return Intl.message(
+      'Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers.',
+      name: 'tailscaleExitRelayUnreachableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit {name} selected, unverified: open any web page; this line shows "Exit active" once traffic is proven to ride the exit.`
+  String tailscaleExitUnverifiedDesc(String name) {
+    return Intl.message(
+      'Exit $name selected, unverified: open any web page; this line shows "Exit active" once traffic is proven to ride the exit.',
+      name: 'tailscaleExitUnverifiedDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.`
+  String get tailscaleExitDialFailingDesc {
+    return Intl.message(
+      'Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.',
+      name: 'tailscaleExitDialFailingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit not in effect: the tailnet policy has not granted this device internet through an exit node (no autogroup:internet), so no exit route reaches it. In the Tailscale admin console, confirm the exit device has Use as exit node on, and add a grant with destination autogroup:internet in Access controls. It will take effect automatically once granted; proxy routing meanwhile.`
+  String get tailscaleExitNotGrantedDesc {
+    return Intl.message(
+      'Exit not in effect: the tailnet policy has not granted this device internet through an exit node (no autogroup:internet), so no exit route reaches it. In the Tailscale admin console, confirm the exit device has Use as exit node on, and add a grant with destination autogroup:internet in Access controls. It will take effect automatically once granted; proxy routing meanwhile.',
+      name: 'tailscaleExitNotGrantedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This Device`
+  String get tailscaleGroupSelf {
+    return Intl.message(
+      'This Device',
+      name: 'tailscaleGroupSelf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing`
+  String get tailscaleGroupRouting {
+    return Intl.message(
+      'Routing',
+      name: 'tailscaleGroupRouting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login`
+  String get tailscaleGroupLogin {
+    return Intl.message(
+      'Login',
+      name: 'tailscaleGroupLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not started`
+  String get tailscalePhaseIdle {
+    return Intl.message(
+      'Not started',
+      name: 'tailscalePhaseIdle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needs login`
+  String get tailscalePhaseNeedsLogin {
+    return Intl.message(
+      'Needs login',
+      name: 'tailscalePhaseNeedsLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for approval`
+  String get tailscalePhaseNeedsApproval {
+    return Intl.message(
+      'Waiting for approval',
+      name: 'tailscalePhaseNeedsApproval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed`
+  String get tailscalePhaseFailed {
+    return Intl.message(
+      'Connection failed',
+      name: 'tailscalePhaseFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use browser login`
+  String get tailscaleUseBrowserLogin {
+    return Intl.message(
+      'Use browser login',
+      name: 'tailscaleUseBrowserLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatic`
+  String get tailscaleHostnameAuto {
+    return Intl.message(
+      'Automatic',
+      name: 'tailscaleHostnameAuto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log Out`
+  String get tailscaleLogout {
+    return Intl.message('Log Out', name: 'tailscaleLogout', desc: '', args: []);
+  }
+
+  /// `This device will leave the tailnet and you will need to sign in again to reconnect.`
+  String get tailscaleLogoutConfirm {
+    return Intl.message(
+      'This device will leave the tailnet and you will need to sign in again to reconnect.',
+      name: 'tailscaleLogoutConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.`
+  String get tailscaleLogoutKeyWarn {
+    return Intl.message(
+      'You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.',
+      name: 'tailscaleLogoutKeyWarn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log In`
+  String get tailscaleLogin {
+    return Intl.message('Log In', name: 'tailscaleLogin', desc: '', args: []);
+  }
+
+  /// `Get a new link`
+  String get tailscaleLoginNewLink {
+    return Intl.message(
+      'Get a new link',
+      name: 'tailscaleLoginNewLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finish signing in in the browser and this page connects automatically. No auth key needed.`
+  String get tailscaleLoginHint {
+    return Intl.message(
+      'Finish signing in in the browser and this page connects automatically. No auth key needed.',
+      name: 'tailscaleLoginHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If the link has expired, tap Get a new link to fetch another one.`
+  String get tailscaleLoginLinkExpiredHint {
+    return Intl.message(
+      'If the link has expired, tap Get a new link to fetch another one.',
+      name: 'tailscaleLoginLinkExpiredHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.`
+  String get tailscaleIdleHint {
+    return Intl.message(
+      'Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.',
+      name: 'tailscaleIdleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale is off. Turn it on in settings to join your tailnet.`
+  String get tailscaleOffHint {
+    return Intl.message(
+      'Tailscale is off. Turn it on in settings to join your tailnet.',
+      name: 'tailscaleOffHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connecting to your tailnet...`
+  String get tailscaleConnectingHint {
+    return Intl.message(
+      'Connecting to your tailnet...',
+      name: 'tailscaleConnectingHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Received`
+  String get tailscaleReceived {
+    return Intl.message(
+      'Received',
+      name: 'tailscaleReceived',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sent`
+  String get tailscaleSent {
+    return Intl.message('Sent', name: 'tailscaleSent', desc: '', args: []);
+  }
+
+  /// `No available device`
+  String get tailscaleExitNodeNoDevice {
+    return Intl.message(
+      'No available device',
+      name: 'tailscaleExitNodeNoDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.`
+  String get tailscaleExitNodeNoneReason {
+    return Intl.message(
+      'No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.',
+      name: 'tailscaleExitNodeNoneReason',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect first to see exit node devices`
+  String get tailscaleExitNodeNotConnected {
+    return Intl.message(
+      'Connect first to see exit node devices',
+      name: 'tailscaleExitNodeNotConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switching...`
+  String get tailscaleExitNodeSwitching {
+    return Intl.message(
+      'Switching...',
+      name: 'tailscaleExitNodeSwitching',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The saved exit node is not the one currently in use.`
+  String get tailscaleExitNodeMismatch {
+    return Intl.message(
+      'The saved exit node is not the one currently in use.',
+      name: 'tailscaleExitNodeMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear saved exit node`
+  String get tailscaleExitNodeClear {
+    return Intl.message(
+      'Clear saved exit node',
+      name: 'tailscaleExitNodeClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter manually`
+  String get tailscaleExitNodeManual {
+    return Intl.message(
+      'Enter manually',
+      name: 'tailscaleExitNodeManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device name or tailnet IP`
+  String get tailscaleExitNodeManualHint {
+    return Intl.message(
+      'Device name or tailnet IP',
+      name: 'tailscaleExitNodeManualHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current exit node`
+  String get tailscaleCurrentExitNode {
+    return Intl.message(
+      'Current exit node',
+      name: 'tailscaleCurrentExitNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can be exit node`
+  String get tailscaleCanExitNode {
+    return Intl.message(
+      'Can be exit node',
+      name: 'tailscaleCanExitNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Online`
+  String get tailscalePeerOnline {
+    return Intl.message(
+      'Online',
+      name: 'tailscalePeerOnline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Offline`
+  String get tailscalePeerOffline {
+    return Intl.message(
+      'Offline',
+      name: 'tailscalePeerOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Addresses`
+  String get tailscalePeerAddresses {
+    return Intl.message(
+      'Addresses',
+      name: 'tailscalePeerAddresses',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get tailscalePeerDnsName {
+    return Intl.message(
+      'Domain',
+      name: 'tailscalePeerDnsName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get tailscalePeerOs {
+    return Intl.message('System', name: 'tailscalePeerOs', desc: '', args: []);
+  }
+
+  /// `Subnet Routes`
+  String get tailscalePeerSubnetRoutes {
+    return Intl.message(
+      'Subnet Routes',
+      name: 'tailscalePeerSubnetRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last Seen`
+  String get tailscalePeerLastSeen {
+    return Intl.message(
+      'Last Seen',
+      name: 'tailscalePeerLastSeen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Key Expiry`
+  String get tailscalePeerKeyExpiry {
+    return Intl.message(
+      'Key Expiry',
+      name: 'tailscalePeerKeyExpiry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not an exit node`
+  String get tailscalePeerNotExit {
+    return Intl.message(
+      'Not an exit node',
+      name: 'tailscalePeerNotExit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ping failed`
+  String get tailscalePingFailed {
+    return Intl.message(
+      'Ping failed',
+      name: 'tailscalePingFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pinging...`
+  String get tailscalePinging {
+    return Intl.message(
+      'Pinging...',
+      name: 'tailscalePinging',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reconnect?`
+  String get tailscaleChangeReconnectTitle {
+    return Intl.message(
+      'Reconnect?',
+      name: 'tailscaleChangeReconnectTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changing this setting will reconnect Tailscale.`
+  String get tailscaleChangeReconnect {
+    return Intl.message(
+      'Changing this setting will reconnect Tailscale.',
+      name: 'tailscaleChangeReconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changing this setting will reconnect Tailscale and you will need to sign in again.`
+  String get tailscaleChangeRelogin {
+    return Intl.message(
+      'Changing this setting will reconnect Tailscale and you will need to sign in again.',
+      name: 'tailscaleChangeRelogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn off Tailscale?`
+  String get tailscaleDisableConfirmTitle {
+    return Intl.message(
+      'Turn off Tailscale?',
+      name: 'tailscaleDisableConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.`
+  String get tailscaleDisableConfirm {
+    return Intl.message(
+      'This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.',
+      name: 'tailscaleDisableConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.`
+  String get tailscaleTunOffNote {
+    return Intl.message(
+      'TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.',
+      name: 'tailscaleTunOffNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.`
+  String get tailscaleAcceptRoutesConflictNote {
+    return Intl.message(
+      'Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.',
+      name: 'tailscaleAcceptRoutesConflictNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not get a login link. Check the network and try again, or copy the link into a browser.`
+  String get tailscaleLoginFailed {
+    return Intl.message(
+      'Could not get a login link. Check the network and try again, or copy the link into a browser.',
+      name: 'tailscaleLoginFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.`
+  String get tailscaleExitPausedDesc {
+    return Intl.message(
+      'Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.',
+      name: 'tailscaleExitPausedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatic (proxy only, default proxy group)`
+  String get tailscaleFrontProxyAuto {
+    return Intl.message(
+      'Automatic (proxy only, default proxy group)',
+      name: 'tailscaleFrontProxyAuto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.`
+  String get tailscaleLoginKeyHint {
+    return Intl.message(
+      'A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.',
+      name: 'tailscaleLoginKeyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale's own connection currently goes via: {front}`
+  String tailscaleLoginFrontPath(Object front) {
+    return Intl.message(
+      'Tailscale\'s own connection currently goes via: $front',
+      name: 'tailscaleLoginFrontPath',
+      desc: '',
+      args: [front],
+    );
+  }
+
+  /// `No login link yet. Tap Log In first, wait for the link, then copy it.`
+  String get tailscaleLoginLinkNotReady {
+    return Intl.message(
+      'No login link yet. Tap Log In first, wait for the link, then copy it.',
+      name: 'tailscaleLoginLinkNotReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login link ready — copy it or tap Log In to open it.`
+  String get tailscaleLoginLinkReady {
+    return Intl.message(
+      'Login link ready — copy it or tap Log In to open it.',
+      name: 'tailscaleLoginLinkReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The control plane has not been reached yet, so this device is not really connected and the exit node is not in effect. Internet traffic keeps using proxy routing meanwhile. If this does not clear, sign in again.`
+  String get tailscaleControlOfflineHint {
+    return Intl.message(
+      'The control plane has not been reached yet, so this device is not really connected and the exit node is not in effect. Internet traffic keeps using proxy routing meanwhile. If this does not clear, sign in again.',
+      name: 'tailscaleControlOfflineHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign In Again`
+  String get tailscaleRelogin {
+    return Intl.message(
+      'Sign In Again',
+      name: 'tailscaleRelogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This signs this device out and starts a fresh browser sign-in. Use it when the saved sign-in no longer works (for example a revoked key).`
+  String get tailscaleReloginConfirm {
+    return Intl.message(
+      'This signs this device out and starts a fresh browser sign-in. Use it when the saved sign-in no longer works (for example a revoked key).',
+      name: 'tailscaleReloginConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Health warning`
+  String get tailscaleHealthWarning {
+    return Intl.message(
+      'Health warning',
+      name: 'tailscaleHealthWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last connection attempt failed: {detail}`
+  String tailscaleLastDialFailure(Object detail) {
+    return Intl.message(
+      'Last connection attempt failed: $detail',
+      name: 'tailscaleLastDialFailure',
+      desc: '',
+      args: [detail],
+    );
+  }
+
+  /// `The saved Auth Key is retired (spent after sign-in, failure, or logout) and will not be sent again. Sign in with the browser, or save a key again to use one.`
+  String get tailscaleAuthKeyRetired {
+    return Intl.message(
+      'The saved Auth Key is retired (spent after sign-in, failure, or logout) and will not be sent again. Sign in with the browser, or save a key again to use one.',
+      name: 'tailscaleAuthKeyRetired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test Interval`
+  String get testInterval {
+    return Intl.message(
+      'Test Interval',
+      name: 'testInterval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How often auto groups re-test their nodes`
+  String get testIntervalDesc {
+    return Intl.message(
+      'How often auto groups re-test their nodes',
+      name: 'testIntervalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delay Tolerance`
+  String get testTolerance {
+    return Intl.message(
+      'Delay Tolerance',
+      name: 'testTolerance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch only when another node is this much faster`
+  String get testToleranceDesc {
+    return Intl.message(
+      'Switch only when another node is this much faster',
+      name: 'testToleranceDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Weak-Network Adaptation`
+  String get weakNetwork {
+    return Intl.message(
+      'Weak-Network Adaptation',
+      name: 'weakNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adjusts on weak signal and handovers to avoid breaks and recover in seconds`
+  String get weakNetworkDesc {
+    return Intl.message(
+      'Adjusts on weak signal and handovers to avoid breaks and recover in seconds',
+      name: 'weakNetworkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current: normal network`
+  String get weakNetworkTierNormal {
+    return Intl.message(
+      'Current: normal network',
+      name: 'weakNetworkTierNormal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Now: weak signal / handing over — adjusted to keep streams alive`
+  String get weakNetworkTierWeak {
+    return Intl.message(
+      'Now: weak signal / handing over — adjusted to keep streams alive',
+      name: 'weakNetworkTierWeak',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `UDP looks restricted on this network: UDP nodes are deprioritised in auto groups; TCP-type nodes work better`
+  String get weakNetworkUdpRestricted {
+    return Intl.message(
+      'UDP looks restricted on this network: UDP nodes are deprioritised in auto groups; TCP-type nodes work better',
+      name: 'weakNetworkUdpRestricted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Weak-Network Adaptation`
+  String get guideWeakNetworkTitle {
+    return Intl.message(
+      'Weak-Network Adaptation',
+      name: 'guideWeakNetworkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Purpose: stay smooth on a physically weak link — signal fading in the metro, tunnels, basements and high-speed rail; handovers between Wi-Fi and cellular, between cells, 5G/4G fallback and recovery, IP changes, intermittent dropouts, high delay, jitter and loss. Streams should not break, stalls stay short, and recovery after a tunnel or a switch takes seconds, with no manual reconnect. On by default; on a good network nothing changes.\n\nHow handovers are handled: a brief dropout that returns on the same network (in and out of a tunnel, signal briefly gone) keeps connections and the DNS cache — connections resume by retransmission, and the current node is pre-warmed. A real switch (Wi-Fi to cellular, or an outage that lasted too long) closes stale connections at once, flushes DNS and pre-warms the new path, recovering within seconds. If handovers flap too often at a signal edge, connections are no longer torn down on every flip; it rides it out until the link settles.\n\nWhile the link is weak it also: sends keep-alives more often so the carrier does not reap idle connections; widens delay-test judgement so jitter does not kill good nodes or bounce between them; gives DNS enough time to succeed through packet loss and keeps its cache through dropouts; and if every UDP node fails while TCP nodes work, treats the network as UDP-restricted and prefers TCP-carried nodes in auto groups. Judgement comes from handover/dropout events and many nodes degrading at once; one dead node never triggers it.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment; switching handling then returns to the legacy behaviour.`
+  String get guideWeakNetworkBody {
+    return Intl.message(
+      'Purpose: stay smooth on a physically weak link — signal fading in the metro, tunnels, basements and high-speed rail; handovers between Wi-Fi and cellular, between cells, 5G/4G fallback and recovery, IP changes, intermittent dropouts, high delay, jitter and loss. Streams should not break, stalls stay short, and recovery after a tunnel or a switch takes seconds, with no manual reconnect. On by default; on a good network nothing changes.\n\nHow handovers are handled: a brief dropout that returns on the same network (in and out of a tunnel, signal briefly gone) keeps connections and the DNS cache — connections resume by retransmission, and the current node is pre-warmed. A real switch (Wi-Fi to cellular, or an outage that lasted too long) closes stale connections at once, flushes DNS and pre-warms the new path, recovering within seconds. If handovers flap too often at a signal edge, connections are no longer torn down on every flip; it rides it out until the link settles.\n\nWhile the link is weak it also: sends keep-alives more often so the carrier does not reap idle connections; widens delay-test judgement so jitter does not kill good nodes or bounce between them; gives DNS enough time to succeed through packet loss and keeps its cache through dropouts; and if every UDP node fails while TCP nodes work, treats the network as UDP-restricted and prefers TCP-carried nodes in auto groups. Judgement comes from handover/dropout events and many nodes degrading at once; one dead node never triggers it.\n\nYour manual interval, tolerance, timeout and manual node choices are never overridden. Turn it off if you do not want automatic adjustment; switching handling then returns to the legacy behaviour.',
+      name: 'guideWeakNetworkBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Academic & Research Group`
+  String get guideAcademicTitle {
+    return Intl.message(
+      'Academic & Research Group',
+      name: 'guideAcademicTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: societies and conferences, research databases, journals and research tools (such as Hugging Face, Docker and Stack Overflow) get their own group, so journal sign-ins and research downloads can use a stable exit.\nDefault: the default proxy — works right after importing a subscription, nothing to set up.\nHow to use it: on the Proxies page tap the Academic group and pick a long-term stable node or region group; leave it alone and it follows the default proxy.\nWhat changes: only academic and research domains are affected; domestic academic sites still go direct and other routing is unchanged.\nCommon issues: if a journal complains about your region, switch this group to an exit in your institution region and refresh; if downloads are slow, switch to auto-select.`
+  String get guideAcademicBody {
+    return Intl.message(
+      'What it is: societies and conferences, research databases, journals and research tools (such as Hugging Face, Docker and Stack Overflow) get their own group, so journal sign-ins and research downloads can use a stable exit.\nDefault: the default proxy — works right after importing a subscription, nothing to set up.\nHow to use it: on the Proxies page tap the Academic group and pick a long-term stable node or region group; leave it alone and it follows the default proxy.\nWhat changes: only academic and research domains are affected; domestic academic sites still go direct and other routing is unchanged.\nCommon issues: if a journal complains about your region, switch this group to an exit in your institution region and refresh; if downloads are slow, switch to auto-select.',
+      name: 'guideAcademicBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `History Health`
+  String get historyHealth {
+    return Intl.message(
+      'History Health',
+      name: 'historyHealth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Record Delay History`
+  String get recordDelayHistory {
+    return Intl.message(
+      'Record Delay History',
+      name: 'recordDelayHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep the last 7 days of test results on this device only`
+  String get recordDelayHistoryDesc {
+    return Intl.message(
+      'Keep the last 7 days of test results on this device only',
+      name: 'recordDelayHistoryDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Smart takeover`
+  String get smartTakeover {
+    return Intl.message(
+      'Smart takeover',
+      name: 'smartTakeover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto groups pick by 7-day health, not just the fastest test`
+  String get smartTakeoverDesc {
+    return Intl.message(
+      'Auto groups pick by 7-day health, not just the fastest test',
+      name: 'smartTakeoverDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Separate history per network`
+  String get smartNetwork {
+    return Intl.message(
+      'Separate history per network',
+      name: 'smartNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Home Wi-Fi and mobile data keep their own health records`
+  String get smartNetworkDesc {
+    return Intl.message(
+      'Home Wi-Fi and mobile data keep their own health records',
+      name: 'smartNetworkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch sensitivity`
+  String get smartSensitivity {
+    return Intl.message(
+      'Switch sensitivity',
+      name: 'smartSensitivity',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lazy`
+  String get smartSensitivityLazy {
+    return Intl.message(
+      'Lazy',
+      name: 'smartSensitivityLazy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch rarely; only when clearly better`
+  String get smartSensitivityLazyDesc {
+    return Intl.message(
+      'Switch rarely; only when clearly better',
+      name: 'smartSensitivityLazyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Balanced`
+  String get smartSensitivityBalanced {
+    return Intl.message(
+      'Balanced',
+      name: 'smartSensitivityBalanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recommended for most networks`
+  String get smartSensitivityBalancedDesc {
+    return Intl.message(
+      'Recommended for most networks',
+      name: 'smartSensitivityBalancedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Active`
+  String get smartSensitivityActive {
+    return Intl.message(
+      'Active',
+      name: 'smartSensitivityActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch sooner when a better node appears`
+  String get smartSensitivityActiveDesc {
+    return Intl.message(
+      'Switch sooner when a better node appears',
+      name: 'smartSensitivityActiveDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recording is off`
+  String get delayHistoryOff {
+    return Intl.message(
+      'Recording is off',
+      name: 'delayHistoryOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn it on and every delay test from now on is kept locally for 7 days, so you can see which nodes stay fast and stable. Nothing leaves this device.`
+  String get delayHistoryOffDesc {
+    return Intl.message(
+      'Turn it on and every delay test from now on is kept locally for 7 days, so you can see which nodes stay fast and stable. Nothing leaves this device.',
+      name: 'delayHistoryOffDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No records yet. Run a delay test and the results will appear here.`
+  String get delayHistoryEmpty {
+    return Intl.message(
+      'No records yet. Run a delay test and the results will appear here.',
+      name: 'delayHistoryEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear History`
+  String get clearDelayHistory {
+    return Intl.message(
+      'Clear History',
+      name: 'clearDelayHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete all recorded delay history on this device? This cannot be undone.`
+  String get clearDelayHistoryTip {
+    return Intl.message(
+      'Delete all recorded delay history on this device? This cannot be undone.',
+      name: 'clearDelayHistoryTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{size} · {count} records · {nodes} nodes`
+  String delayHistoryUsage(Object size, Object count, Object nodes) {
+    return Intl.message(
+      '$size · $count records · $nodes nodes',
+      name: 'delayHistoryUsage',
+      desc: '',
+      args: [size, count, nodes],
+    );
+  }
+
+  /// `Health score`
+  String get healthScore {
+    return Intl.message(
+      'Health score',
+      name: 'healthScore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Availability`
+  String get healthAvailability {
+    return Intl.message(
+      'Availability',
+      name: 'healthAvailability',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Median delay`
+  String get healthMedian {
+    return Intl.message(
+      'Median delay',
+      name: 'healthMedian',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} tests`
+  String healthSamples(Object count) {
+    return Intl.message(
+      '$count tests',
+      name: 'healthSamples',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Not enough data yet`
+  String get healthInsufficient {
+    return Intl.message(
+      'Not enough data yet',
+      name: 'healthInsufficient',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on recording`
+  String get enableRecording {
+    return Intl.message(
+      'Turn on recording',
+      name: 'enableRecording',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxies Guide`
+  String get proxiesGuideTitle {
+    return Intl.message(
+      'Proxies Guide',
+      name: 'proxiesGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node Exclusion`
+  String get guideNodeExclusionTitle {
+    return Intl.message(
+      'Node Exclusion',
+      name: 'guideNodeExclusionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: nodes whose names match this pattern are removed from every group. Default: empty, nothing excluded. Touch it only if your subscription carries nodes you never want used (for example a region you avoid). Changing it reapplies the profile; a group left empty refuses traffic instead of going direct.`
+  String get guideNodeExclusionBody {
+    return Intl.message(
+      'What: nodes whose names match this pattern are removed from every group. Default: empty, nothing excluded. Touch it only if your subscription carries nodes you never want used (for example a region you avoid). Changing it reapplies the profile; a group left empty refuses traffic instead of going direct.',
+      name: 'guideNodeExclusionBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Concurrency Limit`
+  String get guideConcurrencyTitle {
+    return Intl.message(
+      'Concurrency Limit',
+      name: 'guideConcurrencyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: how many nodes a delay test measures at the same time. Default: maximum. Lower it if tests disturb your connection or your router struggles; higher is faster but bursts more traffic. It only affects testing, never normal use.`
+  String get guideConcurrencyBody {
+    return Intl.message(
+      'What: how many nodes a delay test measures at the same time. Default: maximum. Lower it if tests disturb your connection or your router struggles; higher is faster but bursts more traffic. It only affects testing, never normal use.',
+      name: 'guideConcurrencyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timeout`
+  String get guideTimeoutTitle {
+    return Intl.message(
+      'Timeout',
+      name: 'guideTimeoutTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: a node that does not answer within this time counts as failed. Default: 5 seconds. Shorten it for quicker tests on good networks; lengthen it if slow-but-usable nodes keep showing as timed out.`
+  String get guideTimeoutBody {
+    return Intl.message(
+      'What: a node that does not answer within this time counts as failed. Default: 5 seconds. Shorten it for quicker tests on good networks; lengthen it if slow-but-usable nodes keep showing as timed out.',
+      name: 'guideTimeoutBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test Interval`
+  String get guideIntervalTitle {
+    return Intl.message(
+      'Test Interval',
+      name: 'guideIntervalTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: how often auto-select groups re-measure their nodes in the background. Default: each group's own setting (generated groups use 3 minutes). Shorter reacts faster to a dead node but costs more traffic and battery; longer is quieter. Chain entry/exit auto groups keep their protective minimum either way.`
+  String get guideIntervalBody {
+    return Intl.message(
+      'What: how often auto-select groups re-measure their nodes in the background. Default: each group\'s own setting (generated groups use 3 minutes). Shorter reacts faster to a dead node but costs more traffic and battery; longer is quieter. Chain entry/exit auto groups keep their protective minimum either way.',
+      name: 'guideIntervalBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delay Tolerance`
+  String get guideToleranceTitle {
+    return Intl.message(
+      'Delay Tolerance',
+      name: 'guideToleranceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: an auto group switches only when another node beats the current one by more than this. Default: each group's own setting (generated groups use 200 ms, which stops needless flapping). Smaller chases the fastest node and switches more often; larger stays put. Chain entry/exit auto groups keep their protective 200 ms floor.`
+  String get guideToleranceBody {
+    return Intl.message(
+      'What: an auto group switches only when another node beats the current one by more than this. Default: each group\'s own setting (generated groups use 200 ms, which stops needless flapping). Smaller chases the fastest node and switches more often; larger stays put. Chain entry/exit auto groups keep their protective 200 ms floor.',
+      name: 'guideToleranceBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delay Animation`
+  String get guideDelayAnimationTitle {
+    return Intl.message(
+      'Delay Animation',
+      name: 'guideDelayAnimationTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: how the delay number animates while a test runs. Default: pulse, synced. Purely visual — it changes nothing about testing or switching.`
+  String get guideDelayAnimationBody {
+    return Intl.message(
+      'What: how the delay number animates while a test runs. Default: pulse, synced. Purely visual — it changes nothing about testing or switching.',
+      name: 'guideDelayAnimationBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Icon Configuration`
+  String get guideIconTitle {
+    return Intl.message(
+      'Icon Configuration',
+      name: 'guideIconTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: assign icons to groups by name pattern. Default: built-in rules. Purely visual; clearing the icon cache only forces icons to download again.`
+  String get guideIconBody {
+    return Intl.message(
+      'What: assign icons to groups by name pattern. Default: built-in rules. Purely visual; clearing the icon cache only forces icons to download again.',
+      name: 'guideIconBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `History Health`
+  String get guideHistoryHealthTitle {
+    return Intl.message(
+      'History Health',
+      name: 'guideHistoryHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit's reachability; throughput is only measured by the manual speed test. Smart takeover (off by default) lets auto groups pick by this health score with a lazy/balanced/active sensitivity; per-network separation keeps home Wi-Fi and mobile records apart.`
+  String get guideHistoryHealthBody {
+    return Intl.message(
+      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. The detail also shows the A–F grade, where points were lost, p90 and stability, plus the current exit\'s reachability; throughput is only measured by the manual speed test. Smart takeover (off by default) lets auto groups pick by this health score with a lazy/balanced/active sensitivity; per-network separation keeps home Wi-Fi and mobile records apart.',
+      name: 'guideHistoryHealthBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Record Delay History`
+  String get guideRecordHealthTitle {
+    return Intl.message(
+      'Record Delay History',
+      name: 'guideRecordHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: the switch that starts keeping test results. Default: off, nothing is recorded. Turning it on records manual, group, global and switch-triggered tests from that moment; older tests are not backfilled. Turning it off stops recording but keeps existing records until you clear them or they age out after 7 days.`
+  String get guideRecordHealthBody {
+    return Intl.message(
+      'What: the switch that starts keeping test results. Default: off, nothing is recorded. Turning it on records manual, group, global and switch-triggered tests from that moment; older tests are not backfilled. Turning it off stops recording but keeps existing records until you clear them or they age out after 7 days.',
+      name: 'guideRecordHealthBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear History`
+  String get guideClearHealthTitle {
+    return Intl.message(
+      'Clear History',
+      name: 'guideClearHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: deletes every recorded sample and the local history file. Use it when you change subscription or simply want a clean slate. It does not affect nodes, settings or the current connection.`
+  String get guideClearHealthBody {
+    return Intl.message(
+      'What: deletes every recorded sample and the local history file. Use it when you change subscription or simply want a clean slate. It does not affect nodes, settings or the current connection.',
+      name: 'guideClearHealthBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rust Rule Engine`
+  String get rustEngineSwitch {
+    return Intl.message(
+      'Rust Rule Engine',
+      name: 'rustEngineSwitch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rust engine decides rule matching`
+  String get rustEngineSwitchDesc {
+    return Intl.message(
+      'Rust engine decides rule matching',
+      name: 'rustEngineSwitchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On: after the core reloads, a probe check runs first; Rust decides only with zero mismatches, otherwise Go takes over automatically.`
+  String get rustEngineSwitchOnToast {
+    return Intl.message(
+      'On: after the core reloads, a probe check runs first; Rust decides only with zero mismatches, otherwise Go takes over automatically.',
+      name: 'rustEngineSwitchOnToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off: after the core reloads, pure Go decides everything.`
+  String get rustEngineSwitchOffToast {
+    return Intl.message(
+      'Off: after the core reloads, pure Go decides everything.',
+      name: 'rustEngineSwitchOffToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The Rust engine switch could not be saved; nothing changed.`
+  String get rustEngineSwitchFailed {
+    return Intl.message(
+      'The Rust engine switch could not be saved; nothing changed.',
+      name: 'rustEngineSwitchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rust Rule Engine Guide`
+  String get rustEngineGuideTitle {
+    return Intl.message(
+      'Rust Rule Engine Guide',
+      name: 'rustEngineGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: rule matching — deciding which node each connection uses — is done by the faster Rust engine by default, with the Go engine always checking beside it.\nDefault: on; leave it alone. After each config load a probe check runs first: Rust decides only when its decisions match Go exactly (zero mismatches); any mismatch or an unavailable engine falls the whole set back to Go, with the reason in the log.\nHow: 1. Find the Rust Rule Engine switch on the Enhanced Tools page. 2. Turn it off for pure Go; turn it back on to restore the default replacement. 3. The core reloads automatically and the change applies within seconds; no app restart needed.\nEffect: turning it off does not change routing results, matching just returns to Go speed; turning it on re-runs the probe check before Rust decides. Existing connections are untouched; new ones follow the new state.\nTrouble: if the log shows a Rust fallback warning, read the reason in the warning first; to stop using Rust entirely, turn this switch off. The switch state is stored on this device; restoring a backup will not turn it on for you.`
+  String get rustEngineGuideBody {
+    return Intl.message(
+      'What: rule matching — deciding which node each connection uses — is done by the faster Rust engine by default, with the Go engine always checking beside it.\nDefault: on; leave it alone. After each config load a probe check runs first: Rust decides only when its decisions match Go exactly (zero mismatches); any mismatch or an unavailable engine falls the whole set back to Go, with the reason in the log.\nHow: 1. Find the Rust Rule Engine switch on the Enhanced Tools page. 2. Turn it off for pure Go; turn it back on to restore the default replacement. 3. The core reloads automatically and the change applies within seconds; no app restart needed.\nEffect: turning it off does not change routing results, matching just returns to Go speed; turning it on re-runs the probe check before Rust decides. Existing connections are untouched; new ones follow the new state.\nTrouble: if the log shows a Rust fallback warning, read the reason in the warning first; to stop using Rust entirely, turn this switch off. The switch state is stored on this device; restoring a backup will not turn it on for you.',
+      name: 'rustEngineGuideBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy the grant (device name filled in)`
+  String get tailscaleExitGrantGuideAction {
+    return Intl.message(
+      'Copy the grant (device name filled in)',
+      name: 'tailscaleExitGrantGuideAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy`
+  String get proxy {
+    return Intl.message('Proxy', name: 'proxy', desc: '', args: []);
+  }
+
+  /// `Path unknown`
+  String get chainPathUnknown {
+    return Intl.message(
+      'Path unknown',
+      name: 'chainPathUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy Mode`
+  String get privacyMode {
+    return Intl.message(
+      'Privacy Mode',
+      name: 'privacyMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mask sensitive info for screenshots`
+  String get privacyModeDesc {
+    return Intl.message(
+      'Mask sensitive info for screenshots',
+      name: 'privacyModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy mode on — names and addresses are masked. Tap to turn off.`
+  String get privacyModeOnBanner {
+    return Intl.message(
+      'Privacy mode on — names and addresses are masked. Tap to turn off.',
+      name: 'privacyModeOnBanner',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy mode on — copied the masked value, not the original.`
+  String get privacyCopyMasked {
+    return Intl.message(
+      'Privacy mode on — copied the masked value, not the original.',
+      name: 'privacyCopyMasked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy mode is already on — tap the banner at the top to turn it off.`
+  String get privacyModeAlreadyOn {
+    return Intl.message(
+      'Privacy mode is already on — tap the banner at the top to turn it off.',
+      name: 'privacyModeAlreadyOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press or right-click to enter privacy mode`
+  String get privacyModeTitleHint {
+    return Intl.message(
+      'Long-press or right-click to enter privacy mode',
+      name: 'privacyModeTitleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to restart the core`
+  String get gestureHintRestartCore {
+    return Intl.message(
+      'Long-press to restart the core',
+      name: 'gestureHintRestartCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press for exit details`
+  String get gestureHintExitDetail {
+    return Intl.message(
+      'Long-press for exit details',
+      name: 'gestureHintExitDetail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press for mode settings`
+  String get gestureHintModeSheet {
+    return Intl.message(
+      'Long-press for mode settings',
+      name: 'gestureHintModeSheet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to preview, right-click for menu`
+  String get gestureHintNodeActions {
+    return Intl.message(
+      'Long-press to preview, right-click for menu',
+      name: 'gestureHintNodeActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to preview config, right-click for menu`
+  String get gestureHintProfileActions {
+    return Intl.message(
+      'Long-press to preview config, right-click for menu',
+      name: 'gestureHintProfileActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press or right-click to copy`
+  String get gestureHintCopy {
+    return Intl.message(
+      'Long-press or right-click to copy',
+      name: 'gestureHintCopy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to edit`
+  String get gestureHintEdit {
+    return Intl.message(
+      'Long-press to edit',
+      name: 'gestureHintEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press to delete`
+  String get gestureHintDelete {
+    return Intl.message(
+      'Long-press to delete',
+      name: 'gestureHintDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drag to reorder`
+  String get gestureHintDragSort {
+    return Intl.message(
+      'Drag to reorder',
+      name: 'gestureHintDragSort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press and drag to move`
+  String get gestureHintDragMove {
+    return Intl.message(
+      'Long-press and drag to move',
+      name: 'gestureHintDragMove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Double-click title to collapse all groups`
+  String get gestureHintCollapseGroups {
+    return Intl.message(
+      'Double-click title to collapse all groups',
+      name: 'gestureHintCollapseGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy Mode`
+  String get guidePrivacyModeTitle {
+    return Intl.message(
+      'Privacy Mode',
+      name: 'guidePrivacyModeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: one switch masks subscription, node and group names, domains, IP addresses, exit city and account identifiers everywhere they are shown, so screenshots and screen-shares do not leak them. Default: off. It is display-only: the connection, stored settings and local diagnostics keep the real values, and turning it off restores the exact text. A banner stays visible while it is on so masked text is never mistaken for lost data. It resets when the app restarts. Shortcut: long-press the home title (right-click on desktop) to enter privacy mode; to leave, tap the banner at the top. Long-pressing again while it is on does not turn it off.`
+  String get guidePrivacyModeBody {
+    return Intl.message(
+      'What: one switch masks subscription, node and group names, domains, IP addresses, exit city and account identifiers everywhere they are shown, so screenshots and screen-shares do not leak them. Default: off. It is display-only: the connection, stored settings and local diagnostics keep the real values, and turning it off restores the exact text. A banner stays visible while it is on so masked text is never mistaken for lost data. It resets when the app restarts. Shortcut: long-press the home title (right-click on desktop) to enter privacy mode; to leave, tap the banner at the top. Long-pressing again while it is on does not turn it off.',
+      name: 'guidePrivacyModeBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Grade {grade}`
+  String healthGrade(Object grade) {
+    return Intl.message(
+      'Grade $grade',
+      name: 'healthGrade',
+      desc: '',
+      args: [grade],
+    );
+  }
+
+  /// `Stability`
+  String get healthStability {
+    return Intl.message(
+      'Stability',
+      name: 'healthStability',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Where points were lost`
+  String get healthDeductions {
+    return Intl.message(
+      'Where points were lost',
+      name: 'healthDeductions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{dimension} −{points}`
+  String healthDeductionLine(Object dimension, Object points) {
+    return Intl.message(
+      '$dimension −$points',
+      name: 'healthDeductionLine',
+      desc: '',
+      args: [dimension, points],
+    );
+  }
+
+  /// `Typical latency`
+  String get healthLatencyDim {
+    return Intl.message(
+      'Typical latency',
+      name: 'healthLatencyDim',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current exit reachability`
+  String get healthReachability {
+    return Intl.message(
+      'Current exit reachability',
+      name: 'healthReachability',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{unlocked} unlocked · {limited} limited · {blocked} blocked · {failed} failed`
+  String healthReachabilityLine(
+    Object unlocked,
+    Object limited,
+    Object blocked,
+    Object failed,
+  ) {
+    return Intl.message(
+      '$unlocked unlocked · $limited limited · $blocked blocked · $failed failed',
+      name: 'healthReachabilityLine',
+      desc: '',
+      args: [unlocked, limited, blocked, failed],
+    );
+  }
+
+  /// `No unlock check has produced a verdict for the current exit yet. This describes the exit at check time, not a single node.`
+  String get healthReachabilityNone {
+    return Intl.message(
+      'No unlock check has produced a verdict for the current exit yet. This describes the exit at check time, not a single node.',
+      name: 'healthReachabilityNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Throughput is only measured by the manual speed test — it never runs on its own. Auto-switching stays inside existing auto groups and never overrides your manual choice.`
+  String get healthThroughputNote {
+    return Intl.message(
+      'Throughput is only measured by the manual speed test — it never runs on its own. Auto-switching stays inside existing auto groups and never overrides your manual choice.',
+      name: 'healthThroughputNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain diagnosis`
+  String get chainDiagnosis {
+    return Intl.message(
+      'Chain diagnosis',
+      name: 'chainDiagnosis',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process / app`
+  String get stageProcess {
+    return Intl.message(
+      'Process / app',
+      name: 'stageProcess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS`
+  String get stageDns {
+    return Intl.message('DNS', name: 'stageDns', desc: '', args: []);
+  }
+
+  /// `Rule`
+  String get stageRule {
+    return Intl.message('Rule', name: 'stageRule', desc: '', args: []);
+  }
+
+  /// `Policy group`
+  String get stageGroup {
+    return Intl.message('Policy group', name: 'stageGroup', desc: '', args: []);
+  }
+
+  /// `Node / true chain`
+  String get stageNode {
+    return Intl.message(
+      'Node / true chain',
+      name: 'stageNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit / target`
+  String get stageExit {
+    return Intl.message('Exit / target', name: 'stageExit', desc: '', args: []);
+  }
+
+  /// `OK`
+  String get stageOk {
+    return Intl.message('OK', name: 'stageOk', desc: '', args: []);
+  }
+
+  /// `Check`
+  String get stageAttention {
+    return Intl.message('Check', name: 'stageAttention', desc: '', args: []);
+  }
+
+  /// `Failed here`
+  String get stageFailed {
+    return Intl.message('Failed here', name: 'stageFailed', desc: '', args: []);
+  }
+
+  /// `No evidence`
+  String get stageUnknown {
+    return Intl.message(
+      'No evidence',
+      name: 'stageUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The record shows the break at the marked stage. The evidence line is the record's own words; fix that stage first, or add a rule below with preview.`
+  String get diagnosisAdviceFailed {
+    return Intl.message(
+      'The record shows the break at the marked stage. The evidence line is the record\'s own words; fix that stage first, or add a rule below with preview.',
+      name: 'diagnosisAdviceFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No stage has failure evidence in this record, so nothing is guessed. If the app still fails, run it again and check the newest connection.`
+  String get diagnosisAdviceUnknown {
+    return Intl.message(
+      'No stage has failure evidence in this record, so nothing is guessed. If the app still fails, run it again and check the newest connection.',
+      name: 'diagnosisAdviceUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add a rule for this target`
+  String get addRuleFromConnection {
+    return Intl.message(
+      'Add a rule for this target',
+      name: 'addRuleFromConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Preview rule`
+  String get rulePreviewTitle {
+    return Intl.message(
+      'Preview rule',
+      name: 'rulePreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{rule}\n\nIt will be added at the top of this profile's added rules (override on) and applied immediately. Nothing else changes.`
+  String rulePreviewBody(Object rule) {
+    return Intl.message(
+      '$rule\n\nIt will be added at the top of this profile\'s added rules (override on) and applied immediately. Nothing else changes.',
+      name: 'rulePreviewBody',
+      desc: '',
+      args: [rule],
+    );
+  }
+
+  /// `Send to`
+  String get ruleSendTo {
+    return Intl.message('Send to', name: 'ruleSendTo', desc: '', args: []);
+  }
+
+  /// `Direct`
+  String get ruleTargetDirect {
+    return Intl.message('Direct', name: 'ruleTargetDirect', desc: '', args: []);
+  }
+
+  /// `Reject`
+  String get ruleTargetReject {
+    return Intl.message('Reject', name: 'ruleTargetReject', desc: '', args: []);
+  }
+
+  /// `Direct: connects without the proxy. This target is judged domestic, private or tailnet, so direct fits the routing rules.`
+  String get ruleDirectConsequence {
+    return Intl.message(
+      'Direct: connects without the proxy. This target is judged domestic, private or tailnet, so direct fits the routing rules.',
+      name: 'ruleDirectConsequence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warning: this target is not judged domestic. Going direct bypasses the proxy — your real network address is exposed to the target, and this rule overrides the rule that non-China traffic must use the proxy. Go direct anyway?`
+  String get ruleDirectForeignWarning {
+    return Intl.message(
+      'Warning: this target is not judged domestic. Going direct bypasses the proxy — your real network address is exposed to the target, and this rule overrides the rule that non-China traffic must use the proxy. Go direct anyway?',
+      name: 'ruleDirectForeignWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bypass the proxy?`
+  String get ruleDirectWarningTitle {
+    return Intl.message(
+      'Bypass the proxy?',
+      name: 'ruleDirectWarningTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Go direct anyway`
+  String get ruleDirectConfirmAction {
+    return Intl.message(
+      'Go direct anyway',
+      name: 'ruleDirectConfirmAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reject: blocks this target. Connections to it are cut immediately and apps cannot reach it.`
+  String get ruleRejectConsequence {
+    return Intl.message(
+      'Reject: blocks this target. Connections to it are cut immediately and apps cannot reach it.',
+      name: 'ruleRejectConsequence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Policy group: traffic for this target goes to the selected group and follows its current choice.`
+  String get ruleGroupConsequence {
+    return Intl.message(
+      'Policy group: traffic for this target goes to the selected group and follows its current choice.',
+      name: 'ruleGroupConsequence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adding a rule from a connection: Direct connects without the proxy (domestic, private and tailnet targets default to it; for a target not judged domestic you must confirm a warning first, because direct exposes your real network address). Reject blocks the target outright. A policy group hands the traffic to that group. The default is never GLOBAL: domestic targets default to Direct, others to the group the connection currently hits, or the default proxy group.`
+  String get guideRuleTargetsBody {
+    return Intl.message(
+      'Adding a rule from a connection: Direct connects without the proxy (domestic, private and tailnet targets default to it; for a target not judged domestic you must confirm a warning first, because direct exposes your real network address). Reject blocks the target outright. A policy group hands the traffic to that group. The default is never GLOBAL: domestic targets default to Direct, others to the group the connection currently hits, or the default proxy group.',
+      name: 'guideRuleTargetsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule added and applied`
+  String get ruleAdded {
+    return Intl.message(
+      'Rule added and applied',
+      name: 'ruleAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This rule already exists`
+  String get ruleAlreadyExists {
+    return Intl.message(
+      'This rule already exists',
+      name: 'ruleAlreadyExists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches this exact domain only.`
+  String get ruleDescDomain {
+    return Intl.message(
+      'Matches this exact domain only.',
+      name: 'ruleDescDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches this domain and all its subdomains.`
+  String get ruleDescDomainSuffix {
+    return Intl.message(
+      'Matches this domain and all its subdomains.',
+      name: 'ruleDescDomainSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches domains containing this text.`
+  String get ruleDescDomainKeyword {
+    return Intl.message(
+      'Matches domains containing this text.',
+      name: 'ruleDescDomainKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches domains by regular expression.`
+  String get ruleDescDomainRegex {
+    return Intl.message(
+      'Matches domains by regular expression.',
+      name: 'ruleDescDomainRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches a GeoSite category, e.g. cn or google.`
+  String get ruleDescGeosite {
+    return Intl.message(
+      'Matches a GeoSite category, e.g. cn or google.',
+      name: 'ruleDescGeosite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches an IPv4 range, e.g. 203.0.113.0/24.`
+  String get ruleDescIpCidr {
+    return Intl.message(
+      'Matches an IPv4 range, e.g. 203.0.113.0/24.',
+      name: 'ruleDescIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches an IPv6 range, e.g. 2001:db8::/32.`
+  String get ruleDescIpCidr6 {
+    return Intl.message(
+      'Matches an IPv6 range, e.g. 2001:db8::/32.',
+      name: 'ruleDescIpCidr6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches IPs ending with this suffix.`
+  String get ruleDescIpSuffix {
+    return Intl.message(
+      'Matches IPs ending with this suffix.',
+      name: 'ruleDescIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the destination IP's ASN number.`
+  String get ruleDescIpAsn {
+    return Intl.message(
+      'Matches the destination IP\'s ASN number.',
+      name: 'ruleDescIpAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the destination IP's country/region code.`
+  String get ruleDescGeoip {
+    return Intl.message(
+      'Matches the destination IP\'s country/region code.',
+      name: 'ruleDescGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the source IP's country/region code.`
+  String get ruleDescSrcGeoip {
+    return Intl.message(
+      'Matches the source IP\'s country/region code.',
+      name: 'ruleDescSrcGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the source IP's ASN number.`
+  String get ruleDescSrcIpAsn {
+    return Intl.message(
+      'Matches the source IP\'s ASN number.',
+      name: 'ruleDescSrcIpAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches a source IP range.`
+  String get ruleDescSrcIpCidr {
+    return Intl.message(
+      'Matches a source IP range.',
+      name: 'ruleDescSrcIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches source IPs ending with this suffix.`
+  String get ruleDescSrcIpSuffix {
+    return Intl.message(
+      'Matches source IPs ending with this suffix.',
+      name: 'ruleDescSrcIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the destination port.`
+  String get ruleDescDstPort {
+    return Intl.message(
+      'Matches the destination port.',
+      name: 'ruleDescDstPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the source port.`
+  String get ruleDescSrcPort {
+    return Intl.message(
+      'Matches the source port.',
+      name: 'ruleDescSrcPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound (listening) port.`
+  String get ruleDescInPort {
+    return Intl.message(
+      'Matches the inbound (listening) port.',
+      name: 'ruleDescInPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound type, e.g. SOCKS or TUN.`
+  String get ruleDescInType {
+    return Intl.message(
+      'Matches the inbound type, e.g. SOCKS or TUN.',
+      name: 'ruleDescInType',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound user name.`
+  String get ruleDescInUser {
+    return Intl.message(
+      'Matches the inbound user name.',
+      name: 'ruleDescInUser',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the inbound name.`
+  String get ruleDescInName {
+    return Intl.message(
+      'Matches the inbound name.',
+      name: 'ruleDescInName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the full process path.`
+  String get ruleDescProcessPath {
+    return Intl.message(
+      'Matches the full process path.',
+      name: 'ruleDescProcessPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the process path by regular expression.`
+  String get ruleDescProcessPathRegex {
+    return Intl.message(
+      'Matches the process path by regular expression.',
+      name: 'ruleDescProcessPathRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the process (app) name.`
+  String get ruleDescProcessName {
+    return Intl.message(
+      'Matches the process (app) name.',
+      name: 'ruleDescProcessName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the process name by regular expression.`
+  String get ruleDescProcessNameRegex {
+    return Intl.message(
+      'Matches the process name by regular expression.',
+      name: 'ruleDescProcessNameRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the app user ID (UID).`
+  String get ruleDescUid {
+    return Intl.message(
+      'Matches the app user ID (UID).',
+      name: 'ruleDescUid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the network type: tcp or udp.`
+  String get ruleDescNetwork {
+    return Intl.message(
+      'Matches the network type: tcp or udp.',
+      name: 'ruleDescNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches the DSCP value.`
+  String get ruleDescDscp {
+    return Intl.message(
+      'Matches the DSCP value.',
+      name: 'ruleDescDscp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches a rule provider (rule set).`
+  String get ruleDescRuleSet {
+    return Intl.message(
+      'Matches a rule provider (rule set).',
+      name: 'ruleDescRuleSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All sub-conditions must match: ((A),(B)).`
+  String get ruleDescAnd {
+    return Intl.message(
+      'All sub-conditions must match: ((A),(B)).',
+      name: 'ruleDescAnd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Any sub-condition matches: ((A),(B)).`
+  String get ruleDescOr {
+    return Intl.message(
+      'Any sub-condition matches: ((A),(B)).',
+      name: 'ruleDescOr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The sub-condition must not match: ((A)).`
+  String get ruleDescNot {
+    return Intl.message(
+      'The sub-condition must not match: ((A)).',
+      name: 'ruleDescNot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hands matching traffic to a sub-rule set.`
+  String get ruleDescSubRule {
+    return Intl.message(
+      'Hands matching traffic to a sub-rule set.',
+      name: 'ruleDescSubRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches everything else (final fallback).`
+  String get ruleDescMatch {
+    return Intl.message(
+      'Matches everything else (final fallback).',
+      name: 'ruleDescMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get ruleTypeDomain {
+    return Intl.message('Domain', name: 'ruleTypeDomain', desc: '', args: []);
+  }
+
+  /// `Suffix`
+  String get ruleTypeDomainSuffix {
+    return Intl.message(
+      'Suffix',
+      name: 'ruleTypeDomainSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keyword`
+  String get ruleTypeDomainKeyword {
+    return Intl.message(
+      'Keyword',
+      name: 'ruleTypeDomainKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Regex`
+  String get ruleTypeDomainRegex {
+    return Intl.message(
+      'Regex',
+      name: 'ruleTypeDomainRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `GeoSite`
+  String get ruleTypeGeosite {
+    return Intl.message('GeoSite', name: 'ruleTypeGeosite', desc: '', args: []);
+  }
+
+  /// `IP Range`
+  String get ruleTypeIpCidr {
+    return Intl.message('IP Range', name: 'ruleTypeIpCidr', desc: '', args: []);
+  }
+
+  /// `IPv6 Range`
+  String get ruleTypeIpCidr6 {
+    return Intl.message(
+      'IPv6 Range',
+      name: 'ruleTypeIpCidr6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP Suffix`
+  String get ruleTypeIpSuffix {
+    return Intl.message(
+      'IP Suffix',
+      name: 'ruleTypeIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP ASN`
+  String get ruleTypeIpAsn {
+    return Intl.message('IP ASN', name: 'ruleTypeIpAsn', desc: '', args: []);
+  }
+
+  /// `GeoIP`
+  String get ruleTypeGeoip {
+    return Intl.message('GeoIP', name: 'ruleTypeGeoip', desc: '', args: []);
+  }
+
+  /// `Src GeoIP`
+  String get ruleTypeSrcGeoip {
+    return Intl.message(
+      'Src GeoIP',
+      name: 'ruleTypeSrcGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src IP ASN`
+  String get ruleTypeSrcIpAsn {
+    return Intl.message(
+      'Src IP ASN',
+      name: 'ruleTypeSrcIpAsn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src IP Range`
+  String get ruleTypeSrcIpCidr {
+    return Intl.message(
+      'Src IP Range',
+      name: 'ruleTypeSrcIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src IP Suffix`
+  String get ruleTypeSrcIpSuffix {
+    return Intl.message(
+      'Src IP Suffix',
+      name: 'ruleTypeSrcIpSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dst Port`
+  String get ruleTypeDstPort {
+    return Intl.message(
+      'Dst Port',
+      name: 'ruleTypeDstPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Src Port`
+  String get ruleTypeSrcPort {
+    return Intl.message(
+      'Src Port',
+      name: 'ruleTypeSrcPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In Port`
+  String get ruleTypeInPort {
+    return Intl.message('In Port', name: 'ruleTypeInPort', desc: '', args: []);
+  }
+
+  /// `In Type`
+  String get ruleTypeInType {
+    return Intl.message('In Type', name: 'ruleTypeInType', desc: '', args: []);
+  }
+
+  /// `In User`
+  String get ruleTypeInUser {
+    return Intl.message('In User', name: 'ruleTypeInUser', desc: '', args: []);
+  }
+
+  /// `In Name`
+  String get ruleTypeInName {
+    return Intl.message('In Name', name: 'ruleTypeInName', desc: '', args: []);
+  }
+
+  /// `Process Path`
+  String get ruleTypeProcessPath {
+    return Intl.message(
+      'Process Path',
+      name: 'ruleTypeProcessPath',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Path Regex`
+  String get ruleTypeProcessPathRegex {
+    return Intl.message(
+      'Path Regex',
+      name: 'ruleTypeProcessPathRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Process Name`
+  String get ruleTypeProcessName {
+    return Intl.message(
+      'Process Name',
+      name: 'ruleTypeProcessName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name Regex`
+  String get ruleTypeProcessNameRegex {
+    return Intl.message(
+      'Name Regex',
+      name: 'ruleTypeProcessNameRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `UID`
+  String get ruleTypeUid {
+    return Intl.message('UID', name: 'ruleTypeUid', desc: '', args: []);
+  }
+
+  /// `Network`
+  String get ruleTypeNetwork {
+    return Intl.message('Network', name: 'ruleTypeNetwork', desc: '', args: []);
+  }
+
+  /// `DSCP`
+  String get ruleTypeDscp {
+    return Intl.message('DSCP', name: 'ruleTypeDscp', desc: '', args: []);
+  }
+
+  /// `Rule Set`
+  String get ruleTypeRuleSet {
+    return Intl.message(
+      'Rule Set',
+      name: 'ruleTypeRuleSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `AND`
+  String get ruleTypeAnd {
+    return Intl.message('AND', name: 'ruleTypeAnd', desc: '', args: []);
+  }
+
+  /// `OR`
+  String get ruleTypeOr {
+    return Intl.message('OR', name: 'ruleTypeOr', desc: '', args: []);
+  }
+
+  /// `NOT`
+  String get ruleTypeNot {
+    return Intl.message('NOT', name: 'ruleTypeNot', desc: '', args: []);
+  }
+
+  /// `Sub Rule`
+  String get ruleTypeSubRule {
+    return Intl.message(
+      'Sub Rule',
+      name: 'ruleTypeSubRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Match`
+  String get ruleTypeMatch {
+    return Intl.message('Match', name: 'ruleTypeMatch', desc: '', args: []);
+  }
+
+  /// `Coexistence check`
+  String get coexistenceTitle {
+    return Intl.message(
+      'Coexistence check',
+      name: 'coexistenceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailnet route`
+  String get coexistTailnetRoute {
+    return Intl.message(
+      'Tailnet route',
+      name: 'coexistTailnetRoute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailnet addresses go to the built-in entry, not the proxy node.`
+  String get coexistTailnetRouteDesc {
+    return Intl.message(
+      'Tailnet addresses go to the built-in entry, not the proxy node.',
+      name: 'coexistTailnetRouteDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device names resolve through the tailnet resolver.`
+  String get coexistMagicDnsDesc {
+    return Intl.message(
+      'Device names resolve through the tailnet resolver.',
+      name: 'coexistMagicDnsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System-proxy bypass`
+  String get coexistPacBypass {
+    return Intl.message(
+      'System-proxy bypass',
+      name: 'coexistPacBypass',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `While the group network is on, its name (*.ts.net) and ranges (100.64.0.0/10, fd7a:115c:a1e0::/48) are added to the system-proxy bypass automatically; your own list is kept and restored when it is off.`
+  String get coexistPacBypassDesc {
+    return Intl.message(
+      'While the group network is on, its name (*.ts.net) and ranges (100.64.0.0/10, fd7a:115c:a1e0::/48) are added to the system-proxy bypass automatically; your own list is kept and restored when it is off.',
+      name: 'coexistPacBypassDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN capture`
+  String get coexistTunExclude {
+    return Intl.message(
+      'TUN capture',
+      name: 'coexistTunExclude',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `With TUN on, tailnet space is pulled in and routed to the entry; with TUN off, other apps may not reach tailnet addresses.`
+  String get coexistTunExcludeDesc {
+    return Intl.message(
+      'With TUN on, tailnet space is pulled in and routed to the entry; with TUN off, other apps may not reach tailnet addresses.',
+      name: 'coexistTunExcludeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit DNS`
+  String get coexistExitDns {
+    return Intl.message('Exit DNS', name: 'coexistExitDns', desc: '', args: []);
+  }
+
+  /// `With an exit node chosen, name resolution follows the exit so answers match where traffic leaves.`
+  String get coexistExitDnsDesc {
+    return Intl.message(
+      'With an exit node chosen, name resolution follows the exit so answers match where traffic leaves.',
+      name: 'coexistExitDnsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In effect`
+  String get coexistOk {
+    return Intl.message('In effect', name: 'coexistOk', desc: '', args: []);
+  }
+
+  /// `Needs attention`
+  String get coexistAttention {
+    return Intl.message(
+      'Needs attention',
+      name: 'coexistAttention',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off / not applicable`
+  String get coexistOff {
+    return Intl.message(
+      'Off / not applicable',
+      name: 'coexistOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Coexistence Check`
+  String get guideCoexistenceTitle {
+    return Intl.message(
+      'Coexistence Check',
+      name: 'guideCoexistenceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it, resolves device names through it, and adds the tailnet name and ranges to the system-proxy bypass so browsers never hand them to the proxy port first; your own bypass list is kept untouched and restored exactly when the entry is off. If a row needs attention, its line says what to change; nothing here switches anything by itself.`
+  String get guideCoexistenceBody {
+    return Intl.message(
+      'What: the built-in group network and the proxy share one TUN, one DNS path and one system-proxy setting. This list shows, per surface, which side currently wins: tailnet route, MagicDNS names, system-proxy bypass, TUN capture and exit DNS. Default: the entry is off every start; with it off, tailnet traffic stays direct and untouched. Turning the entry on routes tailnet addresses to it, resolves device names through it, and adds the tailnet name and ranges to the system-proxy bypass so browsers never hand them to the proxy port first; your own bypass list is kept untouched and restored exactly when the entry is off. If a row needs attention, its line says what to change; nothing here switches anything by itself.',
+      name: 'guideCoexistenceBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain Traffic Translation`
+  String get guideChainMediatorTitle {
+    return Intl.message(
+      'Chain Traffic Translation',
+      name: 'guideChainMediatorTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.`
+  String get guideChainMediatorBody {
+    return Intl.message(
+      'What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.',
+      name: 'guideChainMediatorBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Translation {form}`
+  String chainMediatorForm(Object form) {
+    return Intl.message(
+      'Translation $form',
+      name: 'chainMediatorForm',
+      desc: '',
+      args: [form],
+    );
+  }
+
+  /// `Native UDP`
+  String get chainMediatorNativeUdp {
+    return Intl.message(
+      'Native UDP',
+      name: 'chainMediatorNativeUdp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A leftover system proxy from an abnormal exit was cleared`
+  String get systemProxyRecovered {
+    return Intl.message(
+      'A leftover system proxy from an abnormal exit was cleared',
+      name: 'systemProxyRecovered',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The new configuration could not take effect, so the previous working configuration was kept`
+  String get configRollbackNotice {
+    return Intl.message(
+      'The new configuration could not take effect, so the previous working configuration was kept',
+      name: 'configRollbackNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Storage usage`
+  String get storageUsage {
+    return Intl.message(
+      'Storage usage',
+      name: 'storageUsage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sizes by category; caches clearable`
+  String get storageUsageDesc {
+    return Intl.message(
+      'Sizes by category; caches clearable',
+      name: 'storageUsageDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logs`
+  String get storageCatLogs {
+    return Intl.message('Logs', name: 'storageCatLogs', desc: '', args: []);
+  }
+
+  /// `Profiles`
+  String get storageCatProfiles {
+    return Intl.message(
+      'Profiles',
+      name: 'storageCatProfiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Provider files`
+  String get storageCatProviders {
+    return Intl.message(
+      'Provider files',
+      name: 'storageCatProviders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scripts`
+  String get storageCatScripts {
+    return Intl.message(
+      'Scripts',
+      name: 'storageCatScripts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Icon cache`
+  String get storageCatIconCache {
+    return Intl.message(
+      'Icon cache',
+      name: 'storageCatIconCache',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Temp files`
+  String get storageCatTemp {
+    return Intl.message(
+      'Temp files',
+      name: 'storageCatTemp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Geo data`
+  String get storageCatGeo {
+    return Intl.message('Geo data', name: 'storageCatGeo', desc: '', args: []);
+  }
+
+  /// `Clear cache`
+  String get clearCache {
+    return Intl.message('Clear cache', name: 'clearCache', desc: '', args: []);
+  }
+
+  /// `Freed {size}`
+  String storageCleared(Object size) {
+    return Intl.message(
+      'Freed $size',
+      name: 'storageCleared',
+      desc: '',
+      args: [size],
+    );
+  }
+
+  /// `Clearing…`
+  String get storageClearing {
+    return Intl.message(
+      'Clearing…',
+      name: 'storageClearing',
       desc: '',
       args: [],
     );

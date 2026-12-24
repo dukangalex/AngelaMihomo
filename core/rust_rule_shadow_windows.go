@@ -36,11 +36,33 @@ var rustRuleDLLHash string
 const rustRuleDLLName = "angelaclash_rule_match.dll"
 
 type rustDLL struct {
-	load       *windows.LazyProc
-	match      *windows.LazyProc
-	ruleCount  *windows.LazyProc
-	free       *windows.LazyProc
-	lastError  *windows.LazyProc
+	load         *windows.LazyProc
+	matchFields  *windows.LazyProc
+	firstResolve *windows.LazyProc
+	ruleCount    *windows.LazyProc
+	free         *windows.LazyProc
+	lastError    *windows.LazyProc
+}
+
+// acrmQuery mirrors the C acrm_query struct layout exactly
+// (see rust-rule-match/include/angelaclash_rule_match.h).
+type acrmQuery struct {
+	host        *byte
+	process     *byte
+	processPath *byte
+	inName      *byte
+	inUser      *byte
+	rematchName *byte
+	dstIP       *byte
+	srcIP       *byte
+	dstPort     uint16
+	srcPort     uint16
+	inPort      uint16
+	dscp        uint8
+	udp         uint8
+	inType      uint8
+	_           [3]byte
+	uid         uint32
 }
 
 var (
@@ -83,15 +105,17 @@ func openRustDLL() (*rustDLL, string) {
 		return nil, "rust dll load: " + err.Error()
 	}
 	d := &rustDLL{
-		load:      dll.NewProc("acrm_load"),
-		match:     dll.NewProc("acrm_match"),
-		ruleCount: dll.NewProc("acrm_rule_count"),
-		free:      dll.NewProc("acrm_free"),
-		lastError: dll.NewProc("acrm_last_error"),
+		load:         dll.NewProc("acrm_load"),
+		matchFields:  dll.NewProc("acrm_match_fields"),
+		firstResolve: dll.NewProc("acrm_first_resolve_index"),
+		ruleCount:    dll.NewProc("acrm_rule_count"),
+		free:         dll.NewProc("acrm_free"),
+		lastError:    dll.NewProc("acrm_last_error"),
 	}
 	for name, proc := range map[string]*windows.LazyProc{
-		"acrm_load": d.load, "acrm_match": d.match,
-		"acrm_rule_count": d.ruleCount, "acrm_free": d.free,
+		"acrm_load": d.load, "acrm_match_fields": d.matchFields,
+		"acrm_first_resolve_index": d.firstResolve,
+		"acrm_rule_count":          d.ruleCount, "acrm_free": d.free,
 		"acrm_last_error": d.lastError,
 	} {
 		if err := proc.Find(); err != nil {
@@ -110,6 +134,7 @@ func (d *rustDLL) lastErrorText() string {
 }
 
 type rustDLLEngine struct {
+	mu     sync.RWMutex
 	dll    *rustDLL
 	handle uintptr
 }
@@ -130,15 +155,60 @@ func rustShadowLoad(configJSON string) (rustShadowEngine, string) {
 	return &rustDLLEngine{dll: d, handle: handle}, ""
 }
 
-func (e *rustDLLEngine) match(queryJSON string) (int, string, error) {
-	cQuery, err := syscall.BytePtrFromString(queryJSON)
-	if err != nil {
+func rustBytePtrOrNil(s string) (*byte, error) {
+	if s == "" {
+		return nil, nil
+	}
+	return syscall.BytePtrFromString(s)
+}
+
+// matchFields is the per-connection path: field-wise FFI, no
+// JSON marshal/parse on either side (same as the cgo engine).
+func (e *rustDLLEngine) matchFields(q rustQuery) (int, string, error) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	if e.handle == 0 {
+		return -1, "", fmt.Errorf("rust engine closed")
+	}
+	var cq acrmQuery
+	var err error
+	if cq.host, err = rustBytePtrOrNil(q.Host); err != nil {
 		return -1, "", err
 	}
+	if cq.process, err = rustBytePtrOrNil(q.Process); err != nil {
+		return -1, "", err
+	}
+	if cq.processPath, err = rustBytePtrOrNil(q.ProcessPath); err != nil {
+		return -1, "", err
+	}
+	if cq.inName, err = rustBytePtrOrNil(q.InName); err != nil {
+		return -1, "", err
+	}
+	if cq.inUser, err = rustBytePtrOrNil(q.InUser); err != nil {
+		return -1, "", err
+	}
+	if cq.rematchName, err = rustBytePtrOrNil(q.RematchName); err != nil {
+		return -1, "", err
+	}
+	if cq.dstIP, err = rustBytePtrOrNil(q.DstIP); err != nil {
+		return -1, "", err
+	}
+	if cq.srcIP, err = rustBytePtrOrNil(q.SrcIP); err != nil {
+		return -1, "", err
+	}
+	cq.dstPort = q.DstPort
+	cq.srcPort = q.SrcPort
+	cq.inPort = q.InPort
+	cq.dscp = q.DSCP
+	if q.UDP {
+		cq.udp = 1
+	}
+	cq.inType = q.InType
+	cq.uid = q.UID
 	buf := make([]byte, 512)
-	r, _, _ := e.dll.match.Call(
+	r, _, _ := e.dll.matchFields.Call(
 		e.handle,
-		uintptr(unsafe.Pointer(cQuery)),
+		uintptr(unsafe.Pointer(&cq)),
 		uintptr(unsafe.Pointer(&buf[0])),
 		uintptr(len(buf)),
 	)
@@ -153,12 +223,29 @@ func (e *rustDLLEngine) match(queryJSON string) (int, string, error) {
 	return idx, target, nil
 }
 
+func (e *rustDLLEngine) firstResolveIndex() int {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	if e.handle == 0 {
+		return -1
+	}
+	r, _, _ := e.dll.firstResolve.Call(e.handle)
+	return int(int32(r))
+}
+
 func (e *rustDLLEngine) ruleCount() int {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	if e.handle == 0 {
+		return 0
+	}
 	r, _, _ := e.dll.ruleCount.Call(e.handle)
 	return int(r)
 }
 
 func (e *rustDLLEngine) close() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	if e.handle != 0 {
 		e.dll.free.Call(e.handle)
 		e.handle = 0

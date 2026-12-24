@@ -27,6 +27,7 @@ type URLTest struct {
 	disableUDP     bool
 	fastNode       C.Proxy
 	fastSingle     *singledo.Single[C.Proxy]
+	udpDead        udpDeadTracker
 }
 
 func (u *URLTest) Now() string {
@@ -59,8 +60,13 @@ func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Co
 	c, err = proxy.DialContext(ctx, metadata)
 	if err == nil {
 		c.AppendToChains(u)
-	} else {
+	} else if ctx.Err() == nil {
+		// A caller-cancelled dial (the chained-WG entry-DNS race
+		// cancels its losers, budgets expire) says nothing about
+		// the node's health; counting it churned retests and
+		// failure toasts against a healthy entry.
 		u.onDialFailed(proxy.Type(), err, u.healthCheck)
+		u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 	}
 
 	if N.NeedHandshake(c) {
@@ -69,6 +75,7 @@ func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Co
 				u.onDialSuccess()
 			} else {
 				u.onDialFailed(proxy.Type(), err, u.healthCheck)
+				u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 			}
 		})
 	}
@@ -78,15 +85,37 @@ func (u *URLTest) DialContext(ctx context.Context, metadata *C.Metadata) (c C.Co
 
 // ListenPacketContext implements C.ProxyAdapter
 func (u *URLTest) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (C.PacketConn, error) {
-	proxy := u.fast(true)
+	proxy := u.fastUDP(true, dstFamilyOf(metadata))
 	pc, err := proxy.ListenPacketContext(ctx, metadata)
 	if err == nil {
 		pc.AppendToChains(u)
-	} else {
+		if u.selected == "" {
+			pc = wrapUDPFirstPacket(pc, &u.udpDead, u.Name(), proxy, u.fastSingle.Reset, dstFamilyOf(metadata))
+		}
+	} else if ctx.Err() == nil {
+		if u.selected == "" && isUDPTransportClosed(err) {
+			u.udpDead.markProxy(proxy)
+		}
 		u.onDialFailed(proxy.Type(), err, u.healthCheck)
+		u.maybeFastRetest(proxy, u.testUrl, u.expectedStatus, u.selected != "", u.fastSingle.Reset)
 	}
 
 	return pc, err
+}
+
+// fastUDP picks for UDP traffic: the fastest alive member
+// that can actually relay UDP (see patch_udp.go). A manually
+// fixed selection is honoured as-is; when no member is
+// UDP-eligible the normal TCP pick stands.
+func (u *URLTest) fastUDP(touch bool, family int) C.Proxy {
+	if u.selected != "" {
+		return u.fast(touch)
+	}
+	proxies := u.GetProxies(touch)
+	if pick := pickUDPProxyFamily(proxies, u.testUrl, &u.udpDead, u.fastNode, u.tolerance, false, family); pick != nil {
+		return pick
+	}
+	return u.fast(touch)
 }
 
 // Unwrap implements C.ProxyAdapter
@@ -114,6 +143,11 @@ func (u *URLTest) fast(touch bool) C.Proxy {
 					return proxy, nil
 				}
 			}
+		}
+
+		if pick := u.smartPick(proxies); pick != nil {
+			u.fastNode = pick
+			return pick, nil
 		}
 
 		fast := proxies[0]

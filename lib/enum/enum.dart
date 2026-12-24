@@ -117,7 +117,7 @@ enum NavigationItemMode { mobile, desktop, more }
 
 enum Network { tcp, udp }
 
-enum ProxiesSortType { none, delay, name }
+enum ProxiesSortType { none, delay, health, name }
 
 enum TunStack { gvisor, system, mixed, mips }
 
@@ -180,8 +180,6 @@ enum CommonCardType { plain, filled }
 // extension CommonCardTypeExt on CommonCardType {
 //   CommonCardType get variant => CommonCardType.plain;
 // }
-
-enum ProxiesType { tab, list }
 
 enum ProxiesLayout { loose, standard, tight }
 
@@ -267,6 +265,9 @@ enum ActionMethod {
   exportConfig,
   mergeProfiles,
   getProxies,
+  getTailscaleStatus,
+  logoutTailscale,
+  pingTailscalePeer,
   changeProxy,
   getTraffic,
   getTrafficSnapshot,
@@ -332,6 +333,7 @@ enum ActionMethod {
   stopToolProxy,
   parseNodes,
   registerWarp,
+  registerWarpMasque,
   testNode,
   checkDialerUdp,
   ageCrypt,
@@ -341,6 +343,9 @@ enum ActionMethod {
   cancelIperfClient,
   startLocalPing,
   cancelLocalPing,
+  getDelayHealth,
+  getDelayHealthUsage,
+  clearDelayHistory,
 
   ///Android,
   setState,
@@ -419,7 +424,6 @@ enum FunctionTag {
   renderPause,
   updatePageIndex,
   pageChange,
-  proxiesTabChange,
   logs,
   requests,
   autoScrollToEnd,
@@ -778,7 +782,7 @@ enum ImportOption { code, url, file }
 
 enum NodeRole { landing, regular }
 
-enum ScrollPositionCacheKeys { tools, profiles, proxiesList, proxiesTabList }
+enum ScrollPositionCacheKeys { tools, profiles, proxiesList }
 
 enum DelayAnimationType {
   none,
@@ -817,14 +821,14 @@ enum DelayAnimationType {
 enum MrsRawSource {
   angelamihomoGeo(
     'angelamihomo-geo',
-    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/',
+    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/',
   ),
   // Legacy identifier retained so stored configs still parse; its
-  // URL points at the project's own mirror (geo-data-2026.11) so no
+  // URL points at the project's own mirror (geo-data-2026.12) so no
   // code path can ever fetch rule data from the third-party source.
   metaRulesDat(
     'meta-rules-dat',
-    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/',
+    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/',
   );
 
   const MrsRawSource(this.value, this.url);

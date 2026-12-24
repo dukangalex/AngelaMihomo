@@ -154,7 +154,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
 /// watermark band's text zone (stripReserve minus the
 /// figure height, the hero's own formula) comes off
 /// the height budget as well.
-({double scale, Size size, double budget, int density}) _phoneFit(
+({double scale, Size size, double budget, int density, double extra}) _phoneFit(
   String themeId, {
   double textScaler = 1.0,
 }) {
@@ -181,6 +181,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     size: fit.size,
     budget: room - bandReserve,
     density: fit.density,
+    extra: fit.extraHeight,
   );
 }
 
@@ -204,6 +205,7 @@ Future<void> _pumpSeated(
     gapScaleOverride: 1.0,
     layoutKindOverride: HomeLayoutKind.stack,
     densityOverride: fit.density,
+    extraHeightOverride: fit.extra,
   );
   if (textScaler != 1.0) {
     panel = MediaQuery(
@@ -344,19 +346,15 @@ void main() {
       // 2026-12-12 vertical stack fits at density 0.
       expect(fit.density, 0);
       expect(fit.scale, greaterThanOrEqualTo(0.92));
-      expect(fit.size, const Size(411, 752));
+      // Fullness stretch (2026-12-22): the width-bound
+      // stack grows to fill its height budget exactly.
+      expect(fit.size.height * fit.scale, closeTo(fit.budget, 0.6));
+      expect(fit.size.width, 411);
 
       // (1) The six uniform tiles: equal tap rects,
       // reading order, >= 44px tall at the seated
       // scale.
-      const labels = [
-        '今日流量',
-        '活跃连接',
-        '内存信息',
-        '内网 IP',
-        '解锁检测',
-        '工具箱',
-      ];
+      const labels = ['今日流量', '活跃连接', '内存信息', '内网 IP', '解锁检测', '工具箱'];
       final rects = [for (final l in labels) _tapRectFor(tester, l)];
       final first = rects.first;
       for (final r in rects) {
@@ -365,10 +363,15 @@ void main() {
         expect(r.height, greaterThanOrEqualTo(44));
         expect(r.width, greaterThanOrEqualTo(44));
       }
-      // Reading order: one column, six rows stacked.
-      for (var i = 1; i < 6; i++) {
-        expect(rects[i].top, greaterThan(rects[i - 1].top));
-        expect((rects[i].left - rects[0].left).abs(), lessThan(0.6));
+      // Reading order (2026-12-18 home ruling): six
+      // cards in a 3-column, 2-row grid, row-major.
+      for (var i = 1; i < 3; i++) {
+        expect((rects[i].top - rects[0].top).abs(), lessThan(0.6));
+        expect(rects[i].left, greaterThan(rects[i - 1].left));
+      }
+      for (var i = 3; i < 6; i++) {
+        expect(rects[i].top, greaterThan(rects[0].top));
+        expect((rects[i].left - rects[i - 3].left).abs(), lessThan(0.6));
       }
 
       // (2) The theme card's footer watermark row:
@@ -428,7 +431,10 @@ void main() {
     // in exchange the stats row never strikes the
     // rates zone (probed below).
     expect(fit.density, 0);
-    expect(fit.size, const Size(411, 752));
+    // Fullness stretch (2026-12-22): the width-bound
+    // stack grows to fill its height budget exactly.
+    expect(fit.size.height * fit.scale, closeTo(fit.budget, 0.6));
+    expect(fit.size.width, 411);
     expect(fit.scale, greaterThanOrEqualTo(0.89));
     expect(fit.scale, greaterThanOrEqualTo(0.92));
     final expiryLabel = tester.getRect(find.text('到期'));
@@ -470,9 +476,7 @@ void main() {
     }
     // The watermark row still clears the card rim
     // and the bar's clearance line.
-    final footer = tester.getRect(
-      find.byKey(const Key('t649-zodiac-capsule')),
-    );
+    final footer = tester.getRect(find.byKey(const Key('t649-zodiac-capsule')));
     expect(card.bottom - footer.bottom, greaterThanOrEqualTo(8 * fit.scale));
     expect(footer.bottom, lessThanOrEqualTo(914 - 84));
     await _capture(tester, key, 't608-phone-dark-font14');

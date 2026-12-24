@@ -86,6 +86,7 @@ func downloadToPath(url string, path string) (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*90)
 	defer cancel()
 	var options []mihomoHttp.Option
+	options = append(options, mihomoHttp.WithPurpose("geo"))
 	if downloadTunnelRequired {
 		options = append(options, mihomoHttp.WithTunnelRequired())
 	}

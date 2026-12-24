@@ -99,3 +99,44 @@ class TitleSettingButton extends StatelessWidget {
     );
   }
 }
+
+/// The ⓘ beside a settings item title: tapping it lands
+/// directly on the matching guide chapter (app-wide guide
+/// entry rule). Hugs the title instead of owning a trailing
+/// column, so long values cannot crush the title column.
+class GuideInfoButton extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const GuideInfoButton({
+    super.key,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            AppHaptics.press();
+            onTap();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(5),
+            child: Icon(
+              Icons.info_outline_rounded,
+              size: 17,
+              color: context.colorScheme.primary.withValues(alpha: 0.75),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

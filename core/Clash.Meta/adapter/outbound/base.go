@@ -376,15 +376,6 @@ type autoCloseProxyAdapter struct {
 	closeErr  error
 }
 
-// Transport forwards the wrapped outbound's stream transport
-// (network option) for display in the app, when it has one.
-func (p *autoCloseProxyAdapter) Transport() string {
-	if t, ok := p.ProxyAdapter.(interface{ Transport() string }); ok {
-		return t.Transport()
-	}
-	return ""
-}
-
 func (p *autoCloseProxyAdapter) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
 	c, err := p.ProxyAdapter.DialContext(ctx, metadata)
 	if err != nil {

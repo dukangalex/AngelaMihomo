@@ -259,17 +259,19 @@ Future<GlobalKey> _pumpDesktop(
 
 /// The subscription piece's content rect, found among
 /// the panel's piece contents by its design seat
-/// (the 7:5 grid's left column: left 0, width
-/// 1284 in the 2242 design space at gapScale 1 —
-/// T649 subscription-first).
+/// (desktop grid 2026-12-20 polish: right column
+/// left 1182, width 1154 in the 2336 design space
+/// (Combined24: design width 2242 -> 2336)
+/// at gapScale 1 — start card first, left).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
-  final s = panel.width / 2242;
+  final s = panel.width / 2336;
   final pieces = find.byWidgetPredicate(
     (w) => w.runtimeType.toString() == '_PieceContent',
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - panel.left).abs() < 2 && (r.width - 1100.5 * s).abs() < 2) {
+    if ((r.left - panel.left - 1182 * s).abs() < 2 &&
+        (r.width - 1154 * s).abs() < 2) {
       return r;
     }
   }
@@ -296,22 +298,22 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
-      final s = panel.width / 2242;
+      final s = panel.width / 2336;
       // T649 (pinned geometry updated to the 7:5
       // grid; the behavioural point — a no-usage
       // subscription never leaves a hollow block —
       // is unchanged): the subscription zone is the
       // left column's seat in the ONE chain card
-      // (1284x360 of the 2242x1470 panel) in both
+      // (1284x360 of the wide panel) in both
       // forms; the no-usage form simply omits the
       // metering rows, and the rates ride in the flow
       // directly under the name instead of being
       // pinned to the card's foot.
-      expect(panel.height, closeTo(1219 * s, 2));
+      expect(panel.height, closeTo(1096 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(360 * s, 2),
+        closeTo(312 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
       // Down and up both read 0.00 B/s without usage;
@@ -319,7 +321,7 @@ void main() {
       final down = tester.getRect(find.text('0.00 B/s').first);
       expect(
         down.top,
-        lessThan(panel.top + 345 * s),
+        lessThan(panel.top + 317 * s),
         reason: 'down rate rides the flow inside the zone',
       );
       expect(
@@ -340,14 +342,14 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
-      final s = panel.width / 2242;
+      final s = panel.width / 2336;
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(360 * s, 2),
+        closeTo(312 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
-      expect(panel.height, closeTo(1219 * s, 2));
+      expect(panel.height, closeTo(1096 * s, 2));
       final down = tester.getRect(find.text('82.78 KB/s'));
       expect(
         down.top,
@@ -356,7 +358,7 @@ void main() {
       );
       expect(
         down.top,
-        lessThan(panel.top + 345 * s),
+        lessThan(panel.top + 317 * s),
         reason: 'speed rows stay inside the subscription zone',
       );
       _expectFullyShown(tester, 'Mango Network(1)');
@@ -381,30 +383,35 @@ void main() {
         expect(tester.takeException(), isNull);
 
         final panel = tester.getRect(find.byType(BlockHomePanel));
-        final s = panel.width / 2242;
-        final hero = Rect.fromLTWH(
-          panel.left + 1141.5 * s,
-          panel.top,
-          1100.5 * s,
-          252 * s,
-        );
-        final label = tester.getRect(find.text('连接状态'));
+        final s = panel.width / 2336;
+        // Three-row start card (2026-12-19) on the
+        // desktop grid (2026-12-20 polish): hero
+        // seats left, 1154x224; status and duration
+        // share row 1's line, the hint under the
+        // status, no label seats.
+        final hero = Rect.fromLTWH(panel.left, panel.top, 1154 * s, 224 * s);
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
+        final hint = tester.getRect(find.text('长按重启核心'));
         expect(
-          label.bottom,
-          lessThanOrEqualTo(value.top + 1),
-          reason: 'status label and value are separate flow rows',
+          value.top < duration.bottom && duration.top < value.bottom,
+          isTrue,
+          reason: 'status value and duration share the row 1 line',
         );
         expect(
-          value.bottom,
-          lessThanOrEqualTo(duration.top + 1),
-          reason: 'status value and duration are separate flow rows',
+          value.right,
+          lessThanOrEqualTo(duration.left + 1),
+          reason: 'status and duration never touch horizontally',
+        );
+        expect(
+          hint.top,
+          greaterThanOrEqualTo(value.bottom - 1),
+          reason: 'hint seats under the status',
         );
         for (final (name, r) in [
-          ('label', label),
           ('value', value),
           ('duration', duration),
+          ('hint', hint),
         ]) {
           expect(
             r.left >= hero.left - 1 &&
@@ -415,10 +422,10 @@ void main() {
             reason: 'hero $name at $r escapes the hero piece $hero',
           );
         }
-        _expectFullyShown(tester, '连接状态');
+        expect(find.text('连接状态'), findsNothing);
+        expect(find.text('连接时长'), findsNothing);
         _expectFullyShown(tester, '已连接');
         _expectFullyShown(tester, '00:05:22');
-        _expectFullyShown(tester, '连接时长');
         _expectFullyShown(tester, '长按重启核心');
         expect(tester.takeException(), isNull);
       });

@@ -186,6 +186,10 @@ func NewHysteria(option HysteriaOption) (*Hysteria, error) {
 	tlsClientConfig := tlsConfig
 
 	quicConfig := &quic.Config{
+		// T699: explicit 1200 (the QUIC minimum) — some campus
+		// middleboxes drop 1280-byte Initial packets (Bettbox
+		// issue #766); PMTU discovery still grows past it.
+		InitialPacketSize:              1200,
 		InitialStreamReceiveWindow:     uint64(option.ReceiveWindowConn),
 		MaxStreamReceiveWindow:         uint64(option.ReceiveWindowConn),
 		InitialConnectionReceiveWindow: uint64(option.ReceiveWindow),

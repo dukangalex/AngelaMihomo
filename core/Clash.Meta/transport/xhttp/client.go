@@ -52,6 +52,7 @@ type PacketUpWriter struct {
 	buf                  []byte
 	timer                *time.Timer
 	flushErr             error
+	flushedOnce          bool
 }
 
 func (c *PacketUpWriter) Write(b []byte) (int, error) {
@@ -77,13 +78,34 @@ func (c *PacketUpWriter) Write(b []byte) (int, error) {
 			}
 		}
 	}
+	// AngelaMihomo patch: the first write flushes synchronously.
+	// Buffering it behind the timer hid a rejected upload (xhttp
+	// packet-up bad status 400 from a stream-mode endpoint) until
+	// some later write, so callers saw a successful first packet
+	// and neither the auto-mode fallback nor the entry group's
+	// UDP learning ever fired. Later writes keep the buffered
+	// behaviour; only the first packet pays the round trip, and
+	// it is bounded so a silent endpoint cannot hang the writer.
+	if !c.flushedOnce && len(c.buf) > 0 {
+		c.flushedOnce = true
+		ctx, cancel := context.WithTimeout(c.ctx, 10*time.Second)
+		c.flushLocked(ctx)
+		cancel()
+		if c.flushErr != nil {
+			return 0, c.flushErr
+		}
+	}
 	return len(b), nil
 }
 
 func (c *PacketUpWriter) flush() {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
+	c.flushLocked(c.ctx)
+}
 
+// flushLocked flushes the buffer; writeMu must be held.
+func (c *PacketUpWriter) flushLocked(ctx context.Context) {
 	defer c.writeCond.Broadcast() // wake up the waited Write() call
 
 	if c.timer != nil {
@@ -98,7 +120,7 @@ func (c *PacketUpWriter) flush() {
 	if len(c.buf) == 0 {
 		return
 	}
-	_, err := c.write(c.buf)
+	_, err := c.write(ctx, c.buf)
 	c.buf = c.buf[:0] // reset buffer
 	if err != nil {
 		c.flushErr = err
@@ -106,14 +128,14 @@ func (c *PacketUpWriter) flush() {
 	}
 }
 
-func (c *PacketUpWriter) write(b []byte) (int, error) {
+func (c *PacketUpWriter) write(ctx context.Context, b []byte) (int, error) {
 	u := url.URL{
 		Scheme: "https",
 		Host:   c.cfg.Host,
 		Path:   c.cfg.NormalizedPath(),
 	}
 
-	req, err := http.NewRequestWithContext(c.ctx, c.cfg.GetNormalizedUplinkHTTPMethod(), u.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, c.cfg.GetNormalizedUplinkHTTPMethod(), u.String(), nil)
 	if err != nil {
 		return 0, err
 	}
@@ -241,6 +263,17 @@ type Client struct {
 	makeDownloadTransport TransportMaker
 	uploadManager         *ReuseManager
 	downloadManager       *ReuseManager
+
+	// AngelaMihomo patch (auto-mode fallback, see
+	// patch_auto_fallback.go): autoMode records that the
+	// configured mode was auto (so the effective packet-up is
+	// the kernel's guess, not the node's contract), and
+	// learnedMode remembers a mode the server actually
+	// accepted after rejecting that guess.
+	autoMode     bool
+	learnMu      sync.Mutex
+	learnedMode  string
+	learnedUntil time.Time
 }
 
 func NewClient(cfg *Config, makeTransport TransportMaker, makeDownloadTransport TransportMaker, hasReality bool) (*Client, error) {
@@ -265,6 +298,7 @@ func NewClient(cfg *Config, makeTransport TransportMaker, makeDownloadTransport 
 	ctx, cancel := context.WithCancel(context.Background())
 
 	client := &Client{
+		autoMode:              cfg.NormalizedMode() == "auto",
 		mode:                  mode,
 		cfg:                   cfg,
 		scMaxEachPostBytes:    scMaxEachPostBytes,
@@ -314,6 +348,15 @@ func (c *Client) Close() error {
 }
 
 func (c *Client) Dial(ctx context.Context) (net.Conn, error) {
+	// AngelaMihomo patch: an auto-mode client whose packet-up
+	// guess was rejected by a stream-mode endpoint retries the
+	// same node in stream-up, then stream-one, inside the same
+	// connection (patch_auto_fallback.go), and later dials start
+	// from the learned mode. An explicitly configured mode is
+	// the node's contract and is never second-guessed.
+	if c.autoMode && c.mode == "packet-up" {
+		return c.dialAutoPacketUp(ctx)
+	}
 	switch c.mode {
 	case "stream-one":
 		return c.DialStreamOne(ctx)

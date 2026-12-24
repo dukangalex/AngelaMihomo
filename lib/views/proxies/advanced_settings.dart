@@ -7,6 +7,8 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'proxies_guide.dart';
+
 class ProxiesAdvancedSettings extends ConsumerWidget {
   const ProxiesAdvancedSettings({super.key});
 
@@ -20,6 +22,9 @@ class ProxiesAdvancedSettings extends ConsumerWidget {
             const _NodeExclusionWithInverseItem(),
             const _ConcurrencyLimitItem(),
             const _HealthCheckTimeoutItem(),
+            const _TestIntervalItem(),
+            const _TestToleranceItem(),
+            const WeakNetworkItem(),
             const _DelayAnimationItem(),
             const _IconConfigItem(),
           ],
@@ -54,6 +59,7 @@ class _NodeExclusionWithInverseItem extends ConsumerWidget {
 
     return ListItem(
       leading: const Icon(Icons.filter_alt_outlined),
+      trailing: const ProxiesGuideInfoButton(ProxiesGuideSection.nodeExclusion),
       title: Text(appLocalizations.nodeExclusion),
       subtitle: Text(appLocalizations.nodeExclusionDesc),
       onTap: () async {
@@ -178,6 +184,7 @@ class _ConcurrencyLimitItem extends ConsumerWidget {
 
     return ListItem<int>.options(
       leading: const Icon(Icons.speed),
+      trailing: const ProxiesGuideInfoButton(ProxiesGuideSection.concurrency),
       title: Text(appLocalizations.concurrencyLimit),
       subtitle: Text(appLocalizations.concurrencyLimitDesc),
       delegate: OptionsDelegate(
@@ -214,6 +221,7 @@ class _HealthCheckTimeoutItem extends ConsumerWidget {
 
     return ListItem<int>.options(
       leading: const Icon(Icons.timer_outlined),
+      trailing: const ProxiesGuideInfoButton(ProxiesGuideSection.timeout),
       title: Text(appLocalizations.healthCheckTimeout),
       subtitle: Text(appLocalizations.healthCheckTimeoutDesc),
       delegate: OptionsDelegate(
@@ -234,6 +242,242 @@ class _HealthCheckTimeoutItem extends ConsumerWidget {
   }
 }
 
+class _TestIntervalItem extends ConsumerWidget {
+  const _TestIntervalItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _GroupTestItem(
+      icon: Icons.update,
+      section: ProxiesGuideSection.interval,
+      title: appLocalizations.testInterval,
+      subtitle: appLocalizations.testIntervalDesc,
+      value: ref.watch(testIntervalProvider),
+      presets: const [60, 180, 300, 600],
+      min: 1,
+      max: 60,
+      unit: 60,
+      suffixText: appLocalizations.minutes(60),
+      textBuilder: (value) =>
+          '${value ~/ 60} ${appLocalizations.minutes(value ~/ 60)}',
+      onChanged: (value) =>
+          ref.read(testIntervalProvider.notifier).value = value,
+    );
+  }
+}
+
+class _TestToleranceItem extends ConsumerWidget {
+  const _TestToleranceItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _GroupTestItem(
+      icon: Icons.compare_arrows,
+      section: ProxiesGuideSection.tolerance,
+      title: appLocalizations.testTolerance,
+      subtitle: appLocalizations.testToleranceDesc,
+      value: ref.watch(testToleranceProvider),
+      // 200 is the standing generated-group default; it stays
+      // one tap away and "Default" leaves groups untouched.
+      presets: const [50, 100, 200, 300],
+      min: 0,
+      max: 1000,
+      suffixText: 'ms',
+      textBuilder: (value) => '${value}ms',
+      onChanged: (value) =>
+          ref.read(testToleranceProvider.notifier).value = value,
+    );
+  }
+}
+
+/// Weak-link adaptation switch with the live tier shown
+/// under it: normal / weak, plus the UDP-restricted hint
+/// when UDP nodes all fail while TCP nodes work. Toggling
+/// re-applies the profile so the core parameters follow at
+/// once; off also restores legacy switch handling.
+///
+/// One shared row, two homes: the proxies advanced-settings
+/// sheet (beside timeout / interval / tolerance, where it
+/// shipped) and the settings page's network section.
+/// Combined11 dual check searched the whole interface and
+/// never found the sheet-only entry — buried behind the
+/// proxies overflow menu it read as logic without a UI —
+/// so the settings page carries the same row explicitly.
+/// Both render this widget, so switch, tier text and ⓘ
+/// guide jump can never drift apart.
+class WeakNetworkItem extends ConsumerWidget {
+  const WeakNetworkItem({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(weakNetworkEnabledProvider);
+    final l10n = appLocalizations;
+    return ValueListenableBuilder<WeakNetworkAssessment>(
+      valueListenable: WeakNetworkMonitor.instance.assessment,
+      builder: (context, assessment, _) {
+        final tierText = !enabled
+            ? l10n.weakNetworkDesc
+            : assessment.isWeak
+            ? l10n.weakNetworkTierWeak
+            : l10n.weakNetworkTierNormal;
+        return ListItem.switchItem(
+          leading: const Icon(Icons.signal_cellular_alt_outlined),
+          trailing: const ProxiesGuideInfoButton(
+            ProxiesGuideSection.weakNetwork,
+          ),
+          title: Text(l10n.weakNetwork),
+          subtitle: Text(
+            [
+              if (enabled && assessment.score >= 0)
+                '$tierText · ${assessment.score}/100'
+              else
+                tierText,
+              if (assessment.udpRestricted && enabled)
+                l10n.weakNetworkUdpRestricted,
+            ].join('\n'),
+          ),
+          delegate: SwitchDelegate(
+            value: enabled,
+            onChanged: (value) {
+              AppHaptics.toggle();
+              ref.read(weakNetworkEnabledProvider.notifier).value = value;
+              globalState.appController.applyProfileDebounce(
+                silence: true,
+                reason: 'weak-network-toggle',
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One auto-group test parameter (interval / tolerance),
+/// absorbed from upstream Bettbox v1.20.5's advanced
+/// settings: Default (null — each group keeps its own
+/// value), presets, or a custom number. Applying goes
+/// through the normal profile re-apply, and the core patch
+/// writes the value into every url-test / fallback /
+/// load-balance group (chain-hop floors still win).
+class _GroupTestItem extends StatelessWidget {
+  final IconData icon;
+  final ProxiesGuideSection section;
+  final String title;
+  final String subtitle;
+  final int? value;
+  final List<int> presets;
+  final int min;
+  final int max;
+  final int unit;
+  final String suffixText;
+  final String Function(int value) textBuilder;
+  final void Function(int? value) onChanged;
+
+  const _GroupTestItem({
+    required this.icon,
+    required this.section,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.presets,
+    required this.min,
+    required this.max,
+    this.unit = 1,
+    required this.suffixText,
+    required this.textBuilder,
+    required this.onChanged,
+  });
+
+  static const _defaultOption = -1;
+  static const _customOption = -2;
+
+  void _apply(int? next) {
+    if (next == value) return;
+    AppHaptics.selection();
+    onChanged(next);
+    globalState.appController.applyProfileDebounce();
+  }
+
+  Future<void> _inputCustom(BuildContext context) async {
+    final input = await globalState.showCommonDialog<String>(
+      child: InputDialog(
+        title: title,
+        value: switch (value) {
+          final value? => '${value ~/ unit}',
+          null => '',
+        },
+        suffixText: suffixText,
+        hintText: '$min-$max',
+        keyboardType: TextInputType.number,
+        validator: (text) {
+          final number = int.tryParse(text?.trim() ?? '');
+          if (number == null || number < min || number > max) {
+            return appLocalizations.numberRangeInvalid(min, max);
+          }
+          return null;
+        },
+      ),
+    );
+    final number = int.tryParse(input?.trim() ?? '');
+    if (number == null || !context.mounted) return;
+    _apply(number * unit);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = value;
+    final selected = current == null
+        ? _defaultOption
+        : presets.contains(current)
+        ? current
+        : _customOption;
+    return ListItem<int>.options(
+      leading: Icon(icon),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            current == null
+                ? appLocalizations.defaultText
+                : textBuilder(current),
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          ProxiesGuideInfoButton(section),
+        ],
+      ),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      delegate: OptionsDelegate(
+        title: title,
+        options: [_defaultOption, ...presets, _customOption],
+        value: selected,
+        textBuilder: (option) => switch (option) {
+          _defaultOption => appLocalizations.defaultText,
+          _customOption when current != null && selected == _customOption =>
+            '${appLocalizations.custom} (${textBuilder(current)})',
+          _customOption => '${appLocalizations.custom}...',
+          _ => textBuilder(option),
+        },
+        onChanged: (option) async {
+          switch (option) {
+            case null:
+              return;
+            case _defaultOption:
+              _apply(null);
+            case _customOption:
+              await _inputCustom(context);
+            default:
+              _apply(option);
+          }
+        },
+      ),
+    );
+  }
+}
+
 class _DelayAnimationItem extends ConsumerWidget {
   const _DelayAnimationItem();
 
@@ -247,6 +491,9 @@ class _DelayAnimationItem extends ConsumerWidget {
 
     return ListItem(
       leading: const Icon(Icons.animation),
+      trailing: const ProxiesGuideInfoButton(
+        ProxiesGuideSection.delayAnimation,
+      ),
       title: Text(appLocalizations.delayAnimation),
       subtitle: Text(appLocalizations.delayAnimationDesc),
       onTap: () async {
@@ -291,6 +538,7 @@ class _IconConfigItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListItem(
       leading: const Icon(Icons.style_outlined),
+      trailing: const ProxiesGuideInfoButton(ProxiesGuideSection.icon),
       title: Text(appLocalizations.iconConfiguration),
       subtitle: Text(appLocalizations.iconConfigurationDesc),
       onTap: () {

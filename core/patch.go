@@ -67,27 +67,48 @@ type PatchChainPolicy struct {
 	// ExternalTargets carries every configured exit (T303 multi-exit);
 	// the generated chain landing group lists all of their targets.
 	ExternalTargets []PatchChainExternal `json:"external-targets"`
+	// WarpRelay is this device's WARP MASQUE relay proxy map, sent
+	// only when the app judged the entry/exit pair UDP-incompatible
+	// (TCP-stream entry leaves, WireGuard exit): the relay becomes
+	// the middle hop — its own dialer-proxy is the chain entry, and
+	// WireGuard exits dial through it instead of the entry. Absent
+	// (direct-compatible pair, or relay registration failed and the
+	// app fell back) the chain stays two-hop. The credential inside
+	// is device-local; it only ever rides this runtime patch.
+	WarpRelay map[string]any `json:"warp-relay"`
 }
 
 type PatchParams struct {
-	General             json.RawMessage `json:"general"`
-	GeoXUrl             json.RawMessage `json:"geox-url"`
-	Hosts               []PatchHost     `json:"hosts"`
-	OverrideDns         bool            `json:"override-dns"`
-	DnsNodeOverride     bool            `json:"dns-node-override"`
-	Dns                 json.RawMessage `json:"dns"`
-	Ntp                 json.RawMessage `json:"ntp"`
-	Sniffer             json.RawMessage `json:"sniffer"`
-	Experimental        json.RawMessage `json:"experimental"`
-	Tunnels             json.RawMessage `json:"tunnels"`
-	ProvidersPath       string          `json:"providers-path"`
-	NodeExcludeFilter   string          `json:"node-exclude-filter"`
-	HealthCheckTimeout  int             `json:"health-check-timeout"`
-	OverrideRules       *PatchRules     `json:"override-rules"`
-	PrependRules        []string        `json:"prepend-rules"`
-	SystemExplicitRules []string        `json:"system-explicit-rules"`
-	DisabledGroups      []string        `json:"disabled-groups"`
-	SelectGlobal        bool            `json:"select-global"`
+	General            json.RawMessage `json:"general"`
+	GeoXUrl            json.RawMessage `json:"geox-url"`
+	Hosts              []PatchHost     `json:"hosts"`
+	OverrideDns        bool            `json:"override-dns"`
+	DnsNodeOverride    bool            `json:"dns-node-override"`
+	Dns                json.RawMessage `json:"dns"`
+	Ntp                json.RawMessage `json:"ntp"`
+	Sniffer            json.RawMessage `json:"sniffer"`
+	Experimental       json.RawMessage `json:"experimental"`
+	Tunnels            json.RawMessage `json:"tunnels"`
+	ProvidersPath      string          `json:"providers-path"`
+	NodeExcludeFilter  string          `json:"node-exclude-filter"`
+	HealthCheckTimeout int             `json:"health-check-timeout"`
+	// Advanced-settings test interval / tolerance (upstream
+	// Bettbox v1.20.5 parity). Nil keeps each auto group's own
+	// values — the standing defaults (generated interval,
+	// tolerance 200) stand until the user picks a value.
+	// Chain-hop groups keep their anti-flap floors regardless
+	// (floorChainHopHealthCheck runs later in the pipeline).
+	TestInterval  *int `json:"test-interval"`
+	TestTolerance *int `json:"test-tolerance"`
+	// Weak-network tier judged Dart-side from the health data
+	// (weak_network_patch.go). Both false on a normal network.
+	WeakNetwork         bool        `json:"weak-network"`
+	WeakUdpRestricted   bool        `json:"weak-udp-restricted"`
+	OverrideRules       *PatchRules `json:"override-rules"`
+	PrependRules        []string    `json:"prepend-rules"`
+	SystemExplicitRules []string    `json:"system-explicit-rules"`
+	DisabledGroups      []string    `json:"disabled-groups"`
+	SelectGlobal        bool        `json:"select-global"`
 	// Node library injection (upstream Bettbox parity):
 	// library nodes bound to this profile, assembled Dart-side
 	// by ProxyNode.patchOf. Injected by patchNodes right after
@@ -108,6 +129,9 @@ type PatchParams struct {
 	// mutate the Dart-assembled full config before the Go patch pipeline
 	// existed.
 	ChainPolicy *PatchChainPolicy `json:"chain-policy"`
+	// Built-in Tailscale entry (tailscale_patch.go). Nil keeps
+	// the standing external-Tailscale behaviour.
+	Tailscale *PatchTailscale `json:"tailscale"`
 }
 
 const defaultHealthCheckTimeout = 5000
@@ -143,6 +167,24 @@ var intranetDirectRules = []string{
 	"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
 }
 
+// tailscaleProcessDirectRules keeps an external Tailscale
+// client's own underlay traffic (DERP, peer UDP, control)
+// off the proxy (2026-12-23 SSH root fix). TUN captures it
+// by destination (public IPs), the proxy egress changes its
+// source, direct peer paths never form, and tailnet
+// sessions ride a relay that drops when the proxy node
+// switches. The overlay's underlay is infrastructure, like
+// the core's own dials: always direct, every platform name.
+var tailscaleProcessDirectRules = []string{
+	"PROCESS-NAME,tailscaled,DIRECT",
+	"PROCESS-NAME,tailscaled.exe,DIRECT",
+	"PROCESS-NAME,tailscale-ipn,DIRECT",
+	"PROCESS-NAME,tailscale-ipn.exe,DIRECT",
+	"PROCESS-NAME,tailscale,DIRECT",
+	"PROCESS-NAME,tailscale.exe,DIRECT",
+	"PROCESS-NAME,com.tailscale.ipn,DIRECT",
+}
+
 var intranetPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("100.64.0.0/10"),
 	netip.MustParsePrefix("fd7a:115c:a1e0::/48"),
@@ -162,27 +204,7 @@ var intranetPrefixes = []netip.Prefix{
 // route-exclude below is the mechanism that keeps tailnet traffic
 // out of the tunnel.
 func ensureIntranetDirectRules(rules []string) []string {
-	present := make(map[string]bool, len(rules))
-	for _, rule := range rules {
-		present[strings.TrimSpace(rule)] = true
-	}
-	missing := make([]string, 0, len(intranetDirectRules))
-	for _, rule := range intranetDirectRules {
-		if !present[rule] {
-			missing = append(missing, rule)
-		}
-	}
-	if len(missing) == 0 {
-		return rules
-	}
-	insert := 0
-	for insert < len(rules) && explicitSafetyBlockRule(rules[insert]) {
-		insert++
-	}
-	result := make([]string, 0, len(rules)+len(missing))
-	result = append(result, rules[:insert]...)
-	result = append(result, missing...)
-	return append(result, rules[insert:]...)
+	return ensureIntranetRules(rules, "DIRECT")
 }
 
 // ensureIntranetTunExclude unions the intranet prefixes into the TUN
@@ -273,6 +295,17 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		}
 	}
 	restrictProfileServices(raw, defaults)
+	// Built-in Tailscale entry: resolve the outbound name and
+	// inject it before DNS/group patching so every later stage
+	// sees an ordinary proxy. The TUN exclude flips with it.
+	tailscaleName := tailscaleEntryName(raw, params.Tailscale)
+	if err := injectTailscaleProxy(raw, params.Tailscale, tailscaleName); err != nil {
+		return "", nil, err
+	}
+	// Tailnet TUN exclusion is unconditional (2026-12-23 SSH
+	// root fix): built-in entry on or off, 100.64.0.0/10 and
+	// the tailnet ULA never enter the tunnel, so inbound
+	// tailnet sessions (SSH) keep their overlay return path.
 	ensureIntranetTunExclude(raw)
 	patchTunRouteExclude(raw)
 	if hasPatchValue(params.GeoXUrl) {
@@ -284,7 +317,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	patchProviderPaths(raw.ProxyProvider, params.ProvidersPath, "proxies")
 	patchProviderPaths(raw.RuleProvider, params.ProvidersPath, "rules")
 	hostOrder := patchHosts(raw, params.Hosts)
-	if err := patchDns(raw, params, defaults, hostOrder); err != nil {
+	if err := patchDns(raw, params, defaults, hostOrder, tailscaleName); err != nil {
 		return "", nil, err
 	}
 	if !raw.AllowLan {
@@ -325,15 +358,27 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// chain policy — upstream calls patchNodes at the same
 	// relative position in its pipeline.
 	patchNodes(raw, params.Nodes, params.RegionNames)
+	applyWeakNetwork(raw, params)
 
 	// AngelaMihomo fork: per-profile chain proxy (was applyChainPolicy in
 	// the fork's explicit_policy.dart).
 	if err := patchChainPolicy(raw, params.ChainPolicy); err != nil {
 		return "", nil, fmt.Errorf("patch chain: %w", err)
 	}
+	ensureChainDnsTransport(raw, params.ChainPolicy)
+	ensureVisibleChainEntryGroup(raw, params.ChainPolicy)
+	alignGroupDefaults(raw, params.ChainPolicy)
+	stripPublicNat64(raw)
+	// Info nodes (provider account notices) must never be a
+	// group's landing: automatic groups drop them from
+	// membership, select groups repoint an info default at a
+	// real member (core/info_node.go). Runs over the final
+	// group table so generated and chain groups are covered.
+	excludeInfoNodesFromGroupLandings(raw)
 
 	rules := raw.Rule
 	if params.OverrideRules != nil {
+		params.OverrideRules.Rules = dropRulesWithUnknownTarget(raw, params.OverrideRules.Rules)
 		if params.OverrideRules.Override {
 			rules = append([]string{}, params.OverrideRules.Rules...)
 		} else {
@@ -350,9 +395,15 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		prepend := removeGeneratedExplicitRuleCategories(params.PrependRules, params.SystemExplicitRules)
 		rules = append(prepend, rules...)
 	}
-	// T633: built-in intranet (tailnet) direct, ahead of every
-	// assembled rule — see intranetDirectRules.
-	rules = ensureIntranetDirectRules(rules)
+	// T633: built-in intranet (tailnet) rules, ahead of every
+	// assembled rule — DIRECT for an external Tailscale
+	// client, the injected outbound for the built-in entry.
+	intranetTarget := "DIRECT"
+	if tailscaleName != "" {
+		intranetTarget = tailscaleName
+	}
+	rules = ensureIntranetRules(rules, intranetTarget)
+	rules = applyTailscaleExitRouting(raw, rules, params.Tailscale, tailscaleName)
 
 	patchProxies(raw)
 
@@ -559,6 +610,16 @@ func explicitRuleCategory(rule string) string {
 		switch strings.ToLower(arg) {
 		case "stun", "turn":
 			return "webrtc-domain"
+		}
+	case "PROCESS-NAME":
+		// An external Tailscale client's underlay is intranet
+		// infrastructure (2026-12-23 SSH fix): exact names only,
+		// no wildcards, so no other process rides this exception.
+		switch strings.ToLower(arg) {
+		case "tailscaled", "tailscaled.exe", "tailscale-ipn",
+			"tailscale-ipn.exe", "tailscale", "tailscale.exe",
+			"com.tailscale.ipn":
+			return "intranet-process"
 		}
 	case "AND":
 		if len(parts) < 3 {
@@ -781,7 +842,7 @@ func patchHosts(raw *config.RawConfig, hosts []PatchHost) []string {
 	return order
 }
 
-func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawConfig, hostOrder []string) error {
+func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawConfig, hostOrder []string, tailscaleName string) error {
 	enabled := raw.DNS.Enable
 	if params.OverrideDns || !enabled {
 		original := raw.DNS
@@ -804,7 +865,7 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 	}
 	raw.DNS.FallbackFilter.GeoSite = []string{}
 	sanitizeDnsRuleSetRefs(raw)
-	ensureIntranetDns(raw)
+	ensureIntranetDns(raw, tailscaleName)
 	// Subscription-authored DNS (the profile's own dns section,
 	// not the user's override settings) gets the strict
 	// treatment in enforceDnsProxyPosture: system/dhcp/loopback
@@ -1114,6 +1175,12 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 		if trimmed == "" {
 			return server
 		}
+		// The built-in Tailscale entry's MagicDNS resolver is
+		// already bound to its outbound; a #tag suffix would
+		// corrupt the tailscale://<name> form.
+		if strings.HasPrefix(strings.ToLower(trimmed), "tailscale://") {
+			return server
+		}
 		if dnsLocalResolverForm(trimmed) {
 			if !subscriptionAuthored {
 				// The user's own override settings: an
@@ -1200,7 +1267,101 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 		dns.DefaultNameserver = append([]string{}, dnsBootstrapDefaults...)
 	}
 	ensureCnNameserverPolicy(dns, domestic, raw)
+	if !raw.IPv6 {
+		// Log evidence 2026-12-12..15: with general IPv6 off the
+		// kernel sets DisableIPv6, yet the dual-stack DNS lists
+		// still carried IPv6-literal DoH endpoints. Every DNS
+		// exchange then dialed them via DIRECT and failed with
+		// "ip version error" (7516 warnings in three days) —
+		// pure log spam and wasted dials; the v4 entries answered.
+		// Respect the user's IPv6-off choice: drop IPv6-literal
+		// DNS servers everywhere, refilling emptied slots with
+		// their v4 forms so no slot the kernel requires is empty.
+		// Named hosts stay (they resolve to A records only).
+		dns.NameServer = filterIPv6LiteralServers(dns.NameServer)
+		if len(dns.NameServer) == 0 {
+			dns.NameServer = []string{dnsProxiedReplacement + "#" + tag}
+		}
+		dns.Fallback = filterIPv6LiteralServers(dns.Fallback)
+		dns.DefaultNameserver = filterIPv6LiteralServers(dns.DefaultNameserver)
+		if len(dns.DefaultNameserver) == 0 {
+			dns.DefaultNameserver = filterIPv6LiteralServers(dnsBootstrapDefaults)
+		}
+		dns.ProxyServerNameserver = filterIPv6LiteralServers(dns.ProxyServerNameserver)
+		if len(dns.ProxyServerNameserver) == 0 {
+			dns.ProxyServerNameserver = filterIPv6LiteralServers(dnsBootstrapProxyServers)
+		}
+		if len(dns.DirectNameServer) > 0 {
+			dns.DirectNameServer = filterIPv6LiteralServers(dns.DirectNameServer)
+			if len(dns.DirectNameServer) == 0 {
+				dns.DirectNameServer = filterIPv6LiteralServers(dnsCnPolicyFallback)
+			}
+		}
+		if dns.NameServerPolicy != nil {
+			for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+				replacement := dnsProxiedReplacement + "#" + tag
+				if dnsPolicyKeyChinaFacing(pair.Key, raw) {
+					replacement = dnsCnPolicyFallback[0]
+				}
+				dns.NameServerPolicy.Set(pair.Key,
+					filterIPv6LiteralPolicyValue(pair.Value, replacement))
+			}
+		}
+		if dns.ProxyServerNameserverPolicy != nil {
+			for pair := dns.ProxyServerNameserverPolicy.Oldest(); pair != nil; pair = pair.Next() {
+				dns.ProxyServerNameserverPolicy.Set(pair.Key,
+					filterIPv6LiteralPolicyValue(pair.Value, dnsBootstrapProxyServers[0]))
+			}
+		}
+	}
 	dns.RespectRules = true
+}
+
+// dnsServerIsIPv6Literal reports whether a nameserver entry's host
+// is a literal IPv6 address (bare or bracketed in a URL).
+func dnsServerIsIPv6Literal(server string) bool {
+	ip, err := netip.ParseAddr(dnsServerHost(server))
+	return err == nil && ip.Unmap().Is6()
+}
+
+func filterIPv6LiteralServers(servers []string) []string {
+	out := make([]string, 0, len(servers))
+	for _, server := range servers {
+		if !dnsServerIsIPv6Literal(server) {
+			out = append(out, server)
+		}
+	}
+	return out
+}
+
+func filterIPv6LiteralPolicyValue(value any, replacement string) any {
+	switch v := value.(type) {
+	case string:
+		if dnsServerIsIPv6Literal(v) {
+			return replacement
+		}
+		return v
+	case []string:
+		out := filterIPv6LiteralServers(v)
+		if len(out) == 0 {
+			return []string{replacement}
+		}
+		return out
+	case []any:
+		out := make([]any, 0, len(v))
+		for _, item := range v {
+			if s, ok := item.(string); ok && dnsServerIsIPv6Literal(s) {
+				continue
+			}
+			out = append(out, item)
+		}
+		if len(out) == 0 {
+			return []any{replacement}
+		}
+		return out
+	default:
+		return value
+	}
 }
 
 // sanitizeBootstrapServers keeps only recognised domestic
@@ -1240,7 +1401,7 @@ func sanitizeBootstrapServers(servers, defaults []string) []string {
 // added in blacklist mode, where listed domains get real IPs; in
 // whitelist mode listing would do the opposite, and in rule mode
 // the filter holds rules, not domain patterns.
-func ensureIntranetDns(raw *config.RawConfig) {
+func ensureIntranetDns(raw *config.RawConfig, tailscaleName string) {
 	dns := &raw.DNS
 	if !dns.Enable {
 		return
@@ -1248,7 +1409,15 @@ func ensureIntranetDns(raw *config.RawConfig) {
 	if dns.NameServerPolicy == nil {
 		dns.NameServerPolicy = orderedmap.New[string, any]()
 	}
-	dns.NameServerPolicy.Set("+.ts.net", []string{"system"})
+	// Built-in entry: MagicDNS answers come from the outbound
+	// itself (tailscale://<name>); the system resolver has no
+	// tailnet registered when no external client is installed.
+	// External client: system, as before.
+	resolver := "system"
+	if tailscaleName != "" {
+		resolver = "tailscale://" + tailscaleName
+	}
+	dns.NameServerPolicy.Set("+.ts.net", []string{resolver})
 	if dns.FakeIPFilterMode != C.FilterBlackList {
 		return
 	}
@@ -1775,6 +1944,17 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 				group["tolerance"] = value
 			}
 		}
+		switch group["type"] {
+		case "url-test":
+			if params.TestTolerance != nil {
+				group["tolerance"] = *params.TestTolerance
+			}
+			fallthrough
+		case "fallback", "load-balance":
+			if params.TestInterval != nil {
+				group["interval"] = *params.TestInterval
+			}
+		}
 	}
 
 	// Empty-fallback posture (T574 F2, T601 F2-5, T647 batch 5
@@ -1953,6 +2133,371 @@ const explicitChainGroup = "链式落地"
 // selector) carries the chain landing as its default.
 const defaultProxyGroup = "默认代理"
 
+// Group order: the chain-landing group sits immediately below the
+// default proxy group in the proxies list; every other group keeps
+// its relative order. Without a default proxy group (or when the
+// chain group is already there) the order is unchanged. Mirrors
+// orderChainLandingAfterDefault in the app display layer.
+func moveChainGroupAfterDefault(groups []map[string]any, chainName string) []map[string]any {
+	chainIndex, defaultIndex := -1, -1
+	for i, group := range groups {
+		name, _ := group["name"].(string)
+		if name == chainName {
+			chainIndex = i
+		}
+		if name == defaultProxyGroup {
+			defaultIndex = i
+		}
+	}
+	if chainIndex < 0 || defaultIndex < 0 || chainIndex == defaultIndex+1 {
+		return groups
+	}
+	chain := groups[chainIndex]
+	rest := append([]map[string]any(nil), groups[:chainIndex]...)
+	rest = append(rest, groups[chainIndex+1:]...)
+	insertAt := -1
+	for i, group := range rest {
+		if name, _ := group["name"].(string); name == defaultProxyGroup {
+			insertAt = i + 1
+			break
+		}
+	}
+	if insertAt < 0 {
+		return groups
+	}
+	out := append([]map[string]any(nil), rest[:insertAt]...)
+	out = append(out, chain)
+	out = append(out, rest[insertAt:]...)
+	return out
+}
+
+const explicitChainEntryGroup = "链式入口"
+
+func dedupeAnyStrings(in []any) []any {
+	seen := map[string]bool{}
+	out := make([]any, 0, len(in))
+	for _, v := range in {
+		name, _ := v.(string)
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, v)
+	}
+	return out
+}
+
+// isGlobalAutoGroup reports an auto-picking group that is not the
+// chain entry auto subgroup.
+func isGlobalAutoGroup(group map[string]any) bool {
+	if group == nil {
+		return false
+	}
+	if name, _ := group["name"].(string); name == explicitChainEntryGroup+"-自动选择" {
+		return false
+	}
+	switch strings.ToLower(fmt.Sprint(group["type"])) {
+	case "url-test", "fallback", "load-balance":
+		return true
+	}
+	return false
+}
+
+// ensureVisibleChainEntryGroup makes the chain entry selectable
+// from the proxies page, aligned with the subscription converters:
+// a visible select group 链式入口 (manual choice plus the hidden
+// url-test subgroup 链式入口-自动选择), ordered 默认代理 ->
+// 链式落地 -> 链式入口. Converter subscriptions already carry the
+// group but marked hidden; unhide and reorder it. App-local chains
+// dial the chosen entry directly; wrap that entry in the same
+// visible group with the auto subgroup as the default selection
+// (2026-12-21定版: chain entry and landing both default to auto,
+// manual choice stays available and a stored manual selection
+// wins over the default), the chosen entry and every other leaf
+// node as manual alternatives. Exit nodes (dialer-
+// proxy carriers) and direct-capable leaves never become entry
+// candidates, so no loop and no direct hop can be selected.
+
+// chainLandingNeedsUDP reports whether a chained landing exit
+// rides UDP through the entry (WireGuard and the QUIC-family
+// exits). MASQUE is excluded: chain assembly forces it to h2.
+func chainLandingNeedsUDP(raw *config.RawConfig) bool {
+	for _, proxy := range raw.Proxy {
+		if _, chained := proxy["dialer-proxy"]; !chained {
+			continue
+		}
+		switch strings.ToLower(fmt.Sprint(proxy["type"])) {
+		case "wireguard", "hysteria", "hysteria2", "tuic", "shadowquic":
+			return true
+		}
+	}
+	return false
+}
+
+// filterUDPEntryMembers drops leaf members that explicitly
+// declare udp:false from an auto entry subgroup when the
+// landing needs UDP relay. Group/unknown members stay (their
+// leaves are not visible here; the kernel's UDP entry learning
+// covers them), manual candidates are untouched, and an
+// all-filtered subgroup keeps its original members so the
+// failure stays honest instead of emptying the group.
+func filterUDPEntryMembers(members []any, raw *config.RawConfig) []any {
+	udpByName := map[string]bool{}
+	known := map[string]bool{}
+	for _, proxy := range raw.Proxy {
+		name, _ := proxy["name"].(string)
+		if name == "" {
+			continue
+		}
+		known[name] = true
+		if udp, ok := proxy["udp"].(bool); ok {
+			udpByName[name] = udp
+		} else {
+			udpByName[name] = true
+		}
+	}
+	var kept []any
+	for _, member := range members {
+		name, _ := member.(string)
+		if known[name] && !udpByName[name] {
+			continue
+		}
+		kept = append(kept, member)
+	}
+	if len(kept) == 0 {
+		return members
+	}
+	return kept
+}
+
+func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolicy) {
+	groupByName := map[string]map[string]any{}
+	for _, group := range raw.ProxyGroup {
+		if name, _ := group["name"].(string); name != "" {
+			groupByName[name] = group
+		}
+	}
+	dialerTargets := map[string]bool{}
+	for _, proxy := range raw.Proxy {
+		if target, _ := proxy["dialer-proxy"].(string); target != "" {
+			dialerTargets[target] = true
+		}
+	}
+	// Provider-supplied exits carry the dialer in override-expr.
+	providerDialer := regexp.MustCompile(`(\.dialer-proxy\)? = )"((?:[^"\\]|\\.)*)"`)
+	for _, provider := range raw.ProxyProvider {
+		override, _ := provider["override"].(map[string]any)
+		for _, expr := range anyStrings(override["override-expr"]) {
+			if text, ok := expr.(string); ok {
+				for _, match := range providerDialer.FindAllStringSubmatch(text, -1) {
+					var target string
+					if json.Unmarshal([]byte(`"`+match[2]+`"`), &target) == nil && target != "" {
+						dialerTargets[target] = true
+					}
+				}
+			}
+		}
+	}
+	if entry, ok := groupByName[explicitChainEntryGroup]; ok {
+		delete(entry, "hidden")
+		// Only the chain auto subgroup stays: a global auto group
+		// (自动选择) beside 链式入口-自动选择 is a duplicate. With
+		// no chain auto subgroup the global one is the group's
+		// only automatic choice, so it stays (and alignGroupDefaults
+		// makes it the default).
+		hasChainAuto := false
+		for _, member := range anyStrings(entry["proxies"]) {
+			if name, _ := member.(string); strings.HasPrefix(name, explicitChainEntryGroup+"-自动选择") {
+				hasChainAuto = true
+			}
+		}
+		var kept []any
+		for _, member := range anyStrings(entry["proxies"]) {
+			if name, _ := member.(string); hasChainAuto && isGlobalAutoGroup(groupByName[name]) {
+				continue
+			}
+			kept = append(kept, member)
+		}
+		entry["proxies"] = dedupeAnyStrings(kept)
+		if chainLandingNeedsUDP(raw) {
+			if auto, ok := groupByName[explicitChainEntryGroup+"-自动选择"]; ok {
+				if members, ok := auto["proxies"].([]any); ok {
+					auto["proxies"] = filterUDPEntryMembers(members, raw)
+				}
+			}
+		}
+		raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
+		return
+	}
+	if policy == nil || !policy.Enabled || len(dialerTargets) == 0 {
+		return
+	}
+	// Only the app-configured chain entry is wrapped; unrelated
+	// authored chains in the same profile keep their dialer.
+	for target := range dialerTargets {
+		if target != policy.Entry {
+			delete(dialerTargets, target)
+		}
+	}
+	if len(dialerTargets) == 0 {
+		return
+	}
+	// Only wrap app-local chains: a landing group or a single
+	// dialer target. Converter configs without an entry group but
+	// many dialer targets keep their authored shape.
+	_, hasLanding := groupByName[explicitChainGroup]
+	if !hasLanding && len(dialerTargets) != 1 {
+		return
+	}
+	var candidates []any
+	seen := map[string]bool{}
+	for _, proxy := range raw.Proxy {
+		name, _ := proxy["name"].(string)
+		if name == "" || seen[name] {
+			continue
+		}
+		if _, chained := proxy["dialer-proxy"]; chained {
+			continue
+		}
+		switch strings.ToLower(fmt.Sprint(proxy["type"])) {
+		case "direct", "pass", "compatible", "reject", "reject-drop":
+			continue
+		}
+		seen[name] = true
+		candidates = append(candidates, name)
+	}
+	// A chosen entry that itself dials through another proxy is a
+	// pre-existing chain (or a cycle); wrapping it would hide the
+	// kernel's circular-dialer validation. Leave it untouched.
+	for _, proxy := range raw.Proxy {
+		if name, _ := proxy["name"].(string); dialerTargets[name] {
+			if _, chained := proxy["dialer-proxy"]; chained {
+				return
+			}
+		}
+	}
+	var chosen []any
+	for target := range dialerTargets {
+		if target != explicitChainEntryGroup && target != policy.Entry && !seen[target] {
+			// Chosen entry may be a group; keep it selectable first.
+			chosen = append(chosen, target)
+			seen[target] = true
+		}
+	}
+	sort.Slice(chosen, func(i, j int) bool { return chosen[i].(string) < chosen[j].(string) })
+	autoName := explicitChainEntryGroup + "-自动选择"
+	if _, exists := groupByName[autoName]; exists {
+		autoName = explicitChainEntryGroup + "-自动选择 2"
+	}
+	autoMembers := candidates
+	if chainLandingNeedsUDP(raw) {
+		autoMembers = filterUDPEntryMembers(autoMembers, raw)
+	}
+	if len(autoMembers) == 0 {
+		autoMembers = chosen
+	}
+	if len(autoMembers) == 0 && policy.Entry != "" {
+		// Provider-backed entry group: no leaf candidates are
+		// visible, so the auto subgroup rides the chosen group.
+		autoMembers = []any{policy.Entry}
+	}
+	if len(autoMembers) == 0 {
+		return
+	}
+	// The chain auto subgroup leads and is the default selection
+	// (2026-12-21定版); the chosen entry stays one tap away as a
+	// manual alternative, unless it is itself a global auto group:
+	// then it is dropped (duplicate auto choices confuse).
+	head := []any{autoName, policy.Entry}
+	if isGlobalAutoGroup(groupByName[policy.Entry]) {
+		head = []any{autoName}
+	}
+	members := dedupeAnyStrings(append(head, append(chosen, candidates...)...))
+	auto := map[string]any{
+		"name": autoName, "type": "url-test", "hidden": true,
+		"url":      "https://www.gstatic.com/generate_204",
+		"interval": 180, "tolerance": 200,
+		"empty-fallback": "REJECT", "proxies": autoMembers,
+	}
+	entry := map[string]any{
+		"name": explicitChainEntryGroup, "type": "select",
+		"empty-fallback": "REJECT", "proxies": members,
+		"default-selected": autoName,
+	}
+	raw.ProxyGroup = append(raw.ProxyGroup, auto, entry)
+	for _, proxy := range raw.Proxy {
+		// The WARP relay keeps dialing the exact chosen entry: its
+		// credential was registered through that entry and the
+		// endpoint public key is pinned to that egress region.
+		// Rewriting it to the auto-select entry group lets URLTest
+		// move the relay to another region, where the pinned key
+		// no longer matches (x509 no valid chains, combined19).
+		if isWarpRelayProxy(proxy, policy) {
+			continue
+		}
+		if target, _ := proxy["dialer-proxy"].(string); dialerTargets[target] {
+			proxy["dialer-proxy"] = explicitChainEntryGroup
+		}
+	}
+	for _, provider := range raw.ProxyProvider {
+		override, _ := provider["override"].(map[string]any)
+		if exprs, ok := override["override-expr"].([]string); ok {
+			converted := make([]any, len(exprs))
+			for i, expr := range exprs {
+				converted[i] = expr
+			}
+			override["override-expr"] = converted
+		}
+		exprs, _ := override["override-expr"].([]any)
+		for i, expr := range exprs {
+			if text, ok := expr.(string); ok {
+				exprs[i] = providerDialer.ReplaceAllStringFunc(text, func(match string) string {
+					parts := providerDialer.FindStringSubmatch(match)
+					var target string
+					if json.Unmarshal([]byte(`"`+parts[2]+`"`), &target) == nil && dialerTargets[target] {
+						return parts[1] + `"` + explicitChainEntryGroup + `"`
+					}
+					return match
+				})
+			}
+		}
+	}
+	raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
+}
+
+// moveGroupAfterChainLanding orders 默认代理 -> 链式落地 -> name.
+func moveGroupAfterChainLanding(groups []map[string]any, name string) []map[string]any {
+	groups = moveChainGroupAfterDefault(groups, explicitChainGroup)
+	idx, anchor := -1, -1
+	for i, group := range groups {
+		switch group["name"] {
+		case name:
+			idx = i
+		case explicitChainGroup, defaultProxyGroup:
+			anchor = i // landing wins when it follows default
+		}
+	}
+	if idx < 0 || anchor < 0 || idx == anchor+1 {
+		return groups
+	}
+	moved := groups[idx]
+	rest := append([]map[string]any(nil), groups[:idx]...)
+	rest = append(rest, groups[idx+1:]...)
+	insertAt := -1
+	for i, group := range rest {
+		if group["name"] == explicitChainGroup || group["name"] == defaultProxyGroup {
+			insertAt = i + 1
+		}
+	}
+	if insertAt < 0 {
+		return groups
+	}
+	out := append([]map[string]any(nil), rest[:insertAt]...)
+	out = append(out, moved)
+	out = append(out, rest[insertAt:]...)
+	return out
+}
+
 // proxyChoiceIndex answers whether a group carries a proxy choice
 // (T85): at least one reachable member must be able to route traffic
 // through a real proxy — a proxy node whose type is not direct-capable,
@@ -2084,6 +2629,132 @@ func floorHealthCheckParams(group map[string]any, interval, tolerance, timeout f
 	floor("interval", interval)
 	floor("tolerance", tolerance)
 	floor("timeout", timeout)
+}
+
+// isWireGuardProxy reports whether a proxy map is a WireGuard
+// outbound — the exit shape that needs UDP carried to it.
+func isWireGuardProxy(proxy map[string]any) bool {
+	return strings.EqualFold(fmt.Sprint(proxy["type"]), "wireguard")
+}
+
+// injectWarpRelay adds the device WARP MASQUE relay as the chain's
+// middle hop: a runtime copy of policy.WarpRelay whose dialer-proxy
+// is the chain entry, forced to h2 so its own traffic rides the
+// entry's TCP stream. Returns the relay's (uniquified) name, or ""
+// when no relay was supplied. A supplied-but-malformed relay is an
+// error, never a silent two-hop fallback: the app only sends one
+// when it judged the pair UDP-incompatible, so dropping it quietly
+// would resurrect the dead handshake it exists to fix.
+// isWarpRelayProxy reports whether proxy is the injected WARP
+// relay (name from the supplied credential, uniquified variants
+// included), as opposed to an authored MASQUE node.
+func isWarpRelayProxy(proxy map[string]any, policy *PatchChainPolicy) bool {
+	if policy == nil || len(policy.WarpRelay) == 0 {
+		return false
+	}
+	if !strings.EqualFold(fmt.Sprint(proxy["type"]), "masque") {
+		return false
+	}
+	base, _ := policy.WarpRelay["name"].(string)
+	if strings.TrimSpace(base) == "" {
+		base = "WARP中转"
+	}
+	name, _ := proxy["name"].(string)
+	return name == base || strings.HasPrefix(name, base+" ")
+}
+
+// warpRelayPortIs443 accepts the numeric shapes a relay port
+// arrives in (Go int from registration, float64/json.Number from
+// the app's persisted blob).
+func warpRelayPortIs443(port any) bool {
+	switch value := port.(type) {
+	case int:
+		return value == 443
+	case int64:
+		return value == 443
+	case float64:
+		return value == 443
+	case json.Number:
+		number, err := value.Int64()
+		return err == nil && number == 443
+	case string:
+		return strings.TrimSpace(value) == "443"
+	}
+	return false
+}
+
+func injectWarpRelay(raw *config.RawConfig, policy *PatchChainPolicy, entry string, used map[string]string) (string, error) {
+	if policy == nil || len(policy.WarpRelay) == 0 {
+		return "", nil
+	}
+	relay := make(map[string]any, len(policy.WarpRelay)+2)
+	for key, value := range policy.WarpRelay {
+		relay[key] = value
+	}
+	if !strings.EqualFold(fmt.Sprint(relay["type"]), "masque") {
+		return "", fmt.Errorf("warp relay must be a masque proxy")
+	}
+	for _, key := range []string{"private-key", "public-key", "server"} {
+		if strings.TrimSpace(fmt.Sprint(relay[key])) == "" || relay[key] == nil {
+			return "", fmt.Errorf("warp relay is missing %s", key)
+		}
+	}
+	name, _ := relay["name"].(string)
+	if strings.TrimSpace(name) == "" {
+		name = "WARP中转"
+	}
+	if used != nil {
+		base := name
+		for i := 2; used[name] != ""; i++ {
+			name = fmt.Sprintf("%s %d", base, i)
+		}
+		used[name] = "proxy"
+	}
+	relay["name"] = name
+	relay["network"] = "h2"
+	relay["udp"] = true
+	// Credentials persisted by combined20 may point at the
+	// enrolment-returned WireGuard endpoint (…:2408) or the
+	// WireGuard anycast name — neither serves MASQUE h2 and both
+	// pin-mismatch every dial (combined21 Bug 2). Normalise any
+	// such shape back to the h2 MASQUE endpoint; a pin-probed
+	// candidate server on :443 is left untouched.
+	if fmt.Sprint(relay["server"]) == "engage.cloudflareclient.com" || !warpRelayPortIs443(relay["port"]) {
+		relay["server"] = "162.159.198.2"
+		relay["port"] = 443
+	}
+	relay["dialer-proxy"] = entry
+	raw.Proxy = append(raw.Proxy, relay)
+	// Desensitized assembly trace (combined19: a silently
+	// unassembled relay left no log evidence at all). No node
+	// names, no credential material — shape only.
+	log.Infoln("[Chain] translation relay assembled: entry -> WARP relay (h2) -> WireGuard exit")
+	return name, nil
+}
+
+// isChainDialerExpr recognises the dialer-proxy override expressions
+// this patcher itself generates (plain, and the WireGuard/relay
+// split), so re-patching replaces them instead of stacking. Any
+// other expression touching .dialer-proxy is left to the caller's
+// too-complex error.
+func isChainDialerExpr(expression string) bool {
+	trimmed := strings.TrimSpace(expression)
+	if strings.HasPrefix(trimmed, ".dialer-proxy =") {
+		return true
+	}
+	return strings.HasPrefix(trimmed, `(select(.type == "wireguard") | .dialer-proxy) =`) ||
+		strings.HasPrefix(trimmed, `(select(.type != "wireguard") | .dialer-proxy) =`)
+}
+
+// chainDialerFor picks the dialer-proxy an exit proxy receives:
+// WireGuard exits go through the WARP relay when one is injected,
+// everything else dials the entry directly (no extra hop for exits
+// that never needed UDP carried).
+func chainDialerFor(proxy map[string]any, entry, relayName string) string {
+	if relayName != "" && isWireGuardProxy(proxy) {
+		return relayName
+	}
+	return entry
 }
 
 // patchChainPolicy uses dialer-proxy, including for subscription nodes. Mihomo
@@ -2275,7 +2946,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			floorChainHopHealthCheck(hop)
 		}
 	}
-	appendDialer := func(provider map[string]any) error {
+	appendDialer := func(provider map[string]any, relayName string) error {
 		override := map[string]any{}
 		if value := provider["override"]; value != nil {
 			old, ok := value.(map[string]any)
@@ -2291,8 +2962,11 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		case nil:
 		case []any:
 			for _, value := range old {
+				if expression, ok := value.(string); ok && (expression == `(select(.type == "masque") | .network) = "h2"` || expression == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`) {
+					continue // re-added below; never stack duplicates.
+				}
 				if expression, ok := value.(string); ok && strings.Contains(expression, ".dialer-proxy") {
-					if strings.HasPrefix(strings.TrimSpace(expression), ".dialer-proxy =") {
+					if isChainDialerExpr(expression) {
 						continue // replace the same chain setting only.
 					}
 					return fmt.Errorf("provider chain override expression is too complex to safely replace")
@@ -2301,8 +2975,11 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			}
 		case []string:
 			for _, value := range old {
+				if value == `(select(.type == "masque") | .network) = "h2"` || value == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"` {
+					continue
+				}
 				if strings.Contains(value, ".dialer-proxy") {
-					if strings.HasPrefix(strings.TrimSpace(value), ".dialer-proxy =") {
+					if isChainDialerExpr(value) {
 						continue
 					}
 					return fmt.Errorf("provider chain override expression is too complex to safely replace")
@@ -2312,14 +2989,52 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		default:
 			return fmt.Errorf("provider override-expr must be a list")
 		}
-		buf, _ := json.Marshal(entry)
-		expressions = append(expressions, ".dialer-proxy = "+string(buf))
+		quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
+		if relayName != "" {
+			// Provider members are unknown until refresh: split by
+			// type at runtime — WireGuard members dial through the
+			// WARP relay, the rest keep the direct two-hop chain.
+			expressions = append(expressions,
+				`(select(.type == "wireguard") | .dialer-proxy) = `+quote(relayName),
+				`(select(.type != "wireguard") | .dialer-proxy) = `+quote(entry))
+		} else {
+			expressions = append(expressions, ".dialer-proxy = "+quote(entry))
+		}
+		// Every node from this provider is a chained exit, so a
+		// MASQUE member must switch from QUIC to h2 (see
+		// patchProxies); other types are untouched by the select.
+		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`)
 		override["override-expr"] = expressions
 		provider["override"] = override
 		return nil
 	}
 
 	if hasExternal {
+		// WARP relay middle hop, only when some exit can actually
+		// need it: a static WireGuard exit, or a provider whose
+		// members are unknown until refresh (the override split
+		// then routes only WireGuard members through it). A relay
+		// supplied for an all-non-WireGuard static exit is not
+		// injected — compatible pairs stay two-hop.
+		relayName := ""
+		relayNeeded := false
+		for _, external := range externals {
+			if len(external.ExternalProviders) > 0 {
+				relayNeeded = true
+			}
+			for _, proxy := range external.ExternalProxies {
+				if isWireGuardProxy(proxy) {
+					relayNeeded = true
+				}
+			}
+		}
+		if relayNeeded {
+			name, err := injectWarpRelay(raw, policy, entry, used)
+			if err != nil {
+				return err
+			}
+			relayName = name
+		}
 		chainMembers := make([]any, 0, len(externals))
 		for _, external := range externals {
 			target := external.ExternalTarget
@@ -2331,8 +3046,9 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				// The enabled app chain is the explicit chain choice. It
 				// replaces only this selected exit's existing dialer-proxy
 				// on the runtime copy; all other profile-native rules and
-				// chains remain intact.
-				proxy["dialer-proxy"] = entry
+				// chains remain intact. A WireGuard exit dials through
+				// the WARP relay when one was injected.
+				proxy["dialer-proxy"] = chainDialerFor(proxy, entry, relayName)
 			} else {
 				group := findGroup(target)
 				if group == nil {
@@ -2354,10 +3070,10 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				// Explicit app chain wins for the imported exit graph only.
 				// These are runtime copies; saved source-profile YAML
 				// remains untouched.
-				proxy["dialer-proxy"] = entry
+				proxy["dialer-proxy"] = chainDialerFor(proxy, entry, relayName)
 			}
 			for _, provider := range external.ExternalProviders {
-				if err := appendDialer(provider); err != nil {
+				if err := appendDialer(provider, relayName); err != nil {
 					return err
 				}
 			}
@@ -2505,6 +3221,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				"empty-fallback": "REJECT",
 			})
 		}
+		raw.ProxyGroup = moveChainGroupAfterDefault(raw.ProxyGroup, chainGroup)
 		// The chain must not be inserted into its own entry group or any
 		// nested entry group: doing so would create a dialer cycle.
 		entryGroups := make(map[string]bool)
@@ -2606,12 +3323,31 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	if landingKind != "proxy" {
 		return fmt.Errorf("unsupported exit type %q", landingKind)
 	}
+	usedNames := make(map[string]string)
+	for _, proxy := range raw.Proxy {
+		if name, _ := proxy["name"].(string); name != "" {
+			usedNames[name] = "proxy"
+		}
+	}
+	for _, group := range raw.ProxyGroup {
+		if name, _ := group["name"].(string); name != "" {
+			usedNames[name] = "group"
+		}
+	}
 	if entryKind == "proxy" {
 		if target := findProxy(landing); target != nil {
 			if findProxy(entry) == nil && len(raw.ProxyProvider) == 0 {
 				return fmt.Errorf("entry %q not found in this profile", entry)
 			}
-			target["dialer-proxy"] = entry
+			relayName := ""
+			if isWireGuardProxy(target) {
+				name, err := injectWarpRelay(raw, policy, entry, usedNames)
+				if err != nil {
+					return err
+				}
+				relayName = name
+			}
+			target["dialer-proxy"] = chainDialerFor(target, entry, relayName)
 			return nil
 		}
 	}
@@ -2620,8 +3356,18 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	if len(raw.ProxyProvider) == 0 {
 		return fmt.Errorf("exit %q not found in this profile", landing)
 	}
+	relayName, err := injectWarpRelay(raw, policy, entry, usedNames)
+	if err != nil {
+		return err
+	}
 	quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(entry)
+	if relayName != "" {
+		// The landing's type is only known at provider refresh:
+		// WireGuard landings dial through the relay, others the entry.
+		expr = "(select(.name == " + quote(landing) + ` and .type == "wireguard") | .dialer-proxy) = ` + quote(relayName)
+	}
+	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
 	for name, provider := range raw.ProxyProvider {
 		overrides := make(map[string]any)
 		if value := provider["override"]; value != nil {
@@ -2645,7 +3391,11 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr)
+		if relayName != "" {
+			otherExpr := "(select(.name == " + quote(landing) + ` and .type != "wireguard") | .dialer-proxy) = ` + quote(entry)
+			expressions = append(expressions, otherExpr)
+		}
+		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
 	}
 	return nil
@@ -2717,15 +3467,35 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		dialer = uniqueName("链式入口")
 		raw.ProxyGroup = append(raw.ProxyGroup, providerGroup(dialer, entry, true))
 	}
+	usedNames := make(map[string]string, len(names))
+	for name := range names {
+		usedNames[name] = "proxy"
+	}
 	if target != nil {
-		target["dialer-proxy"] = dialer
+		relayName := ""
+		if isWireGuardProxy(target) {
+			name, err := injectWarpRelay(raw, policy, dialer, usedNames)
+			if err != nil {
+				return err
+			}
+			relayName = name
+		}
+		target["dialer-proxy"] = chainDialerFor(target, dialer, relayName)
 		return nil
+	}
+	relayName, err := injectWarpRelay(raw, policy, dialer, usedNames)
+	if err != nil {
+		return err
 	}
 	quote := func(value string) string {
 		buf, _ := json.Marshal(value)
 		return string(buf)
 	}
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(dialer)
+	if relayName != "" {
+		expr = "(select(.name == " + quote(landing) + ` and .type == "wireguard") | .dialer-proxy) = ` + quote(relayName)
+	}
+	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
 	for name, provider := range raw.ProxyProvider {
 		// Copy maps/lists to avoid modifying shared YAML anchors.
 		overrides := make(map[string]any)
@@ -2750,11 +3520,16 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr)
+		if relayName != "" {
+			otherExpr := "(select(.name == " + quote(landing) + ` and .type != "wireguard") | .dialer-proxy) = ` + quote(dialer)
+			expressions = append(expressions, otherExpr)
+		}
+		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
 	}
 	chainGroup := uniqueName(explicitChainGroup)
 	raw.ProxyGroup = append(raw.ProxyGroup, providerGroup(chainGroup, landing, false))
+	raw.ProxyGroup = moveChainGroupAfterDefault(raw.ProxyGroup, chainGroup)
 	choice := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	// T85: same traffic-attribute match as the cross-profile path —
 	// direct-only and action-only selectors never receive the chain
@@ -2856,6 +3631,224 @@ func isRegionSelectGroup(group map[string]any, groups []map[string]any) bool {
 		}
 	}
 	return false
+}
+
+// alignGroupDefaults orders each select group's default member first
+// and names it in default-selected (an authored default-selected
+// would otherwise override the aligned first member in the kernel
+// selector): chain configured -> 默认代理 defaults to 链式落地, and
+// both chain groups （链式落地 / 链式入口） default to their
+// auto-optimal subgroup (2026-12-21定版; the group stays a select
+// group, so manual choice remains available); with no chain
+// 默认代理 defaults to 自动选择; strategy groups default to
+// 默认代理 (never a direct group); region groups default to their
+// paired auto-optimal subgroup. This only sets the initial
+// selection: a stored manual selection is applied after the
+// config loads (patchSelectGroup) and always wins, across
+// refresh and restart.
+//
+// Alignment must never invent a membership: a group that does not
+// already list the default target keeps its authored members. The
+// old insert-anywhere form prepended 默认代理 into 手动选择 — a
+// member of 默认代理 in every converted/managed profile — closing
+// a 默认代理 <-> 手动选择 cycle the kernel rejects at switch time
+// ("loop is detected in ProxyGroup"), and likewise turned AdBlock's
+// reject list into a proxy default. A group 默认代理 already
+// reaches (手动选择, region and base groups) can never default back
+// to 默认代理; an authored back-edge there is removed so a profile
+// carrying the cycle loads instead of failing the switch.
+func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
+	groups := raw.ProxyGroup
+	byName := map[string]map[string]any{}
+	for _, g := range groups {
+		if n, _ := g["name"].(string); n != "" {
+			byName[n] = g
+		}
+	}
+	chain := byName[explicitChainGroup] != nil ||
+		(policy != nil && policy.Enabled)
+	// reaches reports whether group `from` transitively lists
+	// `target` among its members.
+	reaches := func(from, target string) bool {
+		seen := map[string]bool{}
+		var walk func(string) bool
+		walk = func(name string) bool {
+			if name == target {
+				return true
+			}
+			if seen[name] {
+				return false
+			}
+			seen[name] = true
+			g := byName[name]
+			if g == nil {
+				return false
+			}
+			for _, m := range anyStrings(g["proxies"]) {
+				if s, ok := m.(string); ok && walk(s) {
+					return true
+				}
+			}
+			return false
+		}
+		return walk(from)
+	}
+	// moveFirst reorders an existing member to the front; it
+	// never inserts a member the group did not already list.
+	moveFirst := func(g map[string]any, name string) {
+		members := anyStrings(g["proxies"])
+		out := make([]any, 0, len(members))
+		for _, m := range members {
+			if m == name {
+				out = append([]any{name}, out...)
+			} else {
+				out = append(out, m)
+			}
+		}
+		if len(out) > 0 && out[0] == name {
+			g["proxies"] = out
+		}
+	}
+	removeMember := func(g map[string]any, name string) {
+		members := anyStrings(g["proxies"])
+		out := make([]any, 0, len(members))
+		for _, m := range members {
+			if m != name {
+				out = append(out, m)
+			}
+		}
+		if len(out) != len(members) {
+			g["proxies"] = out
+		}
+	}
+	// setDefault makes an existing member the group's initial
+	// selection: first in the list and named in default-selected.
+	// A name the group does not list changes nothing.
+	setDefault := func(g map[string]any, name string) {
+		for _, m := range anyStrings(g["proxies"]) {
+			if m == name {
+				moveFirst(g, name)
+				g["default-selected"] = name
+				return
+			}
+		}
+	}
+	// chainAutoMember finds a chain group's auto-optimal member:
+	// its paired "<base>-自动选择" subgroup (suffixed variants
+	// included) when listed, else the first automatic
+	// (url-test/fallback/load-balance) member. "" when the group
+	// carries no automatic choice (single-node shapes), where
+	// the authored order stands.
+	chainAutoMember := func(g map[string]any, base string) string {
+		var firstAuto string
+		for _, m := range anyStrings(g["proxies"]) {
+			name, _ := m.(string)
+			child := byName[name]
+			if child == nil {
+				continue
+			}
+			switch strings.ToLower(fmt.Sprint(child["type"])) {
+			case "url-test", "fallback", "load-balance":
+			default:
+				continue
+			}
+			if strings.HasPrefix(name, base+"-自动选择") {
+				return name
+			}
+			if firstAuto == "" {
+				firstAuto = name
+			}
+		}
+		return firstAuto
+	}
+	isChainGroup := func(name, base string) bool {
+		return name == base || strings.HasPrefix(name, base+" ")
+	}
+	for _, g := range groups {
+		name, _ := g["name"].(string)
+		if t, _ := g["type"].(string); t != "select" {
+			continue
+		}
+		switch {
+		case name == defaultProxyGroup:
+			if chain && byName[explicitChainGroup] != nil {
+				if reaches(explicitChainGroup, defaultProxyGroup) {
+					// The landing group already routes back
+					// through 默认代理; listing it here would
+					// close a cycle.
+					removeMember(g, explicitChainGroup)
+				} else {
+					// Chain configured: the landing leads
+					// 默认代理, inserted when not yet listed
+					// directly (safe here: it does not route
+					// back through 默认代理).
+					listed := false
+					for _, m := range anyStrings(g["proxies"]) {
+						if m == explicitChainGroup {
+							listed = true
+						}
+					}
+					if !listed {
+						g["proxies"] = append(
+							[]any{explicitChainGroup},
+							anyStrings(g["proxies"])...,
+						)
+					}
+					setDefault(g, explicitChainGroup)
+				}
+			} else if !chain {
+				// No chain: the default proxy group's own
+				// default is the auto-select group (T556).
+				setDefault(g, "自动选择")
+			}
+		case isChainGroup(name, explicitChainGroup):
+			if auto := chainAutoMember(g, explicitChainGroup); auto != "" {
+				setDefault(g, auto)
+			}
+		case isChainGroup(name, explicitChainEntryGroup):
+			if auto := chainAutoMember(g, explicitChainEntryGroup); auto != "" {
+				setDefault(g, auto)
+			}
+		case isRegionSelectGroup(g, groups):
+			setDefault(g, name+"-自动选择")
+		case name == "直连" || name == "DIRECT":
+		default:
+			if byName[defaultProxyGroup] == nil {
+				continue
+			}
+			if reaches(defaultProxyGroup, name) {
+				removeMember(g, defaultProxyGroup)
+			} else {
+				setDefault(g, defaultProxyGroup)
+			}
+		}
+	}
+}
+
+// dropRulesWithUnknownTarget tolerates override rules pointing at a
+// group that no longer exists: drop that rule instead of failing
+// the whole profile load (Bettbox config-tolerance).
+func dropRulesWithUnknownTarget(raw *config.RawConfig, rules []string) []string {
+	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
+	for _, g := range raw.ProxyGroup {
+		if n, _ := g["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	for _, px := range raw.Proxy {
+		if n, _ := px["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	out := rules[:0]
+	for _, r := range rules {
+		parsed := parseRule(r)
+		if parsed.hasTarget && !known[parsed.target] {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 func anyStrings(value any) []any {
@@ -3034,7 +4027,114 @@ func validateChainEntryGroup(raw *config.RawConfig, entry string) error {
 	return walk(entry)
 }
 
+// patchUDPEncapsulationDefaults makes the combined16 UDP
+// encapsulation defaults true at runtime for every profile
+// shape, not only converter-produced ones. The converter
+// writes packet-encoding: xudp for VMess/VLESS, but an
+// ordinary subscription YAML (or a provider node) reaches the
+// kernel untouched: VMess then runs with XUDP off (kernel
+// switch is exactly "xudp"), and with udp absent the whole
+// entry pool reports SupportUDP=false. Combined16 real-device
+// log: chain auto entry pool "no member claims UDP", the
+// TCP-fastest ws entry re-picked forever, ws closed 1005 on
+// every WG handshake. So, mirroring the converter registry
+// semantics (converter_nodes.dart packetEncodingNormalize):
+//   - VMess/VLESS with no explicit encapsulation declaration
+//     (packet-encoding aliases, xudp, packet-addr) gain
+//     packet-encoding: xudp; an explicit declaration is
+//     respected, only alias spelling and value case are
+//     canonicalized (the kernel switch is case-sensitive).
+//   - VMess/VLESS/Trojan/AnyTLS/Mieru with udp absent gain
+//     udp: true (their outbounds carry packets by
+//     construction: XUDP/UoT); an explicit udp: false is the
+//     provider's contract and stays.
+//
+// Provider nodes get the same defaults as conditional
+// override-expr items, appended once per assembly; the
+// conditions make re-application a no-op.
+func patchUDPEncapsulationDefaults(raw *config.RawConfig) {
+	for _, proxy := range raw.Proxy {
+		if proxy == nil {
+			continue
+		}
+		proxyType := strings.ToLower(fmt.Sprint(proxy["type"]))
+		switch proxyType {
+		case "vmess", "vless":
+			encoding := ""
+			for _, key := range []string{"packet-encoding", "packet_encoding", "packetEncoding"} {
+				if value, ok := proxy[key]; ok {
+					delete(proxy, key)
+					if text := strings.TrimSpace(fmt.Sprint(value)); encoding == "" && text != "" && text != "<nil>" {
+						encoding = strings.ToLower(text)
+					}
+				}
+			}
+			if encoding != "" {
+				proxy["packet-encoding"] = encoding
+			} else if _, hasXUDP := proxy["xudp"]; hasXUDP {
+				// Explicit boolean declaration blocks the default.
+			} else if _, hasPacketAddr := proxy["packet-addr"]; hasPacketAddr {
+			} else if value, hasAlias := proxy["packetAddr"]; hasAlias {
+				proxy["packet-addr"] = value
+				delete(proxy, "packetAddr")
+			} else {
+				proxy["packet-encoding"] = "xudp"
+			}
+			if _, hasUDP := proxy["udp"]; !hasUDP {
+				proxy["udp"] = true
+			}
+		case "trojan", "anytls", "mieru":
+			if _, hasUDP := proxy["udp"]; !hasUDP {
+				proxy["udp"] = true
+			}
+		}
+	}
+	exprs := []any{
+		`(select((.type == "vmess" or .type == "vless") and (has("packet-encoding") | not) and (has("packet_encoding") | not) and (has("packetEncoding") | not) and (has("xudp") | not) and (has("packet-addr") | not) and (has("packetAddr") | not)) | ."packet-encoding") = "xudp"`,
+		`(select((.type == "vmess" or .type == "vless" or .type == "trojan" or .type == "anytls" or .type == "mieru") and (has("udp") | not)) | .udp) = true`,
+	}
+	for _, provider := range raw.ProxyProvider {
+		if provider == nil {
+			continue
+		}
+		override, _ := provider["override"].(map[string]any)
+		if override == nil {
+			if _, exists := provider["override"]; exists {
+				continue // authored shape we do not understand; leave it
+			}
+			override = map[string]any{}
+			provider["override"] = override
+		}
+		var existing []any
+		switch old := override["override-expr"].(type) {
+		case nil:
+		case []any:
+			existing = append(existing, old...)
+		case []string:
+			for _, value := range old {
+				existing = append(existing, value)
+			}
+		default:
+			continue
+		}
+		for _, expr := range exprs {
+			found := false
+			for _, value := range existing {
+				if value == expr {
+					found = true
+					break
+				}
+			}
+			if !found {
+				existing = append(existing, expr)
+			}
+		}
+		override["override-expr"] = existing
+	}
+}
+
 func patchProxies(raw *config.RawConfig) {
+	patchUDPEncapsulationDefaults(raw)
 	fingerprint := raw.GlobalClientFingerprint
 	for _, proxy := range raw.Proxy {
 		if proxy == nil {
@@ -3043,6 +4143,38 @@ func patchProxies(raw *config.RawConfig) {
 		proxyType := ""
 		if value, exist := proxy["type"]; exist && value != nil {
 			proxyType = strings.ToLower(fmt.Sprint(value))
+		}
+		// Chained MASQUE must ride h2: the default QUIC transport
+		// needs UDP to the endpoint, which a dialer-proxy entry
+		// cannot carry, so the tunnel dies as "connection closed
+		// while writing to IP connection". Direct (unchained)
+		// MASQUE keeps QUIC untouched. This runs after the chain
+		// policy and node-library injection, so every app-built
+		// chain — and any profile-native dialer-proxy chain — is
+		// covered in one place.
+		if proxyType == "masque" {
+			if dialer, ok := proxy["dialer-proxy"].(string); ok && strings.TrimSpace(dialer) != "" {
+				proxy["network"] = "h2"
+			}
+		}
+		// WireGuard nodes pass through untouched (Bettbox parity,
+		// Route64 evidence 2026-12-15: same converter subscription
+		// chains fine there, timed out here). Do NOT pin
+		// ip-version on IPv6-only WG: it also governs resolving
+		// the WG endpoint, and ipv6-prefer sends the handshake to
+		// the AAAA endpoint through the entry, where UDP to an
+		// IPv6 endpoint commonly blackholes; the kernel dual-stack
+		// default picks the reachable endpoint. Likewise no
+		// invented mtu/keepalive defaults. Only fix a bracketed
+		// IPv6-literal endpoint, which the kernel parses as a
+		// hostname and never resolves.
+		if proxyType == "wireguard" {
+			if server, ok := proxy["server"].(string); ok {
+				trimmed := strings.TrimSpace(server)
+				if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+					proxy["server"] = strings.TrimSuffix(strings.TrimPrefix(trimmed, "["), "]")
+				}
+			}
 		}
 		isTls := proxy["tls"] == true
 		supportFingerprint := proxyType == "trojan" || proxyType == "anytls" ||
@@ -3401,6 +4533,7 @@ var chinaRuleSetBundlePaths = map[string]string{
 	"geolocation-cn": "geo/geosite/geolocation-cn.mrs",
 	"private":        "geo/geosite/private.mrs",
 	"private_ip":     "geo/geoip/private.mrs",
+	"cn_ip":          "geo/geoip/cn.mrs",
 }
 
 // seededChinaRuleSet reports whether the named rule provider in
@@ -3464,6 +4597,14 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 			if lower == domain || strings.HasSuffix(lower, "."+domain) {
 				return true
 			}
+		}
+		return false
+	case "PROCESS-NAME":
+		switch lower {
+		case "tailscaled", "tailscaled.exe", "tailscale-ipn",
+			"tailscale-ipn.exe", "tailscale", "tailscale.exe",
+			"com.tailscale.ipn":
+			return true
 		}
 		return false
 	case "AND":
@@ -3867,4 +5008,139 @@ func (r parsedRule) String() string {
 		}
 	}
 	return strings.Join(parts, ",")
+}
+
+// ensureChainDnsTransport keeps name resolution itself reachable
+// when the chain exit is a pure-IPv6 WireGuard landing. The DNS
+// posture tags nameservers to the default proxy group, which the
+// chain rewrites onto the landing; a hostname DoH endpoint then
+// resolves to an A record first and its dial is NAT64-wrapped
+// inside the tunnel, where an exit without a NAT64 gateway
+// blackholes it — every target classification then fails and
+// even dual-stack sites die (combined17 real-subscription
+// evidence 2026-12-22: IPv6-literal targets and UDP6 worked,
+// every domain failed). Appending IPv6-literal DoH endpoints
+// tagged the same way gives the resolver a transport the tunnel
+// can carry natively; queries still leave through the exit, and
+// the profile's own nameservers stay in place alongside.
+// DoT entries lead the race: a cold DoH exchange (TCP + TLS +
+// HTTP/2) through a UDP entry plus the WireGuard tunnel
+// routinely exceeded the 5s DNS / 4s classification budgets on
+// the real chain (2026-12-22 spare-phone evidence: DoH literal
+// 3.4-8.3s, every domain probe dead at exactly the timeout
+// stack), while DoT to the same literals answered in ~1.2s
+// cold. DoH stays as the parallel fallback.
+var chainDnsV6Servers = []string{
+	"tls://[2606:4700:4700::1111]",
+	"tls://[2001:4860:4860::8888]",
+	"https://[2606:4700:4700::1111]/dns-query",
+	"https://[2001:4860:4860::8888]/dns-query",
+}
+
+func ensureChainDnsTransport(raw *config.RawConfig, policy *PatchChainPolicy) {
+	if policy == nil || !policy.Enabled || !raw.DNS.Enable {
+		return
+	}
+	pureV6Landing := false
+	for _, proxy := range raw.Proxy {
+		if strings.ToLower(fmt.Sprint(proxy["type"])) != "wireguard" {
+			continue
+		}
+		dialer, _ := proxy["dialer-proxy"].(string)
+		if strings.TrimSpace(dialer) == "" {
+			continue
+		}
+		ip4, _ := proxy["ip"].(string)
+		ip6, _ := proxy["ipv6"].(string)
+		if strings.TrimSpace(ip4) == "" && strings.TrimSpace(ip6) != "" {
+			pureV6Landing = true
+			break
+		}
+	}
+	if !pureV6Landing {
+		return
+	}
+	tag := ""
+	for _, server := range raw.DNS.NameServer {
+		if t := dnsServerTag(strings.TrimSpace(server)); t != "" && t != "DIRECT" && t != "REJECT" {
+			tag = t
+			break
+		}
+	}
+	if tag == "" {
+		tag = firstProxyGroupTag(raw, nil)
+	}
+	if tag == "" {
+		return
+	}
+	entries := make([]string, 0, len(chainDnsV6Servers))
+	for _, server := range chainDnsV6Servers {
+		entries = append(entries, server+"#"+tag)
+	}
+	addMissing := func(list []string) []string {
+		for _, entry := range entries {
+			found := false
+			for _, existing := range list {
+				if strings.TrimSpace(existing) == entry {
+					found = true
+					break
+				}
+			}
+			if !found {
+				list = append(list, entry)
+			}
+		}
+		return list
+	}
+	raw.DNS.NameServer = addMissing(raw.DNS.NameServer)
+	if len(raw.DNS.Fallback) > 0 {
+		raw.DNS.Fallback = addMissing(raw.DNS.Fallback)
+	}
+	// A non-China nameserver-policy value replaces the main list
+	// for its domains, so it needs the same tunnel-carryable
+	// transport; China-facing values keep their domestic form.
+	if raw.DNS.NameServerPolicy != nil {
+		for pair := raw.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			if dnsPolicyKeyChinaFacing(pair.Key, raw) {
+				continue
+			}
+			switch value := pair.Value.(type) {
+			case []string:
+				pair.Value = addMissing(value)
+			case string:
+				pair.Value = addMissing([]string{value})
+			case []any:
+				servers := make([]string, 0, len(value))
+				for _, item := range value {
+					if server, ok := item.(string); ok {
+						servers = append(servers, server)
+					}
+				}
+				pair.Value = addMissing(servers)
+			}
+		}
+	}
+	// Pin the well-known DoH hostnames to IPv6 only: with A
+	// records in hosts (converter skeleton) or a recursive
+	// classification lookup, the hostname DoH dial was
+	// NAT64-wrapped / recursion-starved inside the pure-IPv6
+	// tunnel and died with EOF, wasting the race.
+	if raw.Hosts == nil {
+		raw.Hosts = map[string]any{}
+	}
+	raw.Hosts["cloudflare-dns.com"] = []string{"2606:4700:4700::1111", "2606:4700:4700::1001"}
+	raw.Hosts["dns.google"] = []string{"2001:4860:4860::8888", "2001:4860:4860::8844"}
+}
+
+// stripPublicNat64 removes any subscription-stamped nat64-public:
+// public NAT64 gateways were removed by user ruling 2026-12-15
+// (they change exit geo/network consistency); only the exit
+// network's own 64:ff9b::/96 translation remains.
+func stripPublicNat64(raw *config.RawConfig) {
+	for _, proxy := range raw.Proxy {
+		if proxy["type"] != "wireguard" {
+			continue
+		}
+		delete(proxy, "nat64-public")
+	}
 }

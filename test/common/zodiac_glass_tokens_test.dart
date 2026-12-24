@@ -1,72 +1,78 @@
-import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T358 (user, 2026-11-28): every card on every page is glass
-/// in both brightnesses. The ZodiacVariant surface family
-/// carries the glass alphas below (dark 0x12/0x14, light 0xB3).
-/// T524: the fill CommonCard actually paints no longer comes
-/// from the variant — it is the single-source PorcelainSurface
-/// token, the home band's own porcelain fill, so every page
-/// reads as one material with the homepage.
+/// Representative-colour edition (user 2026-12-14): variant
+/// surface tokens are the sign's own module shades — opaque in
+/// the table (dark: background hue stepped down; light:
+/// near-porcelain lift, inner step falling back). CommonCard
+/// paints that shade held translucent and borderless, so every
+/// page's modules read as the same material as the homepage.
 void main() {
-  test('every light variant surface token carries the 0xB3 glass alpha', () {
+  test('every variant surface token is an opaque module shade', () {
+    for (final def in zodiacThemeDefs) {
+      for (final variant in [def.dark]) {
+        expect(variant.surface.a, 1.0, reason: '${def.id} surface');
+        expect(
+          variant.surfaceVariant.a,
+          1.0,
+          reason: '${def.id} surfaceVariant',
+        );
+        expect(
+          variant.surface,
+          isNot(variant.surfaceVariant),
+          reason: '${def.id} inner step must differ from the module face',
+        );
+      }
+    }
+  });
+
+  test('dark module shades sit below their background', () {
     for (final def in zodiacThemeDefs) {
       expect(
-        (def.light.surface.a * 255).round(),
-        0xB3,
-        reason: '${def.id} light surface',
+        def.dark.surface.computeLuminance(),
+        lessThan(def.dark.backgroundBase.computeLuminance()),
+        reason: '${def.id} dark module is the background dark shade',
       );
       expect(
-        (def.light.surfaceVariant.a * 255).round(),
-        0xB3,
-        reason: '${def.id} light surfaceVariant',
+        def.dark.surfaceVariant.computeLuminance(),
+        greaterThan(def.dark.surface.computeLuminance()),
+        reason: '${def.id} dark inner steps back up',
       );
     }
   });
 
-  test('every dark variant surface token stays at the glass values', () {
-    for (final def in zodiacThemeDefs) {
-      expect(
-        (def.dark.surface.a * 255).round(),
-        0x12,
-        reason: '${def.id} dark surface',
-      );
-      expect(
-        (def.dark.surfaceVariant.a * 255).round(),
-        0x14,
-        reason: '${def.id} dark surfaceVariant',
-      );
-    }
-  });
-
-  testWidgets('CommonCard resolves a translucent fill on a light field', (
+  testWidgets('CommonCard paints the sign module shade, borderless', (
     tester,
   ) async {
     const card = CommonCard(child: SizedBox(width: 10, height: 10));
+    final def = resolveZodiacTheme('sagittarius');
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(
-          brightness: Brightness.light,
-          extensions: [
-            ZodiacThemeExtension.of(
-              resolveZodiacTheme('sagittarius'),
-              Brightness.light,
-            ),
-          ],
+          brightness: Brightness.dark,
+          extensions: [ZodiacThemeExtension.of(def, Brightness.dark)],
         ),
         home: const Scaffold(body: card),
       ),
     );
     final context = tester.element(find.byType(CommonCard));
     final fill = card.getBackgroundColor(context, const {});
-    expect(fill, isNotNull);
-    // T524: the painted fill is the PorcelainSurface token
-    // (light porcelain at the band's 0.51), not the variant's
-    // surface token.
-    expect(fill, PorcelainSurface.fillFor(Brightness.light));
-    expect(fill!.a, lessThan(1.0));
+    // Warm frosted ruling (2026-12-19, contentFillFor): the
+    // module shade steps up toward cream-white (0x14FFF0E1
+    // blend, float by lightness, no shadow) and is held at
+    // alpha 0.66 so the backdrop glows through; the earlier
+    // 0.80 flat shade read as a solid slab. This expectation
+    // follows that later ruling, superseding the 2026-12-14
+    // representative-colour alpha.
+    expect(
+      fill,
+      Color.alphaBlend(
+        const Color(0x14FFF0E1),
+        def.dark.surface,
+      ).withValues(alpha: 0.66),
+    );
+    expect(card.getBorderSide(context, const {}), BorderSide.none);
   });
 }

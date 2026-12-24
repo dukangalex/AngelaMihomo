@@ -176,6 +176,19 @@ func handleAction(action *Action, result ActionResult) {
 	case getProxiesMethod:
 		result.success(handleGetProxies())
 		return
+	case getTailscaleStatusMethod:
+		result.success(handleGetTailscaleStatus())
+		return
+	case logoutTailscaleMethod:
+		result.success(handleLogoutTailscale())
+		return
+	case pingTailscalePeerMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handlePingTailscalePeer(data))
+		return
 	case changeProxyMethod:
 		data, ok := stringData()
 		if !ok {
@@ -364,6 +377,21 @@ func handleAction(action *Action, result ActionResult) {
 	case registerWarpMethod:
 		result.success(toolbox.HandleRegisterWarp())
 		return
+	case registerWarpMasqueMethod:
+		// data: {"via": "<entry proxy/group name>"} — registration
+		// rides the entry node itself (DIRECT fallback in core),
+		// never the unassembled chain. Absent data = DIRECT only.
+		via := ""
+		if data, ok := stringData(); ok && data != "" {
+			var req struct {
+				Via string `json:"via"`
+			}
+			if json.Unmarshal([]byte(data), &req) == nil {
+				via = req.Via
+			}
+		}
+		result.success(toolbox.HandleRegisterWarpMasque(via))
+		return
 	case testNodeMethod:
 		data, ok := stringData()
 		if !ok {
@@ -422,6 +450,21 @@ func handleAction(action *Action, result ActionResult) {
 		return
 	case clearRequestsMethod:
 		result.success(handleClearRequests())
+		return
+	case getDelayHealthMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handleGetDelayHealth(data))
+		return
+	case getDelayHealthUsageMethod:
+		result.success(handleGetDelayHealthUsage())
+		return
+	case clearDelayHistoryMethod:
+		clearHealthStore()
+		clearSmartPick()
+		result.success(true)
 		return
 	case getLogsMethod:
 		result.success(handleGetLogs())

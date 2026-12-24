@@ -58,6 +58,9 @@ func (f *FileVehicle) Type() P.VehicleType {
 	return P.File
 }
 
+// SetPurpose is a no-op for file vehicles: no internal dials.
+func (f *FileVehicle) SetPurpose(string) {}
+
 func (f *FileVehicle) Path() string {
 	return f.path
 }
@@ -108,10 +111,29 @@ type HTTPVehicle struct {
 	// and a direct fetch would leak the real IP plus the
 	// provider URL's token).
 	tunnelRequired bool
+	purpose        string
+}
+
+type manualCtxKey struct{}
+
+// WithManualUpdate marks a vehicle read as an explicit user action;
+// the internal DIRECT cooldown gate must not block it.
+func WithManualUpdate(ctx context.Context) context.Context {
+	return context.WithValue(ctx, manualCtxKey{}, true)
+}
+
+func manualFromCtx(ctx context.Context) bool {
+	v, _ := ctx.Value(manualCtxKey{}).(bool)
+	return v
 }
 
 func (h *HTTPVehicle) SetTunnelRequired(required bool) {
 	h.tunnelRequired = required
+}
+
+// SetPurpose labels internal dials with a fixed desensitized enum.
+func (h *HTTPVehicle) SetPurpose(purpose string) {
+	h.purpose = purpose
 }
 
 func (h *HTTPVehicle) Url() string {
@@ -138,7 +160,60 @@ func (h *HTTPVehicle) SetInRead(fn func(response *http.Response)) {
 	h.inRead = fn
 }
 
+// readRetryDelays bounds the retry of a vehicle fetch. Geo and
+// provider downloads through the tunnel intermittently die with
+// a bare EOF when the connection is cut mid-handshake; one
+// attempt surfaced that straight to the user (manual geo sync,
+// 2026-12-19). Transient transport failures retry on a fresh
+// connection; deterministic failures (4xx, parse) do not.
+var readRetryDelays = []time.Duration{800 * time.Millisecond, 2 * time.Second}
+
+func isTransientReadError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	text := strings.ToLower(err.Error())
+	// HTTP status errors carry resp.Status ("503 Service
+	// Unavailable"); retryable statuses retry, 4xx do not.
+	for _, code := range []string{"429 ", "500 ", "502 ", "503 ", "504 "} {
+		if strings.HasPrefix(text, code) {
+			return true
+		}
+	}
+	for _, marker := range []string{
+		"eof",
+		"connection reset",
+		"connection refused",
+		"broken pipe",
+		"server closed idle connection",
+	} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
+}
+
 func (h *HTTPVehicle) Read(ctx context.Context, oldHash utils.HashType) (buf []byte, hash utils.HashType, err error) {
+	buf, hash, err = h.readOnce(ctx, oldHash)
+	for _, delay := range readRetryDelays {
+		if err == nil || !isTransientReadError(err) || ctx.Err() != nil {
+			return buf, hash, err
+		}
+		select {
+		case <-ctx.Done():
+			return buf, hash, err
+		case <-time.After(delay):
+		}
+		buf, hash, err = h.readOnce(ctx, oldHash)
+	}
+	return buf, hash, err
+}
+
+func (h *HTTPVehicle) readOnce(ctx context.Context, oldHash utils.HashType) (buf []byte, hash utils.HashType, err error) {
 	ctx, cancel := context.WithTimeout(ctx, h.timeout)
 	defer cancel()
 	header := h.header
@@ -156,6 +231,12 @@ func (h *HTTPVehicle) Read(ctx context.Context, oldHash utils.HashType) (buf []b
 		}
 	}
 	options := []mihomoHttp.Option{mihomoHttp.WithSpecialProxy(h.proxy)}
+	if h.purpose != "" {
+		options = append(options, mihomoHttp.WithPurpose(h.purpose))
+	}
+	if manualFromCtx(ctx) {
+		options = append(options, mihomoHttp.WithManual())
+	}
 	if h.tunnelRequired {
 		options = append(options, mihomoHttp.WithTunnelRequired())
 	}

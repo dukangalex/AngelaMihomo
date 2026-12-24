@@ -117,20 +117,11 @@ class QuotaScale extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            Expanded(
-              child: Text(
-                usedText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labelStyle,
-              ),
-            ),
+            Expanded(child: Text(usedText, style: labelStyle)),
             Text('80%', style: labelStyle),
             Expanded(
               child: Text(
                 totalText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
                 style: labelStyle,
               ),

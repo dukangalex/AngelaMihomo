@@ -20,8 +20,6 @@ List<Group> buildGroups(String proxiesRaw) {
   if (decoded is! Map) return [];
   final names = (decoded['names'] as List? ?? const []).cast<String>();
   final types = (decoded['types'] as List? ?? const []).cast<String>();
-  final transports = (decoded['transports'] as List? ?? const [])
-      .cast<String>();
   final rawGroups = (decoded['groups'] as List? ?? const [])
       .whereType<Map>()
       .toList();
@@ -48,7 +46,6 @@ List<Group> buildGroups(String proxiesRaw) {
                   name: names[index],
                   type: types[index],
                   now: nows[names[index]],
-                  transport: index < transports.length ? transports[index] : '',
                 ),
           ],
         ),
@@ -215,7 +212,6 @@ class ClashCore {
     required String ageSecretKey,
     required bool validate,
     SetupParams? setup,
-    String? previousContentHash,
   }) async {
     final message = await clashInterface.importProfile(
       json.encode({
@@ -226,7 +222,6 @@ class ClashCore {
         'age-secret-key': ageSecretKey,
         'validate': validate,
         'setup': ?setup,
-        'previous-content-sha256': ?previousContentHash,
       }),
     );
     if (message.isEmpty) {
@@ -409,6 +404,14 @@ class ClashCore {
 
   Future<bool> closeConnections() async {
     return await clashInterface.closeConnections();
+  }
+
+  Future<bool> clearDelayHistory() async {
+    try {
+      return await clashInterface.clearDelayHistory();
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> closeGroupConnections(String groupName) async {
@@ -835,6 +838,39 @@ class ClashCore {
 
   Future<Map<String, Object?>> registerWarp() =>
       _toolboxJson(ActionMethod.registerWarp);
+
+  /// Register this device's WARP MASQUE relay credential (the
+  /// chain's automatic middle hop). Returns {proxy, id, token} or
+  /// {error}; the credential is stored encrypted on-device only.
+  /// [via] is the chain entry proxy/group name: registration rides
+  /// the entry node itself (core falls back to DIRECT), never the
+  /// rules-selected unassembled chain — that hop is the broken
+  /// ws-entry -> WireGuard-exit path and deadlocks registration
+  /// on a TLS handshake (combined19).
+  Future<Map<String, Object?>> registerWarpMasque({String? via}) =>
+      _toolboxJson(
+        ActionMethod.registerWarpMasque,
+        data: json.encode({'via': ?via}),
+      );
+
+  /// Built-in Tailscale entry status (core/tailscale_status.go).
+  /// The core bounds the wait itself (first login included);
+  /// the toolbox timeout above it is only a backstop.
+  Future<Map<String, Object?>> getTailscaleStatus() =>
+      _toolboxJson(ActionMethod.getTailscaleStatus);
+
+  /// Log this device out of the tailnet (core bridge).
+  /// Returns `{ok, error}`; the caller re-reads status after.
+  Future<Map<String, Object?>> logoutTailscale() =>
+      _toolboxJson(ActionMethod.logoutTailscale);
+
+  /// Ping one tailnet peer by address. Returns
+  /// `{ok, latency-ms, endpoint, derp-region, peer-relay, error}`
+  /// with fields possibly absent.
+  Future<Map<String, Object?>> pingTailscalePeer(String ip) => _toolboxJson(
+    ActionMethod.pingTailscalePeer,
+    data: json.encode({'ip': ip}),
+  );
 
   Future<RouteTraceResult> routeTrace({
     required String target,

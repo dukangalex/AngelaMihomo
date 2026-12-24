@@ -59,7 +59,7 @@ Future<void> _loadFonts(WidgetTester tester) async {
 
 ThemeData _themeFor(Brightness brightness, {bool withZodiac = true}) {
   final def = resolveZodiacTheme('sagittarius');
-  final variant = brightness == Brightness.dark ? def.dark : def.light;
+  final variant = def.dark;
   return ThemeData(
     colorScheme: variant.toColorScheme(brightness),
     fontFamily: 'NotoSansSC',
@@ -106,7 +106,7 @@ void _seedGlobalState(Brightness brightness, {Size size = const Size(400, 900)})
         unfoldSet: {'默认代理'},
       ),
     ],
-    proxiesStyle: defaultProxiesStyle.copyWith(type: ProxiesType.list),
+    proxiesStyle: defaultProxiesStyle,
   );
 }
 

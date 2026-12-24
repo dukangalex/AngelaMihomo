@@ -7,6 +7,7 @@ import (
 	"io"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/common/pool"
@@ -62,6 +63,16 @@ type mrsRuleStrategy interface {
 type baseProvider struct {
 	behavior P.RuleBehavior
 	strategy ruleStrategy
+	// version bumps on every content replacement (onUpdate), so
+	// snapshot consumers (Rust rule-match engine) can detect a
+	// stale snapshot without polling payloads. Inline providers
+	// never change and stay at 0.
+	version atomic.Uint64
+}
+
+// Version is the content generation of this provider.
+func (bp *baseProvider) Version() uint64 {
+	return bp.version.Load()
 }
 
 func (bp *baseProvider) Type() P.ProviderType {
@@ -143,6 +154,7 @@ func NewRuleSetProvider(name string, behavior P.RuleBehavior, format P.RuleForma
 
 	onUpdate := func(strategy ruleStrategy) {
 		rp.strategy = strategy
+		rp.version.Add(1)
 		tunnel.RuleUpdateCallback().Emit(rp)
 	}
 

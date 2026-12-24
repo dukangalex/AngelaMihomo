@@ -6,6 +6,34 @@ part of '../config.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+_TailscaleProps _$TailscalePropsFromJson(Map<String, dynamic> json) =>
+    _TailscaleProps(
+      enabled: json['enabled'] as bool? ?? false,
+      authKey: json['authKey'] as String? ?? '',
+      authKeySavedAt: (json['authKeySavedAt'] as num?)?.toInt() ?? 0,
+      hostname: json['hostname'] as String? ?? '',
+      controlUrl: json['controlUrl'] as String? ?? '',
+      acceptRoutes: json['acceptRoutes'] as bool? ?? false,
+      exitNode: json['exitNode'] as String? ?? '',
+      frontProxy: json['frontProxy'] as String? ?? '',
+      ephemeral: json['ephemeral'] as bool? ?? false,
+      exitNodeAllowLan: json['exitNodeAllowLan'] as bool? ?? true,
+    );
+
+Map<String, dynamic> _$TailscalePropsToJson(_TailscaleProps instance) =>
+    <String, dynamic>{
+      'enabled': instance.enabled,
+      'authKey': instance.authKey,
+      'authKeySavedAt': instance.authKeySavedAt,
+      'hostname': instance.hostname,
+      'controlUrl': instance.controlUrl,
+      'acceptRoutes': instance.acceptRoutes,
+      'exitNode': instance.exitNode,
+      'frontProxy': instance.frontProxy,
+      'ephemeral': instance.ephemeral,
+      'exitNodeAllowLan': instance.exitNodeAllowLan,
+    };
+
 _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
@@ -69,7 +97,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       RecoveryStrategy.compatible,
   backupPassword: json['backupPassword'] as String? ?? '',
   enableHighPriority: json['enableHighPriority'] as bool? ?? false,
-  sidebarCollapsed: json['sidebarCollapsed'] as bool? ?? true,
+  sidebarCollapsed: json['sidebarCollapsed'] as bool? ?? false,
   sidebarFlyout: json['sidebarFlyout'] as bool? ?? false,
   sidebarFlyoutOutsideTools:
       json['sidebarFlyoutOutsideTools'] as bool? ?? false,
@@ -125,11 +153,20 @@ _AppSettingProps _$AppSettingPropsFromJson(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const <String, String>{},
-  homeLayoutOpacity: (json['homeLayoutOpacity'] as num?)?.toDouble() ?? 0.5,
+  homeLayoutOpacity: (json['homeLayoutOpacity'] as num?)?.toDouble() ?? 0.0,
   homeModuleGap: (json['homeModuleGap'] as num?)?.toDouble() ?? 1.0,
   homeFontScale: (json['homeFontScale'] as num?)?.toDouble() ?? 1.0,
   homeLabelColorId: json['homeLabelColorId'] as String?,
   homeBackgroundName: json['homeBackgroundName'] as String?,
+  tailscale: json['tailscale'] == null
+      ? const TailscaleProps()
+      : TailscaleProps.fromJson(json['tailscale'] as Map<String, dynamic>),
+  tailscaleByProfile:
+      (json['tailscaleByProfile'] as Map<String, dynamic>?)?.map(
+        (k, e) =>
+            MapEntry(k, TailscaleProps.fromJson(e as Map<String, dynamic>)),
+      ) ??
+      const {},
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -203,6 +240,8 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'homeFontScale': instance.homeFontScale,
       'homeLabelColorId': instance.homeLabelColorId,
       'homeBackgroundName': instance.homeBackgroundName,
+      'tailscale': instance.tailscale,
+      'tailscaleByProfile': instance.tailscaleByProfile,
     };
 
 const _$StartSwitchStyleEnumMap = {
@@ -334,8 +373,8 @@ _AccessControl _$AccessControlFromJson(Map<String, dynamic> json) =>
             unknownValue: AccessSortType.none,
           ) ??
           AccessSortType.none,
-      isFilterSystemApp: json['isFilterSystemApp'] as bool? ?? false,
-      isFilterNonInternetApp: json['isFilterNonInternetApp'] as bool? ?? false,
+      isFilterSystemApp: json['isFilterSystemApp'] as bool? ?? true,
+      isFilterNonInternetApp: json['isFilterNonInternetApp'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$AccessControlToJson(_AccessControl instance) =>
@@ -392,6 +431,7 @@ _VpnProps _$VpnPropsFromJson(Map<String, dynamic> json) => _VpnProps(
   networkFix: json['networkFix'] as bool? ?? false,
   loopbackProtection: json['loopbackProtection'] as bool? ?? false,
   disableQuic: json['disableQuic'] as bool? ?? false,
+  allowDirectQuic: json['allowDirectQuic'] as bool? ?? true,
   highPriorityNotification: json['highPriorityNotification'] as bool? ?? false,
   networkSpeedNotification: json['networkSpeedNotification'] as bool? ?? false,
   trayEnhancement: json['trayEnhancement'] as bool? ?? false,
@@ -427,6 +467,7 @@ Map<String, dynamic> _$VpnPropsToJson(_VpnProps instance) => <String, dynamic>{
   'networkFix': instance.networkFix,
   'loopbackProtection': instance.loopbackProtection,
   'disableQuic': instance.disableQuic,
+  'allowDirectQuic': instance.allowDirectQuic,
   'highPriorityNotification': instance.highPriorityNotification,
   'networkSpeedNotification': instance.networkSpeedNotification,
   'trayEnhancement': instance.trayEnhancement,
@@ -482,9 +523,6 @@ const _$ProfileSwitchModeEnumMap = {
 
 _ProxiesStyle _$ProxiesStyleFromJson(Map<String, dynamic> json) =>
     _ProxiesStyle(
-      type:
-          $enumDecodeNullable(_$ProxiesTypeEnumMap, json['type']) ??
-          ProxiesType.tab,
       sortType:
           $enumDecodeNullable(_$ProxiesSortTypeEnumMap, json['sortType']) ??
           ProxiesSortType.none,
@@ -520,7 +558,6 @@ _ProxiesStyle _$ProxiesStyleFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$ProxiesStyleToJson(_ProxiesStyle instance) =>
     <String, dynamic>{
-      'type': _$ProxiesTypeEnumMap[instance.type]!,
       'sortType': _$ProxiesSortTypeEnumMap[instance.sortType]!,
       'layout': _$ProxiesLayoutEnumMap[instance.layout]!,
       'iconStyle': _$ProxiesIconStyleEnumMap[instance.iconStyle]!,
@@ -535,11 +572,10 @@ Map<String, dynamic> _$ProxiesStyleToJson(_ProxiesStyle instance) =>
       'hasCustomizedStyle': instance.hasCustomizedStyle,
     };
 
-const _$ProxiesTypeEnumMap = {ProxiesType.tab: 'tab', ProxiesType.list: 'list'};
-
 const _$ProxiesSortTypeEnumMap = {
   ProxiesSortType.none: 'none',
   ProxiesSortType.delay: 'delay',
+  ProxiesSortType.health: 'health',
   ProxiesSortType.name: 'name',
 };
 
@@ -612,7 +648,7 @@ _ThemeProps _$ThemePropsFromJson(Map<String, dynamic> json) => _ThemeProps(
       defaultPrimaryColors,
   themeMode:
       $enumDecodeNullable(_$ThemeModeEnumMap, json['themeMode']) ??
-      ThemeMode.system,
+      ThemeMode.dark,
   schemeVariant:
       $enumDecodeNullable(
         _$DynamicSchemeVariantEnumMap,
@@ -804,6 +840,13 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
       const [],
   nodeExcludeFilter: json['nodeExcludeFilter'] as String? ?? '',
   healthCheckTimeout: (json['healthCheckTimeout'] as num?)?.toInt() ?? 5000,
+  testInterval: (json['testInterval'] as num?)?.toInt(),
+  testTolerance: (json['testTolerance'] as num?)?.toInt(),
+  delayHistoryEnabled: json['delayHistoryEnabled'] as bool? ?? false,
+  smartTakeoverEnabled: json['smartTakeoverEnabled'] as bool? ?? false,
+  smartNetworkEnabled: json['smartNetworkEnabled'] as bool? ?? true,
+  smartSensitivity: json['smartSensitivity'] as String? ?? 'balanced',
+  weakNetworkEnabled: json['weakNetworkEnabled'] as bool? ?? true,
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -829,4 +872,11 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'nodes': instance.nodes,
   'nodeExcludeFilter': instance.nodeExcludeFilter,
   'healthCheckTimeout': instance.healthCheckTimeout,
+  'testInterval': instance.testInterval,
+  'testTolerance': instance.testTolerance,
+  'delayHistoryEnabled': instance.delayHistoryEnabled,
+  'smartTakeoverEnabled': instance.smartTakeoverEnabled,
+  'smartNetworkEnabled': instance.smartNetworkEnabled,
+  'smartSensitivity': instance.smartSensitivity,
+  'weakNetworkEnabled': instance.weakNetworkEnabled,
 };

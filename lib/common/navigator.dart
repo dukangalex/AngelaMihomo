@@ -154,16 +154,23 @@ class _PageWithBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      // T524: the guardian watermark rides above the page content at
-      // its unified anchor (ZodiacWatermarkOverlay), no longer
-      // inside the backdrop where card lists buried it.
-      children: [
-        const ZodiacBackdrop(),
-        child,
-        if (showWatermark) const ZodiacWatermarkOverlay(),
-      ],
+    // Frame-cache the whole pushed page (backdrop + content +
+    // watermark) as one layer: a route slide then composites
+    // the cached layer instead of re-rastering card shadows
+    // and backdrop gradients every frame. Live content still
+    // invalidates only this layer when it actually changes.
+    return RepaintBoundary(
+      child: Stack(
+        fit: StackFit.expand,
+        // T524: the guardian watermark rides above the page content at
+        // its unified anchor (ZodiacWatermarkOverlay), no longer
+        // inside the backdrop where card lists buried it.
+        children: [
+          const ZodiacBackdrop(),
+          child,
+          if (showWatermark) const ZodiacWatermarkOverlay(),
+        ],
+      ),
     );
   }
 }
@@ -1163,7 +1170,9 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
             opacity: _exitTween.animate(secondaryAnimation),
             child: FadeTransition(
               opacity: _enterTween.animate(animation),
-              child: result,
+              // Cached layer under the fades: the phased fade
+              // composites instead of re-rastering the page.
+              child: RepaintBoundary(child: result),
             ),
           ),
           // T619: no guardian watermark on pushed (deep) pages —

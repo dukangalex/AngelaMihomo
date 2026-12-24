@@ -165,6 +165,9 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
     while (_moduleSvgCache.length > _maxCacheEntries) {
       _moduleSvgCache.remove(_moduleSvgCache.keys.first);
     }
+    while (_moduleFailureCache.length > _maxCacheEntries) {
+      _moduleFailureCache.remove(_moduleFailureCache.keys.first);
+    }
   }
 
   bool _shouldRetry(String key) {
@@ -327,9 +330,11 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
         await _processFile(file, cacheSize, key);
       } else {
         _moduleFailureCache[key] = DateTime.now();
+        _ensureCacheLimit();
       }
     } catch (_) {
       _moduleFailureCache[key] = DateTime.now();
+      _ensureCacheLimit();
     }
   }
 
@@ -490,11 +495,20 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
   }
 }
 
-class MenuDotsIcon extends StatelessWidget {
+/// Shortcut-grid mark for the eyebrow header entry (and
+/// every same-entry menu button app-wide): a 2x2 grid of
+/// rounded squares — the shortcut-bar / tools glyph —
+/// replacing the old four-dot placeholder. Same 24dp
+/// seat, same open-state eighth-turn, same accent on
+/// the top-right cell (primary while the core runs, in
+/// the zodiac palette via the caller's colour plumbing);
+/// only the glyph changed, never the tap target,
+/// tooltip, or menu it opens.
+class ShortcutGridIcon extends StatelessWidget {
   final bool isOpen;
   final Color? accent;
 
-  const MenuDotsIcon({super.key, this.isOpen = false, this.accent});
+  const ShortcutGridIcon({super.key, this.isOpen = false, this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -511,7 +525,10 @@ class MenuDotsIcon extends StatelessWidget {
           builder: (_, accent, _) => SizedBox.square(
             dimension: 24,
             child: CustomPaint(
-              painter: _MenuDotsPainter(color: color, accent: accent ?? color),
+              painter: _ShortcutGridPainter(
+                color: color,
+                accent: accent ?? color,
+              ),
             ),
           ),
         ),
@@ -520,45 +537,49 @@ class MenuDotsIcon extends StatelessWidget {
   }
 }
 
-class _MenuDotsPainter extends CustomPainter {
+class _ShortcutGridPainter extends CustomPainter {
   static final Paint _paint = Paint();
 
   final Color color;
   final Color accent;
 
-  const _MenuDotsPainter({required this.color, required this.accent});
+  const _ShortcutGridPainter({required this.color, required this.accent});
 
   @override
   void paint(Canvas canvas, Size size) {
-    const radius = 2.6;
-    const distance = 5.2;
-    final center = size.center(Offset.zero);
-    _paint.color = color;
-    canvas.drawCircle(
-      center + const Offset(-distance, -distance),
-      radius,
-      _paint,
-    );
-    canvas.drawCircle(
-      center + const Offset(-distance, distance),
-      radius,
-      _paint,
-    );
-    canvas.drawCircle(
-      center + const Offset(distance, distance),
-      radius,
-      _paint,
-    );
-    _paint.color = accent;
-    canvas.drawCircle(
-      center + const Offset(distance, -distance),
-      radius,
-      _paint,
-    );
+    // Cell + gap keep the old dots' optical extent
+    // (15.4dp across inside the 24dp seat) so the mark
+    // weighs the same in the glass disc; the corner
+    // radius echoes the app's continuous-corner tiles.
+    const cell = 6.2;
+    const gap = 3.0;
+    const corner = Radius.circular(1.9);
+    final origin =
+        size.center(Offset.zero) - const Offset(cell + gap / 2, cell + gap / 2);
+    void square(int column, int row, Color fill) {
+      _paint.color = fill;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            origin.dx + column * (cell + gap),
+            origin.dy + row * (cell + gap),
+            cell,
+            cell,
+          ),
+          corner,
+        ),
+        _paint,
+      );
+    }
+
+    square(0, 0, color);
+    square(0, 1, color);
+    square(1, 1, color);
+    square(1, 0, accent);
   }
 
   @override
-  bool shouldRepaint(_MenuDotsPainter oldDelegate) {
+  bool shouldRepaint(_ShortcutGridPainter oldDelegate) {
     return oldDelegate.color != color || oldDelegate.accent != accent;
   }
 }

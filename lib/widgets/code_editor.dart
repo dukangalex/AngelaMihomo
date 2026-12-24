@@ -412,7 +412,7 @@ class EditorSelectionToolbar extends StatelessWidget {
                   ],
                   Text(
                     item.label,
-                    style: TextStyle(color: foregroundColor, fontSize: 12),
+                    style: TextStyle(color: foregroundColor, fontSize: 14),
                   ),
                 ],
               ),

@@ -100,8 +100,8 @@ void main() {
   });
 
   group('autoLaunchTaskDefinitionIsCurrent', () {
-    const exe = r'D:\VPN\Bettbox\AngelaMihomo.exe';
-    const dir = r'D:\VPN\Bettbox';
+    const exe = r'D:\Apps\AngelaMihomo\AngelaMihomo.exe';
+    const dir = r'D:\Apps\AngelaMihomo';
 
     String exported({
       bool runLevel = true,

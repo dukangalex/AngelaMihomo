@@ -57,6 +57,7 @@ func ParseRuleProvider(name string, mapping map[string]any, parse common.ParseRu
 			}
 		}
 		vehicle = resource.NewHTTPVehicle(schema.URL, path, schema.Proxy, schema.Header, resource.DefaultHttpTimeout, schema.SizeLimit)
+		vehicle.SetPurpose("provider-rule")
 	case "inline":
 		return NewInlineProvider(name, behavior, schema.Payload, parse), nil
 	default:

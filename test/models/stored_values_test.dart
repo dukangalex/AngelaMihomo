@@ -47,15 +47,15 @@ void main() {
       final geo = config.patchClashConfig.geoXUrl;
       expect(
         geo.mmdb,
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.metadb',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.metadb',
       );
       expect(
         geo.asn,
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/ASN.mmdb',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb',
       );
       expect(
         geo.geosite,
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
       );
     });
   });

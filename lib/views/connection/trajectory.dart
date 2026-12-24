@@ -1,4 +1,7 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/explicit_policy.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/widgets/text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// T334 batch 4: the trajectory timeline for the connections page
@@ -152,8 +155,10 @@ class TrajectoryGroupHeader extends StatelessWidget {
       color: tokens.textSecondary,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    // Full-display audit: title + detail lines follow
+    // the text scale; fixed 56 clipped at large scales.
     return SizedBox(
-      height: 56,
+      height: 56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5),
       child: Stack(
         children: [
           Positioned(
@@ -183,20 +188,26 @@ class TrajectoryGroupHeader extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      // Full-display audit: long process
+                      // names are a long-press away.
+                      TooltipText(
+                        text: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       if (detail.isNotEmpty)
-                        Text(
-                          detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: secondaryStyle,
+                        TooltipText(
+                          text: Text(
+                            detail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: secondaryStyle,
+                          ),
                         ),
                     ],
                   ),
@@ -261,4 +272,186 @@ class TrajectoryRailRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One real path actually in use right now, aggregated from the
+/// live tracker records that share it. The core reports
+/// [TrackerInfo.chains] leaf-first (leaf node, then each wrapping
+/// group outward); [path] reverses that into travel order:
+/// outermost group first, leaf node last.
+class ChainPathGroup {
+  final List<String> path;
+
+  /// True when every record in the group is the core's own
+  /// internal dialing (metadata type Inner: node-server,
+  /// DNS and provider connections the core makes itself),
+  /// as opposed to user traffic entering through TUN / the
+  /// proxy ports. The two kinds never share a group, so the
+  /// chain tab can label internal dialing as what it is
+  /// instead of dressing it up as a device-to-target route.
+  final bool internal;
+  final int count;
+  final int upload;
+  final int download;
+  final int uploadSpeed;
+  final int downloadSpeed;
+  final DateTime latestStart;
+  final List<String> targets;
+  final List<String> processes;
+  final List<String> rules;
+
+  const ChainPathGroup({
+    required this.path,
+    required this.internal,
+    required this.count,
+    required this.upload,
+    required this.download,
+    required this.uploadSpeed,
+    required this.downloadSpeed,
+    required this.latestStart,
+    required this.targets,
+    required this.processes,
+    required this.rules,
+  });
+}
+
+/// Travel-order path of one tracker record. Empty chains (the
+/// core did not attribute an outbound) stay empty — the page
+/// shows its honest empty label instead of inventing a route.
+List<String> chainPathOf(TrackerInfo info) =>
+    info.chains.reversed.toList(growable: false);
+
+/// The core marks its own dialing (node servers, DNS,
+/// providers) with metadata type Inner — the same marker
+/// the connection detail renders as internal traffic.
+bool isInternalConnection(TrackerInfo info) => info.metadata.type == 'Inner';
+
+String _chainTargetOf(TrackerInfo info) {
+  final host = info.metadata.host.isNotEmpty
+      ? info.metadata.host
+      : info.metadata.destinationIP;
+  if (host.isEmpty) return '';
+  final port = info.metadata.destinationPort;
+  return port.isEmpty ? host : '$host:$port';
+}
+
+String _chainRuleOf(TrackerInfo info) {
+  if (info.rule.isEmpty) return '';
+  return info.rulePayload.isEmpty
+      ? info.rule
+      : '${info.rule}(${info.rulePayload})';
+}
+
+/// Aggregates live tracker records by their real path. Every
+/// record counts — direct, single-node, group and true-chain
+/// traffic alike; nothing here reads the configured group
+/// selections, so what shows is what is actually carrying.
+/// User traffic and the core's internal dialing aggregate
+/// separately even on the same path. Sorted user paths
+/// first, then by current speed, total traffic, newest.
+List<ChainPathGroup> aggregateChainPaths(List<TrackerInfo> infos) {
+  final byKey = <String, List<TrackerInfo>>{};
+  final order = <String>[];
+  for (final info in infos) {
+    final key =
+        '${isInternalConnection(info) ? 'I' : 'U'}\u0000'
+        '${chainPathOf(info).join('\u0000')}';
+    final bucket = byKey[key];
+    if (bucket == null) {
+      byKey[key] = [info];
+      order.add(key);
+    } else {
+      bucket.add(info);
+    }
+  }
+  List<String> samples(Iterable<String> values) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final value in values) {
+      if (value.isEmpty || !seen.add(value)) continue;
+      out.add(value);
+      if (out.length == 3) break;
+    }
+    return out;
+  }
+
+  final groups = [
+    for (final key in order)
+      () {
+        final items = byKey[key]!;
+        var upload = 0, download = 0, upSpeed = 0, downSpeed = 0;
+        var latest = items.first.start;
+        for (final item in items) {
+          upload += item.upload;
+          download += item.download;
+          upSpeed += item.uploadSpeed ?? 0;
+          downSpeed += item.downloadSpeed ?? 0;
+          if (item.start.isAfter(latest)) latest = item.start;
+        }
+        return ChainPathGroup(
+          path: chainPathOf(items.first),
+          internal: isInternalConnection(items.first),
+          count: items.length,
+          upload: upload,
+          download: download,
+          uploadSpeed: upSpeed,
+          downloadSpeed: downSpeed,
+          latestStart: latest,
+          targets: samples(items.map(_chainTargetOf)),
+          processes: samples(items.map((e) => e.metadata.process)),
+          rules: samples(items.map(_chainRuleOf)),
+        );
+      }(),
+  ];
+  groups.sort((a, b) {
+    if (a.internal != b.internal) return a.internal ? 1 : -1;
+    final bySpeed = (b.uploadSpeed + b.downloadSpeed).compareTo(
+      a.uploadSpeed + a.downloadSpeed,
+    );
+    if (bySpeed != 0) return bySpeed;
+    final byTraffic = (b.upload + b.download).compareTo(a.upload + a.download);
+    if (byTraffic != 0) return byTraffic;
+    return b.latestStart.compareTo(a.latestStart);
+  });
+  return groups;
+}
+
+/// The translation form currently carrying a true chain:
+/// how the entry leg transports the exit's UDP. Derived
+/// from the entry node's protocol type — the only signal
+/// the core API exposes (connection records carry hop
+/// names, group members carry types; packet-encoding
+/// overrides and fallback state are not in the API).
+/// Protocols whose form cannot be known from type alone
+/// (Shadowsocks: native UDP or UoT depending on options)
+/// and unresolvable hops yield null, and the page shows
+/// nothing rather than guessing.
+enum ChainMediatorForm { nativeUdp, xudp, uot }
+
+ChainMediatorForm? chainMediatorFormOf(
+  List<String> path, {
+  required Map<String, String> typeByName,
+  required Map<String, String> nowByGroup,
+}) {
+  final entryGroupAt = path.indexOf(explicitChainEntryGroup);
+  if (entryGroupAt < 0 || entryGroupAt + 1 >= path.length) {
+    return null;
+  }
+  var hop = path[entryGroupAt + 1];
+  // The recorded hop may be a subgroup (auto selection);
+  // follow group selections to the node actually carrying.
+  for (var depth = 0; depth < 8; depth++) {
+    final now = nowByGroup[hop];
+    if (now == null || now == hop) break;
+    hop = now;
+  }
+  return switch (typeByName[hop]?.toLowerCase()) {
+    'hysteria2' ||
+    'tuic' ||
+    'wireguard' ||
+    'masque' => ChainMediatorForm.nativeUdp,
+    'vless' || 'vmess' => ChainMediatorForm.xudp,
+    'trojan' || 'anytls' || 'mieru' => ChainMediatorForm.uot,
+    _ => null,
+  };
 }

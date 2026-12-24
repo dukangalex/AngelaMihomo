@@ -1,6 +1,8 @@
 package fakeip
 
 import (
+	"sync/atomic"
+
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -13,10 +15,31 @@ type Skipper struct {
 	Rules []C.Rule
 	Host  []C.DomainMatcher
 	Mode  C.FilterMode
+
+	// rustMatch, when installed by the host (Rust rule-match
+	// engine, probe-guarded), decides rule-mode filtering.
+	// Returning ok=false falls back to the Go rule scan for that
+	// query. Atomic because installation happens after the DNS
+	// server is already serving with this Skipper.
+	rustMatch atomic.Pointer[func(domain string) (skip bool, ok bool)]
+}
+
+// SetRustMatch installs (or clears, with nil) the host matcher.
+func (p *Skipper) SetRustMatch(fn func(domain string) (skip bool, ok bool)) {
+	if fn == nil {
+		p.rustMatch.Store(nil)
+		return
+	}
+	p.rustMatch.Store(&fn)
 }
 
 // ShouldSkipped return if domain should be skipped
 func (p *Skipper) ShouldSkipped(domain string) bool {
+	if fn := p.rustMatch.Load(); fn != nil {
+		if skip, ok := (*fn)(domain); ok {
+			return skip
+		}
+	}
 	if len(p.Rules) > 0 {
 		metadata := &C.Metadata{Host: domain}
 		for _, rule := range p.Rules {

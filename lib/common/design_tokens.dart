@@ -59,7 +59,7 @@ abstract final class StarRailColors {
 /// band painter and every card, panel and group container in the
 /// app resolve their fill here, so the homepage and every other
 /// page read as one material. [setting] is the stored home-layout
-/// opacity (0..1, default 0.5); surfaces that are not the home
+/// opacity (0..1, default 0, most transparent); surfaces that are not the home
 /// band take [defaultSetting].
 ///
 /// T539+T542 recalibration (2026-12-05, bench-measured — see
@@ -78,7 +78,7 @@ abstract final class StarRailColors {
 abstract final class PorcelainSurface {
   /// The 定版 home-layout opacity the app-wide surfaces resolve
   /// at (the band itself follows the live setting instead).
-  static const double defaultSetting = 0.5;
+  static const double defaultSetting = 0.0;
 
   static const Color darkColor = Color(0xFFF5F2EA);
   static const Color lightColor = Color(0xFFFAF7F0);
@@ -229,10 +229,11 @@ abstract final class PorcelainSurface {
   }
 }
 
-/// Corner radii. The card radius is the family token T328 already
-/// established (commonCardRadius in widgets/card.dart, 24); the test
-/// suite pins the two equal so the design table and the shipped
-/// cards can never drift apart.
+/// Corner radii. The card radius is the family token
+/// (commonCardRadius in widgets/card.dart, 28 since the
+/// representative-colour plump-module edition 2026-12-14); the
+/// test suite pins the two equal so the design table and the
+/// shipped cards can never drift apart.
 ///
 /// T523 (Apple-design batch 1): the ladder now covers every
 /// component the theme layer shapes — each new rung is pinned to
@@ -242,7 +243,7 @@ abstract final class PorcelainSurface {
 /// concentric rule (research item 5): nested surfaces step down,
 /// never sideways.
 abstract final class StarRailRadius {
-  static const card = 24.0;
+  static const card = 28.0;
   static const button = 24.0;
   static const sheetRow = 24.0;
 
@@ -285,22 +286,25 @@ abstract final class StarRailRadius {
   static const miniControl = 6.0;
 }
 
-/// T605 (batch 5, absorbing T596): the v6 sample spec's unified
-/// continuous-corner radius family for the homepage, tiered by
-/// surface size. Every homepage card resolves its radius from
-/// this one scale — no ad-hoc per-card radii. Values are the
-/// sealed sample numbers (t600-samples-v6 README): large tier
-/// (desktop/tablet) panel 40 / inner 27 / block 38 / seam 17;
-/// phone tier panel 36 / inner 25 / block 33 / seam 15.
+/// The unified continuous-corner radius family for the
+/// homepage, tiered by surface size. Every homepage card
+/// resolves its radius from this one scale. Representative-
+/// colour edition (user 2026-12-14, plump rounded modules,
+/// sample 40/30/26), stepped up one rung 2026-12-16
+/// (user: 模块要厚实、圆润、悬浮): large tier
+/// (desktop/tablet) panel 44 / inner 33 / block 42 /
+/// seam 19; phone tier panel 44 / inner 29 / block 36 /
+/// seam 17 (the phone stack layout seats its shells at
+/// 38/29/25 in the 411-wide design).
 abstract final class HomeRadius {
-  static const panelLarge = 40.0;
-  static const innerLarge = 27.0;
-  static const blockLarge = 38.0;
-  static const seamLarge = 17.0;
-  static const panelPhone = 36.0;
-  static const innerPhone = 25.0;
-  static const blockPhone = 33.0;
-  static const seamPhone = 15.0;
+  static const panelLarge = 44.0;
+  static const innerLarge = 33.0;
+  static const blockLarge = 42.0;
+  static const seamLarge = 19.0;
+  static const panelPhone = 44.0;
+  static const innerPhone = 29.0;
+  static const blockPhone = 36.0;
+  static const seamPhone = 17.0;
 
   /// The full-capsule segmented control (rule/global/direct):
   /// fully rounded at every tier.
@@ -334,9 +338,10 @@ abstract final class HomeBodyMetrics {
   static const powerWellPhone = 84.0;
 
   /// Round buttons (subscription refresh / node test): 36 large
-  /// tier; phone refresh 32, phone node 34.
+  /// tier; phone refresh 44 (2026-12-15 user: helm too small,
+  /// too close to the card edge), phone node 34.
   static const roundButtonLarge = 36.0;
-  static const roundButtonPhoneRefresh = 32.0;
+  static const roundButtonPhoneRefresh = 44.0;
   static const roundButtonPhoneNode = 34.0;
 
   /// Tool-dock icon buttons: 52 large tier, 36 phone, in a row
@@ -353,156 +358,6 @@ abstract final class HomeBodyMetrics {
   static const panelPaddingLarge = 28.0;
 }
 
-/// T605: the v6 panel shadow — one deep soft stack plus a 1px
-/// top highlight. BoxShadow cannot paint an inset highlight, so
-/// the highlight ships as the [panelTopHighlight] colour token
-/// for the painter's top edge line; the stacks below are the
-/// drop part (dark: 0 18px 38px at .42; light: 0 18px 36px
-/// at .15).
-abstract final class HomePanelShadow {
-  static const dark = [
-    BoxShadow(
-      color: Color(0x6B000000),
-      offset: Offset(0, 18),
-      blurRadius: 38,
-    ),
-  ];
-  static const light = [
-    BoxShadow(
-      color: Color(0x26000000),
-      offset: Offset(0, 18),
-      blurRadius: 36,
-    ),
-  ];
-
-  /// The 1px top highlight's colour per brightness.
-  static Color topHighlight(Brightness brightness) =>
-      brightness == Brightness.dark
-      ? const Color(0x2EFFFFFF)
-      : const Color(0x59FFFFFF);
-}
-
-/// One tier of the home blocks' drop shadow (T610 item 2):
-/// the shadow colour, its alpha, the vertical drop and the
-/// blur, in the phone design space (the 411-wide design the
-/// block painter lays out in; the desktop painter doubles
-/// every value, the standing 2:1 relation the old literals
-/// kept). [blur] is the CSS-semantic blur of the design —
-/// NOT a MaskFilter sigma; painters convert through
-/// [HomeBlockShadow.blurSigma], the one conversion site.
-class HomeBlockShadowTier {
-  final Color color;
-  final double alpha;
-  final double offsetY;
-  final double blur;
-
-  const HomeBlockShadowTier({
-    required this.color,
-    required this.alpha,
-    required this.offsetY,
-    required this.blur,
-  });
-}
-
-/// One brightness's full block-shadow set: [e2] the far,
-/// soft tier, [e2Plump] its plumper variant for the sub
-/// tier's rounded solids (T568), [e1] the near, tight tier.
-class HomeBlockShadowSet {
-  final HomeBlockShadowTier e2;
-  final HomeBlockShadowTier e2Plump;
-  final HomeBlockShadowTier e1;
-
-  const HomeBlockShadowSet({
-    required this.e2,
-    required this.e2Plump,
-    required this.e1,
-  });
-}
-
-/// T610 item 2: the home blocks' two-layer drop shadow as a
-/// token set. Until T610 the offsets and blurs were literals
-/// inside the block painter and the colour/alphas lived in
-/// BlockPalette; the values below are those shipped values
-/// moved unchanged (far 11/19, plump 14/32, near 1/0.75 in
-/// phone design units — the painter's desktop literals were
-/// exactly double), so the tokenisation restyles nothing.
-///
-/// The blur conversion is FlClash's (lib/views/dashboard/
-/// style.dart, DashboardShadows): "A CSS blur is twice its
-/// sigma while Flutter turns a blur radius r into a sigma
-/// of 0.577 r + 0.5, so each one goes through [_blur] or it
-/// renders a third heavier." The token stores the CSS blur;
-/// [blurRadius] is FlClash's _blur verbatim and [blurSigma]
-/// composes it with Flutter's radius-to-sigma identity —
-/// the composed result is cssBlur / 2 above the floor, and
-/// the two-step form is kept so the provenance stays
-/// auditable at the call site.
-abstract final class HomeBlockShadow {
-  static const dark = HomeBlockShadowSet(
-    e2: HomeBlockShadowTier(
-      color: Color(0xFF02060C),
-      alpha: 0.47,
-      offsetY: 11,
-      blur: 19,
-    ),
-    e2Plump: HomeBlockShadowTier(
-      color: Color(0xFF02060C),
-      alpha: 0.47,
-      offsetY: 14,
-      blur: 32,
-    ),
-    e1: HomeBlockShadowTier(
-      color: Color(0xFF02060C),
-      alpha: 0.54,
-      offsetY: 1,
-      blur: 1.5,
-    ),
-  );
-
-  static const light = HomeBlockShadowSet(
-    e2: HomeBlockShadowTier(
-      color: Color(0xFF172B42),
-      alpha: 0.21,
-      offsetY: 11,
-      blur: 19,
-    ),
-    e2Plump: HomeBlockShadowTier(
-      color: Color(0xFF172B42),
-      alpha: 0.21,
-      offsetY: 14,
-      blur: 32,
-    ),
-    e1: HomeBlockShadowTier(
-      color: Color(0xFF172B42),
-      alpha: 0.22,
-      offsetY: 1,
-      blur: 1.5,
-    ),
-  );
-
-  static HomeBlockShadowSet of(Brightness brightness) =>
-      brightness == Brightness.dark ? dark : light;
-
-  /// FlClash's _blur, verbatim: the Flutter blur radius a
-  /// CSS blur maps to (a CSS blur of 1 or less maps to no
-  /// radius at all).
-  static double blurRadius(double cssBlur) =>
-      cssBlur <= 1 ? 0 : (cssBlur / 2 - 0.5) / 0.57735;
-
-  /// The MaskFilter sigma for a token [cssBlur]: FlClash's
-  /// radius composed with Flutter's own conversion
-  /// (sigma = radius * 0.57735 + 0.5).
-  static double blurSigma(double cssBlur) =>
-      blurRadius(cssBlur) * 0.57735 + 0.5;
-}
-
-/// Spacing scale (DESIGN-LANGUAGE.md token table).
-///
-/// T523 (Apple-design batch 1, research items 16/17): the scale
-/// carries the full 4/8-step ladder the inset-grouped norm uses —
-/// 4/8/12/16/20/24/32 — plus the grouped-list floor values: page
-/// groups sit at a 16 inset and no tappable row may be shorter
-/// than 44 (HIG minimum touch target).
 abstract final class StarRailSpace {
   static const xs = 4.0;
   static const sm = 8.0;
@@ -546,61 +401,13 @@ abstract final class StarRailSpace {
   static const panelItemPadV = 9.0;
 }
 
-/// The one card shadow ladder (T546 D7). The fusion spec
-/// allows exactly one tokenised elevation ladder and no
-/// scattered hand-written shadow stacks; CommonCard's four
-/// stacks (full and subtle, per brightness) lived as private
-/// literals in card.dart until T546. The values are the
-/// shipped ones, moved unchanged — dark cards still paint no
-/// shadow at all (the glass discipline in card.dart), these
-/// stacks serve the light field and the non-glass fallbacks.
+/// No-shadow ruling (2026-12-19, user: 模块不要阴影，
+/// 悬浮靠明度): module surfaces carry no drop shadow
+/// at all — the face's lightness step against the
+/// background plus the top-left sheen is the float cue.
+/// Only the CTA glow (a button halo, not a module
+/// shadow) remains tokenised here.
 abstract final class StarRailShadow {
-  static const light = [
-    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 0.5)),
-    BoxShadow(color: Color(0x0A000000), offset: Offset(0, 2), blurRadius: 4),
-    BoxShadow(
-      color: Color(0x14000000),
-      offset: Offset(0, 10),
-      blurRadius: 26,
-      spreadRadius: -6,
-    ),
-  ];
-
-  static const dark = [
-    BoxShadow(color: Color(0x80000000), offset: Offset(0, 1)),
-    BoxShadow(
-      color: Color(0x80000000),
-      offset: Offset(0, 8),
-      blurRadius: 22,
-      spreadRadius: -6,
-    ),
-  ];
-
-  static const lightSubtle = [
-    BoxShadow(color: Color(0x0E000000), offset: Offset(0, 1.5), blurRadius: 3),
-  ];
-
-  static const darkSubtle = [
-    BoxShadow(color: Color(0x30000000), offset: Offset(0, 1.5), blurRadius: 3.5),
-  ];
-
-  /// The floating capsule tab bar's lift (T549 D2):
-  /// one soft black stack whose strength follows the
-  /// field. The geometry lives here like every other
-  /// stack — the bar's own file used to hand-write it.
-  static List<BoxShadow> capsuleBar({required bool dark}) => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: dark ? 0.42 : 0.18),
-      blurRadius: 22,
-      offset: const Offset(0, 8),
-    ),
-  ];
-
-  /// A call-to-action glow in the action's own tint
-  /// (T549 C2): the first-run empty state's CTA
-  /// carries its primary colour's halo. The geometry
-  /// is tokenised here; the tint is the caller's,
-  /// like every surface colour in the system.
   static List<BoxShadow> ctaGlow(Color tint) => [
     BoxShadow(
       color: tint.withValues(alpha: 0.5),
@@ -648,24 +455,24 @@ abstract final class StarRailType {
     height: 24 / 16,
   );
   static const bodyMd = TextStyle(
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
-    height: 20 / 14,
+    height: 21 / 15,
   );
   static const labelSm = TextStyle(
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: FontWeight.w700,
-    letterSpacing: 0.6, // 0.05em at 12px
+    letterSpacing: 0.65, // 0.05em at 13px
   );
 
-  /// The dense micro-label size (T549 E2): the 11px
-  /// the status dialog, the profile badges, the unlock
-  /// rows and the download button already render their
-  /// smallest labels and readouts at. It is a size, not
+  /// The dense micro-label size (T549 E2, raised in the
+  /// 2026-12-23 small-print sweep): the floor every
+  /// status-dialog, profile-badge, unlock-row and
+  /// download-button label/readout renders at. It is a size, not
   /// a theme slot — the fifteen slots keep their T523
   /// values — pinned here so those faces read the one
   /// source instead of scattering the literal.
-  static const double microLabelSize = 11.0;
+  static const double microLabelSize = 12.5;
   static const readout = TextStyle(
     fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],
@@ -714,10 +521,10 @@ abstract final class StarRailType {
     height: 36 / 28,
   );
   static const titleMd = TextStyle(fontSize: 16, fontWeight: FontWeight.w500);
-  static const titleSm = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
-  static const bodySm = TextStyle(fontSize: 13);
-  static const labelLg = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
-  static const labelMd = TextStyle(fontSize: 13);
+  static const titleSm = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
+  static const bodySm = TextStyle(fontSize: 14);
+  static const labelLg = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
+  static const labelMd = TextStyle(fontSize: 14);
 }
 
 /// Applies the token type scale onto [base]. Since T523 the scale

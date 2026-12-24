@@ -120,6 +120,24 @@ pub unsafe extern "C" fn acrm_match(
 
 /// # Safety
 /// `handle` must come from `acrm_load` (or be NULL).
+/// First top-level rule index whose evaluation may trigger DNS
+/// resolution in the host (dst-IP rule without no-resolve, or a
+/// RULE-SET over an ipcidr/classical provider likewise), or -1
+/// when evaluating the whole set never triggers resolution.
+/// Hosts use it for two-stage evaluation of unresolved hosts:
+/// a first hit below this index is final without resolving.
+#[no_mangle]
+pub unsafe extern "C" fn acrm_first_resolve_index(handle: *const RuleSet) -> i32 {
+    if handle.is_null() {
+        -1
+    } else {
+        (*handle)
+            .first_resolve_trigger()
+            .map(|i| i as i32)
+            .unwrap_or(-1)
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn acrm_rule_count(handle: *const RuleSet) -> usize {
     if handle.is_null() {
@@ -634,8 +652,15 @@ pub unsafe extern "C" fn acrm_match_fields(
             return -2;
         }
     };
-    match (*handle).match_query(&query_ref) {
-        Some(m) => {
+    let set = &*handle;
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        set.match_query(&query_ref)
+    })) {
+        Err(_) => {
+            set_error("rust panic in acrm_match_fields");
+            -2
+        }
+        Ok(Some(m)) => {
             if !target_buf.is_null() && target_cap > 0 {
                 let bytes = m.target.as_bytes();
                 let n = bytes.len().min(target_cap - 1);
@@ -644,6 +669,6 @@ pub unsafe extern "C" fn acrm_match_fields(
             }
             m.index as i32
         }
-        None => -1,
+        Ok(None) => -1,
     }
 }

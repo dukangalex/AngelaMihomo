@@ -491,20 +491,65 @@ List<_Cidr> _subtractCidr(_Cidr route, _Cidr exclude) {
   return [..._subtractCidr(half, exclude), ..._subtractCidr(other, exclude)];
 }
 
+/// The Android route-into-VPN list for the given toggles.
+///
+/// LAN-direct ([lanDirect]) promises private destinations are
+/// reachable direct. Leaving private space out of the VPN routes
+/// (the bypass-private list) breaks that promise under Android
+/// lockdown ("Block connections without VPN"): traffic outside
+/// the VPN is dropped by the system, so the router page dies
+/// with ERR_NETWORK_ACCESS_DENIED even though the direct rule
+/// exists. With LAN-direct on, private space is therefore
+/// pulled INTO the tunnel and the core's DIRECT rules dial it
+/// out through protected sockets (the VPN app itself is exempt
+/// from lockdown). Intranet (tailnet) space stays carved out
+/// either way (T633).
+List<String> androidTunRoutes({
+  required bool bypassPrivateRoute,
+  required bool lanDirect,
+  List<String>? bypassPrivateRouteAddress,
+  bool tailscaleEnabled = false,
+}) {
+  var routes = bypassPrivateRoute && !lanDirect
+      ? List<String>.from(
+          bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
+        )
+      : <String>['0.0.0.0/0', '::/0'];
+  // Tailnet space is carved out unconditionally (2026-12-23,
+  // SSH-over-tailnet root fix): even with the built-in entry
+  // on, TUN-captured tailnet destinations must reach the
+  // external Tailscale client (or fail honestly), never ride
+  // the proxy. The built-in outbound still carries tailnet
+  // rules for mixed-port/system-proxy traffic and exit-node
+  // internet traffic, whose destinations are not tailnet.
+  // [tailscaleEnabled] is kept for call-site compatibility.
+  for (final intranet in intranetRouteExcludeAddress) {
+    routes = subtractRoutePrefix(routes, intranet);
+  }
+  return routes;
+}
+
 extension TunExt on Tun {
   Tun getRealTun(
     bool bypassPrivateRoute, {
+    bool lanDirect = false,
     String? fakeIpRange,
     String? fakeIpRangeV6,
     List<String>? bypassPrivateRouteAddress,
+    bool tailscaleEnabled = false,
   }) {
     if (system.isDesktop) {
       final dnsMode = dnsHijack.isNotEmpty
           ? TunDnsMode.hijack
           : TunDnsMode.disabled;
-      // T633: intranet (tailnet) space is always route-excluded,
-      // whatever the bypass-private toggle or a custom list says —
-      // it is only reachable through the user's own overlay.
+      // T633 + 2026-12-23 SSH root fix: intranet (tailnet)
+      // space is route-excluded unconditionally, built-in
+      // entry on or off. It is only reachable through the
+      // user's own overlay; pulling it into the TUN breaks
+      // inbound tailnet sessions (SSH replies ride the proxy
+      // and the session drops). Broader bypass entries that
+      // cover it (fd00::/8) stay — they exclude more, which
+      // is safe for the overlay.
       final exclude = <String>{
         if (bypassPrivateRoute)
           ...(bypassPrivateRouteAddress ??
@@ -520,19 +565,17 @@ extension TunExt on Tun {
       );
     }
 
-    // Android routes are the list pulled INTO the VPN. Intranet
-    // (tailnet) space is carved out of whatever list applies —
-    // default, custom, or the everything list when bypass is off —
-    // so tailnet traffic stays on the overlay interface (T633).
-    var routes = bypassPrivateRoute
-        ? List<String>.from(
-            bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
-          )
-        : <String>['0.0.0.0/0', '::/0'];
-    for (final intranet in intranetRouteExcludeAddress) {
-      routes = subtractRoutePrefix(routes, intranet);
-    }
-    return copyWith(autoRoute: true, routeAddress: routes);
+    // Android routes are the list pulled INTO the VPN; see
+    // [androidTunRoutes] for the LAN-direct / lockdown rule.
+    return copyWith(
+      autoRoute: true,
+      routeAddress: androidTunRoutes(
+        bypassPrivateRoute: bypassPrivateRoute,
+        lanDirect: lanDirect,
+        bypassPrivateRouteAddress: bypassPrivateRouteAddress,
+        tailscaleEnabled: tailscaleEnabled,
+      ),
+    );
   }
 }
 
@@ -605,8 +648,15 @@ abstract class Dns with _$Dns {
     @Default(false)
     @JsonKey(name: 'fake-ip-disable-mapping')
     bool fakeIpDisableMapping,
+    // No '*' entry: in blacklist mode '*' matches every domain,
+    // so the inherited Bettbox factory list silently disabled
+    // fake-ip entirely (all real-ip) while enhanced-mode said
+    // fake-ip — the opposite of the converter skeleton's
+    // selective filter. Only the classes below take real-ip;
+    // everything else gets fake-ip (anti-pollution, domain
+    // rules stay exact). Stored factory lists migrate in
+    // _migrateFactoryFakeIpFilter.
     @Default([
-      '*',
       'geosite:private',
       'geosite:category-ntp',
       'geosite:geolocation-cn',
@@ -677,8 +727,10 @@ abstract class Dns with _$Dns {
   factory Dns.safeDnsFromJson(Map<String, Object?> json) {
     try {
       return Dns.fromJson(
-        _migrateFactoryV4Dns(
-          _migrateFactorySystemDns(_migrateBettboxRuleSets(json)),
+        _migrateFactoryFakeIpFilter(
+          _migrateFactoryV4Dns(
+            _migrateFactorySystemDns(_migrateBettboxRuleSets(json)),
+          ),
         ),
       );
     } catch (_) {
@@ -812,6 +864,28 @@ Map<String, Object?> _migrateFactoryV4Dns(Map<String, Object?> json) {
   };
 }
 
+// Stored settings still carrying the old factory fake-ip-filter
+// (leading '*' — blacklist mode, so fake-ip never engaged) move
+// to the selective factory list. Exact-match discipline as the
+// migrations above: only the untouched factory list moves; a
+// user-edited list, '*' included, is kept verbatim.
+Map<String, Object?> _migrateFactoryFakeIpFilter(Map<String, Object?> json) {
+  const oldFactory = [
+    '*',
+    'geosite:private',
+    'geosite:category-ntp',
+    'geosite:geolocation-cn',
+    'geosite:connectivity-check',
+    'DOMAIN-SUFFIX,ts.net',
+  ];
+  final filter = json['fake-ip-filter'];
+  if (filter is! List || filter.length != oldFactory.length) return json;
+  for (var i = 0; i < oldFactory.length; i++) {
+    if (filter[i] != oldFactory[i]) return json;
+  }
+  return {...json, 'fake-ip-filter': const Dns().fakeIpFilter};
+}
+
 extension DnsExt on Dns {
   String effectiveFakeIpRangeV6({required bool ipv6Enabled}) {
     if (fakeIpRangeV6.isNotEmpty) return fakeIpRangeV6;
@@ -867,15 +941,15 @@ abstract class Experimental with _$Experimental {
 abstract class GeoXUrl with _$GeoXUrl {
   const factory GeoXUrl({
     @Default(
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.metadb',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.metadb',
     )
     String mmdb,
     @Default(
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/ASN.mmdb',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb',
     )
     String asn,
     @Default(
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
     )
     String geosite,
   }) = _GeoXUrl;

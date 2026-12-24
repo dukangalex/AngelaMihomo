@@ -232,7 +232,7 @@ class _StarPoint extends StatelessWidget {
               Text(
                 '${entry.delay} ms',
                 style: context.textTheme.labelSmall?.copyWith(
-                  fontSize: 11,
+                  fontSize: 12.5,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   color: context.colorScheme.onSurfaceVariant,
                 ),
@@ -457,6 +457,7 @@ class _ProxiesToolRowState extends ConsumerState<ProxiesToolRow> {
     return switch (type) {
       ProxiesSortType.none => appLocalizations.defaultText,
       ProxiesSortType.delay => appLocalizations.delaySort,
+      ProxiesSortType.health => appLocalizations.healthSort,
       ProxiesSortType.name => appLocalizations.nameSort,
     };
   }

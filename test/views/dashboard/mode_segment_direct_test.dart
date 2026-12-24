@@ -164,9 +164,9 @@ Future<void> _pumpPanel(
 /// The direct-select contract for one layout kind.
 /// The segment labels are the painted ground truth:
 /// '全局' and '直连' appear only inside the capsule;
-/// '规则' is the selected segment alone (the row's
-/// left label names the control — 运行模式 — since
-/// 2026-12-12).
+/// '规则' is the selected segment alone (three-row
+/// start card 2026-12-19: the capsule spans the
+/// whole row at every tier, no left label).
 Future<void> _contract(WidgetTester tester, _Counts counts) async {
   await tester.tap(find.text('全局'));
   expect(counts.selected, [1], reason: '全局 segment selects index 1');
@@ -224,7 +224,7 @@ void main() {
     await _contract(tester, counts);
   });
 
-  testWidgets('duo: left label 运行模式， selected segment accent', (tester) async {
+  testWidgets('duo: capsule alone, selected segment accent', (tester) async {
     final counts = _Counts();
     await _pumpPanel(
       tester,
@@ -232,7 +232,7 @@ void main() {
       viewSize: const Size(411, 1600),
       kind: HomeLayoutKind.duo,
     );
-    expect(find.text('运行模式'), findsOneWidget);
+    expect(find.text('运行模式'), findsNothing);
     // The selected segment's face is the active
     // constellation's accent (sagittarius, dark).
     final accent = ZodiacThemeExtension.of(
@@ -246,6 +246,25 @@ void main() {
         .map((d) => d.color)
         .toList();
     expect(faces, contains(accent), reason: 'selected segment wears accent');
+    // 2026-12-16 (user ruling): the capsule track is
+    // gone — no ancestor of a segment paints the old
+    // aux-alpha-0.16 container face; the selected
+    // capsule sits directly on the card.
+    for (final label in ['规则', '全局', '直连']) {
+      final trackFaces = tester
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.text(label).last,
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.color)
+          .whereType<Color>()
+          .where((c) => (c.a - 0.16).abs() < 0.01);
+      expect(trackFaces, isEmpty, reason: '$label has no capsule track face');
+    }
     expect(tester.takeException(), isNull);
   });
 

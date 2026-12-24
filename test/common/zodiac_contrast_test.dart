@@ -35,10 +35,7 @@ double _contrast(Color a, Color b) {
 void main() {
   group('zodiac textSecondary contrast floor (T177)', () {
     for (final def in zodiacThemeDefs) {
-      for (final (name, variant) in [
-        ('light', def.light),
-        ('dark', def.dark),
-      ]) {
+      for (final (name, variant) in [('dark', def.dark)]) {
         test(
           '${def.id} ($name) stays at or above 5.5:1 on its worst-case card',
           () {
@@ -74,7 +71,7 @@ void main() {
   // background stop.
   group('WCAG AA gates across the family (T523)', () {
     for (final def in zodiacThemeDefs) {
-      for (final brightness in Brightness.values) {
+      for (final brightness in [Brightness.dark]) {
         final v = def.variantFor(brightness);
         final surface = v.compositeOverBase(v.surface);
         final stops = v.background.isGradient
@@ -144,7 +141,7 @@ void main() {
   group('semantic slot wiring (T523, research item 29)', () {
     test('the accent lands in the scheme tertiary slot', () {
       for (final def in zodiacThemeDefs) {
-        for (final brightness in Brightness.values) {
+        for (final brightness in [Brightness.dark]) {
           final v = def.variantFor(brightness);
           final scheme = v.toColorScheme(brightness);
           expect(scheme.tertiary, v.accent, reason: def.id);
@@ -170,7 +167,7 @@ void main() {
     test('glass and tab-capsule take-colour ports stay token-sourced '
         '(fusion audit D3)', () {
       for (final def in zodiacThemeDefs) {
-        for (final brightness in Brightness.values) {
+        for (final brightness in [Brightness.dark]) {
           final ext = ZodiacThemeExtension.of(def, brightness);
           final v = ext.variant;
           // Compensation: the page base at the spec alpha for
@@ -241,12 +238,6 @@ void main() {
         expect(v.selected.firstColor, def.dark.selected.firstColor);
         expect(v.hero.firstColor, def.dark.hero.firstColor);
 
-        // The light slot is never touched.
-        expect(
-          pure.lightVariant.backgroundBase,
-          plain.lightVariant.backgroundBase,
-        );
-        expect(pure.lightVariant.glows, plain.lightVariant.glows);
 
         // T523 gates on the black field: body tiers vs the
         // composited card surface and vs the (single) background.
@@ -295,18 +286,11 @@ void main() {
         expect(ext.variant.backgroundBase, const Color(0xFF000000));
         expect(ext.variant.surface, funnel.darkVariant.surface);
         expect(ext.variant.primary, funnel.darkVariant.primary);
-        // Light through the extension path stays untransformed
-        // even with the switch on.
-        final lightExt = ZodiacThemeExtension.of(
-          def,
-          Brightness.light,
-          pureBlack: true,
-        );
-        expect(
-          lightExt.variant.backgroundBase,
-          def.light.backgroundBase,
-        );
-        expect(lightExt.variant.glows, def.light.glows);
+        // Dark only: the light slot resolves to the dark
+        // variant through the extension path too.
+        final lightExt = ZodiacThemeExtension.of(def, Brightness.light);
+        expect(lightExt.variant.backgroundBase, def.dark.backgroundBase);
+        expect(lightExt.variant.glows, def.dark.glows);
       });
     }
   });

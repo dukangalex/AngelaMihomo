@@ -49,7 +49,6 @@ void main() {
           ),
         ],
         proxiesStyle: defaultProxiesStyle.copyWith(
-          type: ProxiesType.list,
           autoStickyHeader: sticky,
         ),
       );

@@ -745,33 +745,18 @@ class Utils {
     }
   }
 
-  String getTrayIconPath({
-    required Brightness brightness,
-    bool isStart = false,
-    bool invertTrayIcon = false,
-  }) {
-    if (system.isLinux) {
-      return 'assets/images/icon.png';
-    }
-
-    if (system.isMacOS && isStart) {
-      return 'assets/images/icon_black.png';
-    }
-
+  /// Tray icon state rule (2026-12-23): not enabled = white,
+  /// enabled = the original four-colour mark, weak network =
+  /// flashing between the two (the flash phase is driven by
+  /// [Tray], which passes [flashWhite]). Brightness and the
+  /// old invert setting no longer pick the tray icon: state
+  /// must read the same on every desktop.
+  String getTrayIconPath({bool isStart = false, bool flashWhite = false}) {
     final suffix = system.isWindows ? 'ico' : 'png';
-
-    final darkPath = !isStart
-        ? 'assets/images/icon_light.$suffix'
-        : 'assets/images/icon_white.$suffix';
-    final lightPath = !isStart
-        ? 'assets/images/icon.$suffix'
-        : 'assets/images/icon_black.$suffix';
-
-    if (invertTrayIcon) {
-      return brightness == Brightness.dark ? lightPath : darkPath;
+    if (isStart && !flashWhite) {
+      return 'assets/images/icon.$suffix';
     }
-
-    return brightness == Brightness.dark ? darkPath : lightPath;
+    return 'assets/images/icon_white.$suffix';
   }
 
   int compareVersions(String version1, String version2) {

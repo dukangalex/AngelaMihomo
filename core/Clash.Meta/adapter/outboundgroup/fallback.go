@@ -21,6 +21,7 @@ type Fallback struct {
 	testUrl        string
 	selected       string
 	expectedStatus string
+	udpDead        udpDeadTracker
 }
 
 func (f *Fallback) Now() string {
@@ -36,6 +37,7 @@ func (f *Fallback) DialContext(ctx context.Context, metadata *C.Metadata) (C.Con
 		c.AppendToChains(f)
 	} else {
 		f.onDialFailed(proxy.Type(), err, f.healthCheck)
+		f.maybeFastRetest(proxy, f.testUrl, f.expectedStatus, f.selected != "", nil)
 	}
 
 	if N.NeedHandshake(c) {
@@ -44,6 +46,7 @@ func (f *Fallback) DialContext(ctx context.Context, metadata *C.Metadata) (C.Con
 				f.onDialSuccess()
 			} else {
 				f.onDialFailed(proxy.Type(), err, f.healthCheck)
+				f.maybeFastRetest(proxy, f.testUrl, f.expectedStatus, f.selected != "", nil)
 			}
 		})
 	}
@@ -53,13 +56,31 @@ func (f *Fallback) DialContext(ctx context.Context, metadata *C.Metadata) (C.Con
 
 // ListenPacketContext implements C.ProxyAdapter
 func (f *Fallback) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (C.PacketConn, error) {
-	proxy := f.findAliveProxy(true)
+	proxy := f.findAliveUDPProxy(true, dstFamilyOf(metadata))
 	pc, err := proxy.ListenPacketContext(ctx, metadata)
 	if err == nil {
 		pc.AppendToChains(f)
+		if f.selected == "" {
+			pc = wrapUDPFirstPacket(pc, &f.udpDead, f.Name(), proxy, nil, dstFamilyOf(metadata))
+		}
+	} else if f.selected == "" && isUDPTransportClosed(err) {
+		f.udpDead.markProxy(proxy)
 	}
 
 	return pc, err
+}
+
+// findAliveUDPProxy is findAliveProxy for UDP traffic: the
+// first alive member that can actually relay UDP (see
+// patch_udp.go). A manually fixed selection is honoured.
+func (f *Fallback) findAliveUDPProxy(touch bool, family int) C.Proxy {
+	if f.selected != "" {
+		return f.findAliveProxy(touch)
+	}
+	if pick := pickUDPProxyFamily(f.GetProxies(touch), f.testUrl, &f.udpDead, nil, 0, true, family); pick != nil {
+		return pick
+	}
+	return f.findAliveProxy(touch)
 }
 
 // SupportUDP implements C.ProxyAdapter

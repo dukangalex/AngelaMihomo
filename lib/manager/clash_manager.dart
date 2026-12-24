@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/warp_relay.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/app.dart';
@@ -151,6 +152,7 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     if (!mounted || delayTestCoordinator.isTesting) return;
     final proxiesStyle = ref.read(proxiesStyleSettingProvider);
     if (proxiesStyle.sortType != ProxiesSortType.delay &&
+        proxiesStyle.sortType != ProxiesSortType.health &&
         !proxiesStyle.hideTimeoutProxies) {
       return;
     }
@@ -166,17 +168,41 @@ class _ClashContainerState extends ConsumerState<ClashManager>
   @override
   void onLog(Log log) {
     globalState.appController.addLog(log);
+    // WARP relay runtime pin-failure feedback (combined22):
+    // the relay credential no longer pins through the current
+    // entry. Discard it and re-apply once so registration
+    // re-runs through the entry and re-probes, instead of the
+    // chain pin-mismatching forever on a persisted credential.
+    // The store rate-limits re-applies against failure storms.
+    if (isWarpRelayPinFailureLog(log.payload) &&
+        WarpRelayStore.instance.hasCredential) {
+      unawaited(
+        WarpRelayStore.instance.invalidateForPinFailure().then((reapply) {
+          if (reapply && mounted) {
+            globalState.appController.applyProfileDebounce(
+              silence: true,
+              reason: 'warp-relay-pin-failure',
+            );
+          }
+        }),
+      );
+    }
     if (log.logLevel == LogLevel.error &&
-        !isSelfRecoveringTransitionError(log.payload) &&
-        _errorToastDeduper.shouldShow(log.payload)) {
+        !isSelfRecoveringTransitionError(log.payload)) {
       // T625: never dump the raw core error as the toast body —
       // plain-language summary first, original expandable.
+      // Dedupe on the classified failure, not the raw line:
+      // one failure logs several raw shapes (packet-up 400,
+      // then response body closed) that read as one sentence,
+      // and must stack one toast, not two.
       final parts = coreErrorNoticeParts(log.payload);
-      globalState.showNotifier(
-        parts.summary,
-        kind: ToastKind.error,
-        detail: parts.detail,
-      );
+      if (_errorToastDeduper.shouldShow(parts.dedupeKey)) {
+        globalState.showNotifier(
+          parts.summary,
+          kind: ToastKind.error,
+          detail: parts.detail,
+        );
+      }
     }
     super.onLog(log);
   }

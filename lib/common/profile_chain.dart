@@ -105,6 +105,7 @@ ChainTargetKind _parseChainTargetKind(Object? value) {
 
 class ProfileChain {
   bool enabled;
+
   String entry;
   ChainTargetKind entryKind;
 
@@ -230,8 +231,7 @@ class ProfileChain {
         entryKind: _parseChainTargetKind(json['entry-kind']),
         landings: [
           for (final raw in rawLandings)
-            if (raw is Map)
-              ChainLanding.fromJson(raw.cast<String, dynamic>()),
+            if (raw is Map) ChainLanding.fromJson(raw.cast<String, dynamic>()),
         ],
       );
     }

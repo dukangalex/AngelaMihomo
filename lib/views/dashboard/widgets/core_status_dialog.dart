@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/state.dart';
@@ -31,6 +32,15 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
     super.initState();
     _fetchStatus();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      // Foreground gate (c24 optimize): an open dialog left
+      // behind a backgrounded app kept a 1 s core IPC poll
+      // running indefinitely.
+      if (!foregroundWorkAllowed(
+        lifecycleState: WidgetsBinding.instance.lifecycleState,
+        backgroundMode: globalState.backgroundMode.value,
+      )) {
+        return;
+      }
       _fetchStatus();
     });
   }
@@ -512,6 +522,15 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
     final heapObjectsText = status != null
         ? _formatCount(status.heapObjects)
         : '-';
+    // Live set against the collector's next target, and GC
+    // pressure: run count plus the share of CPU spent collecting.
+    final liveHeapText = status != null
+        ? '${_formatBytes(status.heapAlloc)} / ${_formatBytes(status.nextGC)}'
+        : '-';
+    final gcStatsText = status != null
+        ? '${_formatCount(status.numGC)} · '
+              '${(status.gcCpuPermille / 10).toStringAsFixed(1)}%'
+        : '-';
     final ruleProvidersText = status != null
         ? _formatCount(status.ruleProviders)
         : '-';
@@ -539,6 +558,30 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
           label: appLocalizations.proxyProvidersCount,
           value: proxyProvidersText,
         ),
+      if ((status?.ruleProviderEntries ?? 0) > 0)
+        _MetricItem(
+          icon: Icons.list_alt_rounded,
+          label: appLocalizations.ruleProviderEntries,
+          value: _formatCount(status!.ruleProviderEntries),
+        ),
+      if ((status?.proxyProviderProxies ?? 0) > 0)
+        _MetricItem(
+          icon: Icons.hub_rounded,
+          label: appLocalizations.proxyProviderNodes,
+          value: _formatCount(status!.proxyProviderProxies),
+        ),
+      _MetricItem(
+        icon: Icons.cable_rounded,
+        label: appLocalizations.liveConnections,
+        value: status != null ? _formatCount(status.connections) : '-',
+      ),
+      _MetricItem(
+        icon: Icons.history_rounded,
+        label: appLocalizations.historyEntries,
+        value: status != null
+            ? '${_formatCount(status.logHistory)} / ${_formatCount(status.requestHistory)}'
+            : '-',
+      ),
       _MetricItem(
         icon: Icons.travel_explore_rounded,
         color: context.colorScheme.secondary,
@@ -593,6 +636,28 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   iconColor: context.colorScheme.tertiary,
                   label: appLocalizations.heapObjects,
                   value: heapObjectsText,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildMiniStatCard(
+                  icon: Icons.memory_rounded,
+                  iconColor: context.colorScheme.secondary,
+                  label: appLocalizations.liveHeap,
+                  value: liveHeapText,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMiniStatCard(
+                  icon: Icons.recycling_rounded,
+                  iconColor: context.colorScheme.primary,
+                  label: appLocalizations.gcStats,
+                  value: gcStatsText,
                 ),
               ),
             ],

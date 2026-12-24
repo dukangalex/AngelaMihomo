@@ -51,7 +51,16 @@ extension StringExtension on String {
 
   static final _base64Pattern = RegExp(r'base64,(.*)');
   static const _maxCachedBase64 = 64;
+
+  /// Byte budget (c24 optimize): the entry cap alone let 64
+  /// multi-MB data-URI icons pin both the source string (the
+  /// key) and the decoded bytes for the session. Entries over
+  /// [_maxCachedBase64EntryBytes] decode fresh every time;
+  /// the whole cache stays under [_maxCachedBase64Bytes].
+  static const _maxCachedBase64EntryBytes = 256 * 1024;
+  static const _maxCachedBase64Bytes = 2 * 1024 * 1024;
   static final _base64Cache = <String, Uint8List>{};
+  static var _base64CacheBytes = 0;
 
   Uint8List? get getBase64 {
     if (!contains('base64,')) {
@@ -69,9 +78,14 @@ extension StringExtension on String {
     }
     try {
       final bytes = base64.decode(realValue);
-      if (_base64Cache.length >= _maxCachedBase64) {
-        _base64Cache.remove(_base64Cache.keys.first);
+      if (bytes.length > _maxCachedBase64EntryBytes) return bytes;
+      while (_base64Cache.isNotEmpty &&
+          (_base64Cache.length >= _maxCachedBase64 ||
+              _base64CacheBytes + bytes.length > _maxCachedBase64Bytes)) {
+        final evicted = _base64Cache.remove(_base64Cache.keys.first)!;
+        _base64CacheBytes -= evicted.length;
       }
+      _base64CacheBytes += bytes.length;
       return _base64Cache[this] = bytes;
     } catch (e) {
       return null;

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -12,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:angelamihomo/providers/providers.dart';
+
+import 'chain_diagnosis_view.dart';
 
 final _iconCache = <String, Uint8List?>{};
 final _iconPending = <String, Future<Uint8List?>>{};
@@ -120,13 +123,18 @@ class TrackerInfoItem extends ConsumerWidget {
           spacing: 8,
           children: [
             Flexible(
-              child: Text(
-                trackerInfo.desc,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodyLarge?.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
+              // Full-display audit: the row height is fixed
+              // by the list extent, so the full host is a
+              // long-press away instead of a silent cut.
+              child: TooltipText(
+                text: Text(
+                  trackerInfo.desc,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodyLarge?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
@@ -147,7 +155,7 @@ class TrackerInfoItem extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: context.textTheme.bodyMedium?.copyWith(
-            fontSize: 13,
+            fontSize: 14,
             color: context.colorScheme.onSurfaceVariant,
             // T315: the live speed figures in this line tick every
             // second; tabular figures keep the row from jittering.
@@ -597,6 +605,72 @@ class TrackerInfoDetailView extends ConsumerWidget {
     );
   }
 
+
+  /// Connection-detail toolbox row, restored on the user's
+  /// ruling (2026-12-23) after T377 deleted it: add-rule,
+  /// rule matching (route trace), DNS lookup and MRS lookup,
+  /// each prefilled with this connection's target so the
+  /// user never retypes it in the hub toolbox. DNS only
+  /// makes sense for a domain target.
+  Widget? _buildToolbox(BuildContext context, WidgetRef ref, TrackerInfo info) {
+    final metadata = info.metadata;
+    final host = metadata.host.trim();
+    final sniff = metadata.sniffHost.trim();
+    final target = host.isNotEmpty
+        ? host
+        : sniff.isNotEmpty
+        ? sniff
+        : metadata.destinationIP.trim();
+    if (target.isEmpty) return null;
+    final isDomain = !_isIpAddress(target);
+    void open(Widget page) => BaseNavigator.push(context, page);
+    Widget chip(IconData icon, String label, VoidCallback onPressed) =>
+        CommonChip(
+          avatar: Icon(icon, size: 16, color: context.colorScheme.primary),
+          label: label,
+          onPressed: onPressed,
+        );
+    return ListItem(
+      title: _LeadingWrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(appLocalizations.toolbox),
+          ),
+          chip(
+            Icons.add_road_outlined,
+            appLocalizations.addRule,
+            () => ChainDiagnosisCard.addRule(context, ref, info),
+          ),
+          chip(
+            Icons.route_rounded,
+            appLocalizations.routeTraceRules,
+            () => open(
+              RouteTracePage(
+                initialTarget: target,
+                initialNetwork: metadata.network,
+                initialPort: int.tryParse(metadata.destinationPort),
+              ),
+            ),
+          ),
+          if (isDomain)
+            chip(
+              Icons.dns_rounded,
+              appLocalizations.dnsQuery,
+              () => open(DnsQueryPage(initialDomain: target)),
+            ),
+          chip(
+            Icons.manage_search_rounded,
+            appLocalizations.mrsLookup,
+            () => open(MrsLookupPage(initialQuery: target)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildIpItem(
     BuildContext context, {
     required String title,
@@ -644,7 +718,10 @@ class TrackerInfoDetailView extends ConsumerWidget {
                           ),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(
+                            // Privacy mode: the detail's IP
+                            // rows mask like every other
+                            // address surface.
+                            child: MaskedText(
                               ip,
                               style: context.textTheme.bodyMedium?.copyWith(
                                 color: context.colorScheme.primary,
@@ -859,16 +936,15 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 desc: info.metadata.remoteDestination,
               ),
       if (info.chains.isNotEmpty) _buildChains(info),
-      // T377 (unique-entry rule): the detail's toolbox chip row
-      // (route trace / DNS / MRS / IP lookup prefilled with this
-      // connection's target) is deleted — those tools' one entry
-      // is the hub star grid, where the target is typed in.
+      ?_buildToolbox(context, ref, info),
     ];
     return SelectionArea(
       child: ScrollEdgeRise(
         builder: (_, rise) => ListView(
           padding: EdgeInsets.fromLTRB(16, 12 + rise, 16, 12),
           children: [
+            ChainDiagnosisCard(trackerInfo: info),
+            const SizedBox(height: 12),
             CommonCard(
               type: CommonCardType.filled,
               child: Column(

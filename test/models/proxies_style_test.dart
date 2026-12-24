@@ -11,14 +11,12 @@ void main() {
     test('默认情况下 hasCustomizedStyle 为 false', () {
       const style = ProxiesStyle();
 
-      expect(style.type, ProxiesType.tab);
       expect(style.iconStyle, ProxiesIconStyle.none);
       expect(style.hasCustomizedStyle, isFalse);
     });
 
     test('序列化后能够正确恢复 hasCustomizedStyle 状态', () {
       const style = ProxiesStyle(
-        type: ProxiesType.list,
         iconStyle: ProxiesIconStyle.icon,
         hasCustomizedStyle: true,
       );
@@ -27,7 +25,6 @@ void main() {
         jsonDecode(jsonEncode(style.toJson())) as Map<String, dynamic>,
       );
 
-      expect(restored.type, ProxiesType.list);
       expect(restored.iconStyle, ProxiesIconStyle.icon);
       expect(restored.hasCustomizedStyle, isTrue);
     });
@@ -38,6 +35,30 @@ void main() {
       final restored = ProxiesStyle.fromJson(oldJson);
 
       expect(restored.hasCustomizedStyle, isFalse);
+    });
+
+    test('存量 type=tab/list 配置迁移列表不报错，其余字段保留', () {
+      for (final savedType in ['tab', 'list']) {
+        final restored = ProxiesStyle.fromJson({
+          'type': savedType,
+          'sortType': 'delay',
+          'layout': 'tight',
+          'iconStyle': 'icon',
+          'cardType': 'shrink',
+          'autoStickyHeader': true,
+          'showHiddenItems': true,
+          'hasCustomizedStyle': true,
+        });
+        expect(restored.sortType, ProxiesSortType.delay);
+        expect(restored.layout, ProxiesLayout.tight);
+        expect(restored.iconStyle, ProxiesIconStyle.icon);
+        expect(restored.cardType, ProxyCardType.shrink);
+        expect(restored.autoStickyHeader, isTrue);
+        expect(restored.showHiddenItems, isTrue);
+        expect(restored.hasCustomizedStyle, isTrue);
+        // 迁移后序列化不再写回 type。
+        expect(restored.toJson(), isNot(contains('type')));
+      }
     });
   });
 

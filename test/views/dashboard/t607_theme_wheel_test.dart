@@ -22,7 +22,6 @@
 // Bench frames land in <systemTemp>/t607_theme_wheel/.
 
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:angelamihomo/common/common.dart';
@@ -220,37 +219,21 @@ const _signIds = [
   'pisces',
 ];
 
-/// The wheel's outer circle, reconstructed from the
-/// twelve disc seats: centre = mean of the disc
-/// centres, orbit = centre-to-disc distance, outer
-/// radius = orbit + the dominant extent (the
-/// unselected orb cell, recovered from its glyph
-/// disc at 0.55 of the cell diameter).
-({Offset center, double outerR}) _wheelCircle(WidgetTester tester) {
-  final centers = <Offset>[];
-  for (final id in _signIds) {
-    centers.add(
-      tester.getRect(find.byKey(ValueKey('t605-zodiac-disc-$id'))).center,
+/// The compact theme card's orb grid (2026-12-17
+/// sample, desktop takes the phone form 2026-12-19):
+/// twelve symbol orbs in two rows of six beside the
+/// info column. The grid's union rect is what must
+/// stay clear of the title and inside the card.
+Rect _orbGrid(WidgetTester tester) {
+  var union = tester.getRect(
+    find.byKey(const ValueKey('t605-zodiac-disc-aries')),
+  );
+  for (final id in _signIds.skip(1)) {
+    union = union.expandToInclude(
+      tester.getRect(find.byKey(ValueKey('t605-zodiac-disc-$id'))),
     );
   }
-  var cx = 0.0, cy = 0.0;
-  for (final c in centers) {
-    cx += c.dx;
-    cy += c.dy;
-  }
-  final center = Offset(cx / 12, cy / 12);
-  final orbit = (centers.first - center).distance;
-  // An unselected disc's rect is its glyph (0.55 of
-  // the orb cell); the selected disc's rect is the
-  // disc itself. Extent = max(cell/2, disc/2 + halo)
-  // in the widget; the cell term dominates on the
-  // desktop tier and the glyph gives it back.
-  var extent = 0.0;
-  for (final id in _signIds) {
-    final rect = tester.getRect(find.byKey(ValueKey('t605-zodiac-disc-$id')));
-    extent = math.max(extent, rect.width / 0.55 / 2);
-  }
-  return (center: center, outerR: orbit + extent);
+  return union;
 }
 
 void main() {
@@ -260,38 +243,32 @@ void main() {
 
   // (4) The three-layer colour ruling, on the
   // production funnel and the extension factory.
-  test('T607 anchor: surfaces anchored, background and accents follow', () {
+  test('representative colours: surfaces are the sign own shades', () {
+    // 2026-12-14: the T607 surface anchor is retired — module
+    // surfaces derive from the selected sign background hue.
     final aries = resolveAppTheme('aries');
-    final gemini = resolveZodiacTheme('gemini');
-    final pisces = resolveZodiacTheme('pisces');
     final ariesDef = resolveZodiacTheme('aries');
-    // Dark: surfaces + surface ink + navBar from pisces
-    // （祭蓝深沉）.
-    expect(aries.darkVariant.surface, pisces.dark.surface);
-    expect(aries.darkVariant.surfaceVariant, pisces.dark.surfaceVariant);
-    expect(aries.darkVariant.navBar, pisces.dark.navBar);
-    expect(aries.darkVariant.textPrimary, pisces.dark.textPrimary);
-    expect(aries.darkVariant.textSecondary, pisces.dark.textSecondary);
-    expect(aries.darkVariant.outline, pisces.dark.outline);
-    // Light: surfaces from gemini （雨过天青）.
-    expect(aries.lightVariant.surface, gemini.light.surface);
-    expect(aries.lightVariant.surfaceVariant, gemini.light.surfaceVariant);
-    expect(aries.lightVariant.navBar, gemini.light.navBar);
-    expect(aries.lightVariant.textPrimary, gemini.light.textPrimary);
-    // Background and accents still aries' own.
-    expect(aries.darkVariant.background.firstColor, ariesDef.dark.background.firstColor);
+    expect(aries.darkVariant.surface, ariesDef.dark.surface);
+    expect(aries.darkVariant.surfaceVariant, ariesDef.dark.surfaceVariant);
+    expect(aries.darkVariant.navBar, ariesDef.dark.navBar);
+    expect(aries.darkVariant.textPrimary, ariesDef.dark.textPrimary);
+    expect(aries.darkVariant.textSecondary, ariesDef.dark.textSecondary);
+    expect(aries.darkVariant.outline, ariesDef.dark.outline);
+    // Dark only: the light slot resolves to the dark variant.
+    expect(aries.variantFor(Brightness.light), same(aries.darkVariant));
+    expect(
+      aries.darkVariant.background.firstColor,
+      ariesDef.dark.background.firstColor,
+    );
     expect(aries.darkVariant.primary, ariesDef.dark.primary);
     expect(aries.darkVariant.accent, ariesDef.dark.accent);
-    expect(aries.darkVariant.selected.firstColor, ariesDef.dark.selected.firstColor);
-    expect(aries.lightVariant.background.firstColor, ariesDef.light.background.firstColor);
-    // The extension factory applies the same anchor.
+    expect(
+      aries.darkVariant.selected.firstColor,
+      ariesDef.dark.selected.firstColor,
+    );
     final ext = ZodiacThemeExtension.of(ariesDef, Brightness.dark);
-    expect(ext.variant.surface, pisces.dark.surface);
+    expect(ext.variant.surface, ariesDef.dark.surface);
     expect(ext.variant.primary, ariesDef.dark.primary);
-    // The anchor sources themselves are unchanged by anchoring.
-    final piscesSel = resolveAppTheme('pisces');
-    expect(piscesSel.darkVariant.surface, pisces.dark.surface);
-    expect(piscesSel.darkVariant.textPrimary, pisces.dark.textPrimary);
   });
 
   // Bench frames: two desktop sizes x dark/light.
@@ -314,7 +291,10 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await _capture(tester, key, 't607-desktop-$kind-$tag');
-        expect(File('$_outDir/t607-desktop-$kind-$tag.png').existsSync(), isTrue);
+        expect(
+          File('$_outDir/t607-desktop-$kind-$tag.png').existsSync(),
+          isTrue,
+        );
       });
     }
   }
@@ -347,7 +327,10 @@ void main() {
       tester,
       size: const Size(1920, 1080),
       brightness: Brightness.dark,
-      data: _data(zodiacLabel: 'Theme · Twelve Constellations', fontScale: 1.25),
+      data: _data(
+        zodiacLabel: 'Theme · Twelve Constellations',
+        fontScale: 1.25,
+      ),
       key: key,
       themeId: 'aquarius',
     );
@@ -372,45 +355,26 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-        final track = tester.getRect(find.byKey(const Key('t607-zodiac-track')));
+        final grid = _orbGrid(tester);
         final titleRect = tester.getRect(find.text(title));
-        // The track (through the orb centres) never
-        // enters the title's rect.
+        // The orb grid never enters the title's rect,
+        // at any title length: the info column and
+        // the grid hold separate seats and the label
+        // row scales down inside its own column.
         expect(
-          track.overlaps(titleRect),
+          grid.overlaps(titleRect),
           isFalse,
-          reason: 'track $track overlaps title $titleRect ($kind, "$title")',
+          reason: 'orb grid $grid overlaps title $titleRect ($kind, "$title")',
         );
-        // (1) The wheel fills the card. The threshold
-        // is 0.80 for the production title and the old
-        // Chinese long title. For the extreme English
-        // title the measured zone spans most of the
-        // card's width at 36pt, and the largest circle
-        // inscribable in the remaining L-shaped free
-        // space is ~0.63 of the card height — 0.80 is
-        // geometrically impossible without touching
-        // the title, so that case asserts the feasible
-        // bound (measured 0.637) with margin.
-        final fillFloor = title == 'Theme · Twelve Constellations' ? 0.58 : 0.80;
-        final wheel = _wheelCircle(tester);
+        // The grid fills the card's height (two orb
+        // rows sized from the seat, not a miniature
+        // floating cluster).
         expect(
-          2 * wheel.outerR >= fillFloor * card.height,
+          grid.height >= 0.5 * card.height,
           isTrue,
           reason:
-              'wheel outer diameter ${2 * wheel.outerR} < $fillFloor x '
+              'orb grid height ${grid.height} < 0.5 x '
               'card height ${card.height} ($kind, "$title")',
-        );
-        // (2) The whole wheel disc clears the title.
-        final nx = wheel.center.dx.clamp(titleRect.left, titleRect.right);
-        final ny = wheel.center.dy.clamp(titleRect.top, titleRect.bottom);
-        final dist = (wheel.center - Offset(nx, ny)).distance;
-        expect(
-          dist >= wheel.outerR - 0.5,
-          isTrue,
-          reason:
-              'wheel disc reaches into the title rect: centre '
-              '${wheel.center}, outerR ${wheel.outerR}, closest title '
-              'distance $dist ($kind, "$title")',
         );
         // (3) Every selected position stays in the card.
         for (final sign in _signIds) {
@@ -469,12 +433,38 @@ void main() {
       // Zero overlap, real gaps, reading order kept:
       // name/latency left of the word, word left of
       // the button.
-      expect(latency.overlaps(button), isFalse, reason: 'latency $latency vs button $button ($kind)');
-      expect(word.overlaps(button), isFalse, reason: 'word $word vs button $button ($kind)');
-      expect(latency.overlaps(word), isFalse, reason: 'latency $latency vs word $word ($kind)');
-      expect(button.left - latency.right >= 8, isTrue, reason: 'gap latency->button too small: ${button.left - latency.right} ($kind)');
-      expect(latency.left - name.right >= 8, isTrue, reason: 'gap name->latency too small: ${latency.left - name.right} ($kind)');
-      expect(word.right <= name.left + 1, isTrue, reason: 'label left of name ($kind)');
+      expect(
+        latency.overlaps(button),
+        isFalse,
+        reason: 'latency $latency vs button $button ($kind)',
+      );
+      expect(
+        word.overlaps(button),
+        isFalse,
+        reason: 'word $word vs button $button ($kind)',
+      );
+      expect(
+        latency.overlaps(word),
+        isFalse,
+        reason: 'latency $latency vs word $word ($kind)',
+      );
+      expect(
+        button.left - latency.right >= 8,
+        isTrue,
+        reason:
+            'gap latency->button too small: ${button.left - latency.right} ($kind)',
+      );
+      expect(
+        latency.left - name.right >= 8,
+        isTrue,
+        reason:
+            'gap name->latency too small: ${latency.left - name.right} ($kind)',
+      );
+      expect(
+        word.right <= name.left + 1,
+        isTrue,
+        reason: 'label left of name ($kind)',
+      );
       // Full display: the name Text carries the whole
       // string and never ellipsises.
       final nameWidget = tester.widget<Text>(find.text('🇺🇸 US grpc-reality'));
@@ -510,10 +500,26 @@ void main() {
     final button = tester.getRect(find.byKey(const Key('t607-speed-button')));
     final latency = tester.getRect(find.text('168 ms'));
     final word = tester.getRect(find.text('当前节点'));
-    expect(latency.overlaps(button), isFalse, reason: 'latency $latency vs button $button at 1.25');
-    expect(word.overlaps(button), isFalse, reason: 'word $word vs button $button at 1.25');
-    expect(latency.overlaps(word), isFalse, reason: 'latency $latency vs word $word at 1.25');
-    expect(button.left - latency.right >= 4, isTrue, reason: 'gap latency->button at 1.25: ${button.left - latency.right}');
+    expect(
+      latency.overlaps(button),
+      isFalse,
+      reason: 'latency $latency vs button $button at 1.25',
+    );
+    expect(
+      word.overlaps(button),
+      isFalse,
+      reason: 'word $word vs button $button at 1.25',
+    );
+    expect(
+      latency.overlaps(word),
+      isFalse,
+      reason: 'latency $latency vs word $word at 1.25',
+    );
+    expect(
+      button.left - latency.right >= 4,
+      isTrue,
+      reason: 'gap latency->button at 1.25: ${button.left - latency.right}',
+    );
     await _capture(tester, key, 't607-desktop-fullscreen-noderow-bigfont-dark');
   });
 
@@ -540,7 +546,9 @@ void main() {
     }
 
     final at1920 = await cardAt(1920);
-    final at2400 = await cardAt(2400);
+    // Combined12 tail: magnification cap 1.15, so
+    // the identical-past-cap pair sits at 2880/3200.
+    final at2400 = await cardAt(3200);
     final key = GlobalKey();
     await _pumpPanel(
       tester,
@@ -553,16 +561,33 @@ void main() {
     expect(tester.takeException(), isNull);
     final at2880 = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
     // Uncapped, the 2880 card would be 1.5x the 1920
-    // card; capped at the design scale it is ~1.17x,
-    // and identical between 2400 and 2880.
-    expect((at2880.width - at2400.width).abs() <= 1.0, isTrue,
-        reason: 'card width grew past the design width: 2400=${at2400.width}, 2880=${at2880.width}');
-    expect(at2880.width / at1920.width < 1.25, isTrue,
-        reason: 'card width ratio 2880/1920 = ${at2880.width / at1920.width} (uncapped would be 1.5)');
-    // Centred surplus: the extra 480 of window width
-    // splits evenly, so the card moves right by 240.
-    expect((at2880.left - at2400.left - 240).abs() <= 1.5, isTrue,
-        reason: 'surplus not centred: card left 2400=${at2400.left}, 2880=${at2880.left}');
+    // card; capped at 1.15x design it stops growing
+    // and is identical between 2880 and 3200.
+    expect(
+      (at2880.width - at2400.width).abs() <= 1.0,
+      isTrue,
+      reason:
+          'card width grew past the design width: 2400=${at2400.width}, 2880=${at2880.width}',
+    );
+    // Combined24: the wide design widened to 2336,
+    // so the 1920 scale reads 0.822 and the capped
+    // 1.15 card stands at a 1.399 ratio — still
+    // capped (uncapped would be 1.5), identical
+    // between 2880 and 3200 above.
+    expect(
+      at2880.width / at1920.width < 1.45,
+      isTrue,
+      reason:
+          'card width ratio 2880/1920 = ${at2880.width / at1920.width} (uncapped would be 1.5)',
+    );
+    // Centred surplus: the 320 narrower window
+    // splits evenly, so the card moves left by 160.
+    expect(
+      (at2880.left - at2400.left + 160).abs() <= 1.5,
+      isTrue,
+      reason:
+          'surplus not centred: card left 2400=${at2400.left}, 2880=${at2880.left}',
+    );
     await _capture(tester, key, 't607-desktop-ultrawide-capped-dark');
   });
 
@@ -575,23 +600,23 @@ void main() {
       tester,
       size: const Size(1920, 1080),
       brightness: Brightness.dark,
-      data: _data(zodiacLabel: 'Theme · Twelve Constellations', fontScale: 1.25),
+      data: _data(
+        zodiacLabel: 'Theme · Twelve Constellations',
+        fontScale: 1.25,
+      ),
       themeId: 'aquarius',
     );
     expect(tester.takeException(), isNull);
     final titleRect = tester.getRect(
       find.text('Theme · Twelve Constellations'),
     );
-    final wheel = _wheelCircle(tester);
-    final nx = wheel.center.dx.clamp(titleRect.left, titleRect.right);
-    final ny = wheel.center.dy.clamp(titleRect.top, titleRect.bottom);
-    final dist = (wheel.center - Offset(nx, ny)).distance;
+    final grid = _orbGrid(tester);
     expect(
-      dist >= wheel.outerR - 0.5,
-      isTrue,
+      grid.overlaps(titleRect),
+      isFalse,
       reason:
-          'wheel disc reaches into the title rect at max font scale: centre '
-          '${wheel.center}, outerR ${wheel.outerR}, closest $dist',
+          'orb grid reaches into the title rect at max font scale: '
+          'grid $grid, title $titleRect',
     );
   });
 }

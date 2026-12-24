@@ -329,8 +329,6 @@ class _ZodiacRingPicker extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 12),
-        const ThemeModeOptions(),
         const SizedBox(height: 4),
       ],
     );
@@ -357,18 +355,8 @@ class _ZodiacRingPicker extends StatelessWidget {
               color: isSelected
                   ? tokens.glowLine
                   : tokens.textSecondary.withValues(alpha: 0.75),
-              border: isSelected
-                  ? null
-                  : Border.all(color: tokens.glowLine.withValues(alpha: 0.35)),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: tokens.secondary.withValues(alpha: 0.65),
-                        blurRadius: 12,
-                        spreadRadius: 2,
-                      ),
-                    ]
-                  : null,
+              // No border or glow shadow: the selected dot
+              // reads by size and lightness alone.
             ),
           ),
         ),
@@ -390,20 +378,25 @@ class _ZodiacRingPicker extends StatelessWidget {
         Offset(math.cos(angle), math.sin(angle)) *
             (zodiacRingRadius(size) - 20);
     return Positioned(
-      left: center.dx - 32,
-      top: center.dy - 9,
-      width: 64,
-      height: 18,
+      left: center.dx - 44,
+      top: center.dy - 10,
+      width: 88,
+      height: 20,
       child: IgnorePointer(
-        child: Text(
-          zodiacGuardianSignName(def.id, Localizations.localeOf(context)),
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? tokens.textPrimary : tokens.textSecondary,
+        // Full-display audit: long locale sign names
+        // shrink to the slot instead of ellipsising.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            zodiacGuardianSignName(def.id, Localizations.localeOf(context)),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? tokens.textPrimary : tokens.textSecondary,
+            ),
           ),
         ),
       ),
@@ -475,200 +468,6 @@ class _ZodiacRingPicker extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// One theme-mode option card, painted from the selected
-  /// theme's variant for [brightness]: the variant's own
-  /// background paint and ink, a miniature orbit glyph in its
-  /// primary/secondary, its primary hex, and the selected mark
-  /// when [isSelected]. Tapping writes through to the one
-  /// theme-mode state (see ThemeModeOptions).
-  static Widget modeOptionCard(
-    BuildContext context, {
-    required ZodiacThemeDef def,
-    required Brightness brightness,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-    IconData? badge,
-  }) {
-    final variant = def.variantFor(brightness);
-    final background = variant.background;
-    final tokens =
-        context.starRail ??
-        StarRailTokens.forBrightness(Theme.of(context).brightness);
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(StarRailRadius.card),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(StarRailRadius.card),
-            color: background.isAtmosphere
-                ? variant.surface
-                : background.isGradient
-                ? null
-                : background.solidColor,
-            gradient: background.isGradient ? background.gradient : null,
-            border: Border.all(
-              color: isSelected
-                  ? tokens.secondary
-                  : variant.outline.withValues(alpha: 0.5),
-              width: isSelected ? 1.6 : 1,
-            ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: tokens.secondary.withValues(alpha: 0.35),
-                      blurRadius: 10,
-                      spreadRadius: 1,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: variant.primary, width: 1.5),
-                    ),
-                    child: Center(
-                      child: badge != null
-                          ? Icon(badge, size: 16, color: variant.secondary)
-                          : Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: variant.secondary,
-                              ),
-                            ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    isSelected
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    size: 18,
-                    color: isSelected
-                        ? tokens.secondary
-                        : variant.textSecondary,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.titleSmall?.copyWith(
-                        color: variant.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    variant.primary.hex,
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: variant.textSecondary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The theme-mode options （星宫）: dark / light / auto as three
-/// cards under the star ring. They read and write the app's one
-/// existing theme-mode state — themeSettingProvider's
-/// ThemeProps.themeMode, the same value MaterialApp applies and
-/// currentBrightness resolves — so this row is the mode's single
-/// switch surface (the dashboard menu's cycling entry was removed
-/// in T337 for exactly this reason), with no parallel state of
-/// its own. Auto is ThemeMode.system: its card paints the variant
-/// the platform brightness currently resolves to, so the
-/// follow-system result is the very paint the app will wear.
-class ThemeModeOptions extends ConsumerWidget {
-  const ThemeModeOptions({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
-    );
-    final selectedId = ref.watch(
-      themeSettingProvider.select((state) => state.zodiacTheme),
-    );
-    final def = resolveZodiacTheme(selectedId);
-    final systemBrightness = MediaQuery.platformBrightnessOf(context);
-
-    void select(ThemeMode mode) {
-      ref
-          .read(themeSettingProvider.notifier)
-          .updateState((state) => state.copyWith(themeMode: mode));
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _ZodiacRingPicker.modeOptionCard(
-              context,
-              def: def,
-              brightness: Brightness.dark,
-              label: appLocalizations.dark,
-              isSelected: themeMode == ThemeMode.dark,
-              onTap: () => select(ThemeMode.dark),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _ZodiacRingPicker.modeOptionCard(
-              context,
-              def: def,
-              brightness: Brightness.light,
-              label: appLocalizations.light,
-              isSelected: themeMode == ThemeMode.light,
-              onTap: () => select(ThemeMode.light),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _ZodiacRingPicker.modeOptionCard(
-              context,
-              def: def,
-              brightness: systemBrightness,
-              label: appLocalizations.auto,
-              isSelected: themeMode == ThemeMode.system,
-              onTap: () => select(ThemeMode.system),
-              badge: Icons.auto_mode,
             ),
           ),
         ],
@@ -1125,14 +924,9 @@ class PalaceView extends ConsumerWidget {
     return CommonScaffold(
       title: appLocalizations.navPalace,
       body: generateListView([
-        // T384 (user, on-device; unique-entry rule): the
-        // dark/light preview card pair that used to sit under
-        // the ring is deleted — it was a second presentation of
-        // the same theme-mode choice (its tap wrote the same
-        // themeMode state, and it carried no auto option). The
-        // three mode tiles inside the ring picker
-        // (ThemeModeOptions: dark / light / auto, with the
-        // current selection shown) are the one selector.
+        // Dark only (user ruling 2026-12-17: 去掉浅态，只留
+        // 深色): no mode selector anywhere; the ring picks the
+        // sign and every sign renders its dark variant.
         const _PalaceRingSection(),
         ...generateSection(items: detailItems),
       ]),

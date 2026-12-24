@@ -34,8 +34,9 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
 	var opts []dialer.Option
 	var rule C.Rule
 	metadata := &C.Metadata{
-		NetWork: C.TCP,
-		Type:    C.INNER,
+		NetWork:         C.TCP,
+		Type:            C.INNER,
+		InternalPurpose: "dns",
 	}
 	err := metadata.SetRemoteAddress(addr) // tcp can resolve host by remote
 	if err != nil {
@@ -95,7 +96,12 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
 			metadata.Host = "" // clear host to avoid double resolve in proxy
 		}
 
+		if gateErr := internalGateCheck(metadata, proxyAdapter.Name()); gateErr != nil {
+			logMetadataErr(metadata, rule, proxyAdapter, gateErr)
+			return nil, gateErr
+		}
 		conn, err := proxyAdapter.DialContext(ctx, metadata)
+		internalGateRecord(metadata, proxyAdapter.Name(), err)
 		if err != nil {
 			logMetadataErr(metadata, rule, proxyAdapter, err)
 			return nil, err
@@ -114,7 +120,12 @@ func (d *DNSDialer) DialContext(ctx context.Context, network, addr string) (net.
 			return nil, fmt.Errorf("proxy adapter [%s] UDP is not supported", proxyAdapter.Name())
 		}
 
+		if gateErr := internalGateCheck(metadata, proxyAdapter.Name()); gateErr != nil {
+			logMetadataErr(metadata, rule, proxyAdapter, gateErr)
+			return nil, gateErr
+		}
 		packetConn, err := proxyAdapter.ListenPacketContext(ctx, metadata)
+		internalGateRecord(metadata, proxyAdapter.Name(), err)
 		if err != nil {
 			logMetadataErr(metadata, rule, proxyAdapter, err)
 			return nil, err
@@ -134,8 +145,9 @@ func (d *DNSDialer) ListenPacket(ctx context.Context, network, addr string) (net
 	proxyName := d.proxyName
 	var opts []dialer.Option
 	metadata := &C.Metadata{
-		NetWork: C.UDP,
-		Type:    C.INNER,
+		NetWork:         C.UDP,
+		Type:            C.INNER,
+		InternalPurpose: "dns",
 	}
 	err := metadata.SetRemoteAddress(addr)
 	if err != nil {
@@ -176,7 +188,12 @@ func (d *DNSDialer) ListenPacket(ctx context.Context, network, addr string) (net
 		return nil, fmt.Errorf("proxy adapter [%s] UDP is not supported", proxyAdapter.Name())
 	}
 
+	if gateErr := internalGateCheck(metadata, proxyAdapter.Name()); gateErr != nil {
+		logMetadataErr(metadata, rule, proxyAdapter, gateErr)
+		return nil, gateErr
+	}
 	packetConn, err := proxyAdapter.ListenPacketContext(ctx, metadata)
+	internalGateRecord(metadata, proxyAdapter.Name(), err)
 	if err != nil {
 		logMetadataErr(metadata, rule, proxyAdapter, err)
 		return nil, err

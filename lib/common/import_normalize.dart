@@ -1,12 +1,61 @@
 import 'dart:convert';
 
-/// Turns sing-box JSON, Xray JSON, and share-link subscriptions into a
-/// Mihomo YAML document. Clash/Mihomo text is returned unchanged.
+import 'converter/converter_nodes.dart';
+
+/// Turns sing-box JSON, Xray JSON, WireGuard .conf profiles, and
+/// share-link subscriptions into a Mihomo YAML document.
+/// Clash/Mihomo text is returned unchanged.
 /// The original subscription file is only rewritten at import time.
 class ImportNormalize {
+  /// WireGuard .conf (wg-quick / wgcf profile) nodes, converted
+  /// with the local converter's own parser so every entrance —
+  /// converter paste, profile file import, node-library file
+  /// import — settles multi-Address public-before-private,
+  /// AllowedIPs and peer mirrors identically (dual-warehouse
+  ///口径). Null when [raw] is not a .conf profile (plain or
+  /// base64-wrapped, same forms the converter accepts) or the
+  /// profile carries no usable peer.
+  static List<Map<String, dynamic>>? wgConfNodes(String raw) {
+    final text = raw.replaceFirst('\uFEFF', '').trim();
+    bool isConf(String s) =>
+        RegExp(r'\[interface\]', caseSensitive: false).hasMatch(s) &&
+        RegExp(r'privatekey\s*=', caseSensitive: false).hasMatch(s);
+    var conf = isConf(text) ? text : null;
+    if (conf == null) {
+      final decoded = _decodeText(text)?.trim();
+      if (decoded != null && isConf(decoded)) conf = decoded;
+    }
+    if (conf == null) return null;
+    final parsed = parseWgConf(conf);
+    if (parsed.isEmpty) return null;
+    // clashEmit strips the internal _addresses/_dns fields and
+    // the flat peer mirrors of the multi-peer form, exactly as
+    // the converter's emitted document does. Name dedup mirrors
+    // the converter gather funnel (one node per [Peer], all
+    // named WireGuard/WARP before this).
+    final seen = <String, int>{};
+    return [
+      for (final node in parsed)
+        () {
+          final emitted = clashEmit(node);
+          final name = emitted['name']?.toString() ?? 'WireGuard';
+          final count = (seen[name] ?? 0) + 1;
+          seen[name] = count;
+          if (count > 1) emitted['name'] = '$name-$count';
+          return emitted;
+        }(),
+    ];
+  }
+
   static String toMihomo(String raw) {
     final text = raw.replaceFirst('\uFEFF', '').trim();
     if (text.isEmpty || text.contains('age-encryption.org')) return raw;
+
+    // Whole WireGuard .conf before the YAML/share-link attempts,
+    // which would only mangle the INI sections (same gate and
+    // order as the local converter's classify step).
+    final wgNodes = wgConfNodes(text);
+    if (wgNodes != null) return _emitDocument(wgNodes);
 
     final unfolded = _unfold(text);
     if (_isMihomo(unfolded)) return unfolded == text ? raw : unfolded;
@@ -118,7 +167,14 @@ class ImportNormalize {
       }
       used.add(unique);
       node['name'] = unique;
-      out.add(node);
+      // Same UDP encapsulation rule as the local converter
+      // (combined16): VMess/VLESS default packet-encoding:
+      // xudp, explicit source fields respected, SS
+      // udp-over-tcp never blind-enabled. Every collected
+      // entrance (share link, sing-box/Xray JSON, JSON node
+      // list) passes here; a whole Mihomo document is the
+      // user's own config and stays byte-identical above.
+      out.add(packetEncodingNormalize(node));
     }
     return out;
   }
@@ -168,6 +224,8 @@ class ImportNormalize {
     if (outbound['cipher'] != null) node['cipher'] = outbound['cipher'];
     _copyIf(node, 'alterId', outbound['alter_id'] ?? outbound['alterId']);
     _copyIf(node, 'flow', outbound['flow']);
+    final sbKey = udpAdapterFor(type)?.singBoxKey;
+    if (sbKey != null) _copyIf(node, sbKey, outbound[sbKey]);
     _copyIf(node, 'udp', outbound['udp']);
     _copyIf(node, 'up', outbound['up_mbps'] ?? outbound['up']);
     _copyIf(node, 'down', outbound['down_mbps'] ?? outbound['down']);
@@ -358,22 +416,6 @@ class ImportNormalize {
             grpc['serviceName'] ?? grpc['service_name'] ?? '',
       };
     }
-    final xhttp = stream['xhttpSettings'] ??
-        stream['xhttp_settings'] ??
-        stream['splithttpSettings'] ??
-        stream['splithttp_settings'];
-    if (xhttp is Map) {
-      final xh = xhttp.cast<String, dynamic>();
-      node['network'] = 'xhttp';
-      final opts = <String, dynamic>{};
-      if (xh['path'] != null) opts['path'] = xh['path'];
-      if (xh['host'] != null) opts['host'] = xh['host'];
-      opts['mode'] = xh['mode'] ?? 'auto';
-      if (xh['headers'] is Map) opts['headers'] = xh['headers'];
-      node['xhttp-opts'] = opts;
-    } else if (network == 'splithttp') {
-      node['network'] = 'xhttp';
-    }
   }
 
   static Map<String, dynamic>? _fromShare(String link) {
@@ -411,8 +453,7 @@ class ImportNormalize {
         'cipher': (map['scy'] ?? 'auto').toString(),
         'udp': true,
       };
-      var net = (map['net'] ?? 'tcp').toString();
-      if (net == 'splithttp') net = 'xhttp';
+      final net = (map['net'] ?? 'tcp').toString();
       if (net.isNotEmpty && net != 'tcp') node['network'] = net;
       final tls = (map['tls'] ?? '').toString();
       if (tls == 'tls' || tls == 'reality') node['tls'] = true;
@@ -426,16 +467,9 @@ class ImportNormalize {
         node['ws-opts'] = {'path': map['path'] ?? '/', 'headers': headers};
       } else if (net == 'grpc') {
         node['grpc-opts'] = {'grpc-service-name': map['path'] ?? ''};
-      } else if (net == 'xhttp') {
-        final opts = <String, dynamic>{};
-        if ((map['path'] ?? '').toString().isNotEmpty) {
-          opts['path'] = map['path'];
-        }
-        if ((map['host'] ?? '').toString().isNotEmpty) {
-          opts['host'] = map['host'];
-        }
-        opts['mode'] = (map['mode'] ?? 'auto').toString();
-        node['xhttp-opts'] = opts;
+      }
+      for (final k in udpAdapterFor('vmess')!.declarationKeys) {
+        _copyIf(node, k, map[k]);
       }
       return node;
     } catch (_) {
@@ -457,6 +491,9 @@ class ImportNormalize {
     _querySecurity(node, uri);
     _copyIf(node, 'flow', uri.queryParameters['flow']);
     _queryTransport(node, uri);
+    for (final k in udpAdapterFor('vless')!.declarationKeys) {
+      _copyIf(node, k, uri.queryParameters[k]);
+    }
     return node;
   }
 
@@ -501,7 +538,7 @@ class ImportNormalize {
     if (colon <= 0 || hostColon <= 0) return null;
     final port = _asInt(hostport.substring(hostColon + 1));
     if (port == null) return null;
-    return {
+    final node = <String, dynamic>{
       'name': name.isEmpty ? hostport : name,
       'type': 'ss',
       'server': hostport.substring(0, hostColon),
@@ -510,6 +547,15 @@ class ImportNormalize {
       'password': user.substring(colon + 1),
       'udp': true,
     };
+    // Explicit UoT declaration only; never defaulted.
+    final qAt = decoded.indexOf('?');
+    if (qAt >= 0) {
+      final params = Uri.splitQueryString(decoded.substring(qAt + 1));
+      for (final k in udpAdapterFor('ss')!.declarationKeys) {
+        _copyIf(node, k, params[k]);
+      }
+    }
+    return node;
   }
 
   static Map<String, dynamic>? _fromHysteria2(String link) {
@@ -600,9 +646,8 @@ class ImportNormalize {
   }
 
   static void _queryTransport(Map<String, dynamic> node, Uri uri) {
-    var type = (uri.queryParameters['type'] ?? '').toLowerCase();
+    final type = (uri.queryParameters['type'] ?? '').toLowerCase();
     if (type.isEmpty || type == 'tcp') return;
-    if (type == 'splithttp') type = 'xhttp';
     node['network'] = type;
     if (type == 'ws') {
       final headers = <String, dynamic>{};
@@ -618,36 +663,6 @@ class ImportNormalize {
             uri.queryParameters['path'] ??
             '',
       };
-    } else if (type == 'xhttp') {
-      final opts = <String, dynamic>{};
-      final path = uri.queryParameters['path'];
-      if (path != null && path.isNotEmpty) opts['path'] = path;
-      final host = uri.queryParameters['host'];
-      if (host != null && host.isNotEmpty) opts['host'] = host;
-      opts['mode'] = uri.queryParameters['mode'] ?? 'auto';
-      final extra = uri.queryParameters['extra'];
-      if (extra != null && extra.isNotEmpty) {
-        try {
-          final ex = jsonDecode(extra);
-          if (ex is Map) {
-            if (ex['xPaddingObfsMode'] == true) {
-              opts['x-padding-obfs-mode'] = true;
-            }
-            if (ex['xPaddingKey'] != null) {
-              opts['x-padding-key'] = ex['xPaddingKey'].toString();
-            }
-            final xm = ex['xmux'];
-            if (xm is Map && xm['maxConnections'] != null) {
-              opts['reuse-settings'] = {
-                'max-connections': xm['maxConnections'],
-              };
-            }
-          }
-        } catch (_) {
-          // Malformed extra: path/host/mode still apply.
-        }
-      }
-      node['xhttp-opts'] = opts;
     }
   }
 

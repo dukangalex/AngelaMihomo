@@ -52,7 +52,21 @@ func DialContext(ctx context.Context, network, address string, options ...Option
 
 	ips, port, err := parseAddr(ctx, network, address, opt.resolver)
 	if err != nil {
-		return nil, err
+		// Address-family fallback (dual-stack rule): a single-stack
+		// request (tcp4/udp6, ip-version ipv4/ipv6) whose host only
+		// resolves in the other family — or is a literal of the
+		// other family — must retry in that family instead of
+		// failing outright with "ip version error". The requested
+		// family is still tried first; this only fires when it
+		// produced nothing usable.
+		if fallbackNetwork, ok := familyFallbackNetwork(network, err); ok {
+			if fallbackIps, fallbackPort, fallbackErr := parseAddr(ctx, fallbackNetwork, address, opt.resolver); fallbackErr == nil && len(fallbackIps) > 0 {
+				network, ips, port, err = fallbackNetwork, fallbackIps, fallbackPort, nil
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	tcpConcurrent := GetTcpConcurrent()
@@ -377,6 +391,30 @@ type dialResult struct {
 	isPrimary bool
 }
 
+// familyFallbackNetwork maps a failed single-stack network to
+// the other family when the failure is a family mismatch /
+// no-address-in-family / IPv6-disabled, and reports false for
+// every other failure (real DNS errors must surface as-is).
+func familyFallbackNetwork(network string, err error) (string, bool) {
+	if !errors.Is(err, resolver.ErrIPVersion) &&
+		!errors.Is(err, resolver.ErrIPNotFound) &&
+		!errors.Is(err, resolver.ErrIPv6Disabled) {
+		return "", false
+	}
+	switch network {
+	case "tcp4":
+		return "tcp6", true
+	case "tcp6":
+		return "tcp4", true
+	case "udp4":
+		return "udp6", true
+	case "udp6":
+		return "udp4", true
+	default:
+		return "", false
+	}
+}
+
 func parseAddr(ctx context.Context, network, address string, preferResolver resolver.Resolver) ([]netip.Addr, string, error) {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
@@ -385,6 +423,25 @@ func parseAddr(ctx context.Context, network, address string, preferResolver reso
 
 	if preferResolver == nil {
 		preferResolver = resolver.ProxyServerHostResolver
+	}
+
+	// Literal addresses: return them when the family matches the
+	// requested network (or the network is dual-stack); on a
+	// mismatch report ErrIPVersion so DialContext retries with
+	// the literal's family instead of failing the connection.
+	if ip, parseErr := netip.ParseAddr(host); parseErr == nil {
+		ip = ip.Unmap()
+		switch network {
+		case "tcp4", "udp4":
+			if !ip.Is4() {
+				return nil, "-1", fmt.Errorf("dns resolve failed: %w: %s is an IPv6 address, IPv4 was requested", resolver.ErrIPVersion, host)
+			}
+		case "tcp6", "udp6":
+			if ip.Is4() {
+				return nil, "-1", fmt.Errorf("dns resolve failed: %w: %s is an IPv4 address, IPv6 was requested", resolver.ErrIPVersion, host)
+			}
+		}
+		return []netip.Addr{ip}, port, nil
 	}
 
 	var ips []netip.Addr

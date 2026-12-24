@@ -77,8 +77,8 @@ class InfoHeader extends StatelessWidget {
   }
 }
 
-// T546 D7: the four shadow stacks live in the token layer
-// (StarRailShadow in design_tokens.dart), values unchanged.
+// No-shadow ruling (2026-12-19): modules float by
+// lightness — face step + sheen, never a drop shadow.
 
 /// The one corner radius for page-level cards (T328, user ruling
 /// 2026-11-27: the network-speed card is the reference — every card
@@ -88,7 +88,7 @@ class InfoHeader extends StatelessWidget {
 /// this token as well; inner panels float inside their card rather
 /// than hugging its edge, so the concentric outer-minus-inset value
 /// does not apply to them.
-const double commonCardRadius = 24.0;
+const double commonCardRadius = 28.0;
 
 // Dark cards are glass across the whole zodiac family (surface token
 // at 7% white): any black shadow stack paints a dark blob directly
@@ -164,14 +164,13 @@ class CommonCard extends StatelessWidget {
         strokeAlign: BorderSide.strokeAlignInside,
       );
     }
-    // Zodiac panels are translucent layers over the light field: the
-    // 1px token outline is what defines them (design doc 3.4.2), so they
-    // never render borderless.
+    // Representative-colour edition (user 2026-12-14): module
+    // surfaces are matte and borderless — the same-hue shade
+    // step against the background defines the panel. Only the
+    // selected state (and hover/focus/press above) draws a
+    // border, as a state signal, not as module chrome.
     if (glass && !isSelected) {
-      return BorderSide(
-        color: zodiac.variant.outline,
-        strokeAlign: BorderSide.strokeAlignInside,
-      );
+      return BorderSide.none;
     }
     if (elevated && !isSelected && !subtle) return BorderSide.none;
     final isLight = colorScheme.brightness == Brightness.light;
@@ -218,11 +217,13 @@ class CommonCard extends StatelessWidget {
     // request thickens every card toward solid (contentFillFor),
     // the one emphasis card takes the thick tier, and everything
     // else keeps the content tier exactly as T539+T542 left it.
-    final fill = systemHighContrastRequested(context)
-        ? PorcelainSurface.highContrastFillFor(colorScheme.brightness)
-        : emphasis
-        ? PorcelainSurface.emphasisFillFor(colorScheme.brightness)
-        : PorcelainSurface.fillFor(colorScheme.brightness);
+    // Representative-colour edition: the module face is the
+    // active sign's own surface shade via contentFillFor; the
+    // emphasis tier thickens the same shade.
+    final zodiac = context.zodiac;
+    final fill = emphasis && zodiac != null
+        ? zodiac.variant.surface.withValues(alpha: 0.94)
+        : contentFillFor(context);
     var base = isSelected
         ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.10), fill)
         : fill;
@@ -269,7 +270,6 @@ class CommonCard extends StatelessWidget {
     }
 
     final isInteractive = onPressed != null || onLongPress != null;
-    final isLight = context.colorScheme.brightness == Brightness.light;
     final shape = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(actualRadius),
     );
@@ -296,21 +296,41 @@ class CommonCard extends StatelessWidget {
               ? null
               : MaterialTapTargetSize.shrinkWrap,
         ),
-        onPressed: onPressed,
+        onPressed: onPressed == null
+            ? null
+            : () {
+                AppHaptics.press();
+                onPressed!();
+              },
         child: childWidget,
       );
 
-      final glassDark = !isLight && context.zodiac != null;
-      final hasShadows = (elevated || subtle) && !glassDark;
-      if (hasShadows) {
-        final shadows = subtle
-            ? (isLight ? StarRailShadow.lightSubtle : StarRailShadow.darkSubtle)
-            : (isLight ? StarRailShadow.light : StarRailShadow.dark);
-        card = DecoratedBox(
-          decoration: ShapeDecoration(shape: shape, shadows: shadows),
-          child: card,
-        );
-      }
+      // Warm frosted sheen (2026-12-19 sample): a faint
+      // cream light falling from the top-left over the
+      // translucent face — glass, not a flat slab. Painted
+      // behind the button so content and ink are untouched;
+      // no border is drawn (borderless ruling).
+      card = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          card,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(actualRadius),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0x21FFF0E1), Color(0x00FFF0E1)],
+                    stops: [0.0, 0.55],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
       return card;
     }
 
@@ -400,6 +420,7 @@ class SettingsBlock extends StatelessWidget {
         children: [
           InfoHeader(info: Info(label: title)),
           Card(
+            elevation: 0,
             // Same glass rule as CommonCard (T524): the
             // single-source PorcelainSurface token over the light
             // field, never the opaque composited tone. T529: the

@@ -123,8 +123,12 @@ class _IconSetsSheetState extends ConsumerState<_IconSetsSheet> {
         dimension: 40,
         child: CommonTargetIcon(src: _cover(iconSet), size: 40),
       ),
-      title: Text(iconSet.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: TooltipText(
+        text: Text(iconSet.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ),
+      subtitle: TooltipText(
+        text: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis),
+      ),
       trailing: actions.isEmpty
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: actions),
@@ -456,11 +460,16 @@ class _IconPickerBodyState extends ConsumerState<IconPickerBody> {
     final selectedIndex = custom
         ? -1
         : (selectedOptionIndex >= 0 ? selectedOptionIndex : -999);
-    const grid = SliverGridDelegateWithMaxCrossAxisExtent(
+    // Full-display audit: the cell is icon 32 + gap 6 +
+    // padding 16 + a two-line label; a fixed 92 extent
+    // clipped the label's second line at large text
+    // scales, so the label's share follows the scaler.
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    final grid = SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: 140,
       mainAxisSpacing: 4,
       crossAxisSpacing: 4,
-      mainAxisExtent: 92,
+      mainAxisExtent: 54 + 38 * textScale,
     );
     return Column(
       children: [

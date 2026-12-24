@@ -96,7 +96,11 @@ void main() {
   Future<void> expectBackButtonRoundTrip(WidgetTester tester) async {
     await tester.tap(find.text('open'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    // Mobile route travel is 500ms and the eyebrow's
+    // TransitionLock absorbs chrome taps (back included)
+    // while the route is still travelling; settle past
+    // both before tapping back.
+    await tester.pump(const Duration(milliseconds: 650));
     expect(find.byType(ToolboxPage), findsOneWidget);
     // The pushed page's app bar carries a visible back button.
     expect(find.byType(BackButton), findsOneWidget);
@@ -146,7 +150,7 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 650));
     expect(find.byType(PalaceView), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     await tester.tap(find.byType(BackButton));

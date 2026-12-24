@@ -9,7 +9,6 @@ import 'package:angelamihomo/common/import_normalize.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/core.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:crypto/crypto.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'clash_config.dart';
@@ -38,49 +37,24 @@ abstract class SubscriptionInfo with _$SubscriptionInfo {
 
   factory SubscriptionInfo.formHString(String? info) {
     if (info == null) return const SubscriptionInfo();
-    final map = <String, int?>{};
-    for (final part in info.split(';')) {
-      final eq = part.indexOf('=');
-      if (eq <= 0) continue;
-      // Providers vary the casing and spacing freely
-      // (" Upload = 1024 ; EXPIRE=..."); both must parse.
-      final key = part.substring(0, eq).trim().toLowerCase();
-      map[key] = _parseValue(part.substring(eq + 1).trim());
+    final list = info.split(';');
+    Map<String, int?> map = {};
+    for (final i in list) {
+      final keyValue = i.trim().split('=');
+      if (keyValue.length < 2) continue;
+      map[keyValue[0]] = _parseValue(keyValue[1]);
     }
-    int nonNegative(String key) {
-      final value = map[key] ?? 0;
-      return value < 0 ? 0 : value;
-    }
-
     return SubscriptionInfo(
-      upload: nonNegative('upload'),
-      download: nonNegative('download'),
-      total: nonNegative('total'),
-      expire: normalizeExpireSeconds(nonNegative('expire')),
+      upload: map['upload'] ?? 0,
+      download: map['download'] ?? 0,
+      total: map['total'] ?? 0,
+      expire: map['expire'] ?? 0,
     );
-  }
-
-  /// Expire stamps arrive in seconds from most providers but in
-  /// milliseconds (occasionally microseconds) from some; every
-  /// stored/displayed value is seconds. Anything past the year
-  /// 2100 in seconds cannot be a real expiry, so it is scaled
-  /// down until it can be.
-  static int normalizeExpireSeconds(int expire) {
-    var value = expire;
-    while (value > 4102444800) {
-      value ~/= 1000;
-    }
-    return value;
   }
 }
 
 extension SubscriptionInfoExtension on SubscriptionInfo {
   bool get hasUsage => upload + download + total > 0;
-
-  /// Usage figures or a bare expiry: an expire-only header still
-  /// carries a fact the card must show, even with no traffic
-  /// numbers at all.
-  bool get hasInfo => hasUsage || expire > 0;
 
   // T57 carryback (T141): warning state for the profile card — expired,
   // expiring within seven days, or less than a tenth of the traffic
@@ -153,6 +127,11 @@ abstract class Profile with _$Profile {
     // usage fields mirror the converter's optional
     // traffic/used/expire inputs.
     String? converterItems,
+    // Converter output revision that produced the stored
+    // file (kLocalConverterRevision); null on profiles
+    // converted before stamping existed. A stale stamp
+    // forces one re-conversion after an app upgrade.
+    int? converterRevision,
     String? converterTraffic,
     String? converterUsed,
     String? converterExpire,
@@ -353,39 +332,42 @@ extension SubscriptionUsagesExtension
 bool profileContentChanged(String? previous, String next) =>
     previous == null || previous != next;
 
-/// Merge a finished update into the profile as it stands now.
-/// The download ran against a snapshot; edits made meanwhile
-/// (label, URL, selections, overrides, bundle membership) are
-/// the user's latest word and must not roll back, and a profile
-/// deleted meanwhile must not resurrect — that returns null.
-/// Only what the update itself produced is carried over: the
-/// content/check stamps, the usage figures, and a label the
-/// download supplied for a profile that still has none.
-Profile? mergeUpdatedProfile({
-  required Profile? latest,
-  required Profile updated,
-}) {
-  if (latest == null) return null;
-  return latest.copyWith(
-    label: latest.label ?? updated.label,
-    lastUpdateDate: updated.lastUpdateDate,
-    lastCheckedDate: updated.lastCheckedDate,
-    subscriptionInfo: updated.subscriptionInfo,
-    isUpdating: false,
-  );
-}
-
-/// How long automatic update waits after [failures]
-/// consecutive failures: five minutes doubling to a six-hour
-/// ceiling, so a dead subscription is not retried every
-/// scheduler tick forever.
-Duration autoUpdateBackoffDelay(int failures) {
-  if (failures <= 0) return Duration.zero;
-  final minutes = 5 << (failures - 1).clamp(0, 7);
-  return Duration(minutes: minutes > 360 ? 360 : minutes);
-}
-
 extension ProfileExtension on Profile {
+  /// A name a human would recognise: not empty, not the
+  /// profile id, not a bare digit string and not an IP
+  /// literal / localhost (2026-12-22 spare-phone photo:
+  /// the home card showed 127.0.0.1 — a locally converted
+  /// profile whose stored label / URL host is the loopback
+  /// converter address, which is plumbing, not a name).
+  bool _isHumanLabel(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty || v == id) return false;
+    if (RegExp(r'^\d+$').hasMatch(v)) return false;
+    final lower = v.toLowerCase();
+    if (lower == 'localhost' || lower.endsWith('.local')) return false;
+    final bare = v.startsWith('[') && v.endsWith(']')
+        ? v.substring(1, v.length - 1)
+        : v;
+    if (InternetAddress.tryParse(bare) != null) return false;
+    return true;
+  }
+
+  /// Human name for display. A stored human label wins;
+  /// otherwise the subscription URL's host when that host
+  /// is a real name; otherwise empty — callers substitute
+  /// their localised generic word, never the id or an IP.
+  String get displayLabel {
+    if (_isHumanLabel(label)) return label!.trim();
+    final host = Uri.tryParse(url)?.host ?? '';
+    if (_isHumanLabel(host)) return host;
+    return '';
+  }
+
+  String displayLabelOr(String fallback) {
+    final name = displayLabel;
+    return name.isEmpty ? fallback : name;
+  }
+
   ProfileType get type => bundle != null
       ? ProfileType.bundle
       : url.isEmpty
@@ -395,20 +377,30 @@ extension ProfileExtension on Profile {
   bool get hasConverterSources =>
       converterItems != null && converterItems!.trim().isNotEmpty;
 
-  /// The one refresh-eligibility rule every surface reads:
-  /// automatic update, update-all, the single card, the
-  /// broadcast action, bundle members and the home widget.
-  /// A converter profile has no URL (its type reads as file)
-  /// but re-runs its stored sources, and a bundle refreshes
-  /// through its members; only a plain local file cannot
-  /// refresh. Gating on `type == ProfileType.url` anywhere
-  /// silently excludes converter subscriptions.
-  bool get canRefresh =>
-      bundle != null || url.isNotEmpty || hasConverterSources;
+  /// Stored YAML was produced by an older converter revision:
+  /// re-convert once at the next update pass, whatever the
+  /// interval says, so an app upgrade's converter fix reaches
+  /// already-imported profiles. Only converter-produced
+  /// profiles qualify — a hand-written or provider YAML file
+  /// is never rewritten by this.
+  bool get converterStale =>
+      hasConverterSources && converterRevisionStale(converterRevision);
 
-  bool get realAutoUpdate => canRefresh ? autoUpdate : false;
+  bool get realAutoUpdate =>
+      (url.isEmpty && !hasConverterSources) ? false : autoUpdate;
 
   bool get isManaged => bundle != null || managed;
+
+  /// Displayed update time: the latest successful sync check,
+  /// so an unchanged-but-verified profile does not keep showing
+  /// the age of its last content change.
+  DateTime? get displayUpdateDate {
+    final checked = lastCheckedDate;
+    final updated = lastUpdateDate;
+    if (checked == null) return updated;
+    if (updated == null) return checked;
+    return checked.isAfter(updated) ? checked : updated;
+  }
 
   /// T647 m7: the checked age is worth showing separately only
   /// when it is not the same moment as the content update.
@@ -420,49 +412,15 @@ extension ProfileExtension on Profile {
     return checked.difference(updated).abs() > const Duration(minutes: 1);
   }
 
-  /// The card's age text: content-update age, plus the checked
-  /// age when the last successful check is not the moment the
-  /// content last changed, so a verified-unchanged sync visibly
-  /// moves the checked age instead of leaving a stale update
-  /// age as the only timestamp. Every surface that shows a
-  /// profile's age uses this one text; showing the update age
-  /// alone after an "already latest" sync read as the sync not
-  /// having happened.
-  String get agesText {
-    final updated = lastUpdateDate?.lastUpdateTimeDesc ?? '';
-    if (!hasDistinctCheckedDate) return updated;
-    final checked = appLocalizations.checkedAgo(
-      lastCheckedDate!.lastUpdateTimeDesc,
-    );
-    return updated.isEmpty ? checked : '$updated · $checked';
-  }
-
-  /// Homepage one-liner (Bettbox-style wording only): a single
-  /// "updated {age}" using the most recent successful sync
-  /// moment — content change or verified-unchanged check,
-  /// whichever is later — so the line always moves on sync
-  /// without the verbose two-timestamp form.
-  String get homeUpdatedText {
-    final updated = lastUpdateDate;
-    final checked = lastCheckedDate;
-    final latest = updated == null
-        ? checked
-        : checked == null || updated.isAfter(checked)
-        ? updated
-        : checked;
-    if (latest == null) return '';
-    return appLocalizations.updatedAtAgo(latest.lastUpdateTimeDesc);
-  }
-
   bool get runsManagedScript => bundle == null && managed;
 
   List<MapEntry<String, SubscriptionInfo>> get subscriptionUsages {
     final info = subscriptionInfo;
-    if (info != null && info.hasInfo) return [MapEntry(label ?? id, info)];
+    if (info != null && info.hasUsage) return [MapEntry(label ?? id, info)];
     final seen = <SubscriptionInfo>{};
     return [
       for (final entry in providerSubscriptions.entries)
-        if (entry.value.hasInfo && seen.add(entry.value)) entry,
+        if (entry.value.hasUsage && seen.add(entry.value)) entry,
     ];
   }
 
@@ -721,7 +679,6 @@ extension ProfileExtension on Profile {
     String source, {
     required bool validate,
     List<String>? encodings,
-    String? previousContentHash,
   }) async {
     final setup = validate ? await globalState.buildValidateParams(this) : null;
     final message = await clashCore.importProfile(
@@ -731,11 +688,27 @@ extension ProfileExtension on Profile {
       ageSecretKey: ageSecretKey ?? '',
       validate: validate,
       setup: setup,
-      previousContentHash: previousContentHash,
     );
     if (message.isNotEmpty) {
       throw message;
     }
+  }
+
+  String? _derivedLabel(String? disposition) {
+    if (_isHumanLabel(label)) return label!.trim();
+    var fileName = utils.getFileNameForDisposition(disposition)?.trim();
+    if (fileName != null) {
+      fileName = fileName.replaceFirst(
+        RegExp(r'\.(ya?ml|txt|conf)$', caseSensitive: false),
+        '',
+      );
+      if (_isHumanLabel(fileName)) return fileName;
+    }
+    final host = Uri.tryParse(url)?.host ?? '';
+    // Never persist an IP / localhost host as the label
+    // (the 127.0.0.1 home-card name): leave it unset so
+    // display falls back to the generic word.
+    return _isHumanLabel(host) ? host : null;
   }
 
   Future<Profile> update({bool validate = true}) async {
@@ -751,23 +724,16 @@ extension ProfileExtension on Profile {
         used: converterUsed,
         expire: converterExpire,
       );
-      if (result.failedSourceCount > 0) {
-        commonPrint.warn(
-          'Converter refresh: ${result.failedSourceCount} source(s) '
-          'could not be fetched; the profile holds the rest',
-        );
-      }
       final usage = result.usage;
       final withInfo = copyWith(
-        // No usage reported this run keeps the last known
-        // figures instead of blanking the card.
+        converterRevision: kLocalConverterRevision,
         subscriptionInfo: usage == null
-            ? subscriptionInfo
+            ? const SubscriptionInfo()
             : SubscriptionInfo(
                 upload: usage.upload,
                 download: usage.download,
                 total: usage.total,
-                expire: SubscriptionInfo.normalizeExpireSeconds(usage.expire),
+                expire: usage.expire,
               ),
       );
       return withInfo.saveFileWithString(result.yaml, isCheck: true);
@@ -783,10 +749,13 @@ extension ProfileExtension on Profile {
       final disposition = headers?['content-disposition']?.firstOrNull;
       final userinfo = headers?['subscription-userinfo']?.firstOrNull;
       final profile = copyWith(
-        label: label ?? utils.getFileNameForDisposition(disposition) ?? id,
-        subscriptionInfo: userinfo == null
-            ? subscriptionInfo
-            : SubscriptionInfo.formHString(userinfo),
+        // Never persist the id as the label (it rendered
+        // as a bare digit string on the home card): a real
+        // stored label wins, then the disposition file
+        // name (extension stripped, digit-only names
+        // rejected), then the URL host.
+        label: _derivedLabel(disposition),
+        subscriptionInfo: SubscriptionInfo.formHString(userinfo),
       );
       final encodings = headers?['content-encoding'] ?? const <String>[];
       final previousContent = await _existingContent();
@@ -794,17 +763,6 @@ extension ProfileExtension on Profile {
         source.path,
         validate: validate,
         encodings: source.remote ? encodings : null,
-        // The stored profile is encrypted at rest, so the core
-        // cannot byte-compare the download against it and used
-        // to run a full config parse (serialized behind the
-        // core's parse lock) on every sync, changed or not.
-        // Handing it the stored plaintext's hash lets it skip
-        // validation and the rewrite when the normalized
-        // download is byte-identical to what is already stored
-        // and was validated when stored.
-        previousContentHash: previousContent == null
-            ? null
-            : sha256.convert(utf8.encode(previousContent)).toString(),
       );
       final changed = profileContentChanged(
         previousContent,

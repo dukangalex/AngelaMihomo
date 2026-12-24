@@ -14,6 +14,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -21,6 +22,7 @@ import (
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
 	"github.com/metacubex/mihomo/common/batch"
+	"github.com/metacubex/mihomo/common/orderedmap"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/mmdb"
@@ -43,7 +45,7 @@ var (
 	currentConfig    *config.Config
 	currentRawConfig *config.RawConfig
 	version          = 0
-	isRunning        = false
+	isRunning        atomic.Bool
 	runLock          sync.Mutex
 	mBatch, _        = batch.New[bool](context.Background(), batch.WithConcurrencyNum[bool](50))
 )
@@ -137,7 +139,7 @@ func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 }
 
 func updateListeners() error {
-	if !isRunning {
+	if !isRunning.Load() {
 		return nil
 	}
 	if currentConfig == nil {
@@ -216,14 +218,33 @@ func patchSelectGroup(mapping map[string]string) {
 			selector.ForceSet(selected)
 			continue
 		}
-		valid := false
+		var selectedMember constant.Proxy
 		for _, member := range members {
 			if member.Name() == selected {
-				valid = true
+				selectedMember = member
 				break
 			}
 		}
-		if valid {
+		if selectedMember != nil {
+			// A stored selection naming an info node (a
+			// provider account notice, core/info_node.go) is
+			// never restored as the landing while a real
+			// member exists: it is how a notice persisted
+			// itself as the current node across restarts. A
+			// selector is pinned to the first real member;
+			// an automatic group is left unset so its own
+			// test-driven choice decides. A group holding
+			// only info nodes keeps the stored name — there
+			// is nothing truer to land on.
+			if isInfoNodeMember(selectedMember) {
+				if landing, ok := firstRealLanding(members); ok {
+					log.Warnln("[APP] stored selection %q in group %q is an info node, landing on %q instead", selected, name, landing)
+					if _, isSelector := outbound.ProxyAdapter.(*outboundgroup.Selector); isSelector {
+						selector.ForceSet(landing)
+					}
+					continue
+				}
+			}
 			selector.ForceSet(selected)
 			continue
 		}
@@ -241,13 +262,56 @@ func patchSelectGroup(mapping map[string]string) {
 		// now then names the real landing, so the UI shows the truth.
 		log.Warnln("[APP] stored selection %q is no longer a member of group %q, discarding it", selected, name)
 		if _, isSelector := outbound.ProxyAdapter.(*outboundgroup.Selector); isSelector {
+			// The safe landing must not be an info node
+			// either, while a real safe member exists.
+			firstSafe := ""
 			for _, member := range members {
 				if !safeLandingMember(member, map[string]bool{}) {
 					continue
 				}
-				selector.ForceSet(member.Name())
-				break
+				if firstSafe == "" {
+					firstSafe = member.Name()
+				}
+				if !isInfoNodeMember(member) {
+					firstSafe = member.Name()
+					break
+				}
 			}
+			if firstSafe != "" {
+				selector.ForceSet(firstSafe)
+			}
+		}
+	}
+
+	// Landing sweep: a selector with no stored selection lands
+	// on its first enumerated member, which in a raw profile
+	// is routinely an info node — including provider-sourced
+	// selectors assembly could not judge statically. Pin any
+	// selector currently landing on an info node to its first
+	// real member. Automatic groups need no sweep: assembly
+	// already removed info nodes from their membership.
+	for name, proxy := range tunnel.Proxies() {
+		outbound, ok := proxy.(*adapter.Proxy)
+		if !ok {
+			continue
+		}
+		selector, ok := outbound.ProxyAdapter.(*outboundgroup.Selector)
+		if !ok {
+			continue
+		}
+		members := selector.Proxies()
+		now := selector.Now()
+		for _, member := range members {
+			if member.Name() != now {
+				continue
+			}
+			if isInfoNodeMember(member) {
+				if landing, ok := firstRealLanding(members); ok {
+					log.Warnln("[APP] group %q landed on info node %q, landing on %q instead", name, now, landing)
+					selector.ForceSet(landing)
+				}
+			}
+			break
 		}
 	}
 }
@@ -442,7 +506,56 @@ var (
 	asnUnloaded  bool
 )
 
+// geoHasFoldPrefix is strings.HasPrefix with case-insensitive
+// comparison and no allocation (unlike ToUpper on the line).
+func geoHasFoldPrefix(s, prefix string) bool {
+	return len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix)
+}
+
+// geoUsageInRuleLine reports whether one raw rule line
+// references geosite, geoip/mmdb or ASN data. It covers the
+// shapes a geo leaf can hide in outside the top-level rule
+// list: sub-rule sets, fake-ip-filter (rule mode GEOSITE,cn
+// and blacklist geosite:cn), classical rule-provider
+// payloads, sniffer address lists (geoip:cn) and logic-rule
+// leaves (AND,((GEOSITE,cn),(GEOIP,cn))). A false positive
+// only keeps a cache resident; a false negative would make
+// tryUnloadGeoData clear a matcher the next match rebuilds
+// from disk, so the scan errs wide.
+func geoUsageInRuleLine(line string) (site, mmdbUse, asn bool) {
+	switch {
+	case geoHasFoldPrefix(line, "GEOSITE,"), geoHasFoldPrefix(line, "geosite:"):
+		site = true
+	case geoHasFoldPrefix(line, "GEOIP,"), geoHasFoldPrefix(line, "SRCGEOIP,"),
+		geoHasFoldPrefix(line, "geoip:"):
+		mmdbUse = true
+	case geoHasFoldPrefix(line, "IPASN,"), geoHasFoldPrefix(line, "SRCIPASN,"):
+		asn = true
+	}
+	if strings.Contains(line, "(") {
+		upper := strings.ToUpper(line)
+		site = site || strings.Contains(upper, "(GEOSITE,")
+		mmdbUse = mmdbUse || strings.Contains(upper, "(GEOIP,") ||
+			strings.Contains(upper, "(SRCGEOIP,")
+		asn = asn || strings.Contains(upper, "(IPASN,") ||
+			strings.Contains(upper, "(SRCIPASN,")
+	}
+	return
+}
+
 func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
+	scanLines := func(lines []string) {
+		for _, line := range lines {
+			site, mmdbUse, asn := geoUsageInRuleLine(line)
+			hasSite = hasSite || site
+			hasMMDB = hasMMDB || mmdbUse
+			hasASN = hasASN || asn
+			if hasMMDB && hasSite && hasASN {
+				return
+			}
+		}
+	}
+	allUsed := func() bool { return hasMMDB && hasSite && hasASN }
 	for _, r := range tunnel.Rules() {
 		if r == nil {
 			continue
@@ -472,6 +585,22 @@ func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
 	}
 
 	if currentRawConfig != nil {
+		// Geo leaves the top-level scan cannot see: sub-rule
+		// sets (the SUB-RULE payload is only the set name) and
+		// fake-ip-filter entries. Resident raw config retains
+		// both verbatim.
+		for _, set := range currentRawConfig.SubRules {
+			scanLines(set)
+			if allUsed() {
+				return
+			}
+		}
+		if currentRawConfig.DNS.Enable {
+			scanLines(currentRawConfig.DNS.FakeIPFilter)
+			if allUsed() {
+				return
+			}
+		}
 		if !hasSite && currentRawConfig.DNS.Enable && currentRawConfig.DNS.NameServerPolicy != nil {
 			for pair := currentRawConfig.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
 				if strings.HasPrefix(strings.ToLower(pair.Key), "geosite:") {
@@ -501,13 +630,65 @@ func checkActiveGeoUsage() (hasMMDB, hasSite, hasASN bool) {
 					}
 				}
 			}
+			// Sniffer address lists accept geoip:cn entries,
+			// which build GEOIP matchers the rule scan misses.
+			if !hasMMDB {
+				scanLines(currentRawConfig.Sniffer.SkipSrcAddress)
+				scanLines(currentRawConfig.Sniffer.SkipDstAddress)
+			}
+		}
+	}
+
+	// Classical rule-provider payloads can carry GEOSITE /
+	// GEOIP / IPASN leaves behind a plain RULE-SET rule.
+	// Domain/ipcidr strategies have no DumpPayload and cannot
+	// contain geo leaves. DumpPayload materialises the retained
+	// payload lines; this runs on config apply / force-GC /
+	// status-dialog paths, never per connection.
+	if !allUsed() {
+		for _, prov := range tunnel.RuleProviders() {
+			if prov == nil {
+				continue
+			}
+			if strat, ok := prov.Strategy().(interface{ PayloadOverflow() bool }); ok && strat.PayloadOverflow() {
+				// The payload was dropped for size, so geo leaves
+				// cannot be ruled out: keep all geo data resident.
+				hasMMDB, hasSite, hasASN = true, true, true
+				return
+			}
+			strat, ok := prov.Strategy().(interface{ DumpPayload() []string })
+			if !ok {
+				continue
+			}
+			scanLines(strat.DumpPayload())
+			if allUsed() {
+				return
+			}
 		}
 	}
 	return
 }
 
 func tryUnloadGeoData() {
-	hasMMDB, _, hasASN := checkActiveGeoUsage()
+	hasMMDB, hasSite, hasASN := checkActiveGeoUsage()
+
+	// Built geosite/geoip matchers stay cached in the geodata
+	// singleflight store for the life of the process, even
+	// after the config that needed them is gone (or after a
+	// Verify() CN load that no rule ever used). Rule objects
+	// hold no matcher reference — GEOSITE/GEOIP Match reloads
+	// through LoadGeoSiteMatcher/LoadGeoIPMatcher on every
+	// call — so clearing an unused cache cannot break a live
+	// rule; a later config that needs it rebuilds from disk
+	// on first use. checkActiveGeoUsage scans every place a
+	// geo leaf can hide, so this does not churn rebuilds for
+	// configs that still use geo data.
+	if !hasSite {
+		geodata.ClearGeoSiteCache()
+	}
+	if !hasMMDB {
+		geodata.ClearGeoIPCache()
+	}
 
 	if hasMMDB {
 		mmdbUnloaded = false
@@ -534,6 +715,26 @@ func tryUnloadGeoData() {
 	}
 }
 
+// residentRawConfig is the copy kept for the life of the
+// running core (currentRawConfig). It must not pin
+// credentials in memory beyond what its readers actually
+// use (chain.36 audit P2): geo-usage checks read
+// DNS.Enable/Fallback length/FallbackFilter/NameServerPolicy
+// keys and the sniffer lists; the Rust rule engine reads
+// Rule/SubRules/DNS.FakeIPFilter; bundled rule-set seeding
+// reads each rule provider's type/path/path-in-bundle (and
+// url only to derive the target path when path is empty);
+// provider counts read the provider maps' lengths; inline
+// provider content reads that provider's payload, which is
+// node credentials by definition and is the one deliberate
+// retention — the app shows it back to its owner on demand.
+// Everything else credential-bearing is dropped here:
+// inbound authentication, the controller secret, ss/vmess
+// inbound configs, listeners, tunnels, tuic-server tokens
+// and keys, TLS private keys, provider urls/headers (when
+// not needed above), and DNS server lists (DoH endpoints
+// can carry tokens). The source config is never mutated:
+// scrubbed maps/slices are copies.
 func residentRawConfig(raw *config.RawConfig) *config.RawConfig {
 	if raw == nil {
 		return nil
@@ -541,6 +742,86 @@ func residentRawConfig(raw *config.RawConfig) *config.RawConfig {
 	resident := *raw
 	resident.Proxy = nil
 	resident.ProxyGroup = nil
+	resident.Authentication = nil
+	resident.ShadowSocksConfig = ""
+	resident.VmessConfig = ""
+	resident.Secret = ""
+	resident.ExternalUIURL = ""
+	resident.Listeners = nil
+	resident.Tunnels = nil
+	resident.Hosts = nil
+	resident.TuicServer.Token = nil
+	resident.TuicServer.Users = nil
+	resident.TuicServer.Certificate = ""
+	resident.TuicServer.PrivateKey = ""
+	resident.TLS.Certificate = ""
+	resident.TLS.PrivateKey = ""
+	resident.TLS.ClientAuthCert = ""
+	resident.TLS.EchKey = ""
+	resident.TLS.CustomTrustCert = nil
+	resident.GeoXUrl = config.RawGeoXUrl{}
+	if raw.ProxyProvider != nil {
+		providers := make(map[string]map[string]any, len(raw.ProxyProvider))
+		for name, provider := range raw.ProxyProvider {
+			kept := map[string]any{}
+			if typ, ok := provider["type"]; ok {
+				kept["type"] = typ
+			}
+			// Inline payload is retained for the provider
+			// content view (see above); url/header of
+			// fetched providers are subscription
+			// credentials and are not read from resident.
+			if payload, ok := provider["payload"]; ok {
+				kept["payload"] = payload
+			}
+			providers[name] = kept
+		}
+		resident.ProxyProvider = providers
+	}
+	if raw.RuleProvider != nil {
+		providers := make(map[string]map[string]any, len(raw.RuleProvider))
+		for name, provider := range raw.RuleProvider {
+			kept := map[string]any{}
+			for _, key := range []string{"type", "path", "path-in-bundle"} {
+				if value, ok := provider[key]; ok {
+					kept[key] = value
+				}
+			}
+			// The url is read only to derive the on-disk
+			// target when path is empty
+			// (collectBundledRuleSetTargets); with a path
+			// present it is a credential-shaped value
+			// nothing resident needs.
+			if path, _ := provider["path"].(string); path == "" {
+				if url, ok := provider["url"]; ok {
+					kept["url"] = url
+				}
+			}
+			providers[name] = kept
+		}
+		resident.RuleProvider = providers
+	}
+	dns := raw.DNS
+	// Only length is read from Fallback; server values
+	// (DoH endpoints may carry tokens) are not retained.
+	if dns.Fallback != nil {
+		dns.Fallback = make([]string, len(dns.Fallback))
+	}
+	dns.NameServer = nil
+	dns.DefaultNameserver = nil
+	dns.ProxyServerNameserver = nil
+	dns.DirectNameServer = nil
+	// Policy keys drive geo-usage checks; the values are
+	// nameserver lists and are dropped.
+	if dns.NameServerPolicy != nil {
+		policy := orderedmap.New[string, any]()
+		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			policy.Set(pair.Key, nil)
+		}
+		dns.NameServerPolicy = policy
+	}
+	dns.ProxyServerNameserverPolicy = nil
+	resident.DNS = dns
 	return &resident
 }
 
@@ -683,8 +964,18 @@ var platformTunRunning func() bool
 // runtime reported applied=true into silent direct, so any
 // doubt re-runs the full setup, which re-seeds, re-applies and
 // re-creates listeners. Caller holds runLock.
-func setupSkipHealthy() bool {
+func setupSkipHealthy(params *SetupParams) bool {
 	if currentConfig == nil {
+		return false
+	}
+	// The built-in Tailscale entry is part of the setup inputs:
+	// if it is on but no tailscale outbound is in the running
+	// core (dropped by a restart path that rebuilt from stale
+	// state), an unchanged repeat must re-apply, not skip over
+	// the missing outbound and report success.
+	if params != nil && params.Patch != nil && params.Patch.Tailscale != nil &&
+		params.Patch.Tailscale.Enabled && !tailscaleOutboundPresent() {
+		log.Warnln("[APP] tailscale entry is on but no tailscale outbound is running; re-applying instead of skipping")
 		return false
 	}
 	// Seeded rule-set targets must still exist: the skip
@@ -703,7 +994,7 @@ func setupSkipHealthy() bool {
 	// the normal flow and startListener raises listeners from
 	// the applied config. The dead-runtime case is claiming
 	// to run while the TUN does not exist.
-	if isRunning && currentConfig.General.Tun.Enable {
+	if isRunning.Load() && currentConfig.General.Tun.Enable {
 		if platformTunRunning != nil {
 			if !platformTunRunning() {
 				return false
@@ -760,11 +1051,17 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		lastAppliedSetupKey != "" && currentConfig != nil {
 		if buf, readErr := readFile(params.ProfilePath); readErr == nil &&
 			appliedSetupKey(params, buf) == lastAppliedSetupKey {
-			if setupSkipHealthy() {
+			if setupSkipHealthy(params) {
 				log.Infoln("[APP] setup config skipped (unchanged, reason: %s)", reason)
+				// A transient Rust load fallback is not pinned
+				// (rust_rule_shadow.go), so re-offer the probe
+				// here: dedupe makes it a no-op when the engine
+				// is active or already probed, and a skipped
+				// setup must not strand the fallback forever.
+				maybeRunRustRuleShadow(currentRawConfig, currentConfig)
 				return lastAppliedSetupGlobal, nil, true, true, nil
 			}
-			log.Warnln("[APP] setup config unchanged but runtime unhealthy (running=%v), re-applying instead of skipping (reason: %s)", isRunning, reason)
+			log.Warnln("[APP] setup config unchanged but runtime unhealthy (running=%v), re-applying instead of skipping (reason: %s)", isRunning.Load(), reason)
 		}
 	}
 	cancelDelayBatches()
@@ -784,8 +1081,18 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	reclaimUnreferencedBundledRuleSets(prepared.rawCfg)
 	applyStart := time.Now()
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
+	// T670 config transaction: keep the previous working
+	// configuration until the candidate has fully landed
+	// (applied AND listeners up). Candidate validation already
+	// happened in prepareSetup; a failure past ApplyConfig
+	// rolls back to this instead of leaving partial state.
+	prevConfig, prevRawConfig := currentConfig, currentRawConfig
 	currentConfig = prepared.cfg
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
+	// The cached external-provider map describes the previous
+	// configuration; clear it so closed providers are not
+	// pinned until the next provider read refreshes it.
+	externalProviders = nil
 	// From here the new configuration is being installed; a
 	// failure past this point may leave partial state, which
 	// the app must treat as fail-closed (T628).
@@ -793,9 +1100,16 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	hub.ApplyConfig(currentConfig)
 	// Rust rule-match: default replacement for the Go scan,
 	// probe-guarded with whole-set Go fallback (rust_rule_shadow.go).
-	maybeRunRustRuleShadow(prepared.rawCfg, currentConfig)
+	// Hand it the resident copy, not prepared.rawCfg: the shadow
+	// keeps its raw config pinned for re-probes (lastRawCfg) and
+	// only reads Rule/SubRules/DNS.FakeIPFilter, so passing the
+	// full raw config would pin every proxy/group map — node
+	// credentials included — for the life of the process. The
+	// resident copy is the same object currentRawConfig holds,
+	// so this adds no extra retention (same as the skip path).
+	maybeRunRustRuleShadow(currentRawConfig, currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
-	closeStaleWireGuardOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
+	closeStaleStatefulOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	resetGroupShapes()
 	resetDelayState()
 	selectedMap := params.SelectedMap
@@ -809,11 +1123,31 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// creation fails the setup visibly instead of applying
 	// "successfully" into silent direct.
 	if err := updateListeners(); err != nil {
+		lastAppliedSetupKey = ""
+		lastAppliedSetupGlobal = ""
+		// Roll back to the previous working configuration so a
+		// candidate that cannot bring its listeners up never
+		// costs the user their usable connection. Only a
+		// successful rollback reports applied=false (previous
+		// configuration intact); a failed rollback keeps the
+		// fail-closed applied=true.
+		if prevConfig != nil && prevConfig != prepared.cfg {
+			currentConfig = prevConfig
+			currentRawConfig = prevRawConfig
+			hub.ApplyConfig(currentConfig)
+			resetGroupShapes()
+			resetDelayState()
+			patchSelectGroup(params.SelectedMap)
+			if rollbackErr := updateListeners(); rollbackErr == nil {
+				log.Warnln("[APP] setup config failed (%v); previous configuration restored", err)
+				return "", prepared.report, false, false, fmt.Errorf("%w (previous configuration restored)", err)
+			} else {
+				log.Errorln("[APP] setup config rollback failed: %v (original: %v)", rollbackErr, err)
+			}
+		}
 		// The configuration is installed (applied) but the TUN
 		// is down: never let a later identical setup skip past
 		// the retry.
-		lastAppliedSetupKey = ""
-		lastAppliedSetupGlobal = ""
 		return "", prepared.report, true, false, err
 	}
 	tryUnloadGeoData()
@@ -839,6 +1173,18 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		lastAppliedSetupKey = ""
 		lastAppliedSetupGlobal = ""
 	}
+	if params.Patch != nil && params.Patch.Tailscale != nil && params.Patch.Tailscale.Enabled {
+		// Evidence line for the entry (never the auth key): the
+		// outbound is lazy, so without this a healthy apply and
+		// a silently dropped entry look identical in the log.
+		ensureTailscaleExitDriver()
+		log.Infoln("[APP] tailscale entry applied (outbound present: %t)", tailscaleOutboundPresent())
+	}
+	// Node health scope follows the applied profile; the smart
+	// ranking reads this captured proxy map (never the live
+	// tunnel getter, T124).
+	setHealthProfile(params.ProfilePath)
+	captureSmartProxies(tunnel.Proxies())
 	log.Infoln(
 		"[APP] setup config: prepare %s (reused: %t), apply %s (reason: %s)",
 		applyStart.Sub(prepareStart).Round(time.Millisecond),

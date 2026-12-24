@@ -152,6 +152,8 @@ mixin ClashInterface {
 
   FutureOr<bool> resetConnections();
 
+  FutureOr<bool> clearDelayHistory();
+
   FutureOr<void> startTrackRequests();
 
   FutureOr<void> stopTrackRequests();
@@ -607,6 +609,11 @@ abstract class ClashHandlerInterface with ClashInterface {
   @override
   Future<bool> closeConnections() {
     return invoke<bool>(method: ActionMethod.closeConnections);
+  }
+
+  @override
+  Future<bool> clearDelayHistory() {
+    return invoke<bool>(method: ActionMethod.clearDelayHistory);
   }
 
   @override

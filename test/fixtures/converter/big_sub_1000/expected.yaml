@@ -66,16 +66,12 @@ hosts:
   services.googleapis.cn: services.googleapis.com
   +.mcdn.bilivideo.com:
     - 0.0.0.0
-    - "::"
   +.mcdn.bilivideo.cn:
     - 0.0.0.0
-    - "::"
   +.edge.mountaintoys.cn:
     - 0.0.0.0
-    - "::"
   +.h2.smtcdns.net:
     - 0.0.0.0
-    - "::"
 mixed-port: 7890
 allow-lan: false
 bind-address: 127.0.0.1
@@ -91,12 +87,12 @@ find-process-mode: strict
 etag-support: true
 external-controller: 127.0.0.1:9090
 external-ui: ui
-external-ui-url: https://github.com/Zephyruso/zashboard/releases/download/v3.29.1/dist.zip
+external-ui-url: https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/zash.zip
 geodata-mode: false
 geodata-loader: memconservative
 geosite-matcher: succinct
 geo-auto-update: true
-geo-update-interval: 168
+geo-update-interval: 24
 geox-url:
   geoip: https://golden.test/rules/clash/geoip.dat
   geosite: https://golden.test/rules/clash/geosite.dat
@@ -279,8 +275,7 @@ tun:
   auto-redirect: true
   auto-detect-interface: true
   dns-hijack:
-    - any:53
-    - tcp://any:53
+    - 0.0.0.0:53
   udp-timeout: 300
   route-exclude-address:
     - 127.0.0.0/8
@@ -6309,9 +6304,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇭🇰 香港 节点 0
@@ -6582,9 +6577,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇹🇼 台湾 节点 4
@@ -6855,9 +6850,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇯🇵 日本 节点 1
@@ -7128,9 +7123,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇰🇷 韩国 节点 7
@@ -7401,9 +7396,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇸🇬 新加坡 节点 3
@@ -7674,9 +7669,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇺🇸 美国 节点 2
@@ -7947,9 +7942,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇬🇧 英国 节点 5
@@ -8220,9 +8215,9 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇩🇪 德国 节点 6
@@ -8538,7 +8533,7 @@ proxy-groups:
       - 英国
       - 德国-自动选择
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Global.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Global.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -8560,7 +8555,7 @@ proxy-groups:
       - 手动选择
       - 负载均衡
       - 故障转移
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -9570,7 +9565,7 @@ proxy-groups:
       - 🇬🇧 英国 节点 997
       - 🇩🇪 德国 节点 998
       - 🇰🇷 韩国 节点 999
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Static.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Static.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -9578,7 +9573,7 @@ proxy-groups:
     max-failed-times: 3
     empty-fallback: REJECT
     type: url-test
-    tolerance: 50
+    tolerance: 200
     exclude-type: DIRECT
     hidden: true
     name: 自动选择
@@ -10583,7 +10578,7 @@ proxy-groups:
       - 🇬🇧 英国 节点 997
       - 🇩🇪 德国 节点 998
       - 🇰🇷 韩国 节点 999
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -11596,7 +11591,7 @@ proxy-groups:
       - 🇬🇧 英国 节点 997
       - 🇩🇪 德国 节点 998
       - 🇰🇷 韩国 节点 999
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/RoundRobin.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/RoundRobin.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12607,7 +12602,7 @@ proxy-groups:
       - 🇬🇧 英国 节点 997
       - 🇩🇪 德国 节点 998
       - 🇰🇷 韩国 节点 999
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12630,7 +12625,31 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Fcm.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/FCM.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 学术科研
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 默认代理
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Scholar.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12653,7 +12672,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/YouTube.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/YouTube.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12676,7 +12695,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Google.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Google.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12700,7 +12719,7 @@ proxy-groups:
       - 英国
       - 德国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Claude.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12724,7 +12743,7 @@ proxy-groups:
       - 英国
       - 德国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/ChatGPT.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/ChatGPT.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12747,7 +12766,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/GitHub.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12770,7 +12789,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Microsoft.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Microsoft.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12793,7 +12812,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Apple.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Apple.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12816,7 +12835,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Telegram.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Telegram.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12839,7 +12858,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Steam.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Steam.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12863,7 +12882,7 @@ proxy-groups:
       - 英国
       - 德国
     default-selected: 日本
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/TikTok.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/TikTok.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12886,7 +12905,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Twitter.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Twitter.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12909,7 +12928,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Meta.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Meta.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12932,7 +12951,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Line.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Line.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12955,7 +12974,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Netflix.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Netflix.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -12978,7 +12997,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Emby.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Emby.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13001,7 +13020,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Pikpak.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/PikPak.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13024,7 +13043,7 @@ proxy-groups:
       - 美国
       - 英国
       - 德国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Spotify.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Spotify.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13048,7 +13067,7 @@ proxy-groups:
       - 英国
       - 德国
     default-selected: 日本
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Bitcoin.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Bitcoin.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13072,7 +13091,7 @@ proxy-groups:
       - 英国
       - 德国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Ehentai.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/EHentai.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13085,7 +13104,7 @@ proxy-groups:
       - 默认代理
       - DIRECT
       - REJECT-DROP
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Remote.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Remote.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13098,7 +13117,7 @@ proxy-groups:
       - REJECT
       - REJECT-DROP
       - PASS
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/AdBlock.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/AdBlock.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13118,7 +13137,7 @@ proxy-groups:
       - 英国
       - 德国
     default-selected: 默认代理
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Stack.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Stack.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -13134,7 +13153,7 @@ proxy-groups:
       - 🇨🇳 直连 | 仅IPv4
       - 🇨🇳 直连 | 仅IPv6
     hidden: false
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/China.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/China.svg
 rule-providers:
   private:
     type: http
@@ -13328,6 +13347,18 @@ rule-providers:
     url: https://golden.test/rules/clash/googlefcm.mrs
     path: ./ruleset/googlefcm.mrs
     path-in-bundle: geo/geosite/googlefcm.mrs
+  scholar:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-scholar-!cn.mrs
+    path: ./ruleset/category-scholar-!cn.mrs
+    path-in-bundle: geo/geosite/category-scholar-!cn.mrs
   youtube:
     type: http
     behavior: domain
@@ -13634,9 +13665,13 @@ rules:
   - AND,((NETWORK,UDP),(DST-PORT,19302-19309)),REJECT
   - AND,((NETWORK,TCP),(DST-PORT,3478-3497)),REJECT
   - AND,((NETWORK,TCP),(DST-PORT,5349)),REJECT
-  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))))),REJECT
   - RULE-SET,adblockmihomolite,AdBlock
   - RULE-SET,googlefcm,FCM
+  - DOMAIN,scholar.google.com,学术科研
+  - DOMAIN-SUFFIX,huggingface.co,学术科研
+  - DOMAIN-SUFFIX,docker.io,学术科研
+  - RULE-SET,scholar,学术科研
   - RULE-SET,youtube,YouTube
   - RULE-SET,google,Google
   - RULE-SET,google_ip,Google,no-resolve

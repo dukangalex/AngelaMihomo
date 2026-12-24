@@ -70,16 +70,18 @@ void main() {
   });
 
   group('Logs.seedHistory', () {
-    test('空列表时回种全部历史且容量随回种条数扩大', () {
+    test('空列表时回种历史但内存封顶 maxLogLength，只留最近条目', () {
       final notifier = container.read(logsProvider.notifier);
       notifier.seedHistory([
-        for (var i = 0; i < maxSeededLogLength + 100; i++)
-          _core('seed-$i', i),
+        for (var i = 0; i < maxSeededLogLength + 100; i++) _core('seed-$i', i),
       ]);
 
       final list = container.read(logsProvider).list;
-      expect(list.length, maxSeededLogLength + 100);
-      expect(list.first.payload, 'seed-0');
+      expect(list.length, maxLogLength);
+      expect(
+        list.first.payload,
+        'seed-${maxSeededLogLength + 100 - maxLogLength}',
+      );
       expect(list.last.payload, 'seed-${maxSeededLogLength + 99}');
     });
 
@@ -105,17 +107,15 @@ void main() {
       expect(payloads(), ['live']);
     });
 
-    test('回种后实时追加仍按扩大后的容量截断', () {
+    test('回种后实时追加仍按 maxLogLength 截断', () {
       final notifier = container.read(logsProvider.notifier);
-      notifier.seedHistory([
-        for (var i = 0; i < 600; i++) _core('seed-$i', i),
-      ]);
+      notifier.seedHistory([for (var i = 0; i < 600; i++) _core('seed-$i', i)]);
 
       notifier.addLogs([_core('live', 10000)]);
 
       final list = container.read(logsProvider).list;
-      expect(list.length, 600);
-      expect(list.first.payload, 'seed-1');
+      expect(list.length, maxLogLength);
+      expect(list.first.payload, 'seed-${600 + 1 - maxLogLength}');
       expect(list.last.payload, 'live');
     });
   });

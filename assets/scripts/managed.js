@@ -58,8 +58,15 @@
  * 不再无条件直连（T325 原「含境外端点全量直连」口径已被
  * T578 总则裁决覆盖）；国内兜底本身系银行风控刚需保留，
  * 脚本开关面无此项、不可关（T420 D9 明示）。节点自带的 dialer-proxy 若指向已被过滤
- * 的节点，脚本会静默删除该引用使节点变直拨（fixDialerProxy
- * 上游继承行为，T420 D8 明示；App 侧生成报告另有留痕）。
+ * 的节点或不存在的组，脚本将其改指 REJECT 阻断该节点（fail-closed，
+ * 绝不静默变直拨；App 侧生成报告另有留痕）。
+ *
+ * 【自定义分流】App 在脚本前注入 bettboxRoutes / bettboxRegions /
+ * bettboxCustomRegions / bettboxOrder 时，脚本消费之：自定义路由各
+ * 生成一个 select 组与其 RULE-SET 规则（排在预置分流规则之前），
+ * 地区组只生成启用清单内的（倍率/家宽/其他节点不受此过滤），
+ * 自定义地区并入地区定义参与节点归类，组顺序按注入顺序重排
+ * （未列入的组保持原位）。未注入时行为与此前完全一致。
  *
  * 【不接管】不修改节点连接参数本身；不回传、不外发任何配置内容；
  * 脚本执行完全在本地核心内完成。
@@ -90,6 +97,7 @@ const ruleOptionsEnable = {
 
   // 以下为分流策略配置
   FCM: true, // GoogleFCM服务
+  学术科研: true, // 学术科研（学会会议/科研数据库/期刊/科研工具，默认默认代理，可手动选稳定出口）
   YouTube: true, // YouTube视频平台
   Google: true, // Google服务
   AI: true, // 国外AI服务
@@ -123,6 +131,7 @@ const ruleOptionsEnable = {
   过滤高倍率节点: false, // 是否过滤高倍率节点
   过滤非地区节点: true, // 是否过滤非地区节点
   屏蔽国外QUIC: true, // 是否屏蔽国外QUIC流量
+  放行直连QUIC: true, // 屏蔽国外QUIC时是否放行直连类（局域网/私有地址）QUIC
   屏蔽WebRTC: true, // 是否屏蔽 WebRTC STUN 端口；关闭后 Zoom/Teams/Discord 等通话可 UDP 直连，但可能暴露真实 IP
   强制TUN: true, // 是否强制开启 TUN（含 strict-route / auto-redirect）；关闭后保留订阅或客户端自带的 tun 配置，适用于无管理员权限、Linux 缺少 iptables/nftables 或自行管理 TUN 的环境
   代理IPV4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
@@ -300,6 +309,10 @@ const blockWebRtcStun = [
 // @shared:begin blockForeignQuic — 由 Script/shared/blockForeignQuic.js 同步，请勿在此直接修改
 const blockForeignQuic = [
   'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT',
+];
+// 放行直连QUIC开启时：直连类（私有地址）豁免，只拦走代理的国外 QUIC。
+const blockForeignQuicAllowDirect = [
+  'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))))),REJECT',
 ];
 // @shared:end blockForeignQuic
 
@@ -1107,6 +1120,42 @@ const homeRegionDefinitions = [
 // 全部策略组定义（地区 + 倍率 + 家宽），统一用于节点匹配与归类
 const allRegionDefinitions = [...regionDefinitions, ...rateRegionDefinitions, ...homeRegionDefinitions];
 
+// --- App 注入的自定义分流（managed_script.dart prelude）---
+// 四个全局量只在用户配置了对应项时注入，未注入即视为未配置，
+// 行为与注入机制出现之前完全一致。
+const customRouteDefs =
+  typeof bettboxRoutes !== 'undefined' && Array.isArray(bettboxRoutes) ? bettboxRoutes : [];
+const enabledRegionNames =
+  typeof bettboxRegions !== 'undefined' && Array.isArray(bettboxRegions) ? bettboxRegions : null;
+const customRegionDefs =
+  typeof bettboxCustomRegions !== 'undefined' && Array.isArray(bettboxCustomRegions)
+    ? bettboxCustomRegions
+    : [];
+const groupOrderDefs =
+  typeof bettboxOrder !== 'undefined' && Array.isArray(bettboxOrder) ? bettboxOrder : [];
+
+// 自定义地区并入地区定义：与内置地区同等参与节点归类、地区组
+// 生成与保留名。名称冲突或正则非法者跳过，绝不让整份配置陪葬。
+for (const customRegion of customRegionDefs) {
+  if (!customRegion || typeof customRegion.name !== 'string' || !customRegion.name) continue;
+  if (typeof customRegion.regex !== 'string' || !customRegion.regex) continue;
+  if (allRegionDefinitions.some((region) => region.name === customRegion.name)) continue;
+  let regex;
+  try {
+    regex = new RegExp(customRegion.regex, 'i');
+  } catch (e) {
+    continue;
+  }
+  const definition = {
+    name: customRegion.name,
+    flag: '',
+    regex,
+    icon: typeof customRegion.icon === 'string' ? customRegion.icon : '',
+  };
+  regionDefinitions.push(definition);
+  allRegionDefinitions.push(definition);
+}
+
 // Rule Providers 通用配置
 // @shared:begin ruleProviderCommonDomain — 由 Script/shared/ruleProviderCommonDomain.js 同步，请勿在此直接修改
 const ruleProviderCommonDomain = {
@@ -1139,49 +1188,49 @@ const baseRuleProviders = {
 
   private: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-private.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-private.mrs',
     path: './ruleset/private.mrs',
     'path-in-bundle': 'geo/geosite/private.mrs',
   },
   private_ip: {
     ...ruleProviderCommonIpcidr,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-private.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-private.mrs',
     path: './ruleset/private_ip.mrs',
     'path-in-bundle': 'geo/geoip/private.mrs',
   },
   games_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-games@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-games@cn.mrs',
     path: './ruleset/category-games@cn.mrs',
     'path-in-bundle': 'geo/geosite/category-games@cn.mrs',
   },
   nvidia_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-nvidia@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-nvidia@cn.mrs',
     path: './ruleset/nvidia@cn.mrs',
     'path-in-bundle': 'geo/geosite/nvidia@cn.mrs',
   },
   apple_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-apple@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-apple@cn.mrs',
     path: './ruleset/apple@cn.mrs',
     'path-in-bundle': 'geo/geosite/apple@cn.mrs',
   },
   microsoft_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-microsoft@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-microsoft@cn.mrs',
     path: './ruleset/microsoft@cn.mrs',
     'path-in-bundle': 'geo/geosite/microsoft@cn.mrs',
   },
   'geolocation-cn': {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-geolocation-cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-geolocation-cn.mrs',
     path: './ruleset/geolocation-cn.mrs',
     'path-in-bundle': 'geo/geosite/geolocation-cn.mrs',
   },
   cn_ip: {
     ...ruleProviderCommonIpcidr,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-cn.mrs',
     path: './ruleset/cn_ip.mrs',
     'path-in-bundle': 'geo/geoip/cn.mrs',
   },
@@ -1190,7 +1239,7 @@ const baseRuleProviders = {
 
   'geolocation-!cn': {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-geolocation-.cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-geolocation-.cn.mrs',
     path: './ruleset/geolocation-!cn.mrs',
     'path-in-bundle': 'geo/geosite/geolocation-!cn.mrs',
   },
@@ -1199,31 +1248,31 @@ const baseRuleProviders = {
 
   fakeip_filter: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-stun.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-stun.mrs',
     path: './ruleset/category-stun.mrs',
     'path-in-bundle': 'geo/geosite/category-stun.mrs',
   },
   cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-cn.mrs',
     path: './ruleset/cn.mrs',
     'path-in-bundle': 'geo/geosite/cn.mrs',
   },
   bilibili: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-bilibili.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-bilibili.mrs',
     path: './ruleset/bilibili.mrs',
     'path-in-bundle': 'geo/geosite/bilibili.mrs',
   },
   biliintl: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-biliintl.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-biliintl.mrs',
     path: './ruleset/biliintl.mrs',
     'path-in-bundle': 'geo/geosite/biliintl.mrs',
   },
   disney: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-disney.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-disney.mrs',
     path: './ruleset/disney.mrs',
     'path-in-bundle': 'geo/geosite/disney.mrs',
   },
@@ -1254,7 +1303,7 @@ const selectBaseOption = {
 const urlTestBaseOption = {
   ...groupBaseOption,
   type: 'url-test',
-  tolerance: 50,
+  tolerance: 200,
   'exclude-type': 'DIRECT',
   icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg',
   hidden: true,
@@ -1313,7 +1362,7 @@ const serviceConfigs = [
     providers: {
       googlefcm: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-googlefcm.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-googlefcm.mrs',
         path: './ruleset/googlefcm.mrs',
         'path-in-bundle': 'geo/geosite/googlefcm.mrs',
       },
@@ -1322,12 +1371,39 @@ const serviceConfigs = [
     rules: ['RULE-SET,googlefcm,FCM'],
   },
   {
+    // 学术科研独立组（T696）：期刊登录/科研下载需要可选的
+    // 稳定出口，此前只能随 geolocation-!cn 走默认代理。
+    // 规则排在 Google/AI/GitHub 之前：scholar.google.com、
+    // huggingface.co、docker.io 先命中本组，不被 Google/AI
+    // 组截获；国内直连例外（geolocation-cn 等前置规则）仍在
+    // 本组之前，category-scholar-cn 与 geolocation-cn 重叠、
+    // 无误代理实证，不另加直连集。默认默认代理，零配置可用。
+    name: '学术科研',
+    baseOption: selectBaseOption,
+    defaultSelected: '默认代理',
+    providers: {
+      scholar: {
+        ...ruleProviderCommonDomain,
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-scholar-.cn.mrs',
+        path: './ruleset/category-scholar-!cn.mrs',
+        'path-in-bundle': 'geo/geosite/category-scholar-!cn.mrs',
+      },
+    },
+    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Scholar.svg',
+    rules: [
+      'DOMAIN,scholar.google.com,学术科研',
+      'DOMAIN-SUFFIX,huggingface.co,学术科研',
+      'DOMAIN-SUFFIX,docker.io,学术科研',
+      'RULE-SET,scholar,学术科研',
+    ],
+  },
+  {
     name: 'YouTube',
     baseOption: selectBaseOption,
     providers: {
       youtube: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-youtube.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-youtube.mrs',
         path: './ruleset/youtube.mrs',
         'path-in-bundle': 'geo/geosite/youtube.mrs',
       },
@@ -1341,13 +1417,13 @@ const serviceConfigs = [
     providers: {
       google: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-google.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-google.mrs',
         path: './ruleset/google.mrs',
         'path-in-bundle': 'geo/geosite/google.mrs',
       },
       google_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-google.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-google.mrs',
         path: './ruleset/google_ip.mrs',
         'path-in-bundle': 'geo/geoip/google.mrs',
       },
@@ -1361,12 +1437,12 @@ const serviceConfigs = [
     providers: {
       anthropic: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-anthropic.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-anthropic.mrs',
         path: './ruleset/anthropic.mrs',
         'path-in-bundle': 'geo/geosite/anthropic.mrs',
       },
     },
-    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg',
+    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Claude.svg',
     rules: [
       // 官方 geosite:anthropic：anthropic.com、claude.ai/com/dev、clau.de、mcp、usercontent。
       'RULE-SET,anthropic,Claude',
@@ -1388,7 +1464,7 @@ const serviceConfigs = [
     providers: {
       ai: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-ai-.cn.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-ai-.cn.mrs',
         path: './ruleset/ai.mrs',
         'path-in-bundle': 'geo/geosite/category-ai-!cn.mrs',
       },
@@ -1407,7 +1483,7 @@ const serviceConfigs = [
     providers: {
       github: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-github.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-github.mrs',
         path: './ruleset/github.mrs',
         'path-in-bundle': 'geo/geosite/github.mrs',
       },
@@ -1421,7 +1497,7 @@ const serviceConfigs = [
     providers: {
       microsoft: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-microsoft.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-microsoft.mrs',
         path: './ruleset/microsoft.mrs',
         'path-in-bundle': 'geo/geosite/microsoft.mrs',
       },
@@ -1435,7 +1511,7 @@ const serviceConfigs = [
     providers: {
       apple: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-apple.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-apple.mrs',
         path: './ruleset/apple.mrs',
         'path-in-bundle': 'geo/geosite/apple.mrs',
       },
@@ -1449,13 +1525,13 @@ const serviceConfigs = [
     providers: {
       telegram: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-telegram.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-telegram.mrs',
         path: './ruleset/telegram.mrs',
         'path-in-bundle': 'geo/geosite/telegram.mrs',
       },
       telegram_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-telegram.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-telegram.mrs',
         path: './ruleset/telegram_ip.mrs',
         'path-in-bundle': 'geo/geoip/telegram.mrs',
       },
@@ -1469,7 +1545,7 @@ const serviceConfigs = [
     providers: {
       steam: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-steam.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-steam.mrs',
         path: './ruleset/steam.mrs',
         'path-in-bundle': 'geo/geosite/steam.mrs',
       },
@@ -1483,7 +1559,7 @@ const serviceConfigs = [
     providers: {
       tiktok: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-tiktok.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-tiktok.mrs',
         path: './ruleset/tiktok.mrs',
         'path-in-bundle': 'geo/geosite/tiktok.mrs',
       },
@@ -1497,13 +1573,13 @@ const serviceConfigs = [
     providers: {
       twitter: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-twitter.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-twitter.mrs',
         path: './ruleset/twitter.mrs',
         'path-in-bundle': 'geo/geosite/twitter.mrs',
       },
       twitter_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-twitter.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-twitter.mrs',
         path: './ruleset/twitter_ip.mrs',
         'path-in-bundle': 'geo/geoip/twitter.mrs',
       },
@@ -1517,13 +1593,13 @@ const serviceConfigs = [
     providers: {
       meta: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-meta.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-meta.mrs',
         path: './ruleset/meta.mrs',
         'path-in-bundle': 'geo/geosite/meta.mrs',
       },
       facebook_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-facebook.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-facebook.mrs',
         path: './ruleset/facebook_ip.mrs',
         'path-in-bundle': 'geo/geoip/facebook.mrs',
       },
@@ -1537,7 +1613,7 @@ const serviceConfigs = [
     providers: {
       line: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-line.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-line.mrs',
         path: './ruleset/line.mrs',
         'path-in-bundle': 'geo/geosite/line.mrs',
       },
@@ -1551,13 +1627,13 @@ const serviceConfigs = [
     providers: {
       netflix: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-netflix.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-netflix.mrs',
         path: './ruleset/netflix.mrs',
         'path-in-bundle': 'geo/geosite/netflix.mrs',
       },
       netflix_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-netflix.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-netflix.mrs',
         path: './ruleset/netflix_ip.mrs',
         'path-in-bundle': 'geo/geoip/netflix.mrs',
       },
@@ -1574,61 +1650,61 @@ const serviceConfigs = [
     providers: {
       hulu: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-hulu.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-hulu.mrs',
         path: './ruleset/hulu.mrs',
         'path-in-bundle': 'geo/geosite/hulu.mrs',
       },
       hbo: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-hbo.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-hbo.mrs',
         path: './ruleset/hbo.mrs',
         'path-in-bundle': 'geo/geosite/hbo.mrs',
       },
       amazon: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-amazon.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-amazon.mrs',
         path: './ruleset/amazon.mrs',
         'path-in-bundle': 'geo/geosite/amazon.mrs',
       },
       bahamut: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-bahamut.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-bahamut.mrs',
         path: './ruleset/bahamut.mrs',
         'path-in-bundle': 'geo/geosite/bahamut.mrs',
       },
       abema: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-abema.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-abema.mrs',
         path: './ruleset/abema.mrs',
         'path-in-bundle': 'geo/geosite/abema.mrs',
       },
       bbc: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-bbc.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-bbc.mrs',
         path: './ruleset/bbc.mrs',
         'path-in-bundle': 'geo/geosite/bbc.mrs',
       },
       gitlab: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-gitlab.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-gitlab.mrs',
         path: './ruleset/gitlab.mrs',
         'path-in-bundle': 'geo/geosite/gitlab.mrs',
       },
       instagram: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-instagram.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-instagram.mrs',
         path: './ruleset/instagram.mrs',
         'path-in-bundle': 'geo/geosite/instagram.mrs',
       },
       discord: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-discord.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-discord.mrs',
         path: './ruleset/discord.mrs',
         'path-in-bundle': 'geo/geosite/discord.mrs',
       },
       icloud: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-icloud.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-icloud.mrs',
         path: './ruleset/icloud.mrs',
         'path-in-bundle': 'geo/geosite/icloud.mrs',
       },
@@ -1653,7 +1729,7 @@ const serviceConfigs = [
     providers: {
       emby: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-emby.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-emby.mrs',
         path: './ruleset/category-emby.mrs',
         'path-in-bundle': 'geo/geosite/category-emby.mrs',
       },
@@ -1679,7 +1755,7 @@ const serviceConfigs = [
     providers: {
       pikpak: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-pikpak.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-pikpak.mrs',
         path: './ruleset/pikpak.mrs',
         'path-in-bundle': 'geo/geosite/pikpak.mrs',
       },
@@ -1693,7 +1769,7 @@ const serviceConfigs = [
     providers: {
       spotify: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-spotify.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-spotify.mrs',
         path: './ruleset/spotify.mrs',
         'path-in-bundle': 'geo/geosite/spotify.mrs',
       },
@@ -1707,7 +1783,7 @@ const serviceConfigs = [
     providers: {
       cryptocurrency: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-cryptocurrency.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-cryptocurrency.mrs',
         path: './ruleset/cryptocurrency.mrs',
         'path-in-bundle': 'geo/geosite/category-cryptocurrency.mrs',
       },
@@ -1721,7 +1797,7 @@ const serviceConfigs = [
     providers: {
       ehentai: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-ehentai.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-ehentai.mrs',
         path: './ruleset/ehentai.mrs',
         'path-in-bundle': 'geo/geosite/ehentai.mrs',
       },
@@ -1768,7 +1844,7 @@ const serviceConfigs = [
     providers: {
       adblockmihomolite: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-ads-all.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-ads-all.mrs',
         path: './ruleset/category-ads-all.mrs',
         'path-in-bundle': 'geo/geosite/category-ads-all.mrs',
       },
@@ -1907,7 +1983,11 @@ function applyKernelProxyDefaults(proxy) {
 
 // @shared:begin fixDialerProxy — 由 Script/shared/fixDialerProxy.js 同步，请勿在此直接修改
 /**
- * 修复 dialer-proxy 引用：目标被重命名则更新，被移除或不存在则删除引用
+ * 修复 dialer-proxy 引用：目标被重命名则更新；目标是保留名
+ * （策略组/地区组/内置名，链式指向组是合法形态）则保留，待
+ * 组生成后由 main 的终检按实际生成的组名再核一遍；目标被
+ * 过滤或不存在则改指 REJECT——链式节点入口缺失必须阻断，
+ * 绝不删除引用使节点静默变直拨（fail-closed）。
  */
 function fixDialerProxy(proxy, renameMap, normalizedProxyNames) {
   const target = proxy['dialer-proxy'];
@@ -1917,13 +1997,11 @@ function fixDialerProxy(proxy, renameMap, normalizedProxyNames) {
     return { ...proxy, 'dialer-proxy': renameMap.get(target) };
   }
 
-  if (normalizedProxyNames.has(target)) {
+  if (normalizedProxyNames.has(target) || getReservedProxyNames().has(target)) {
     return proxy;
   }
 
-  const copy = { ...proxy };
-  delete copy['dialer-proxy'];
-  return copy;
+  return { ...proxy, 'dialer-proxy': 'REJECT' };
 }
 // @shared:end fixDialerProxy
 
@@ -1961,6 +2039,8 @@ function getReservedProxyNames() {
     ...serviceConfigs.map((group) => group.name),
     ...regionDefinitions.map((region) => region.name),
     ...rateRegionDefinitions.map((region) => region.name),
+    ...homeRegionDefinitions.map((region) => region.name),
+    ...customRouteDefs.map((route) => route && route.name).filter(Boolean),
   ]);
   for (const region of allRegionDefinitions) {
     names.add(region.name + '-自动选择');
@@ -2179,8 +2259,30 @@ function buildRegionGroups(filteredProxies) {
       otherProxies.push(proxy.name);
     }
   }
+  // App 注入启用地区清单时，地区组只生成清单内的；倍率/家宽组
+  // 由各自开关管辖，不受此过滤。节点归类不受影响——被过滤地区
+  // 的节点仍留在手动/自动选择里，且若其命中的地区全被过滤，
+  // 归入「其他节点」保持可达，不凭空消失。
+  const regionEnabled = (definition) =>
+    enabledRegionNames === null ||
+    !regionDefinitions.includes(definition) ||
+    enabledRegionNames.includes(definition.name);
+  if (enabledRegionNames !== null) {
+    for (const proxy of filteredProxies) {
+      const matchedRegions = getMatchedRegions(proxy.name);
+      const geoRegions = matchedRegions.filter((region) => regionDefinitions.includes(region));
+      if (geoRegions.length > 0 && geoRegions.every((region) => !regionEnabled(region))) {
+        otherProxies.push(proxy.name);
+      }
+    }
+  }
   const generatedRegionGroups = allRegionDefinitions
-    .filter((r) => regionGroups[r.name].length > 0 && (generateRateGroupEnabled || !rateRegionDefinitions.includes(r)))
+    .filter(
+      (r) =>
+        regionGroups[r.name].length > 0 &&
+        regionEnabled(r) &&
+        (generateRateGroupEnabled || !rateRegionDefinitions.includes(r)),
+    )
     .flatMap((r) => createRegionGroup(r.name, r.icon, regionGroups[r.name]));
 
   if (otherProxies.length > 0) {
@@ -2752,7 +2854,7 @@ function simplifyDomainPolicy(policy) {
 // 案②）：本块是 App 侧 DNS 构造的唯一正本，HiClash 仓的同名函数
 // 是独立产品面、不反向覆盖本块；跨仓契约（禁 follow-policy、
 // nameserver-policy 国内九条、direct-nameserver 四条、
-// geo-update-interval 168）由 HiClash 仓
+// geo-update-interval 24）由 HiClash 仓
 // Script/tools/check-app-dns-drift.js 守护，App 侧由生成级测试
 // （managed_hiclash_script_test）同口径断言，任一侧漂移即红。
 /**
@@ -2957,12 +3059,12 @@ const securityBaseline = {
   'geodata-loader': 'memconservative',
   'geosite-matcher': 'succinct',
   'geo-auto-update': true,
-  'geo-update-interval': 168,
+  'geo-update-interval': 24,
   'geox-url': {
-    geoip: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.dat',
-    geosite: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
-    mmdb: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.metadb',
-    asn: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/ASN.mmdb',
+    geoip: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.dat',
+    geosite: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
+    mmdb: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.metadb',
+    asn: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb',
   },
   profile: {
     'store-selected': true,
@@ -3253,9 +3355,133 @@ function enableProviderSources(groups, providerNames) {
 }
 // @shared:end enableProviderSources
 
+// --- 自定义分流（App 注入 bettboxRoutes 的消费）---
+
+/**
+ * 为每条自定义路由生成 select 组、RULE-SET 规则与缺失的规则
+ * 提供者。注入结构（managed_script.dart _routes）：
+ *   { name, icon?, target?, sets: [{type: geosite|geoip, tag, url?, format?}] }
+ * target 是组默认指向（默认代理/直连/REJECT/地区组），缺省为
+ * 默认代理；target 指向未生成的组时回落默认代理，绝不引用
+ * 不存在的组名让内核拒绝整份配置。带 url 的集是用户自备规则
+ * 文件，提供者键加 custom- 前缀避免与内置集撞名；无 url 的集
+ * 按 geo 数据仓的 geosite-<tag>.mrs / geoip-<tag>.mrs 形态补
+ * 提供者（已有同名提供者则复用）。组名与既有组冲突的路由跳过。
+ */
+function buildCustomRoutes(existingGroupNames, memberPool, existingProviders) {
+  const groups = [];
+  const rules = [];
+  const providers = {};
+  const taken = new Set(existingGroupNames);
+  for (const route of customRouteDefs) {
+    if (!route || typeof route.name !== 'string' || !route.name) continue;
+    if (taken.has(route.name)) continue;
+    const sets = Array.isArray(route.sets) ? route.sets : [];
+    if (!sets.length) continue;
+    const routeRules = [];
+    for (const set of sets) {
+      if (!set || typeof set.tag !== 'string' || !set.tag) continue;
+      const isIp = set.type === 'geoip';
+      let key;
+      if (typeof set.url === 'string' && set.url) {
+        key = 'custom-' + set.tag;
+        let suffix = 2;
+        while (
+          (key in providers && providers[key].url !== set.url) ||
+          (key in existingProviders && existingProviders[key].url !== set.url)
+        ) {
+          key = 'custom-' + set.tag + '-' + suffix++;
+        }
+        if (!(key in providers) && !(key in existingProviders)) {
+          providers[key] = {
+            type: 'http',
+            behavior: isIp ? 'ipcidr' : 'domain',
+            format: typeof set.format === 'string' && set.format ? set.format : 'text',
+            interval: 86400,
+            proxy: '默认代理',
+            url: set.url,
+            path: './ruleset/' + key + '.' + (set.format === 'mrs' ? 'mrs' : 'yaml'),
+          };
+        }
+      } else {
+        key = isIp ? set.tag + '_ip' : set.tag;
+        if (!(key in providers) && !(key in existingProviders)) {
+          providers[key] = {
+            ...(isIp ? ruleProviderCommonIpcidr : ruleProviderCommonDomain),
+            url:
+              'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/' +
+              (isIp ? 'geoip-' : 'geosite-') +
+              set.tag +
+              '.mrs',
+            path: './ruleset/' + key + '.mrs',
+            'path-in-bundle': 'geo/' + (isIp ? 'geoip/' : 'geosite/') + set.tag + '.mrs',
+          };
+        }
+      }
+      routeRules.push('RULE-SET,' + key + ',' + route.name + (isIp ? ',no-resolve' : ''));
+    }
+    if (!routeRules.length) continue;
+    const target =
+      typeof route.target === 'string' && route.target ? route.target : '默认代理';
+    const targetExists =
+      target === 'REJECT' || target === 'REJECT-DROP' || taken.has(target);
+    const defaultSelected = targetExists ? target : '默认代理';
+    const members = [];
+    for (const member of [defaultSelected, ...memberPool]) {
+      if (!members.includes(member)) members.push(member);
+    }
+    groups.push({
+      ...selectBaseOption,
+      name: route.name,
+      ...(typeof route.icon === 'string' && route.icon ? { icon: route.icon } : {}),
+      proxies: members,
+      'default-selected': defaultSelected,
+    });
+    taken.add(route.name);
+    rules.push(...routeRules);
+  }
+  return { groups, rules, providers };
+}
+
+/**
+ * 按 App 注入的组顺序（bettboxOrder）重排 proxy-groups，算法与
+ * App 侧 orderManagedGroups 同口径：列入顺序的组按其名次，地区
+ * 组的 -自动选择/-负载均衡子组随父组（排在父组之前，与生成
+ * 顺序一致）；未列入的组（GLOBAL/默认代理/漏网之鱼/直连等）
+ * 跟随其前一个已排序组之后、保持相对顺序。规则顺序不随之改变。
+ */
+function applyGroupOrder(groups) {
+  if (!groupOrderDefs.length) return groups;
+  const rank = new Map();
+  groupOrderDefs.forEach((name, index) => {
+    if (typeof name === 'string' && !rank.has(name)) rank.set(name, index);
+  });
+  const keyOf = (group) => {
+    if (rank.has(group.name)) return rank.get(group.name) * 10 + 2;
+    for (const [suffix, offset] of [
+      ['-自动选择', 0],
+      ['-负载均衡', 1],
+    ]) {
+      if (group.name.endsWith(suffix)) {
+        const parent = group.name.slice(0, -suffix.length);
+        if (rank.has(parent)) return rank.get(parent) * 10 + offset;
+      }
+    }
+    return null;
+  };
+  let last = -10;
+  const keyed = groups.map((group, index) => {
+    const key = keyOf(group);
+    if (key !== null) last = key;
+    return { group, index, key: key !== null ? key : last + 5 };
+  });
+  keyed.sort((a, b) => a.key - b.key || a.index - b.index);
+  return keyed.map((entry) => entry.group);
+}
+
 // --- 主入口 ---
 
-// 客户端（Clash Verge Rev / Mihomo Party / FlClash 等）会注入自己的端口与控制器地址。
+// 其他客户端会注入自己的端口与控制器地址。
 // 仅当端口合法、控制器为回环地址时才保留；非回环地址一律回落到安全基线，不放宽安全边界。
 // @shared:begin isValidPort — 由 Script/shared/isValidPort.js 同步，请勿在此直接修改
 function isValidPort(value) {
@@ -3296,6 +3522,38 @@ function main(config, context) {
 
   if (providerMode) {
     enableProviderSources(functionalGroups, providerNames);
+  }
+
+  // 自定义分流：组并入功能组（漏网之鱼之前）、规则排在预置
+  // 分流规则之前（用户显式路由优先），GLOBAL 同步收录。
+  const regionSelectNames = generatedRegionGroups
+    .filter((g) => g.type === 'select')
+    .map((g) => g.name);
+  const existingGroupNames = [
+    globalGroup.name,
+    ...functionalGroups.map((g) => g.name),
+    directGroup.name,
+    ...generatedRegionGroups.map((g) => g.name),
+  ];
+  const memberPool = [
+    '默认代理',
+    ...baseGroups.filter((g) => activeRuleOptions[g.name]).map((g) => g.name),
+    ...regionSelectNames,
+  ].filter((name) => existingGroupNames.includes(name));
+  const customRoutes = buildCustomRoutes(
+    existingGroupNames,
+    memberPool,
+    finalRuleProviders,
+  );
+  if (customRoutes.groups.length) {
+    const catchAllAt = functionalGroups.findIndex((g) => g.name === '漏网之鱼');
+    functionalGroups.splice(
+      catchAllAt < 0 ? functionalGroups.length : catchAllAt,
+      0,
+      ...customRoutes.groups,
+    );
+    globalGroup.proxies.push(...customRoutes.groups.map((g) => g.name));
+    Object.assign(finalRuleProviders, customRoutes.providers);
   }
 
   const {
@@ -3351,19 +3609,45 @@ function main(config, context) {
   if (providerMode) {
     newConfig['proxy-providers'] = config['proxy-providers'];
   }
-  newConfig['proxy-groups'] = [
+  const allGroups = [
     globalGroup,
     ...functionalGroups,
     directGroup,
     ...generatedRegionGroups,
   ];
+  // dialer-proxy 终检（非 provider 模式）：指向未实际生成的组
+  // （开关关闭/地区被过滤/无节点）或不存在节点的引用改指
+  // REJECT 阻断，绝不静默直拨、也不让内核因悬空引用拒绝整份
+  // 配置。provider 模式节点本体由内核运行时加载、入口可能在
+  // provider 内不可见，不做终检。
+  if (!providerMode) {
+    const validDialerTargets = new Set([
+      ...newConfig['proxies'].map((proxy) => proxy.name),
+      ...allGroups.map((group) => group.name),
+      'REJECT',
+      'REJECT-DROP',
+      'DIRECT',
+      'PASS',
+    ]);
+    newConfig['proxies'] = newConfig['proxies'].map((proxy) => {
+      const target = proxy['dialer-proxy'];
+      if (!target || validDialerTargets.has(target)) return proxy;
+      return { ...proxy, 'dialer-proxy': 'REJECT' };
+    });
+  }
+  newConfig['proxy-groups'] = applyGroupOrder(allGroups);
   newConfig['rule-providers'] = finalRuleProviders;
 
   newConfig['rules'] = [
     ...prefixRules,
     ...processDirectRules,
     ...(activeRuleOptions.屏蔽WebRTC ? blockWebRtcStun : []),
-    ...(activeRuleOptions.屏蔽国外QUIC ? blockForeignQuic : []),
+    ...(activeRuleOptions.屏蔽国外QUIC
+      ? activeRuleOptions.放行直连QUIC
+        ? blockForeignQuicAllowDirect
+        : blockForeignQuic
+      : []),
+    ...customRoutes.rules,
     ...functionalRules,
 
     // 兜底规则

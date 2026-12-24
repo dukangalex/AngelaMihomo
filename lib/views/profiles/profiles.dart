@@ -31,7 +31,8 @@ import 'nodes.dart';
 /// there is no update age to separate from (second-pass audit:
 /// a checked-only profile rendered " · Checked: ..." and the
 /// bottom-text join added another separator before it).
-String profileAgesText(Profile profile) => profile.agesText;
+String profileAgesText(Profile profile) =>
+    profile.displayUpdateDate?.lastUpdateTimeDesc ?? '';
 
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
@@ -63,6 +64,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     value: 1,
   );
   String? _expandingId;
+  final ScrollController _listController = ScrollController();
 
   // T590: the subscriptions/nodes slide is a page-chain pager —
   // the view owns its controller so the chain's pager adapter can
@@ -119,6 +121,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     pageChain.unregisterPager(PageLabel.profiles, _slideChainAdapter);
     _slideController.dispose();
     _expandController.dispose();
+    _listController.dispose();
     super.dispose();
   }
 
@@ -150,6 +153,17 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         // a node switch does (spec 通则一/通则五).
         AppHaptics.selection();
         ref.read(currentProfileIdProvider.notifier).value = profileId;
+        // Current card is presented first; scroll back to top so
+        // the newly selected profile is in view.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_listController.hasClients) {
+            _listController.animateTo(
+              0,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+            );
+          }
+        });
       },
     );
   }
@@ -284,26 +298,14 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     var changed = 0;
     var unchanged = 0;
     var skipped = 0;
-    // Bounded parallelism: downloads overlap instead of queuing
-    // behind each other, without launching the whole list at
-    // once into the core's serialized config validation.
-    await runBoundedParallel(profiles, profileSyncConcurrency, (profile) async {
-      if (!profile.canRefresh) {
+    final updateProfiles = profiles.map<Future>((profile) async {
+      if (profile.type != ProfileType.url) {
         skipped++;
         return;
       }
-      globalState.appController.setProfileUpdating(profile.id, true);
+      globalState.appController.setProfile(profile.copyWith(isUpdating: true));
       try {
-        final bool? result;
-        if (profile.bundle != null) {
-          await globalState.appController.generateBundle(
-            profile.id,
-            refresh: true,
-          );
-          result = true;
-        } else {
-          result = await globalState.appController.updateProfile(profile);
-        }
+        final result = await globalState.appController.updateProfile(profile);
         if (result == null) {
           skipped++;
         } else if (result) {
@@ -315,9 +317,12 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         messages.add(
           '${profileUpdateFailureNotice(profile.label ?? profile.id, e, automatic: false)}\n',
         );
-        globalState.appController.setProfileUpdating(profile.id, false);
+        globalState.appController.setProfile(
+          profile.copyWith(isUpdating: false),
+        );
       }
     });
+    await Future.wait(updateProfiles);
     if (messages.isNotEmpty) {
       globalState.showMessage(
         title: appLocalizations.tip,
@@ -473,7 +478,6 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
               final profilesSelectorState = ref.watch(
                 profilesSelectorStateProvider,
               );
-              final isMobileView = ref.watch(isMobileViewProvider);
               final profiles = profilesSelectorState.profiles;
               if (profiles.isEmpty) {
                 // Lucian UX/UI Prompt #440 · MIT License — first-run
@@ -517,10 +521,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                   final padding = EdgeInsets.only(
                     left: 16,
                     right: 16,
-                    top: 16 + rise,
+                    top: 16 + rise + floatingTopBarReserve(context),
                     bottom:
                         (topLevel % columns == 0 ? 88 : 16) +
-                        (isMobileView
+                        (FloatingBottomBarScope.has(context)
                             ? getFloatingBottomBarReserveHeight(context)
                             : 0),
                   );
@@ -539,6 +543,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                     alignment: Alignment.topCenter,
                     child: columns == 1
                         ? ListView.separated(
+                            controller: _listController,
                             key: profilesStoreKey,
                             padding: padding,
                             itemCount: items.length,
@@ -550,6 +555,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                                 const SizedBox(height: 14),
                           )
                         : SingleChildScrollView(
+                            controller: _listController,
                             key: profilesStoreKey,
                             padding: padding,
                             child: Grid(
@@ -745,7 +751,7 @@ class _ProfileItemState extends State<ProfileItem> {
 
   Future updateProfile() async {
     final appController = globalState.appController;
-    if (!profile.canRefresh) return;
+    if (profile.type == ProfileType.file) return;
     if (profile.type == ProfileType.bundle) {
       // Batch B: bundle sync success gets the same morph +
       // toast as a URL profile. safeRun<void> returns null on
@@ -767,7 +773,7 @@ class _ProfileItemState extends State<ProfileItem> {
       return;
     }
     try {
-      appController.setProfileUpdating(profile.id, true);
+      appController.setProfile(profile.copyWith(isUpdating: true));
       final changed = await appController.updateProfile(profile);
       if (changed != null) _showSyncResult(SyncActionState.success);
       if (changed != null) {
@@ -782,16 +788,16 @@ class _ProfileItemState extends State<ProfileItem> {
       }
     } on Object catch (e) {
       _showSyncResult(SyncActionState.failure);
-      appController.setProfileUpdating(profile.id, false);
+      appController.setProfile(profile.copyWith(isUpdating: false));
+      final parts = profileUpdateFailurePartsOf(
+        profile.label ?? profile.id,
+        e,
+        automatic: false,
+      );
       globalState.showMessage(
         title: appLocalizations.tip,
-        message: TextSpan(
-          text: profileUpdateFailureNotice(
-            profile.label ?? profile.id,
-            e,
-            automatic: false,
-          ),
-        ),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
     }
@@ -837,21 +843,12 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  Widget _buildTitleRow(
-    BuildContext context, {
-    bool showExpirySubtitle = true,
-  }) {
+  Widget _buildTitleRow(BuildContext context) {
     final usages = profile.subscriptionUsages;
     final usage = usages.length > 1 ? ProfileUsage.of(profile) : null;
-    // The expanded chart card already shows the expiry date in its
-    // readout rows; repeating it in the title row is the duplicate
-    // the user flagged (2026-12-13). Keep exactly one clear expiry
-    // there; other layouts keep the title subtitle.
-    final subtitleText = !showExpirySubtitle && profile.canRefresh
-        ? null
-        : usages.length > 1
+    final subtitleText = usages.length > 1
         ? profile.usageExpireText(usage)
-        : !profile.canRefresh
+        : profile.type == ProfileType.file
         ? appLocalizations.localFile
         : (usages.firstOrNull?.value ?? profile.subscriptionInfo)?.expireDesc;
     // T57 carryback (T141): an expire date within seven days (or one
@@ -894,7 +891,7 @@ class _ProfileItemState extends State<ProfileItem> {
     // when it does not, the name takes its own line in full and
     // the badges and the expiry reading flow onto a second
     // line, nothing truncated.
-    final name = profile.label ?? profile.id;
+    final name = profile.displayLabelOr(appLocalizations.profile);
     final nameStyle = context.textTheme.titleMedium;
     // T543: the expiry/update reading is information — it
     // resolves at the secondary tier, never the tertiary.
@@ -1051,7 +1048,7 @@ class _ProfileItemState extends State<ProfileItem> {
               : TextSpan(
                   text: appLocalizations.bundleProxies(bundle.report.proxies),
                 ),
-          if (profileAgesText(profile).isNotEmpty)
+          if (profile.displayUpdateDate != null)
             TextSpan(text: ' · ${profileAgesText(profile)}'),
         ],
       ),
@@ -1424,7 +1421,7 @@ class _ProfileItemState extends State<ProfileItem> {
     String bottomText;
     if (hasUsageBar) {
       bottomText = '${_getTrafficText(subscriptionInfo)} · $updateTimeText';
-    } else if (profile.canRefresh) {
+    } else if (profile.type == ProfileType.url) {
       final trafficText = subscriptionInfo != null
           ? _getTrafficText(subscriptionInfo)
           : 'Unlimited';
@@ -1610,7 +1607,7 @@ class _ProfileItemState extends State<ProfileItem> {
           _handleShowEditExtendPage(context);
         },
       ),
-      if (profile.canRefresh) ...[
+      if (profile.type != ProfileType.file) ...[
         PopupMenuItemData(
           icon: Icons.sync_alt_sharp,
           label: appLocalizations.sync,
@@ -1776,7 +1773,7 @@ class _ProfileItemState extends State<ProfileItem> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildTitleRow(context, showExpirySubtitle: false),
+          _buildTitleRow(context),
           if (mergedInto != null) ...[
             const SizedBox(height: 2),
             Text(
@@ -1826,10 +1823,10 @@ class _ProfileItemState extends State<ProfileItem> {
                         text: expiry.text,
                         color: expiry.color,
                       ),
-                    if (profile.agesText.isNotEmpty)
+                    if (profile.displayUpdateDate case final updated?)
                       ChartReadoutRow(
                         icon: Icons.update_rounded,
-                        text: profile.agesText,
+                        text: updated.lastUpdateTimeDesc,
                       ),
                     if (bundle != null)
                       ChartReadoutRow(
@@ -1908,7 +1905,7 @@ class _ProfileItemState extends State<ProfileItem> {
           const SizedBox(height: 14),
           Row(
             children: [
-              if (profile.canRefresh) ...[
+              if (profile.type != ProfileType.file) ...[
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: profile.isUpdating ? null : updateProfile,
@@ -1984,16 +1981,18 @@ class _ProfileItemState extends State<ProfileItem> {
         : (singleInfo != null && singleInfo.expire > 0
               ? singleInfoExpiryPresentation(context, singleInfo)
               : null);
-    final expiryText = expiry?.text ?? profile.agesText;
+    final expiryText =
+        expiry?.text ?? profile.displayUpdateDate?.lastUpdateTimeDesc ?? '';
     final bundle = profile.bundle;
     final failures = bundle?.failures.length ?? 0;
     final subline = [
       if (bundle != null)
         '${appLocalizations.bundleSummary(bundle.members.length)} · ${appLocalizations.bundleProxies(bundle.report.proxies)}',
       if (mergedInto != null) appLocalizations.merged,
-      if (bundle == null && !profile.canRefresh) appLocalizations.localFile,
+      if (bundle == null && profile.type == ProfileType.file)
+        appLocalizations.localFile,
     ].join(' · ');
-    final name = profile.label ?? profile.id;
+    final name = profile.displayLabelOr(appLocalizations.profile);
     final nameStyle = context.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
     );
@@ -2105,26 +2104,9 @@ class _ProfileItemState extends State<ProfileItem> {
               (expandButton != null ? 22 : 0);
           final fitsOneLine = oneLineNeed <= constraints.maxWidth;
 
-          final spineBar = Container(
-            width: 4,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  context.colorScheme.primary,
-                  context.colorScheme.secondary,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          );
-
           if (fitsOneLine) {
             return Row(
               children: [
-                SizedBox(height: 46, child: spineBar),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -2195,8 +2177,6 @@ class _ProfileItemState extends State<ProfileItem> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                spineBar,
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -2283,15 +2263,18 @@ class _ProfileItemState extends State<ProfileItem> {
           : _buildSpineLayout(context),
     );
     if (isTV) return card;
-    return GestureDetector(
-      onSecondaryTapUp: profile.isUpdating
-          ? null
-          : (details) => showContextMenu(
-              context,
-              position: details.globalPosition,
-              items: _buildMenuItems(context),
-            ),
-      child: card,
+    return GestureHintTooltip(
+      message: appLocalizations.gestureHintProfileActions,
+      child: GestureDetector(
+        onSecondaryTapUp: profile.isUpdating
+            ? null
+            : (details) => showContextMenu(
+                context,
+                position: details.globalPosition,
+                items: _buildMenuItems(context),
+              ),
+        child: card,
+      ),
     );
   }
 }
@@ -2514,7 +2497,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
           type: CommonCardType.filled,
           child: ListTile(
             contentPadding: const EdgeInsets.only(right: 44, left: 16),
-            title: EmojiText(profile.label ?? profile.id),
+            title: EmojiText(profile.displayLabelOr(appLocalizations.profile)),
           ),
         ),
       ),
@@ -2557,10 +2540,15 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
               type: CommonCardType.filled,
               child: ListTile(
                 contentPadding: const EdgeInsets.only(right: 16, left: 16),
-                title: EmojiText(profile.label ?? profile.id),
-                trailing: ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Icons.drag_handle),
+                title: EmojiText(
+                  profile.displayLabelOr(appLocalizations.profile),
+                ),
+                trailing: GestureHintTooltip(
+                  message: appLocalizations.gestureHintDragSort,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: const Icon(Icons.drag_handle),
+                  ),
                 ),
               ),
             ),
@@ -2656,9 +2644,12 @@ class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
               child: ListTile(
                 contentPadding: const EdgeInsets.only(right: 16, left: 16),
                 title: EmojiText(node.name),
-                trailing: ReorderableDragStartListener(
-                  index: index,
-                  child: const Icon(Icons.drag_handle),
+                trailing: GestureHintTooltip(
+                  message: appLocalizations.gestureHintDragSort,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: const Icon(Icons.drag_handle),
+                  ),
                 ),
               ),
             ),

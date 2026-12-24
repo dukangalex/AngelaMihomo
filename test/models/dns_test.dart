@@ -15,8 +15,9 @@ void main() {
       dns.nameserverPolicy.keys.any((key) => key.startsWith('rule-set:')),
       isFalse,
     );
+    // 无 '*'：blacklist 模式下 '*' 全匹配会让 fake-ip 永不生效，
+    // 与 enhanced-mode=fake-ip 及骨架选择性名单矛盾（五目标默认最优）。
     expect(dns.fakeIpFilter, [
-      '*',
       'geosite:private',
       'geosite:category-ntp',
       'geosite:geolocation-cn',
@@ -170,6 +171,27 @@ void main() {
       '+.google.com',
       '+.facebook.com',
     ]);
+  });
+
+  test('存量旧出厂 fake-ip-filter（含 *）迁移到选择性名单，自改名单不动', () {
+    final migrated = Dns.safeDnsFromJson({
+      'fake-ip-filter': [
+        '*',
+        'geosite:private',
+        'geosite:category-ntp',
+        'geosite:geolocation-cn',
+        'geosite:connectivity-check',
+        'DOMAIN-SUFFIX,ts.net',
+      ],
+    });
+    expect(migrated.fakeIpFilter, const Dns().fakeIpFilter);
+    expect(migrated.fakeIpFilter, isNot(contains('*')));
+
+    // 用户自改名单（含自加 *）逐字保留。
+    final custom = Dns.safeDnsFromJson({
+      'fake-ip-filter': ['*', '+.lan'],
+    });
+    expect(custom.fakeIpFilter, ['*', '+.lan']);
   });
 
   test('没有存量条目时原样解析', () {

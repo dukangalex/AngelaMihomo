@@ -9,9 +9,9 @@ import (
 )
 
 func TestStartListenerReportsMixedConflictAndRecovers(t *testing.T) {
-	savedConfig, savedRunning := currentConfig, isRunning
+	savedConfig, savedRunning := currentConfig, isRunning.Load()
 	handleStopListener()
-	t.Cleanup(func() { handleStopListener(); currentConfig = savedConfig; isRunning = savedRunning })
+	t.Cleanup(func() { handleStopListener(); currentConfig = savedConfig; isRunning.Store(savedRunning) })
 	block, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -24,14 +24,14 @@ func TestStartListenerReportsMixedConflictAndRecovers(t *testing.T) {
 	if handleStartListener() {
 		t.Fatal("conflicting mixed listener returned success")
 	}
-	if isRunning {
+	if isRunning.Load() {
 		t.Fatal("failed start left running flag true")
 	}
 	block.Close()
 	if !handleStartListener() {
 		t.Fatal("start failed after port released")
 	}
-	if !isRunning {
+	if !isRunning.Load() {
 		t.Fatal("successful start left running flag false")
 	}
 	handleStopListener()
@@ -43,11 +43,11 @@ func TestStartListenerReportsMixedConflictAndRecovers(t *testing.T) {
 	listener.StopListener()
 }
 func TestStartListenerWithoutConfigFails(t *testing.T) {
-	savedConfig, savedRunning := currentConfig, isRunning
+	savedConfig, savedRunning := currentConfig, isRunning.Load()
 	handleStopListener()
 	currentConfig = nil
-	t.Cleanup(func() { handleStopListener(); currentConfig = savedConfig; isRunning = savedRunning })
-	if handleStartListener() || isRunning {
+	t.Cleanup(func() { handleStopListener(); currentConfig = savedConfig; isRunning.Store(savedRunning) })
+	if handleStartListener() || isRunning.Load() {
 		t.Fatal("no configuration reported running")
 	}
 }

@@ -479,3 +479,105 @@ class HealthCheckTimeout extends _$HealthCheckTimeout
     state = builder(state);
   }
 }
+
+@riverpod
+class TestInterval extends _$TestInterval with AutoDisposeNotifierMixin {
+  @override
+  int? build() {
+    return globalState.config.testInterval;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(testInterval: value);
+  }
+}
+
+@riverpod
+class TestTolerance extends _$TestTolerance with AutoDisposeNotifierMixin {
+  @override
+  int? build() {
+    return globalState.config.testTolerance;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(testTolerance: value);
+  }
+}
+
+@riverpod
+class WeakNetworkEnabled extends _$WeakNetworkEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.weakNetworkEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(weakNetworkEnabled: value);
+  }
+}
+
+@riverpod
+class DelayHistoryEnabled extends _$DelayHistoryEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.delayHistoryEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(
+      delayHistoryEnabled: value,
+    );
+  }
+}
+
+@riverpod
+class SmartTakeoverEnabled extends _$SmartTakeoverEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.smartTakeoverEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(
+      smartTakeoverEnabled: value,
+    );
+  }
+}
+
+@riverpod
+class SmartNetworkEnabled extends _$SmartNetworkEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.smartNetworkEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(
+      smartNetworkEnabled: value,
+    );
+  }
+}
+
+@riverpod
+class SmartSensitivity extends _$SmartSensitivity
+    with AutoDisposeNotifierMixin {
+  @override
+  String build() {
+    return globalState.config.smartSensitivity;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(smartSensitivity: value);
+  }
+}

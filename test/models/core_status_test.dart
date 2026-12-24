@@ -17,4 +17,25 @@ void main() {
     final status = CoreStatus.fromJson(const {'physical': 1024});
     expect(status.version, '');
   });
+
+  test('CoreStatus 解析活集与 GC 仪表字段', () {
+    final status = CoreStatus.fromJson(const {
+      'heap-alloc': 99446784,
+      'next-gc': 134217728,
+      'num-gc': 1234,
+      'gc-cpu-permille': 8,
+    });
+    expect(status.heapAlloc, 99446784);
+    expect(status.nextGC, 134217728);
+    expect(status.numGC, 1234);
+    expect(status.gcCpuPermille, 8);
+  });
+
+  test('旧核心无 GC 仪表字段时默认为零', () {
+    final status = CoreStatus.fromJson(const {'physical': 1024});
+    expect(status.heapAlloc, 0);
+    expect(status.nextGC, 0);
+    expect(status.numGC, 0);
+    expect(status.gcCpuPermille, 0);
+  });
 }

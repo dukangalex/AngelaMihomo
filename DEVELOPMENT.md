@@ -6,7 +6,7 @@
 ## 环境与初始化
 
 - Flutter 3.47.7（与仓库工作流一致，包含 Dart 3.13.5）。
-- Go：本次使用 1.25.1，Mihomo 源码随仓库保存在 `core/Clash.Meta`，由 `core/go.mod` 的本地 replace 引用。
+- Go：本次使用 1.27.5（core 与 vendored 内核 go.mod 均要求 go >= 1.27.4，Tailscale 1.106.7 与 T654 依赖升级后），Mihomo 源码随仓库保存在 `core/Clash.Meta`，由 `core/go.mod` 的本地 replace 引用。
 - Rust / Cargo：本次使用 rustc 1.99.1，供 Code Forge 原生编辑器使用。
 - Linux 桌面编译需要 C/C++ 工具链及 GTK、托盘和快捷键开发库。
 
@@ -113,7 +113,7 @@ bash tools/check-regressions.sh flutter  # 锁定依赖、Rust 测试/动态库�
 bash tools/check-regressions.sh core     # Go 普通/race/vet/with_gvisor
 ```
 
-- Flutter 3.47.7、Rust 1.99.1、Go 1.25.1 与已验证工具链一致；更新工具链应另作独立变更并实际验证。锁文件不允许在检查中静默更新。
+- Flutter 3.47.7、Rust 1.99.1、Go 1.27.5 与已验证工具链一致；更新工具链应另作独立变更并实际验证。锁文件不允许在检查中静默更新。
 - 全套 Flutter 自动包含配置导入、更新来源/版本比较、备份预检、SIGKILL 后重启恢复和偏好镜像回滚；先构建 Code Forge Rust release 动态库，再运行编辑器测试，不跳过原生依赖测试。
 - Go 组覆盖链式配置与回环双 CONNECT 测试、竞态检测、静态检查及 `with_gvisor` 构建标签。Python 组包含签名工具的假 `gh` 夹具（不会上传 secret）与回归入口的失败传播/分组测试。
 - 任一步失败会使该组失败；PR 更新取消同一 PR 的旧检查。无路径过滤，因此只改工作流或文档也不会留下未触发的检查。
@@ -127,5 +127,6 @@ bash tools/check-regressions.sh core     # Go 普通/race/vet/with_gvisor
 2. 占位符清零：`.github/release_template.md`（或预览版模板）与 `.github/release_highlights.txt` 中的 `TODO_FILL_` 必须全部换成本版文案——构建流水线会检查成稿，残留占位符直接失败，不许绕过。
 3. 频道公告稿同步起草：`release_highlights.txt` 按模板口径（看点 ≤5 条＋行为变更一行）从 Release 正文裁剪，不另写一套说法。
 4. 数据流门槛：本版行为变更已同步进 DATA-FLOW.md 并逐项核对与代码实情一致（T245）；README 中的版本与下载口径与本版实际资产一致（Windows portable 仅 amd64-compatible，见 README 下载表）。
-5. 版本一致：pubspec 版本、tag、发布说明标题三者一致（版本门禁见 build.yaml 的 version-guard）。
-6. 发布后回读：Release 发布后重新打开本页正文回读一遍，核对分组、下载链接与资产列表（链接指向本版实际资产、文件名逐字一致），发现错漏当场修正正文并留痕。
+5. 版本一致：pubspec 版本、tag、发布说明标题三者一致（版本门禁见 build.yaml 的 version-guard）；build 号须为发版日期口径（YYYYMMDDNN）且大于上一正式版，version-guard 机器拦截未递增；发布说明正文与频道公告稿必须写明本版 chain 号，流水线断言拦截旧版文案。
+6. 资产实数：正式版共 20 件——18 个安装包（Android 5，含 lite 精简版 arm64-v8a 1 件，文件名含 `lite`；Windows 4；macOS 2；Linux 7）加 `sha256sums.txt` 与其 `.sig` 签名；逐件核对文件名与哈希，lite 件须实数在列。验收清单自带每个待验包的 SHA-256，取包后先对哈希再装机。
+7. 发布后回读：Release 发布后重新打开本页正文回读一遍，核对分组、下载链接与资产列表（链接指向本版实际资产、文件名逐字一致），发现错漏当场修正正文并留痕。

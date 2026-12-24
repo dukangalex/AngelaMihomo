@@ -168,7 +168,7 @@ func runRouteTrace(ctx context.Context, params RouteTraceParams) RouteTraceResul
 			}
 			resolved = true
 			result.ResolvedBy = current
-			resolveCtx, cancel := context.WithTimeout(ctx, resolver.DefaultDNSTimeout)
+			resolveCtx, cancel := context.WithTimeout(ctx, resolver.DNSTimeout())
 			defer cancel()
 			start := time.Now()
 			ips, err := resolver.LookupIP(resolveCtx, host)

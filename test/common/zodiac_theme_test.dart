@@ -28,7 +28,7 @@ void main() {
 
   test('every variant carries the full token set with shared delay tiers', () {
     for (final theme in zodiacThemes) {
-      for (final variant in [theme.light, theme.dark]) {
+      for (final variant in [theme.dark]) {
         expect(variant.delayGood, variant.success, reason: theme.id);
         expect(variant.delayMid, variant.warning, reason: theme.id);
         expect(variant.delayBad, variant.error, reason: theme.id);
@@ -43,23 +43,25 @@ void main() {
   });
 
   test('sagittarius tokens match the design table', () {
-    // T605: values are the tea-dust glaze set (T600) — L0 base,
-    // bright accent as primary, companion accent2 as secondary,
-    // solid-accent selected, glow restrained x0.83.
+    // Representative-colour edition (2026-12-14): sagittarius
+    // is royal purple — gentle L27% background, module shade
+    // stepped down from it, accent from the representative hue.
     final sag = resolveZodiacTheme('sagittarius');
-    expect(sag.dark.primary, const Color(0xFFA8B45C));
-    expect(sag.dark.secondary, const Color(0xFFD8B45C));
-    expect(sag.dark.backgroundBase, const Color(0xFF12130A));
-    expect(sag.dark.surface, const Color(0x12FFFFFF));
+    expect(sag.nameZh, '射手座·皇家紫');
+    expect(sag.dark.primary, const Color(0xFFA990CA));
+    expect(sag.dark.secondary, const Color(0xFFBE91CA));
+    expect(sag.dark.backgroundBase, const Color(0xFF4D3F59));
+    expect(sag.dark.surface, const Color(0xFF2C252E));
+    expect(sag.dark.surfaceVariant, const Color(0xFF382E3E));
     expect(sag.dark.selected.isGradient, isFalse);
-    expect(sag.dark.selected.firstColor, const Color(0xFFA8B45C));
+    expect(sag.dark.selected.firstColor, const Color(0xFFA28CCF));
     expect(sag.dark.hero.stops, [
-      const Color(0xFFA8B45C),
-      const Color(0xFFD8B45C),
+      const Color(0xFFA28CCF),
+      const Color(0xFFBE91CA),
     ]);
-    expect(sag.dark.glow, const Color(0x6AA8B45C));
+    expect(sag.dark.glow, const Color(0x6AA28CCF));
     expect(sag.dark.glows, hasLength(2));
-    expect(sag.dark.navBar, const Color(0x8C12130A));
+    expect(sag.dark.navBar, const Color(0xFF4D3F59));
   });
 
   test('unknown or missing selections fall back to sagittarius', () {
@@ -77,18 +79,14 @@ void main() {
     expect(scheme.error, sag.dark.error);
     expect(scheme.onSurface, sag.dark.textPrimary);
     expect(scheme.onSurfaceVariant, sag.dark.textSecondary);
-    // Dual-set family (T298): each variant composes at its own
-    // brightness — the dark variant in the dark slot, the light
-    // variant in the light slot.
+    // Dark only (2026-12-17 ruling): whichever slot asks, the
+    // dark variant answers.
     expect(scheme.brightness, Brightness.dark);
-    final lightScheme = sag.light.toColorScheme(Brightness.light);
-    expect(lightScheme.brightness, Brightness.light);
-    expect(lightScheme.primary, sag.light.primary);
-    expect(lightScheme.onSurface, sag.light.textPrimary);
+    expect(sag.variantFor(Brightness.light), same(sag.dark));
     final leo = resolveZodiacTheme('leo');
     final leoScheme = leo.dark.toColorScheme(Brightness.dark);
-    expect(leoScheme.primary, const Color(0xFFF0BE5C));
-    expect(leoScheme.onPrimary, const Color(0xFF191104));
+    expect(leoScheme.primary, const Color(0xFFD7B987));
+    expect(leoScheme.onPrimary, const Color(0xFF201B13));
   });
 
   test('theme props default to sagittarius, legacy configs included', () {
@@ -105,12 +103,12 @@ void main() {
       resolveZodiacTheme('sagittarius'),
       Brightness.dark,
     );
-    expect(sag.navSelected, const Color(0xFFD8B45C));
+    expect(sag.navSelected, const Color(0xFFBE91CA));
     final aries = ZodiacThemeExtension.of(
       resolveZodiacTheme('aries'),
       Brightness.dark,
     );
-    expect(aries.navSelected, const Color(0xFFE86A5E));
+    expect(aries.navSelected, const Color(0xFFD79287));
   });
 
   test('delay colors come from the variant tiers', () {

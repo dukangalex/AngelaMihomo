@@ -16,7 +16,12 @@ import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/config/ntp.dart';
 import 'package:angelamihomo/views/config/sniffer.dart';
+import 'package:angelamihomo/views/config/tailscale.dart';
+import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/config/tunnel.dart';
+import 'package:angelamihomo/views/proxies/advanced_settings.dart'
+    show ProxiesAdvancedSettings, WeakNetworkItem;
+import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/hotkey.dart';
 import 'package:angelamihomo/views/other_setting.dart';
@@ -245,7 +250,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.labelMedium,
+      subtitleStyle: context.textTheme.bodyMedium,
       circularTrailing: true,
       child: SectionContainer(
         title: title,
@@ -276,7 +281,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.labelMedium,
+      subtitleStyle: context.textTheme.bodyMedium,
       circularTrailing: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +344,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.labelMedium,
+      subtitleStyle: context.textTheme.bodyMedium,
       circularTrailing: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -550,6 +555,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         ),
       ),
       _SearchItem(
+        title: appLocalizations.weakNetwork,
+        subtitle: appLocalizations.weakNetworkDesc,
+        category: settingsCategory,
+        leading: const Icon(Icons.signal_cellular_alt_outlined),
+        onTap: (context, _) => _pushPage(
+          context,
+          appLocalizations.advancedSettings,
+          const ProxiesAdvancedSettings(),
+        ),
+      ),
+      _SearchItem(
         title: appLocalizations.application,
         subtitle: appLocalizations.applicationDesc,
         category: settingsCategory,
@@ -591,12 +607,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     ]);
 
     items.addAll([
-      _SearchItem(
-        title: appLocalizations.themeMode,
-        category: themeCategory,
-        onTap: (context, _) =>
-            _pushPage(context, appLocalizations.theme, const ThemeView()),
-      ),
       _SearchItem(
         title: appLocalizations.themeColor,
         category: themeCategory,
@@ -1530,11 +1540,37 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 items: [
                   _ConfigItem(),
                   _OtherSettingItem(),
+                  // T672: weak-network adaptation, explicit
+                  // on the settings page (the same shared
+                  // row the proxies advanced sheet carries)
+                  // — sheet-only placement was undiscoverable
+                  // in the combined11 dual check.
+                  const WeakNetworkItem(),
                   if (system.isAndroid) _AccessItem(),
                   if (system.isWindows) _LoopbackItem(),
                 ],
               ),
               _buildToolboxEntryRow(context),
+              if (tailscaleEntrySupported)
+                _buildDomainSection(
+                  context,
+                  title: appLocalizations.toolsSectionMesh,
+                  items: [
+                    ListItem.next(
+                      title: Text(appLocalizations.tailscale),
+                      subtitle: const TailscaleEntrySubtitle(),
+                      leading: TailscaleMarkIcon(
+                        size: 24,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      delegate: NextDelegate(
+                        title: appLocalizations.tailscale,
+                        builder: (_) => const TailscaleListView(),
+                        blur: false,
+                      ),
+                    ),
+                  ],
+                ),
               _buildDomainSection(
                 context,
                 title: appLocalizations.toolsSectionDataPrivacy,
@@ -1542,6 +1578,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                   _LocaleItem(),
                   ...navigationRows([PageLabel.resources, PageLabel.script]),
                   _BackupItem(),
+                  const _PrivacyModeItem(),
                   _SettingItem(),
                   if (system.isDesktop) _HotkeyItem(),
                   _InfoItem(),
@@ -1581,7 +1618,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             padding: EdgeInsets.only(
               bottom:
                   20.0 +
-                  (isMobileView
+                  (FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0),
               top: 8 + rise,
@@ -1680,6 +1717,30 @@ class _BackupItem extends _ToolsItem {
       delegate: NextDelegate(
         title: appLocalizations.backupAndRecovery,
         builder: (_) => const BackupAndRecovery(),
+      ),
+    );
+  }
+}
+
+class _PrivacyModeItem extends _ToolsItem {
+  const _PrivacyModeItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (context, on, _) => ListItem.switchItem(
+        leading: const Icon(Icons.visibility_off_outlined),
+        title: Text(appLocalizations.privacyMode),
+        subtitle: Text(appLocalizations.privacyModeDesc),
+        trailing: const ProxiesGuideInfoButton(ProxiesGuideSection.privacyMode),
+        delegate: SwitchDelegate(
+          value: on,
+          onChanged: (value) {
+            AppHaptics.toggle();
+            PrivacyMask.enabled.value = value;
+          },
+        ),
       ),
     );
   }
@@ -1880,16 +1941,23 @@ class _HubHeader extends ConsumerWidget {
     final themeId = ref.watch(
       themeSettingProvider.select((state) => state.zodiacTheme),
     );
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
-    );
     final def = resolveZodiacTheme(themeId);
     final locale = Localizations.localeOf(context);
-    final modeLabel = switch (themeMode) {
-      ThemeMode.dark => appLocalizations.dark,
-      ThemeMode.light => appLocalizations.light,
-      ThemeMode.system => appLocalizations.auto,
-    };
+    // Dark only (2026-12-17 rulings): "深色" carries no
+    // information any more, so the status line names the
+    // current theme colour instead — representative colour
+    // name plus its accent value, following the sign.
+    final colorName = (locale.languageCode == 'zh' ? def.nameZh : def.nameEn)
+        .split('·')
+        .last
+        .trim();
+    final accent = def.dark.accent;
+    final hex =
+        '#${(accent.r * 255).round().toRadixString(16).padLeft(2, '0')}'
+                '${(accent.g * 255).round().toRadixString(16).padLeft(2, '0')}'
+                '${(accent.b * 255).round().toRadixString(16).padLeft(2, '0')}'
+            .toUpperCase();
+    final modeLabel = '$colorName $hex';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: CommonCard(

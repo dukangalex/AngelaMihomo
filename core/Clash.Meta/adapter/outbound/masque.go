@@ -164,7 +164,13 @@ func NewMasque(option MasqueOption) (*Masque, error) {
 	outbound.uri = uri
 
 	sni := option.SNI
-	if sni == "" {
+	if sni == "-" {
+		// Explicit no-SNI sentinel (combined23): some entry
+		// paths only reach the MASQUE door with no SNI at
+		// all, and an empty field would silently fall back
+		// to the consumer-masque default below.
+		sni = ""
+	} else if sni == "" {
 		sni = masque.ConnectSNI
 		if l4proxy {
 			sni = masque.L4ConnectSNI
@@ -196,11 +202,20 @@ func NewMasque(option MasqueOption) (*Masque, error) {
 				err = tlsConn.HandshakeContext(ctx)
 				if err != nil {
 					_ = c.Close()
-					return nil, err
+					// Name the outbound in the error (combined22):
+					// as a dialer-proxy middle hop this failure
+					// otherwise surfaces under the exit's name
+					// with no trace of which masque node pinned
+					// wrong, and the app's runtime pin-failure
+					// feedback for the WARP relay keys on it.
+					return nil, fmt.Errorf("%s: %w", outbound.name, err)
 				}
 				return tlsConn, nil
 			},
 			Protocols: protocols,
+			// Match usque: no accept-encoding on the CONNECT-IP
+			// request, and capsule bytes must never be gzip-framed.
+			DisableCompression: true,
 			HTTP2: &http.HTTP2Config{
 				SendPingTimeout: 30 * time.Second,
 			},
@@ -429,6 +444,14 @@ func (w *Masque) startLocked(ctx context.Context) error {
 // Close implements C.ProxyAdapter
 func (w *Masque) Close() error {
 	w.runCancel()
+	if w.h2Transport != nil {
+		// The h2 transport's DialTLSContext closure references
+		// this outbound; without closing idle connections a
+		// replaced MASQUE node can stay rooted by its own
+		// transport pool (and keep the TLS connection buffers)
+		// long after the config that owned it is gone.
+		w.h2Transport.CloseIdleConnections()
+	}
 	if w.tunDevice != nil {
 		w.tunDevice.Close()
 	}

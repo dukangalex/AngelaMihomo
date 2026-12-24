@@ -118,6 +118,13 @@ abstract class CoreState with _$CoreState {
     @JsonKey(name: 'current-profile-name') required String currentProfileName,
     @JsonKey(name: 'bypass-domain') @Default([]) List<String> bypassDomain,
     @JsonKey(name: 'traffic-stats') required TrafficStatsOptions trafficStats,
+    @JsonKey(name: 'delay-history') @Default(false) bool delayHistory,
+    @JsonKey(name: 'smart-pick') @Default(false) bool smartPick,
+    @JsonKey(name: 'smart-network') @Default(false) bool smartNetwork,
+    @JsonKey(name: 'smart-sensitivity')
+    @Default('balanced')
+    String smartSensitivity,
+    @JsonKey(name: 'network-key') @Default('') String networkKey,
   }) = _CoreState;
 
   factory CoreState.fromJson(Map<String, Object?> json) =>
@@ -140,7 +147,6 @@ abstract class AndroidVpnOptions with _$AndroidVpnOptions {
     @Default([]) List<String> excludePackage,
     @Default('config') String routeMode,
     required String dnsServerAddress,
-    @Default('') String dnsServerAddress6,
     @Default(false) bool dozeSuspend,
     @Default(9000) int mtu,
   }) = _AndroidVpnOptions;
@@ -333,11 +339,20 @@ abstract class CoreStatus with _$CoreStatus {
     @Default(0) int goroutines,
     @JsonKey(name: 'heap-objects') @Default(0) int heapObjects,
     @JsonKey(name: 'last-gc') @Default(0) int lastGC,
+    @JsonKey(name: 'heap-alloc') @Default(0) int heapAlloc,
+    @JsonKey(name: 'next-gc') @Default(0) int nextGC,
+    @JsonKey(name: 'num-gc') @Default(0) int numGC,
+    @JsonKey(name: 'gc-cpu-permille') @Default(0) int gcCpuPermille,
     @Default(0) int rules,
     @Default(0) int proxies,
     @JsonKey(name: 'proxy-groups') @Default(0) int proxyGroups,
     @JsonKey(name: 'rule-providers') @Default(0) int ruleProviders,
     @JsonKey(name: 'proxy-providers') @Default(0) int proxyProviders,
+    @JsonKey(name: 'rule-provider-entries') @Default(0) int ruleProviderEntries,
+    @JsonKey(name: 'proxy-provider-proxies') @Default(0) int proxyProviderProxies,
+    @Default(0) int connections,
+    @JsonKey(name: 'log-history') @Default(0) int logHistory,
+    @JsonKey(name: 'request-history') @Default(0) int requestHistory,
     @JsonKey(name: 'geodata-use') @Default('None') String geodataUse,
     @Default('') String version,
   }) = _CoreStatus;

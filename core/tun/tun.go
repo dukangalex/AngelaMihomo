@@ -54,9 +54,6 @@ func Start(fd int, device string, stack constant.TUNStack, dnsMode string, disab
 
 	var dnsHijack []string
 	dnsHijack = append(dnsHijack, net.JoinHostPort(state.GetDnsServerAddress(), "53"))
-	if ipv6Enabled {
-		dnsHijack = append(dnsHijack, net.JoinHostPort(state.GetDnsServerAddress6(), "53"))
-	}
 
 	validMtu := mtu
 	if validMtu < 1280 || validMtu > 65535 {

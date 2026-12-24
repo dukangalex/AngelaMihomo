@@ -1,5 +1,6 @@
 /// Runtime config changes. The saved subscription is not touched.
 const explicitChainGroup = '链式落地';
+const explicitChainEntryGroup = '链式入口';
 
 /// T556: the default proxy group's name — the group the
 /// default-alignment rules single out (same name as
@@ -97,6 +98,11 @@ bool applyChainPolicy(
   }
   if (hasEntry && target != null) {
     target['dialer-proxy'] = entryName;
+    // Chained MASQUE must ride h2 (mirrors core patchProxies): the
+    // default QUIC transport needs UDP the entry cannot carry.
+    if (target['type']?.toString().toLowerCase() == 'masque') {
+      target['network'] = 'h2';
+    }
     return true;
   }
 
@@ -106,11 +112,45 @@ bool applyChainPolicy(
     (group) => group is Map && group['name']?.toString() == explicitChainGroup,
   );
   if (!exists) {
-    list.add({
+    // Group order: the chain landing sits immediately below the
+    // default proxy group (mirrors core/patch.go); every other
+    // group keeps its relative order. Without a default proxy
+    // group it goes last, as before.
+    final chainGroup = {
       'name': explicitChainGroup,
       'type': 'relay',
       'proxies': [entryName, landingName],
-    });
+    };
+    final defaultIndex = list.indexWhere(
+      (group) => group is Map && group['name']?.toString() == defaultProxyGroup,
+    );
+    if (defaultIndex >= 0) {
+      list.insert(defaultIndex + 1, chainGroup);
+    } else {
+      list.add(chainGroup);
+    }
+  } else {
+    // An existing chain group elsewhere in the list moves to
+    // right below the default proxy group.
+    final chainIndex = list.indexWhere(
+      (group) =>
+          group is Map && group['name']?.toString() == explicitChainGroup,
+    );
+    final defaultIndex = list.indexWhere(
+      (group) => group is Map && group['name']?.toString() == defaultProxyGroup,
+    );
+    if (chainIndex >= 0 &&
+        defaultIndex >= 0 &&
+        chainIndex != defaultIndex + 1) {
+      final chainGroup = list.removeAt(chainIndex);
+      final insertAt =
+          list.indexWhere(
+            (group) =>
+                group is Map && group['name']?.toString() == defaultProxyGroup,
+          ) +
+          1;
+      list.insert(insertAt, chainGroup);
+    }
   }
   // T40: region groups (a select group whose members include its
   // paired "<name>-自动选择" url-test group, the converter's region

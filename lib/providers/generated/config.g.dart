@@ -873,7 +873,7 @@ final class ScriptStateProvider
   }
 }
 
-String _$scriptStateHash() => r'2ecf9684f97024cd953e1ebb69ee08b44b35b0e4';
+String _$scriptStateHash() => r'f4316b1091e950f2af3571c0865a4ce0ae236dee';
 
 abstract class _$ScriptState extends $Notifier<ScriptProps> {
   ScriptProps build();
@@ -1146,6 +1146,373 @@ abstract class _$HealthCheckTimeout extends $Notifier<int> {
             as $ClassProviderElement<
               AnyNotifier<int, int>,
               int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(TestInterval)
+final testIntervalProvider = TestIntervalProvider._();
+
+final class TestIntervalProvider extends $NotifierProvider<TestInterval, int?> {
+  TestIntervalProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'testIntervalProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$testIntervalHash();
+
+  @$internal
+  @override
+  TestInterval create() => TestInterval();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$testIntervalHash() => r'0b0af776fcfe01e3d63bbcb4ef6960a92b0f8298';
+
+abstract class _$TestInterval extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(TestTolerance)
+final testToleranceProvider = TestToleranceProvider._();
+
+final class TestToleranceProvider
+    extends $NotifierProvider<TestTolerance, int?> {
+  TestToleranceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'testToleranceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$testToleranceHash();
+
+  @$internal
+  @override
+  TestTolerance create() => TestTolerance();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$testToleranceHash() => r'f39c9c2b414e4fa39645238cefc643e1114a02a9';
+
+abstract class _$TestTolerance extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(WeakNetworkEnabled)
+final weakNetworkEnabledProvider = WeakNetworkEnabledProvider._();
+
+final class WeakNetworkEnabledProvider
+    extends $NotifierProvider<WeakNetworkEnabled, bool> {
+  WeakNetworkEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'weakNetworkEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$weakNetworkEnabledHash();
+
+  @$internal
+  @override
+  WeakNetworkEnabled create() => WeakNetworkEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$weakNetworkEnabledHash() =>
+    r'599b46dd15e85bdada0ede1c6894d89f0759665b';
+
+abstract class _$WeakNetworkEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(DelayHistoryEnabled)
+final delayHistoryEnabledProvider = DelayHistoryEnabledProvider._();
+
+final class DelayHistoryEnabledProvider
+    extends $NotifierProvider<DelayHistoryEnabled, bool> {
+  DelayHistoryEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'delayHistoryEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$delayHistoryEnabledHash();
+
+  @$internal
+  @override
+  DelayHistoryEnabled create() => DelayHistoryEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$delayHistoryEnabledHash() =>
+    r'a28c386d0694dfa33afbb25b1f17129b2b2856c4';
+
+abstract class _$DelayHistoryEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(SmartTakeoverEnabled)
+final smartTakeoverEnabledProvider = SmartTakeoverEnabledProvider._();
+
+final class SmartTakeoverEnabledProvider
+    extends $NotifierProvider<SmartTakeoverEnabled, bool> {
+  SmartTakeoverEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'smartTakeoverEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$smartTakeoverEnabledHash();
+
+  @$internal
+  @override
+  SmartTakeoverEnabled create() => SmartTakeoverEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$smartTakeoverEnabledHash() =>
+    r'a83a852c1e57f420c9d5d5f187a71f1524485877';
+
+abstract class _$SmartTakeoverEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(SmartNetworkEnabled)
+final smartNetworkEnabledProvider = SmartNetworkEnabledProvider._();
+
+final class SmartNetworkEnabledProvider
+    extends $NotifierProvider<SmartNetworkEnabled, bool> {
+  SmartNetworkEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'smartNetworkEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$smartNetworkEnabledHash();
+
+  @$internal
+  @override
+  SmartNetworkEnabled create() => SmartNetworkEnabled();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$smartNetworkEnabledHash() =>
+    r'76f1f129dfd465b1e0b07da8c38d1368b6f1e7d6';
+
+abstract class _$SmartNetworkEnabled extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(SmartSensitivity)
+final smartSensitivityProvider = SmartSensitivityProvider._();
+
+final class SmartSensitivityProvider
+    extends $NotifierProvider<SmartSensitivity, String> {
+  SmartSensitivityProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'smartSensitivityProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$smartSensitivityHash();
+
+  @$internal
+  @override
+  SmartSensitivity create() => SmartSensitivity();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$smartSensitivityHash() => r'59af41153414e8818bee439ad0f93041a271153f';
+
+abstract class _$SmartSensitivity extends $Notifier<String> {
+  String build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String, String>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String, String>,
+              String,
               Object?,
               Object?
             >;

@@ -19,3 +19,12 @@ core/toolbox/local_ping_test.go: t.Skip -- ICMP sockets may be unpermitted on th
 core/toolbox/toolbox_test.go: t.Skip -- needs ANGELAMIHOMO_BUNDLE_MRS pointing at a real BundleMRS.7z; opt-in local verification only
 core/rust_rule_shadow_test.go: t.Skip -- needs ANGELA_GEO_TEST_DIR pointing at a real geoip.metadb; opt-in local verification only
 core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
+core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
+core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
+core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
+core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
+test/common/managed_quic_option_keys_test.dart: skip: nativeLib.existsSync( -- script-engine native library is not built in the Linux CI legs; end-to-end managed-script cases run where the library is built
+core/toolbox/mrs_lookup_test.go: t.Skip -- needs MRS_REAL=1 with a real extracted MRS bundle; opt-in local verification only
+core/toolbox/mrs_lookup_test.go: t.Skip -- needs MRS_DIR pointing at an extracted asn bundle; opt-in local verification only
+core/chain_mediator_synthetic_test.go: t.Skip -- synthetic mediator suite needs real UDP sockets; opt-in via ANGELA_SYNTHETIC_MEDIATOR=1, verified on desktop rig
+core/memleak_long_test.go: t.Skip -- long memory churn regression is opt-in via MEMLEAK_LONG=1; too slow for CI, run locally per batch

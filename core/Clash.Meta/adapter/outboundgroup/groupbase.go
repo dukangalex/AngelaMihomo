@@ -31,6 +31,8 @@ type GroupBase struct {
 	failedTimes       int
 	failedTime        time.Time
 	failedTesting     atomic.Bool
+	retesting         bool
+	retestTime        time.Time
 	testTimeout       int
 	maxFailedTimes    int
 	emptyFallback     C.Proxy
@@ -278,33 +280,28 @@ func (gb *GroupBase) onDialFailed(adapterType C.AdapterType, err error, fn func(
 		}
 
 		gb.failedTestMux.Lock()
-		defer gb.failedTestMux.Unlock()
+		activate := gb.recordDialFailure(time.Now())
+		failedTimes := gb.failedTimes
+		gb.failedTestMux.Unlock()
 
-		gb.failedTimes++
-		if gb.failedTimes == 1 {
-			log.Debugln("ProxyGroup: %s first failed", gb.Name())
-			gb.failedTime = time.Now()
+		if activate {
+			log.Warnln("because %s failed multiple times, activate health check", gb.Name())
+			// fn (healthCheck) takes failedTestMux itself; it must
+			// run outside the lock.
+			fn()
 		} else {
-			if time.Since(gb.failedTime) > time.Duration(gb.testTimeout)*time.Millisecond {
-				gb.failedTimes = 0
-				return
-			}
-
-			log.Debugln("ProxyGroup: %s failed count: %d", gb.Name(), gb.failedTimes)
-			if gb.failedTimes >= gb.maxFailedTimes {
-				log.Warnln("because %s failed multiple times, activate health check", gb.Name())
-				fn()
-			}
+			log.Debugln("ProxyGroup: %s failed count: %d", gb.Name(), failedTimes)
 		}
 	}()
 }
 
 func (gb *GroupBase) healthCheck() {
-	if gb.failedTesting.Load() {
+	// Single-flight: concurrent dial failures must not run two
+	// health checks (or reset failedTimes) at once.
+	if !gb.failedTesting.CompareAndSwap(false, true) {
 		return
 	}
 
-	gb.failedTesting.Store(true)
 	wg := sync.WaitGroup{}
 	for _, proxyProvider := range gb.providers {
 		wg.Add(1)
@@ -316,11 +313,15 @@ func (gb *GroupBase) healthCheck() {
 	}
 
 	wg.Wait()
-	gb.failedTesting.Store(false)
+	gb.failedTestMux.Lock()
 	gb.failedTimes = 0
+	gb.failedTestMux.Unlock()
+	gb.failedTesting.Store(false)
 }
 
 func (gb *GroupBase) onDialSuccess() {
+	gb.failedTestMux.Lock()
+	defer gb.failedTestMux.Unlock()
 	if !gb.failedTesting.Load() {
 		gb.failedTimes = 0
 	}

@@ -108,14 +108,28 @@ class ConnectionsView extends ConsumerStatefulWidget {
   /// CommonScaffold, no own summary band) — the host page owns the
   /// scaffold, the app-bar search (routed to the same providers)
   /// and the summary band. The view's app-bar actions move into
-  /// its tab row so no action is lost, and the proxy/direct route
-  /// filter facet applies only in this mode.
+  /// the second filter row (with the proxy/direct facet) so no
+  /// action is lost, and that facet applies only in this mode.
   final bool embedded;
+
+  /// Host-supplied compact search box. With [headerFacet] it
+  /// forms the second of the two filter rows (trajectory page):
+  /// search, proxy/direct facet and the embedded actions share
+  /// that one row under the active/closed/all + UDP row.
+  final Widget? headerSearch;
+
+  /// Host-supplied proxy/direct facet, on the same second
+  /// filter row as [headerSearch]; the embedded actions
+  /// (close all / sort, clear / auto-scroll) ride at the end
+  /// of that same row.
+  final Widget? headerFacet;
 
   const ConnectionsView({
     super.key,
     this.respectCurrentPage = true,
     this.embedded = false,
+    this.headerSearch,
+    this.headerFacet,
   });
 
   @override
@@ -128,6 +142,11 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Timer? _timer;
   ProviderSubscription? _pageLabelSubscription;
   var _isScrolling = false;
+
+  double get _bottomReserve =>
+      widget.embedded && FloatingBottomBarScope.has(context)
+      ? getFloatingBottomBarReserveHeight(context)
+      : 0;
   var _isTrackingRequests = false;
   var _isUpdating = false;
   var _needsUpdate = false;
@@ -453,22 +472,32 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     }
   }
 
-  List<Widget> _buildActions() {
+  /// [compact] trims the buttons to the filter row's height
+  /// when they ride in the embedded two-row filter block
+  /// instead of an app bar.
+  List<Widget> _buildActions({bool compact = false}) {
+    ButtonStyle? style({bool highlighted = false}) {
+      if (!compact && !highlighted) return null;
+      return IconButton.styleFrom(
+        minimumSize: compact ? const Size.square(40) : null,
+        padding: compact ? const EdgeInsets.all(8) : null,
+        tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+        backgroundColor: highlighted
+            ? context.colorScheme.secondaryContainer
+            : null,
+      );
+    }
+
     if (_tab == _ConnectionsTab.closed) {
       return [
         IconButton(
+          style: style(),
           onPressed: _handleClearClosed,
           tooltip: appLocalizations.clear,
           icon: const Icon(Icons.delete_sweep_outlined),
         ),
         IconButton(
-          style: _autoScrollToEnd
-              ? ButtonStyle(
-                  backgroundColor: WidgetStatePropertyAll(
-                    context.colorScheme.secondaryContainer,
-                  ),
-                )
-              : null,
+          style: style(highlighted: _autoScrollToEnd),
           onPressed: _toggleAutoScroll,
           tooltip: appLocalizations.autoScroll,
           icon: const Icon(Icons.vertical_align_top_outlined),
@@ -477,11 +506,13 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     }
     return [
       IconButton(
+        style: style(),
         onPressed: _handleCloseAll,
         tooltip: appLocalizations.closeAll,
         icon: const Icon(Icons.delete_sweep_outlined),
       ),
       IconButton(
+        style: style(),
         tooltip: appLocalizations.connectionsSort,
         onPressed: _handleSort,
         icon: const Icon(Icons.sort),
@@ -512,47 +543,50 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         ).length;
         final udpOnly = ref.watch(connectionsUdpOnlyProvider);
         const tabs = _ConnectionsTab.values;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Row(
-            children: [
-              Row(
-                spacing: 2,
-                children: [
-                  for (final tab in tabs)
-                    SegmentButton(
-                      selected: tab == _tab,
-                      first: tab == tabs.first,
-                      last: tab == tabs.last,
-                      label: switch (tab) {
-                        _ConnectionsTab.active =>
-                          '${appLocalizations.connectionsActive} $activeCount',
-                        _ConnectionsTab.closed =>
-                          '${appLocalizations.connectionsClosed} $closedCount',
-                        _ConnectionsTab.all => appLocalizations.categoryAll,
-                      },
-                      onTap: () => _handleTabChanged(tab),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 8),
-              SegmentButton(
-                selected: udpOnly,
-                leading: const Icon(Icons.stream_rounded),
-                label: 'UDP',
-                onTap: () =>
-                    ref.read(connectionsUdpOnlyProvider.notifier).toggle(),
-              ),
-              // Embedded mode has no app bar of its own: the actions
-              // that normally live there (close all / sort on the
-              // active side, clear / auto-scroll on the closed side)
-              // ride at the end of this row instead.
-              if (widget.embedded) ...[
-                const SizedBox(width: 8),
-                ..._buildActions(),
+        // First of the two filter rows (user 2026-12-20:
+        // two rows are enough): active/closed/all and UDP
+        // always share this one row. Long locales and large
+        // counts scale the whole row down a touch instead of
+        // wrapping UDP onto a row of its own or truncating a
+        // label — every chip stays complete and reachable.
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 3),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 2,
+                  children: [
+                    for (final tab in tabs)
+                      SegmentButton(
+                        selected: tab == _tab,
+                        first: tab == tabs.first,
+                        last: tab == tabs.last,
+                        label: switch (tab) {
+                          _ConnectionsTab.active =>
+                            '${appLocalizations.connectionsActive} $activeCount',
+                          _ConnectionsTab.closed =>
+                            '${appLocalizations.connectionsClosed} $closedCount',
+                          _ConnectionsTab.all => appLocalizations.categoryAll,
+                        },
+                        onTap: () => _handleTabChanged(tab),
+                      ),
+                  ],
+                ),
+                SegmentButton(
+                  selected: udpOnly,
+                  leading: const Icon(Icons.stream_rounded),
+                  label: 'UDP',
+                  onTap: () =>
+                      ref.read(connectionsUdpOnlyProvider.notifier).toggle(),
+                ),
               ],
-            ],
+            ),
           ),
         );
       },
@@ -633,7 +667,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         scrollCacheExtent: cacheExtent,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            padding: EdgeInsets.only(
+              top: 8 + floatingTopBarReserve(context),
+              bottom: 16 + _bottomReserve,
+            ),
             sliver: SliverFixedExtentList(
               itemExtent: TrackerInfoItem.height + 1,
               delegate: SliverChildBuilderDelegate(
@@ -873,7 +910,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         scrollCacheExtent: cacheExtent,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            padding: EdgeInsets.only(
+              top: 8 + floatingTopBarReserve(context),
+              bottom: 16 + _bottomReserve,
+            ),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
@@ -1016,6 +1056,31 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         // summary band; the stock band stays for standalone use.
         if (!widget.embedded) _buildSummary(),
         _buildTabs(),
+        // Embedded filter block, second row (user 2026-12-20:
+        // two rows are enough): the host's search box takes
+        // whatever width is left, then the proxy/direct facet
+        // and this view's actions — all on the one row under
+        // the tabs + UDP row above. The search box is the
+        // only flexible part, so no label truncates and
+        // nothing wraps to a third row.
+        if (widget.embedded &&
+            (widget.headerSearch != null || widget.headerFacet != null))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 3, 16, 8),
+            child: Row(
+              children: [
+                if (widget.headerSearch != null)
+                  Expanded(child: widget.headerSearch!)
+                else
+                  const Spacer(),
+                if (widget.headerFacet != null) ...[
+                  const SizedBox(width: 8),
+                  widget.headerFacet!,
+                ],
+                ..._buildActions(compact: true),
+              ],
+            ),
+          ),
         Expanded(
           child: switch (_tab) {
             _ConnectionsTab.active => _buildActiveList(),

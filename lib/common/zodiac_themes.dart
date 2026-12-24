@@ -13,6 +13,31 @@ part 'zodiac_themes_data.dart';
 /// for any missing or unknown selection.
 const zodiacDefaultThemeId = 'sagittarius';
 
+/// De-haze (user ruling 2026-12-16: 首页背景底色去雾，
+/// 提高通透与饱和、减灰雾，主题色调不变只更清透）:
+/// the same hue and (nearly) the same lightness,
+/// with the saturation lifted so the theme colour
+/// reads clear instead of grey-washed. Alpha is
+/// preserved; achromatic colours (pure black
+/// included) pass through unchanged. Applied at
+/// paint time to the backdrop's gradient/glows and
+/// the homepage module faces — the token tables
+/// themselves are untouched, so every contrast
+/// account taken against the tokens still holds
+/// (lightness moves by at most 1.5% of the distance
+/// from mid-grey, away from it).
+Color dehazedColor(Color color, {double saturationBoost = 1.3}) {
+  final hsl = HSLColor.fromColor(color);
+  if (hsl.saturation == 0) return color;
+  return hsl
+      .withSaturation((hsl.saturation * saturationBoost).clamp(0.0, 1.0))
+      .withLightness(
+        (hsl.lightness + (hsl.lightness - 0.5) * 0.03).clamp(0.0, 1.0),
+      )
+      .toColor()
+      .withValues(alpha: color.a);
+}
+
 enum ZodiacSkeleton { immersive, layered, eastern, vibrant, paper, console }
 
 enum ZodiacGlowPos { topRight, centerLeft }
@@ -111,51 +136,18 @@ class ZodiacVariant {
     required this.glows,
   });
 
-  /// T607 (user ruling 2026-12-09): the surface anchor. Module and
-  /// card SURFACES no longer follow the selected constellation —
-  /// light surfaces come from one fixed family, dark surfaces from
-  /// another (see [surfaceAnchorFor]) — while the page background
-  /// and every accent keep following the selection. This variant
-  /// takes its surface set (surface, surfaceVariant, navBar and the
-  /// surface ink set textPrimary / textSecondary / outline, which
-  /// must stay same-source with the surfaces or contrast is
-  /// unprovable) from [anchor]; every other token stays its own.
-  ZodiacVariant withSurfaceAnchor(ZodiacVariant anchor) {
-    return ZodiacVariant(
-      background: background,
-      surface: anchor.surface,
-      surfaceVariant: anchor.surfaceVariant,
-      primary: primary,
-      secondary: secondary,
-      accent: accent,
-      onPrimary: onPrimary,
-      textPrimary: anchor.textPrimary,
-      textSecondary: anchor.textSecondary,
-      outline: anchor.outline,
-      success: success,
-      warning: warning,
-      error: error,
-      navBar: anchor.navBar,
-      selected: selected,
-      hero: hero,
-      glow: glow,
-      glows: glows,
-    );
-  }
-
   /// T610: the pure-black background transform. Only the background
   /// layer changes: the background becomes a pure-black solid and
   /// the glow layer is cleared (glow spots are background-layer
   /// artwork — coloured patches floating on black would defeat the
   /// "pure black" the switch promises). Every other token — the
-  /// anchored surface set (surface / surfaceVariant / navBar /
+  /// surface set (surface / surfaceVariant / navBar /
   /// textPrimary / textSecondary / outline) and every accent
   /// (primary / secondary / accent / selected / hero / semantic
   /// colours) — stays byte-identical. Callers gate this on dark
   /// brightness plus the user's pureBlack switch; the transform
-  /// itself is unconditional so the composition order stays in one
-  /// place ([resolveAnchoredVariant]: surface anchor first, this
-  /// transform second).
+  /// itself is unconditional so the composition stays in one
+  /// place ([resolveVariant]).
   ZodiacVariant withPureBlackBackground() {
     return ZodiacVariant(
       background: const ZodiacPaint.solid(Color(0xFF000000)),
@@ -307,11 +299,10 @@ class ZodiacThemeDef {
   final ZodiacSkeleton skeleton;
   final ZodiacConstellation constellation;
 
-  /// The theme's light variant (Material light slot).
-  final ZodiacVariant light;
-
-  /// The theme's dark variant (Material dark slot) — the canonical
-  /// set the family shipped as its only set between T151 and T298.
+  /// The theme's dark variant — the only variant (user ruling
+  /// 2026-12-17: 去掉浅态，只留深色). A stored light selection
+  /// migrates to the same sign's dark variant by construction:
+  /// the sign id is unchanged and there is nothing else to pick.
   final ZodiacVariant dark;
 
   const ZodiacThemeDef({
@@ -321,13 +312,12 @@ class ZodiacThemeDef {
     required this.nameEn,
     required this.skeleton,
     this.constellation = ZodiacConstellation.empty,
-    required this.light,
     required this.dark,
   });
 
-  /// The variant for a resolved [brightness].
-  ZodiacVariant variantFor(Brightness brightness) =>
-      brightness == Brightness.light ? light : dark;
+  /// The variant for a resolved [brightness]: dark only, the
+  /// parameter stays so callers need no special case.
+  ZodiacVariant variantFor(Brightness brightness) => dark;
 }
 
 /// All twelve themes in zodiac order (doc section 5.1).
@@ -341,47 +331,29 @@ const zodiacSeriesNameEn = 'Starry Sea · The Twelve Constellations';
 ZodiacThemeDef get zodiacDefaultTheme =>
     zodiacThemeDefs.firstWhere((theme) => theme.id == zodiacDefaultThemeId);
 
-/// The surface-anchor source for a brightness (T607, user ruling
-/// 2026-12-09, in the user's own words: 「主题的意思是屏幕底色，
-/// 模块是：浅态时，模块色调用雨过天青。深态时，模块色调用祭蓝
-/// 深沉」): light module surfaces are anchored to gemini
-/// （雨过天青）, dark module surfaces to pisces （祭蓝深沉）. The
-/// theme selection governs the screen background only — the page
-/// background is NOT anchored, it keeps following the selected
-/// constellation. (A same-day detour that anchored both modes to
-/// sagittarius 茶叶末 was a misreading and was reverted before
-/// merge; the default theme stays sagittarius, permanently.)
-ZodiacVariant surfaceAnchorFor(Brightness brightness) =>
-    brightness == Brightness.light
-    ? resolveZodiacTheme('gemini').light
-    : resolveZodiacTheme('pisces').dark;
-
-/// The one shared variant-resolution helper (T607+T610): every
-/// funnel that turns a theme definition into the variant the app
-/// actually paints — the production [resolveAppTheme] path and the
+/// The one shared variant-resolution helper: every funnel that
+/// turns a theme definition into the variant the app actually
+/// paints — the production [resolveAppTheme] path and the
 /// bench/test [ZodiacThemeExtension.of] path — composes its
-/// transforms here, in a fixed order, so the two paths can never
-/// drift apart again:
+/// transforms here so the two paths can never drift apart.
 ///
-/// 1. the surface anchor (T607: light surfaces from gemini
-///    雨过天青， dark surfaces from pisces 祭蓝深沉 — the theme
-///    governs the screen background, module surfaces are anchored);
-/// 2. the pure-black background (T610), dark brightness only and
-///    only when the user's pureBlack switch is on.
-///
-/// Callers that need a theme's OWN surfaces (the theme picker's
-/// per-theme preview cards) read def.variantFor directly and stay
-/// un-anchored.
-ZodiacVariant resolveAnchoredVariant(
+/// Representative-colour edition (user ruling 2026-12-14): a
+/// theme's own surfaces paint as authored — module surfaces are
+/// each sign's background hue stepped down (see
+/// zodiac_themes_data.dart), so the T607 surface anchor (light
+/// surfaces from gemini, dark from pisces) is retired. The only
+/// remaining transform is the pure-black background (T610), dark
+/// brightness only and only when the user's pureBlack switch is
+/// on.
+ZodiacVariant resolveVariant(
   ZodiacVariant variant,
   Brightness brightness, {
   bool pureBlack = false,
 }) {
-  final anchored = variant.withSurfaceAnchor(surfaceAnchorFor(brightness));
   if (pureBlack && brightness == Brightness.dark) {
-    return anchored.withPureBlackBackground();
+    return variant.withPureBlackBackground();
   }
-  return anchored;
+  return variant;
 }
 
 /// Resolves a stored selection; unknown or missing ids fall back to the
@@ -427,11 +399,10 @@ class ZodiacThemeExtension extends ThemeExtension<ZodiacThemeExtension> {
     return ZodiacThemeExtension(
       themeId: def.id,
       skeleton: def.skeleton,
-      // T610: the same shared composition the production funnel
-      // (resolveAppTheme) runs — surface anchor first (T607),
-      // pureBlack second — via [resolveAnchoredVariant], so bench
+      // The same shared composition the production funnel
+      // (resolveAppTheme) runs via [resolveVariant], so bench
       // and test paths paint exactly what the app paints.
-      variant: resolveAnchoredVariant(
+      variant: resolveVariant(
         def.variantFor(brightness),
         brightness,
         pureBlack: pureBlack,
@@ -682,7 +653,11 @@ class ZodiacBackdrop extends StatelessWidget {
   const ZodiacBackdrop({super.key, this.showGuardian = true});
 
   @override
-  Widget build(BuildContext context) => const _ZodiacBackdropField();
+  Widget build(BuildContext context) =>
+      // Static per theme (gradient + glow spots): cache it as
+      // its own layer so page slides/fades composite it
+      // instead of re-rastering full-screen gradients.
+      const RepaintBoundary(child: _ZodiacBackdropField());
 }
 
 /// The painted backdrop itself — see [ZodiacBackdrop].
@@ -692,16 +667,58 @@ class _ZodiacBackdropField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zodiac = context.zodiac;
-    if (zodiac == null) return const SizedBox.expand();
+    // Opaque even without a zodiac variant: a transparent page
+    // backdrop lets the covered page's text ghost through
+    // during the slide transition.
+    if (zodiac == null) {
+      return ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: const SizedBox.expand(),
+      );
+    }
     final variant = zodiac.variant;
     final background = variant.background;
+    // Desktop polish (2026-12-20, user: 桌面背景偏亮
+    // 偏艳、卡面与背景糊成一片): on desktop-class
+    // widths the glow spots cover far more ground
+    // than on the phone and the de-haze saturation
+    // lift reads garish at that size, so the field
+    // mutes — a gentler saturation lift and quieter
+    // glows — while the phone field keeps the
+    // 2026-12-16 de-hazed values exactly. 600 is
+    // maxMobileWidth, the app's phone/desktop line.
+    final desktopField = MediaQuery.sizeOf(context).width > 600;
+    final fieldBoost = desktopField ? 1.12 : 1.35;
+    // The desktop field also sits a step deeper so
+    // the deepened cards float on it by lightness
+    // (the phone's muted ground), never merging.
+    Color fieldColor(Color c) {
+      final clear = dehazedColor(c, saturationBoost: fieldBoost);
+      return desktopField
+          ? Color.lerp(clear, const Color(0xFF000000), 0.14)!
+          : clear;
+    }
+
     return Stack(
       fit: StackFit.expand,
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: background.isGradient ? null : variant.backgroundBase,
-            gradient: background.isGradient ? background.gradient : null,
+            color: background.isGradient
+                ? null
+                : dehazedColor(
+                    variant.backgroundBase,
+                    saturationBoost: fieldBoost,
+                  ),
+            gradient: background.isGradient
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      for (final stop in background.stops!) fieldColor(stop),
+                    ],
+                  )
+                : null,
           ),
         ),
         // T339 (light scheme, DESIGN-LANGUAGE section six): on
@@ -720,7 +737,12 @@ class _ZodiacBackdropField extends StatelessWidget {
                         ? const Alignment(0.85, -0.85)
                         : const Alignment(-0.9, 0.1),
                     radius: 0.9,
-                    colors: [spot.color, spot.color.withValues(alpha: 0)],
+                    colors: [
+                      dehazedColor(spot.color).withValues(
+                        alpha: spot.color.a * (desktopField ? 0.55 : 1.0),
+                      ),
+                      spot.color.withValues(alpha: 0),
+                    ],
                   ),
                 ),
               ),

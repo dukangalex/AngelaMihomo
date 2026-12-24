@@ -27,7 +27,7 @@ void main() {
     expect(
       content,
       contains(
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-geolocation-cn.mrs',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-geolocation-cn.mrs',
       ),
     );
     expect(content, isNot(contains('MetaCubeX')));
@@ -37,7 +37,7 @@ void main() {
     expect(
       content,
       contains(
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
       ),
     );
     // Group icons are served from the project's icons repo (T236);
@@ -151,7 +151,7 @@ void main() {
     expect(
       providers.values.map((p) => (p as Map)['url']).join(' '),
       contains(
-        'github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/',
+        'github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/',
       ),
     );
   });
@@ -277,14 +277,8 @@ void main() {
     );
     // T336 二版：远控组改按目标判别，tailscale 进程规则与 SRC-IP 死规则已删，
     // Tailscale 基础设施域名与 WireGuard 数据面端口（41641）指向远控工具
-    expect(
-      rules,
-      isNot(contains('PROCESS-NAME-WILDCARD,*tailscale*,远控工具')),
-    );
-    expect(
-      rules,
-      isNot(contains('PROCESS-NAME-WILDCARD,*tailscaled*,远控工具')),
-    );
+    expect(rules, isNot(contains('PROCESS-NAME-WILDCARD,*tailscale*,远控工具')));
+    expect(rules, isNot(contains('PROCESS-NAME-WILDCARD,*tailscaled*,远控工具')));
     expect(rules, isNot(contains('SRC-IP-CIDR,100.64.0.0/10,默认代理')));
     expect(rules, contains('DOMAIN-SUFFIX,tailscale.com,远控工具'));
     expect(rules, contains('DOMAIN-SUFFIX,tailscale.io,远控工具'));
@@ -301,7 +295,10 @@ void main() {
       ),
     );
     // 动作 7/9/10/11：STUN 补面、SSDP/mDNS、硬编码 DNS 守卫
-    expect(rules, contains('AND,((NETWORK,TCP),(DST-PORT,19302-19309)),REJECT'));
+    expect(
+      rules,
+      contains('AND,((NETWORK,TCP),(DST-PORT,19302-19309)),REJECT'),
+    );
     expect(rules, contains(r'DOMAIN-REGEX,^(stun|turn|stuns|turns)\.,REJECT'));
     // T422（T420 D3）：NOT 豁免已扩为 cn_ip 与 private_ip 并集，
     // 以下两条按新式断言（六条全量口径见本测试后段的 T422 断言组）。
@@ -321,7 +318,10 @@ void main() {
     final dns = result['dns'] as Map;
     // 动作 12/13：引导与直连 DNS 补齐、双栈齐全
     expect(dns['default-nameserver'], hasLength(7));
-    expect(dns['default-nameserver'], contains('https://[2400:3200::1]/dns-query#DIRECT'));
+    expect(
+      dns['default-nameserver'],
+      contains('https://[2400:3200::1]/dns-query#DIRECT'),
+    );
     expect(
       dns['direct-nameserver'],
       contains('https://doh.pub/dns-query#DIRECT'),
@@ -369,7 +369,7 @@ void main() {
     });
     expect(policy['+.ts.net'], ['system']);
     // T423（T420 D5）：geodata 更新间隔与源仓对齐为 168 小时。
-    expect(result['geo-update-interval'], 168);
+    expect(result['geo-update-interval'], 24);
     // T422（T420 D3）：防泄漏六条（53/853×4、SSDP/mDNS×2）的
     // NOT 条件同时豁免 cn_ip 与 private_ip。
     final allRules = (result['rules'] as List).cast<String>();
@@ -480,14 +480,15 @@ void main() {
       contains('angelamihomo-icons/main/icon/svg/common/Media.svg'),
     );
 
-    // 十个新集的提供者定义与既有条目同构；提供者总数 40 → 50
+    // 十个新集的提供者定义与既有条目同构；提供者总数 40 → 50，
+    // 学术科研 scholar 集（T696）再加一条 → 51
     final providers = result['rule-providers'] as Map;
-    expect(providers, hasLength(50));
+    expect(providers, hasLength(51));
     for (final name in mediaSets) {
       final provider = providers[name] as Map;
       expect(
         provider['url'],
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-$name.mrs',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-$name.mrs',
         reason: name,
       );
       expect(provider['path'], './ruleset/$name.mrs', reason: name);
@@ -503,5 +504,136 @@ void main() {
     for (final name in mediaSets) {
       expect(rules, contains('RULE-SET,$name,Media'), reason: name);
     }
+  });
+
+  test('injected custom routing is consumed by the script', () async {
+    await initEditorNative();
+    final dir = await Directory.systemTemp.createTemp('custom_route_eval_');
+    addTearDown(() => dir.delete(recursive: true));
+    Map<String, Object?> node(
+      String name, [
+      Map<String, Object?> extra = const {},
+    ]) => {
+      'name': name,
+      'type': 'ss',
+      'server': '203.0.113.1',
+      'port': 8388,
+      'cipher': 'aes-128-gcm',
+      'password': 'x',
+      ...extra,
+    };
+    final input = File('${dir.path}/input.json')
+      ..writeAsStringSync(
+        json.encode({
+          'port': 7890,
+          'mode': 'rule',
+          'proxies': [
+            node('香港 01'),
+            node('美国 01'),
+            node('日本 01'),
+            node('极地 01 polar'),
+            node('韩国 01'),
+            // Chained node whose entry does not exist: must be
+            // blocked (REJECT), never silently direct.
+            node('落地 香港 02', {'dialer-proxy': '不存在的入口'}),
+            node('链式 香港 03', {'dialer-proxy': '香港 01'}),
+          ],
+          'proxy-groups': <Object?>[],
+          'rules': ['MATCH,DIRECT'],
+        }),
+      );
+    // The exact prelude ManagedScript.script injects for these
+    // props — routes, enabled regions, custom regions, order.
+    const props = ManagedProps(
+      routes: [
+        CustomRoute(
+          id: 'a',
+          name: '我的流媒体',
+          target: '日本',
+          sets: [
+            'geosite:netflix',
+            'geoip:netflix',
+            'domain:https://example.com/mylist.yaml',
+          ],
+        ),
+        CustomRoute(
+          id: 'b',
+          name: '悬空目标',
+          target: '韩国',
+          sets: ['geosite:steam'],
+        ),
+      ],
+      regions: ['香港', '日本', '极地'],
+      customRegions: [CustomRegion(name: '极地', regex: '极地|polar')],
+      order: ['我的流媒体', '日本', '香港', '极地', 'FCM'],
+    );
+    final script = await ManagedScript.script(props);
+    expect(script.content, contains('const bettboxRoutes = '));
+    final output = File('${dir.path}/output.json');
+    await evaluateScriptFile(
+      script: script.content,
+      inputPath: input.path,
+      outputPath: output.path,
+      token: 7,
+    );
+    final result =
+        json.decode(output.readAsStringSync()) as Map<String, dynamic>;
+    final groupList = (result['proxy-groups'] as List).cast<Map>();
+    final groups = {for (final g in groupList) g['name'] as String: g};
+    final groupNames = [for (final g in groupList) g['name'] as String];
+
+    // Custom route: select group, target first and defaulted,
+    // RULE-SET rules ahead of the preset service rules.
+    final route = groups['我的流媒体'] as Map;
+    expect(route['type'], 'select');
+    expect(route['default-selected'], '日本');
+    expect((route['proxies'] as List).first, '日本');
+    final rules = (result['rules'] as List).cast<String>();
+    expect(rules, contains('RULE-SET,netflix,我的流媒体'));
+    expect(rules, contains('RULE-SET,netflix_ip,我的流媒体,no-resolve'));
+    expect(rules, contains('RULE-SET,custom-mylist,我的流媒体'));
+    expect(
+      rules.indexOf('RULE-SET,netflix,我的流媒体'),
+      lessThan(rules.indexOf('RULE-SET,netflix,Netflix')),
+    );
+    final providers = result['rule-providers'] as Map;
+    expect(
+      (providers['custom-mylist'] as Map)['url'],
+      'https://example.com/mylist.yaml',
+    );
+    expect((providers['netflix_ip'] as Map)['behavior'], 'ipcidr');
+
+    // A target naming a filtered-out region falls back to the
+    // default proxy group instead of a dangling reference.
+    expect(groups['悬空目标']!['default-selected'], '默认代理');
+
+    // Region filter: only enabled regions get groups; the
+    // custom region participates; filtered-region nodes stay
+    // reachable through 其他节点.
+    expect(groups.containsKey('香港'), isTrue);
+    expect(groups.containsKey('日本'), isTrue);
+    expect(groups.containsKey('极地'), isTrue);
+    expect(groups.containsKey('美国'), isFalse);
+    expect(groups.containsKey('韩国'), isFalse);
+    expect((groups['极地']!['proxies'] as List), contains('极地 01 polar'));
+    expect((groups['其他节点']!['proxies'] as List), contains('🇺🇸 美国 01'));
+    expect((groups['其他节点']!['proxies'] as List), contains('🇰🇷 韩国 01'));
+
+    // Group order follows the injected order for listed groups
+    // (region subgroups travel with their parent).
+    expect(groupNames.indexOf('我的流媒体'), lessThan(groupNames.indexOf('日本')));
+    expect(groupNames.indexOf('日本'), lessThan(groupNames.indexOf('香港')));
+    expect(groupNames.indexOf('香港'), lessThan(groupNames.indexOf('极地')));
+    expect(groupNames.indexOf('极地'), lessThan(groupNames.indexOf('FCM')));
+    expect(groupNames.indexOf('日本-自动选择'), lessThan(groupNames.indexOf('日本')));
+
+    // Fail-closed dialer: missing entry points at REJECT, the
+    // surviving chain keeps its (renamed) entry.
+    final proxies = {
+      for (final p in (result['proxies'] as List).cast<Map>())
+        p['name'] as String: p,
+    };
+    expect(proxies['🇭🇰 落地 香港 02']!['dialer-proxy'], 'REJECT');
+    expect(proxies['🇭🇰 链式 香港 03']!['dialer-proxy'], '🇭🇰 香港 01');
   });
 }

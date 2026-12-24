@@ -135,7 +135,11 @@ func (f *Fetcher[V]) ManualUpdate() (V, bool, error) {
 }
 
 func (f *Fetcher[V]) update(manual bool) (V, bool, error) {
-	buf, hash, err := f.vehicle.Read(f.ctx, f.hash)
+	ctx := f.ctx
+	if manual {
+		ctx = WithManualUpdate(ctx)
+	}
+	buf, hash, err := f.vehicle.Read(ctx, f.hash)
 	if err != nil {
 		f.backoff.AddAttempt() // add a failed attempt to backoff
 		return lo.Empty[V](), false, err
@@ -237,10 +241,8 @@ func (f *Fetcher[V]) pullLoop(forceUpdate bool) {
 		log.Warnln("[Provider] %s not updated for a long time, force refresh", f.Name())
 		f.updateWithLog()
 	}
-	if attempt := f.backoff.Attempt(); attempt > 0 { // f.Update() was failed, decrease the interval from backoff to achieve fast retry
-		if duration := f.backoff.ForAttempt(attempt); duration < initialInterval {
-			initialInterval = duration
-		}
+	if attempt := f.backoff.Attempt(); attempt > 0 {
+		initialInterval = f.failureRetryInterval(attempt, initialInterval)
 	}
 
 	timer := time.NewTimer(initialInterval)
@@ -254,10 +256,8 @@ func (f *Fetcher[V]) pullLoop(forceUpdate bool) {
 			}
 			f.updateWithLog()
 			interval := f.interval
-			if attempt := f.backoff.Attempt(); attempt > 0 { // f.Update() was failed, decrease the interval from backoff to achieve fast retry
-				if duration := f.backoff.ForAttempt(attempt); duration < interval {
-					interval = duration
-				}
+			if attempt := f.backoff.Attempt(); attempt > 0 {
+				interval = f.failureRetryInterval(attempt, interval)
 			}
 			timer.Reset(interval)
 		case <-f.ctx.Done():
@@ -315,10 +315,31 @@ func (f *Fetcher[V]) updateWithLog() {
 	return
 }
 
+// minFailureRetryInterval floors background provider retries: a
+// dead DIRECT target must not be re-dialed every minute (device
+// evidence: 2613 internal DIRECT i/o timeouts in one day). The
+// first failure waits this long, then exponential backoff takes
+// over up to the configured interval. Manual updates bypass the
+// pull loop entirely and are unaffected.
+const minFailureRetryInterval = 5 * time.Minute
+
+func (f *Fetcher[V]) failureRetryInterval(attempt float64, scheduled time.Duration) time.Duration {
+	duration := f.backoff.ForAttempt(attempt - 1)
+	if duration < minFailureRetryInterval {
+		duration = minFailureRetryInterval
+	}
+	if scheduled > 0 && duration > scheduled && scheduled >= minFailureRetryInterval {
+		duration = scheduled
+	}
+	return duration
+}
+
 func NewFetcher[V any](name string, interval time.Duration, vehicle P.Vehicle, bundleFile BundleFile, parser Parser[V], onUpdate func(V)) *Fetcher[V] {
 	ctx, cancel := context.WithCancel(context.Background())
-	minBackoff := 10 * time.Second
-	if interval < minBackoff {
+	minBackoff := minFailureRetryInterval
+	if interval > 0 && interval < minBackoff {
+		// Keep Max >= Min for the backoff math; the floor in
+		// failureRetryInterval still applies to failures.
 		minBackoff = interval
 	}
 	return &Fetcher[V]{

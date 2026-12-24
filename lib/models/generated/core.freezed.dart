@@ -921,7 +921,7 @@ $TunCopyWith<$Res> get tun {
 /// @nodoc
 mixin _$CoreState {
 
-@JsonKey(name: 'vpn-props') VpnProps get vpnProps;@JsonKey(name: 'only-statistics-proxy') bool get onlyStatisticsProxy;@JsonKey(name: 'current-profile-name') String get currentProfileName;@JsonKey(name: 'bypass-domain') List<String> get bypassDomain;@JsonKey(name: 'traffic-stats') TrafficStatsOptions get trafficStats;
+@JsonKey(name: 'vpn-props') VpnProps get vpnProps;@JsonKey(name: 'only-statistics-proxy') bool get onlyStatisticsProxy;@JsonKey(name: 'current-profile-name') String get currentProfileName;@JsonKey(name: 'bypass-domain') List<String> get bypassDomain;@JsonKey(name: 'traffic-stats') TrafficStatsOptions get trafficStats;@JsonKey(name: 'delay-history') bool get delayHistory;@JsonKey(name: 'smart-pick') bool get smartPick;@JsonKey(name: 'smart-network') bool get smartNetwork;@JsonKey(name: 'smart-sensitivity') String get smartSensitivity;@JsonKey(name: 'network-key') String get networkKey;
 /// Create a copy of CoreState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -935,20 +935,20 @@ $CoreStateCopyWith<CoreState> get copyWith => _$CoreStateCopyWithImpl<CoreState>
 @override
 bool operator ==(Object other) {
   final _this = this as CoreState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreState&&(identical(other.vpnProps, _this.vpnProps) || other.vpnProps == _this.vpnProps)&&(identical(other.onlyStatisticsProxy, _this.onlyStatisticsProxy) || other.onlyStatisticsProxy == _this.onlyStatisticsProxy)&&(identical(other.currentProfileName, _this.currentProfileName) || other.currentProfileName == _this.currentProfileName)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.trafficStats, _this.trafficStats) || other.trafficStats == _this.trafficStats));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreState&&(identical(other.vpnProps, _this.vpnProps) || other.vpnProps == _this.vpnProps)&&(identical(other.onlyStatisticsProxy, _this.onlyStatisticsProxy) || other.onlyStatisticsProxy == _this.onlyStatisticsProxy)&&(identical(other.currentProfileName, _this.currentProfileName) || other.currentProfileName == _this.currentProfileName)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.trafficStats, _this.trafficStats) || other.trafficStats == _this.trafficStats)&&(identical(other.delayHistory, _this.delayHistory) || other.delayHistory == _this.delayHistory)&&(identical(other.smartPick, _this.smartPick) || other.smartPick == _this.smartPick)&&(identical(other.smartNetwork, _this.smartNetwork) || other.smartNetwork == _this.smartNetwork)&&(identical(other.smartSensitivity, _this.smartSensitivity) || other.smartSensitivity == _this.smartSensitivity)&&(identical(other.networkKey, _this.networkKey) || other.networkKey == _this.networkKey));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CoreState;
-  return Object.hash(runtimeType,_this.vpnProps,_this.onlyStatisticsProxy,_this.currentProfileName,const DeepCollectionEquality().hash(_this.bypassDomain),_this.trafficStats);
+  return Object.hash(runtimeType,_this.vpnProps,_this.onlyStatisticsProxy,_this.currentProfileName,const DeepCollectionEquality().hash(_this.bypassDomain),_this.trafficStats,_this.delayHistory,_this.smartPick,_this.smartNetwork,_this.smartSensitivity,_this.networkKey);
 }
 
 @override
 String toString() {
   final _this = this as CoreState;
-  return 'CoreState(vpnProps: ${_this.vpnProps}, onlyStatisticsProxy: ${_this.onlyStatisticsProxy}, currentProfileName: ${_this.currentProfileName}, bypassDomain: ${_this.bypassDomain}, trafficStats: ${_this.trafficStats})';
+  return 'CoreState(vpnProps: ${_this.vpnProps}, onlyStatisticsProxy: ${_this.onlyStatisticsProxy}, currentProfileName: ${_this.currentProfileName}, bypassDomain: ${_this.bypassDomain}, trafficStats: ${_this.trafficStats}, delayHistory: ${_this.delayHistory}, smartPick: ${_this.smartPick}, smartNetwork: ${_this.smartNetwork}, smartSensitivity: ${_this.smartSensitivity}, networkKey: ${_this.networkKey})';
 }
 
 
@@ -959,7 +959,7 @@ abstract mixin class $CoreStateCopyWith<$Res>  {
   factory $CoreStateCopyWith(CoreState value, $Res Function(CoreState) _then) = _$CoreStateCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'vpn-props') VpnProps vpnProps,@JsonKey(name: 'only-statistics-proxy') bool onlyStatisticsProxy,@JsonKey(name: 'current-profile-name') String currentProfileName,@JsonKey(name: 'bypass-domain') List<String> bypassDomain,@JsonKey(name: 'traffic-stats') TrafficStatsOptions trafficStats
+@JsonKey(name: 'vpn-props') VpnProps vpnProps,@JsonKey(name: 'only-statistics-proxy') bool onlyStatisticsProxy,@JsonKey(name: 'current-profile-name') String currentProfileName,@JsonKey(name: 'bypass-domain') List<String> bypassDomain,@JsonKey(name: 'traffic-stats') TrafficStatsOptions trafficStats,@JsonKey(name: 'delay-history') bool delayHistory,@JsonKey(name: 'smart-pick') bool smartPick,@JsonKey(name: 'smart-network') bool smartNetwork,@JsonKey(name: 'smart-sensitivity') String smartSensitivity,@JsonKey(name: 'network-key') String networkKey
 });
 
 
@@ -976,14 +976,19 @@ class _$CoreStateCopyWithImpl<$Res>
 
 /// Create a copy of CoreState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? vpnProps = null,Object? onlyStatisticsProxy = null,Object? currentProfileName = null,Object? bypassDomain = null,Object? trafficStats = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? vpnProps = null,Object? onlyStatisticsProxy = null,Object? currentProfileName = null,Object? bypassDomain = null,Object? trafficStats = null,Object? delayHistory = null,Object? smartPick = null,Object? smartNetwork = null,Object? smartSensitivity = null,Object? networkKey = null,}) {
   return _then(CoreState(
 vpnProps: null == vpnProps ? _self.vpnProps : vpnProps // ignore: cast_nullable_to_non_nullable
 as VpnProps,onlyStatisticsProxy: null == onlyStatisticsProxy ? _self.onlyStatisticsProxy : onlyStatisticsProxy // ignore: cast_nullable_to_non_nullable
 as bool,currentProfileName: null == currentProfileName ? _self.currentProfileName : currentProfileName // ignore: cast_nullable_to_non_nullable
 as String,bypassDomain: null == bypassDomain ? _self.bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,trafficStats: null == trafficStats ? _self.trafficStats : trafficStats // ignore: cast_nullable_to_non_nullable
-as TrafficStatsOptions,
+as TrafficStatsOptions,delayHistory: null == delayHistory ? _self.delayHistory : delayHistory // ignore: cast_nullable_to_non_nullable
+as bool,smartPick: null == smartPick ? _self.smartPick : smartPick // ignore: cast_nullable_to_non_nullable
+as bool,smartNetwork: null == smartNetwork ? _self.smartNetwork : smartNetwork // ignore: cast_nullable_to_non_nullable
+as bool,smartSensitivity: null == smartSensitivity ? _self.smartSensitivity : smartSensitivity // ignore: cast_nullable_to_non_nullable
+as String,networkKey: null == networkKey ? _self.networkKey : networkKey // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 /// Create a copy of CoreState
@@ -1086,10 +1091,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'vpn-props')  VpnProps vpnProps, @JsonKey(name: 'only-statistics-proxy')  bool onlyStatisticsProxy, @JsonKey(name: 'current-profile-name')  String currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain, @JsonKey(name: 'traffic-stats')  TrafficStatsOptions trafficStats)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'vpn-props')  VpnProps vpnProps, @JsonKey(name: 'only-statistics-proxy')  bool onlyStatisticsProxy, @JsonKey(name: 'current-profile-name')  String currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain, @JsonKey(name: 'traffic-stats')  TrafficStatsOptions trafficStats, @JsonKey(name: 'delay-history')  bool delayHistory, @JsonKey(name: 'smart-pick')  bool smartPick, @JsonKey(name: 'smart-network')  bool smartNetwork, @JsonKey(name: 'smart-sensitivity')  String smartSensitivity, @JsonKey(name: 'network-key')  String networkKey)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CoreState() when $default != null:
-return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileName,_that.bypassDomain,_that.trafficStats);case _:
+return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileName,_that.bypassDomain,_that.trafficStats,_that.delayHistory,_that.smartPick,_that.smartNetwork,_that.smartSensitivity,_that.networkKey);case _:
   return orElse();
 
 }
@@ -1107,10 +1112,10 @@ return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileNam
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'vpn-props')  VpnProps vpnProps, @JsonKey(name: 'only-statistics-proxy')  bool onlyStatisticsProxy, @JsonKey(name: 'current-profile-name')  String currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain, @JsonKey(name: 'traffic-stats')  TrafficStatsOptions trafficStats)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'vpn-props')  VpnProps vpnProps, @JsonKey(name: 'only-statistics-proxy')  bool onlyStatisticsProxy, @JsonKey(name: 'current-profile-name')  String currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain, @JsonKey(name: 'traffic-stats')  TrafficStatsOptions trafficStats, @JsonKey(name: 'delay-history')  bool delayHistory, @JsonKey(name: 'smart-pick')  bool smartPick, @JsonKey(name: 'smart-network')  bool smartNetwork, @JsonKey(name: 'smart-sensitivity')  String smartSensitivity, @JsonKey(name: 'network-key')  String networkKey)  $default,) {final _that = this;
 switch (_that) {
 case _CoreState():
-return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileName,_that.bypassDomain,_that.trafficStats);case _:
+return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileName,_that.bypassDomain,_that.trafficStats,_that.delayHistory,_that.smartPick,_that.smartNetwork,_that.smartSensitivity,_that.networkKey);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1127,10 +1132,10 @@ return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileNam
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'vpn-props')  VpnProps vpnProps, @JsonKey(name: 'only-statistics-proxy')  bool onlyStatisticsProxy, @JsonKey(name: 'current-profile-name')  String currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain, @JsonKey(name: 'traffic-stats')  TrafficStatsOptions trafficStats)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'vpn-props')  VpnProps vpnProps, @JsonKey(name: 'only-statistics-proxy')  bool onlyStatisticsProxy, @JsonKey(name: 'current-profile-name')  String currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain, @JsonKey(name: 'traffic-stats')  TrafficStatsOptions trafficStats, @JsonKey(name: 'delay-history')  bool delayHistory, @JsonKey(name: 'smart-pick')  bool smartPick, @JsonKey(name: 'smart-network')  bool smartNetwork, @JsonKey(name: 'smart-sensitivity')  String smartSensitivity, @JsonKey(name: 'network-key')  String networkKey)?  $default,) {final _that = this;
 switch (_that) {
 case _CoreState() when $default != null:
-return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileName,_that.bypassDomain,_that.trafficStats);case _:
+return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileName,_that.bypassDomain,_that.trafficStats,_that.delayHistory,_that.smartPick,_that.smartNetwork,_that.smartSensitivity,_that.networkKey);case _:
   return null;
 
 }
@@ -1142,7 +1147,7 @@ return $default(_that.vpnProps,_that.onlyStatisticsProxy,_that.currentProfileNam
 @JsonSerializable()
 
 class _CoreState implements CoreState {
-  const _CoreState({@JsonKey(name: 'vpn-props') required this.vpnProps, @JsonKey(name: 'only-statistics-proxy') required this.onlyStatisticsProxy, @JsonKey(name: 'current-profile-name') required this.currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain = const [], @JsonKey(name: 'traffic-stats') required this.trafficStats}): _bypassDomain = bypassDomain;
+  const _CoreState({@JsonKey(name: 'vpn-props') required this.vpnProps, @JsonKey(name: 'only-statistics-proxy') required this.onlyStatisticsProxy, @JsonKey(name: 'current-profile-name') required this.currentProfileName, @JsonKey(name: 'bypass-domain')  List<String> bypassDomain = const [], @JsonKey(name: 'traffic-stats') required this.trafficStats, @JsonKey(name: 'delay-history') this.delayHistory = false, @JsonKey(name: 'smart-pick') this.smartPick = false, @JsonKey(name: 'smart-network') this.smartNetwork = false, @JsonKey(name: 'smart-sensitivity') this.smartSensitivity = 'balanced', @JsonKey(name: 'network-key') this.networkKey = ''}): _bypassDomain = bypassDomain;
   factory _CoreState.fromJson(Map<String, dynamic> json) => _$CoreStateFromJson(json);
 
 @override@JsonKey(name: 'vpn-props') final  VpnProps vpnProps;
@@ -1156,6 +1161,11 @@ class _CoreState implements CoreState {
 }
 
 @override@JsonKey(name: 'traffic-stats') final  TrafficStatsOptions trafficStats;
+@override@JsonKey(name: 'delay-history') final  bool delayHistory;
+@override@JsonKey(name: 'smart-pick') final  bool smartPick;
+@override@JsonKey(name: 'smart-network') final  bool smartNetwork;
+@override@JsonKey(name: 'smart-sensitivity') final  String smartSensitivity;
+@override@JsonKey(name: 'network-key') final  String networkKey;
 
 /// Create a copy of CoreState
 /// with the given fields replaced by the non-null parameter values.
@@ -1170,18 +1180,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CoreState&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.onlyStatisticsProxy, onlyStatisticsProxy) || other.onlyStatisticsProxy == onlyStatisticsProxy)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.trafficStats, trafficStats) || other.trafficStats == trafficStats));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CoreState&&(identical(other.vpnProps, vpnProps) || other.vpnProps == vpnProps)&&(identical(other.onlyStatisticsProxy, onlyStatisticsProxy) || other.onlyStatisticsProxy == onlyStatisticsProxy)&&(identical(other.currentProfileName, currentProfileName) || other.currentProfileName == currentProfileName)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.trafficStats, trafficStats) || other.trafficStats == trafficStats)&&(identical(other.delayHistory, delayHistory) || other.delayHistory == delayHistory)&&(identical(other.smartPick, smartPick) || other.smartPick == smartPick)&&(identical(other.smartNetwork, smartNetwork) || other.smartNetwork == smartNetwork)&&(identical(other.smartSensitivity, smartSensitivity) || other.smartSensitivity == smartSensitivity)&&(identical(other.networkKey, networkKey) || other.networkKey == networkKey));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,vpnProps,onlyStatisticsProxy,currentProfileName,const DeepCollectionEquality().hash(_bypassDomain),trafficStats);
+    return Object.hash(runtimeType,vpnProps,onlyStatisticsProxy,currentProfileName,const DeepCollectionEquality().hash(_bypassDomain),trafficStats,delayHistory,smartPick,smartNetwork,smartSensitivity,networkKey);
 }
 
 @override
 String toString() {
-    return 'CoreState(vpnProps: $vpnProps, onlyStatisticsProxy: $onlyStatisticsProxy, currentProfileName: $currentProfileName, bypassDomain: $bypassDomain, trafficStats: $trafficStats)';
+    return 'CoreState(vpnProps: $vpnProps, onlyStatisticsProxy: $onlyStatisticsProxy, currentProfileName: $currentProfileName, bypassDomain: $bypassDomain, trafficStats: $trafficStats, delayHistory: $delayHistory, smartPick: $smartPick, smartNetwork: $smartNetwork, smartSensitivity: $smartSensitivity, networkKey: $networkKey)';
 }
 
 
@@ -1192,7 +1202,7 @@ abstract mixin class _$CoreStateCopyWith<$Res> implements $CoreStateCopyWith<$Re
   factory _$CoreStateCopyWith(_CoreState value, $Res Function(_CoreState) _then) = __$CoreStateCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'vpn-props') VpnProps vpnProps,@JsonKey(name: 'only-statistics-proxy') bool onlyStatisticsProxy,@JsonKey(name: 'current-profile-name') String currentProfileName,@JsonKey(name: 'bypass-domain') List<String> bypassDomain,@JsonKey(name: 'traffic-stats') TrafficStatsOptions trafficStats
+@JsonKey(name: 'vpn-props') VpnProps vpnProps,@JsonKey(name: 'only-statistics-proxy') bool onlyStatisticsProxy,@JsonKey(name: 'current-profile-name') String currentProfileName,@JsonKey(name: 'bypass-domain') List<String> bypassDomain,@JsonKey(name: 'traffic-stats') TrafficStatsOptions trafficStats,@JsonKey(name: 'delay-history') bool delayHistory,@JsonKey(name: 'smart-pick') bool smartPick,@JsonKey(name: 'smart-network') bool smartNetwork,@JsonKey(name: 'smart-sensitivity') String smartSensitivity,@JsonKey(name: 'network-key') String networkKey
 });
 
 
@@ -1209,14 +1219,19 @@ class __$CoreStateCopyWithImpl<$Res>
 
 /// Create a copy of CoreState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? vpnProps = null,Object? onlyStatisticsProxy = null,Object? currentProfileName = null,Object? bypassDomain = null,Object? trafficStats = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? vpnProps = null,Object? onlyStatisticsProxy = null,Object? currentProfileName = null,Object? bypassDomain = null,Object? trafficStats = null,Object? delayHistory = null,Object? smartPick = null,Object? smartNetwork = null,Object? smartSensitivity = null,Object? networkKey = null,}) {
   return _then(_CoreState(
 vpnProps: null == vpnProps ? _self.vpnProps : vpnProps // ignore: cast_nullable_to_non_nullable
 as VpnProps,onlyStatisticsProxy: null == onlyStatisticsProxy ? _self.onlyStatisticsProxy : onlyStatisticsProxy // ignore: cast_nullable_to_non_nullable
 as bool,currentProfileName: null == currentProfileName ? _self.currentProfileName : currentProfileName // ignore: cast_nullable_to_non_nullable
 as String,bypassDomain: null == bypassDomain ? _self._bypassDomain : bypassDomain // ignore: cast_nullable_to_non_nullable
 as List<String>,trafficStats: null == trafficStats ? _self.trafficStats : trafficStats // ignore: cast_nullable_to_non_nullable
-as TrafficStatsOptions,
+as TrafficStatsOptions,delayHistory: null == delayHistory ? _self.delayHistory : delayHistory // ignore: cast_nullable_to_non_nullable
+as bool,smartPick: null == smartPick ? _self.smartPick : smartPick // ignore: cast_nullable_to_non_nullable
+as bool,smartNetwork: null == smartNetwork ? _self.smartNetwork : smartNetwork // ignore: cast_nullable_to_non_nullable
+as bool,smartSensitivity: null == smartSensitivity ? _self.smartSensitivity : smartSensitivity // ignore: cast_nullable_to_non_nullable
+as String,networkKey: null == networkKey ? _self.networkKey : networkKey // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -1245,7 +1260,7 @@ $TrafficStatsOptionsCopyWith<$Res> get trafficStats {
 /// @nodoc
 mixin _$AndroidVpnOptions {
 
- bool get enable; int get port; AccessControl? get accessControl; bool get allowBypass; bool get systemProxy; List<String> get bypassDomain; String get ipv4Address; String get ipv6Address; List<String> get routeAddress; List<String> get includePackage; List<String> get excludePackage; String get routeMode; String get dnsServerAddress; String get dnsServerAddress6; bool get dozeSuspend; int get mtu;
+ bool get enable; int get port; AccessControl? get accessControl; bool get allowBypass; bool get systemProxy; List<String> get bypassDomain; String get ipv4Address; String get ipv6Address; List<String> get routeAddress; List<String> get includePackage; List<String> get excludePackage; String get routeMode; String get dnsServerAddress; bool get dozeSuspend; int get mtu;
 /// Create a copy of AndroidVpnOptions
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1259,20 +1274,20 @@ $AndroidVpnOptionsCopyWith<AndroidVpnOptions> get copyWith => _$AndroidVpnOption
 @override
 bool operator ==(Object other) {
   final _this = this as AndroidVpnOptions;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AndroidVpnOptions&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.port, _this.port) || other.port == _this.port)&&(identical(other.accessControl, _this.accessControl) || other.accessControl == _this.accessControl)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.ipv4Address, _this.ipv4Address) || other.ipv4Address == _this.ipv4Address)&&(identical(other.ipv6Address, _this.ipv6Address) || other.ipv6Address == _this.ipv6Address)&&const DeepCollectionEquality().equals(other.routeAddress, _this.routeAddress)&&const DeepCollectionEquality().equals(other.includePackage, _this.includePackage)&&const DeepCollectionEquality().equals(other.excludePackage, _this.excludePackage)&&(identical(other.routeMode, _this.routeMode) || other.routeMode == _this.routeMode)&&(identical(other.dnsServerAddress, _this.dnsServerAddress) || other.dnsServerAddress == _this.dnsServerAddress)&&(identical(other.dnsServerAddress6, _this.dnsServerAddress6) || other.dnsServerAddress6 == _this.dnsServerAddress6)&&(identical(other.dozeSuspend, _this.dozeSuspend) || other.dozeSuspend == _this.dozeSuspend)&&(identical(other.mtu, _this.mtu) || other.mtu == _this.mtu));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AndroidVpnOptions&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.port, _this.port) || other.port == _this.port)&&(identical(other.accessControl, _this.accessControl) || other.accessControl == _this.accessControl)&&(identical(other.allowBypass, _this.allowBypass) || other.allowBypass == _this.allowBypass)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _this.bypassDomain)&&(identical(other.ipv4Address, _this.ipv4Address) || other.ipv4Address == _this.ipv4Address)&&(identical(other.ipv6Address, _this.ipv6Address) || other.ipv6Address == _this.ipv6Address)&&const DeepCollectionEquality().equals(other.routeAddress, _this.routeAddress)&&const DeepCollectionEquality().equals(other.includePackage, _this.includePackage)&&const DeepCollectionEquality().equals(other.excludePackage, _this.excludePackage)&&(identical(other.routeMode, _this.routeMode) || other.routeMode == _this.routeMode)&&(identical(other.dnsServerAddress, _this.dnsServerAddress) || other.dnsServerAddress == _this.dnsServerAddress)&&(identical(other.dozeSuspend, _this.dozeSuspend) || other.dozeSuspend == _this.dozeSuspend)&&(identical(other.mtu, _this.mtu) || other.mtu == _this.mtu));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AndroidVpnOptions;
-  return Object.hash(runtimeType,_this.enable,_this.port,_this.accessControl,_this.allowBypass,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.ipv4Address,_this.ipv6Address,const DeepCollectionEquality().hash(_this.routeAddress),const DeepCollectionEquality().hash(_this.includePackage),const DeepCollectionEquality().hash(_this.excludePackage),_this.routeMode,_this.dnsServerAddress,_this.dnsServerAddress6,_this.dozeSuspend,_this.mtu);
+  return Object.hash(runtimeType,_this.enable,_this.port,_this.accessControl,_this.allowBypass,_this.systemProxy,const DeepCollectionEquality().hash(_this.bypassDomain),_this.ipv4Address,_this.ipv6Address,const DeepCollectionEquality().hash(_this.routeAddress),const DeepCollectionEquality().hash(_this.includePackage),const DeepCollectionEquality().hash(_this.excludePackage),_this.routeMode,_this.dnsServerAddress,_this.dozeSuspend,_this.mtu);
 }
 
 @override
 String toString() {
   final _this = this as AndroidVpnOptions;
-  return 'AndroidVpnOptions(enable: ${_this.enable}, port: ${_this.port}, accessControl: ${_this.accessControl}, allowBypass: ${_this.allowBypass}, systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, ipv4Address: ${_this.ipv4Address}, ipv6Address: ${_this.ipv6Address}, routeAddress: ${_this.routeAddress}, includePackage: ${_this.includePackage}, excludePackage: ${_this.excludePackage}, routeMode: ${_this.routeMode}, dnsServerAddress: ${_this.dnsServerAddress}, dnsServerAddress6: ${_this.dnsServerAddress6}, dozeSuspend: ${_this.dozeSuspend}, mtu: ${_this.mtu})';
+  return 'AndroidVpnOptions(enable: ${_this.enable}, port: ${_this.port}, accessControl: ${_this.accessControl}, allowBypass: ${_this.allowBypass}, systemProxy: ${_this.systemProxy}, bypassDomain: ${_this.bypassDomain}, ipv4Address: ${_this.ipv4Address}, ipv6Address: ${_this.ipv6Address}, routeAddress: ${_this.routeAddress}, includePackage: ${_this.includePackage}, excludePackage: ${_this.excludePackage}, routeMode: ${_this.routeMode}, dnsServerAddress: ${_this.dnsServerAddress}, dozeSuspend: ${_this.dozeSuspend}, mtu: ${_this.mtu})';
 }
 
 
@@ -1283,7 +1298,7 @@ abstract mixin class $AndroidVpnOptionsCopyWith<$Res>  {
   factory $AndroidVpnOptionsCopyWith(AndroidVpnOptions value, $Res Function(AndroidVpnOptions) _then) = _$AndroidVpnOptionsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, int port, AccessControl? accessControl, bool allowBypass, bool systemProxy, List<String> bypassDomain, String ipv4Address, String ipv6Address, List<String> routeAddress, List<String> includePackage, List<String> excludePackage, String routeMode, String dnsServerAddress, String dnsServerAddress6, bool dozeSuspend, int mtu
+ bool enable, int port, AccessControl? accessControl, bool allowBypass, bool systemProxy, List<String> bypassDomain, String ipv4Address, String ipv6Address, List<String> routeAddress, List<String> includePackage, List<String> excludePackage, String routeMode, String dnsServerAddress, bool dozeSuspend, int mtu
 });
 
 
@@ -1300,7 +1315,7 @@ class _$AndroidVpnOptionsCopyWithImpl<$Res>
 
 /// Create a copy of AndroidVpnOptions
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? port = null,Object? accessControl = freezed,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? ipv4Address = null,Object? ipv6Address = null,Object? routeAddress = null,Object? includePackage = null,Object? excludePackage = null,Object? routeMode = null,Object? dnsServerAddress = null,Object? dnsServerAddress6 = null,Object? dozeSuspend = null,Object? mtu = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? port = null,Object? accessControl = freezed,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? ipv4Address = null,Object? ipv6Address = null,Object? routeAddress = null,Object? includePackage = null,Object? excludePackage = null,Object? routeMode = null,Object? dnsServerAddress = null,Object? dozeSuspend = null,Object? mtu = null,}) {
   return _then(AndroidVpnOptions(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,port: null == port ? _self.port : port // ignore: cast_nullable_to_non_nullable
@@ -1315,7 +1330,6 @@ as List<String>,includePackage: null == includePackage ? _self.includePackage : 
 as List<String>,excludePackage: null == excludePackage ? _self.excludePackage : excludePackage // ignore: cast_nullable_to_non_nullable
 as List<String>,routeMode: null == routeMode ? _self.routeMode : routeMode // ignore: cast_nullable_to_non_nullable
 as String,dnsServerAddress: null == dnsServerAddress ? _self.dnsServerAddress : dnsServerAddress // ignore: cast_nullable_to_non_nullable
-as String,dnsServerAddress6: null == dnsServerAddress6 ? _self.dnsServerAddress6 : dnsServerAddress6 // ignore: cast_nullable_to_non_nullable
 as String,dozeSuspend: null == dozeSuspend ? _self.dozeSuspend : dozeSuspend // ignore: cast_nullable_to_non_nullable
 as bool,mtu: null == mtu ? _self.mtu : mtu // ignore: cast_nullable_to_non_nullable
 as int,
@@ -1415,10 +1429,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  int port,  AccessControl? accessControl,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  String ipv4Address,  String ipv6Address,  List<String> routeAddress,  List<String> includePackage,  List<String> excludePackage,  String routeMode,  String dnsServerAddress,  String dnsServerAddress6,  bool dozeSuspend,  int mtu)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  int port,  AccessControl? accessControl,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  String ipv4Address,  String ipv6Address,  List<String> routeAddress,  List<String> includePackage,  List<String> excludePackage,  String routeMode,  String dnsServerAddress,  bool dozeSuspend,  int mtu)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AndroidVpnOptions() when $default != null:
-return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.ipv4Address,_that.ipv6Address,_that.routeAddress,_that.includePackage,_that.excludePackage,_that.routeMode,_that.dnsServerAddress,_that.dnsServerAddress6,_that.dozeSuspend,_that.mtu);case _:
+return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.ipv4Address,_that.ipv6Address,_that.routeAddress,_that.includePackage,_that.excludePackage,_that.routeMode,_that.dnsServerAddress,_that.dozeSuspend,_that.mtu);case _:
   return orElse();
 
 }
@@ -1436,10 +1450,10 @@ return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  int port,  AccessControl? accessControl,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  String ipv4Address,  String ipv6Address,  List<String> routeAddress,  List<String> includePackage,  List<String> excludePackage,  String routeMode,  String dnsServerAddress,  String dnsServerAddress6,  bool dozeSuspend,  int mtu)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  int port,  AccessControl? accessControl,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  String ipv4Address,  String ipv6Address,  List<String> routeAddress,  List<String> includePackage,  List<String> excludePackage,  String routeMode,  String dnsServerAddress,  bool dozeSuspend,  int mtu)  $default,) {final _that = this;
 switch (_that) {
 case _AndroidVpnOptions():
-return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.ipv4Address,_that.ipv6Address,_that.routeAddress,_that.includePackage,_that.excludePackage,_that.routeMode,_that.dnsServerAddress,_that.dnsServerAddress6,_that.dozeSuspend,_that.mtu);case _:
+return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.ipv4Address,_that.ipv6Address,_that.routeAddress,_that.includePackage,_that.excludePackage,_that.routeMode,_that.dnsServerAddress,_that.dozeSuspend,_that.mtu);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1456,10 +1470,10 @@ return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  int port,  AccessControl? accessControl,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  String ipv4Address,  String ipv6Address,  List<String> routeAddress,  List<String> includePackage,  List<String> excludePackage,  String routeMode,  String dnsServerAddress,  String dnsServerAddress6,  bool dozeSuspend,  int mtu)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  int port,  AccessControl? accessControl,  bool allowBypass,  bool systemProxy,  List<String> bypassDomain,  String ipv4Address,  String ipv6Address,  List<String> routeAddress,  List<String> includePackage,  List<String> excludePackage,  String routeMode,  String dnsServerAddress,  bool dozeSuspend,  int mtu)?  $default,) {final _that = this;
 switch (_that) {
 case _AndroidVpnOptions() when $default != null:
-return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.ipv4Address,_that.ipv6Address,_that.routeAddress,_that.includePackage,_that.excludePackage,_that.routeMode,_that.dnsServerAddress,_that.dnsServerAddress6,_that.dozeSuspend,_that.mtu);case _:
+return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_that.systemProxy,_that.bypassDomain,_that.ipv4Address,_that.ipv6Address,_that.routeAddress,_that.includePackage,_that.excludePackage,_that.routeMode,_that.dnsServerAddress,_that.dozeSuspend,_that.mtu);case _:
   return null;
 
 }
@@ -1471,7 +1485,7 @@ return $default(_that.enable,_that.port,_that.accessControl,_that.allowBypass,_t
 @JsonSerializable()
 
 class _AndroidVpnOptions implements AndroidVpnOptions {
-  const _AndroidVpnOptions({required this.enable, required this.port, required this.accessControl, required this.allowBypass, required this.systemProxy, required  List<String> bypassDomain, required this.ipv4Address, required this.ipv6Address,  List<String> routeAddress = const [],  List<String> includePackage = const [],  List<String> excludePackage = const [], this.routeMode = 'config', required this.dnsServerAddress, this.dnsServerAddress6 = '', this.dozeSuspend = false, this.mtu = 9000}): _bypassDomain = bypassDomain,_routeAddress = routeAddress,_includePackage = includePackage,_excludePackage = excludePackage;
+  const _AndroidVpnOptions({required this.enable, required this.port, required this.accessControl, required this.allowBypass, required this.systemProxy, required  List<String> bypassDomain, required this.ipv4Address, required this.ipv6Address,  List<String> routeAddress = const [],  List<String> includePackage = const [],  List<String> excludePackage = const [], this.routeMode = 'config', required this.dnsServerAddress, this.dozeSuspend = false, this.mtu = 9000}): _bypassDomain = bypassDomain,_routeAddress = routeAddress,_includePackage = includePackage,_excludePackage = excludePackage;
   factory _AndroidVpnOptions.fromJson(Map<String, dynamic> json) => _$AndroidVpnOptionsFromJson(json);
 
 @override final  bool enable;
@@ -1511,7 +1525,6 @@ class _AndroidVpnOptions implements AndroidVpnOptions {
 
 @override@JsonKey() final  String routeMode;
 @override final  String dnsServerAddress;
-@override@JsonKey() final  String dnsServerAddress6;
 @override@JsonKey() final  bool dozeSuspend;
 @override@JsonKey() final  int mtu;
 
@@ -1528,18 +1541,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AndroidVpnOptions&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.port, port) || other.port == port)&&(identical(other.accessControl, accessControl) || other.accessControl == accessControl)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.ipv4Address, ipv4Address) || other.ipv4Address == ipv4Address)&&(identical(other.ipv6Address, ipv6Address) || other.ipv6Address == ipv6Address)&&const DeepCollectionEquality().equals(other.routeAddress, _routeAddress)&&const DeepCollectionEquality().equals(other.includePackage, _includePackage)&&const DeepCollectionEquality().equals(other.excludePackage, _excludePackage)&&(identical(other.routeMode, routeMode) || other.routeMode == routeMode)&&(identical(other.dnsServerAddress, dnsServerAddress) || other.dnsServerAddress == dnsServerAddress)&&(identical(other.dnsServerAddress6, dnsServerAddress6) || other.dnsServerAddress6 == dnsServerAddress6)&&(identical(other.dozeSuspend, dozeSuspend) || other.dozeSuspend == dozeSuspend)&&(identical(other.mtu, mtu) || other.mtu == mtu));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AndroidVpnOptions&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.port, port) || other.port == port)&&(identical(other.accessControl, accessControl) || other.accessControl == accessControl)&&(identical(other.allowBypass, allowBypass) || other.allowBypass == allowBypass)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&const DeepCollectionEquality().equals(other.bypassDomain, _bypassDomain)&&(identical(other.ipv4Address, ipv4Address) || other.ipv4Address == ipv4Address)&&(identical(other.ipv6Address, ipv6Address) || other.ipv6Address == ipv6Address)&&const DeepCollectionEquality().equals(other.routeAddress, _routeAddress)&&const DeepCollectionEquality().equals(other.includePackage, _includePackage)&&const DeepCollectionEquality().equals(other.excludePackage, _excludePackage)&&(identical(other.routeMode, routeMode) || other.routeMode == routeMode)&&(identical(other.dnsServerAddress, dnsServerAddress) || other.dnsServerAddress == dnsServerAddress)&&(identical(other.dozeSuspend, dozeSuspend) || other.dozeSuspend == dozeSuspend)&&(identical(other.mtu, mtu) || other.mtu == mtu));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,port,accessControl,allowBypass,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),ipv4Address,ipv6Address,const DeepCollectionEquality().hash(_routeAddress),const DeepCollectionEquality().hash(_includePackage),const DeepCollectionEquality().hash(_excludePackage),routeMode,dnsServerAddress,dnsServerAddress6,dozeSuspend,mtu);
+    return Object.hash(runtimeType,enable,port,accessControl,allowBypass,systemProxy,const DeepCollectionEquality().hash(_bypassDomain),ipv4Address,ipv6Address,const DeepCollectionEquality().hash(_routeAddress),const DeepCollectionEquality().hash(_includePackage),const DeepCollectionEquality().hash(_excludePackage),routeMode,dnsServerAddress,dozeSuspend,mtu);
 }
 
 @override
 String toString() {
-    return 'AndroidVpnOptions(enable: $enable, port: $port, accessControl: $accessControl, allowBypass: $allowBypass, systemProxy: $systemProxy, bypassDomain: $bypassDomain, ipv4Address: $ipv4Address, ipv6Address: $ipv6Address, routeAddress: $routeAddress, includePackage: $includePackage, excludePackage: $excludePackage, routeMode: $routeMode, dnsServerAddress: $dnsServerAddress, dnsServerAddress6: $dnsServerAddress6, dozeSuspend: $dozeSuspend, mtu: $mtu)';
+    return 'AndroidVpnOptions(enable: $enable, port: $port, accessControl: $accessControl, allowBypass: $allowBypass, systemProxy: $systemProxy, bypassDomain: $bypassDomain, ipv4Address: $ipv4Address, ipv6Address: $ipv6Address, routeAddress: $routeAddress, includePackage: $includePackage, excludePackage: $excludePackage, routeMode: $routeMode, dnsServerAddress: $dnsServerAddress, dozeSuspend: $dozeSuspend, mtu: $mtu)';
 }
 
 
@@ -1550,7 +1563,7 @@ abstract mixin class _$AndroidVpnOptionsCopyWith<$Res> implements $AndroidVpnOpt
   factory _$AndroidVpnOptionsCopyWith(_AndroidVpnOptions value, $Res Function(_AndroidVpnOptions) _then) = __$AndroidVpnOptionsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, int port, AccessControl? accessControl, bool allowBypass, bool systemProxy, List<String> bypassDomain, String ipv4Address, String ipv6Address, List<String> routeAddress, List<String> includePackage, List<String> excludePackage, String routeMode, String dnsServerAddress, String dnsServerAddress6, bool dozeSuspend, int mtu
+ bool enable, int port, AccessControl? accessControl, bool allowBypass, bool systemProxy, List<String> bypassDomain, String ipv4Address, String ipv6Address, List<String> routeAddress, List<String> includePackage, List<String> excludePackage, String routeMode, String dnsServerAddress, bool dozeSuspend, int mtu
 });
 
 
@@ -1567,7 +1580,7 @@ class __$AndroidVpnOptionsCopyWithImpl<$Res>
 
 /// Create a copy of AndroidVpnOptions
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? port = null,Object? accessControl = freezed,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? ipv4Address = null,Object? ipv6Address = null,Object? routeAddress = null,Object? includePackage = null,Object? excludePackage = null,Object? routeMode = null,Object? dnsServerAddress = null,Object? dnsServerAddress6 = null,Object? dozeSuspend = null,Object? mtu = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? port = null,Object? accessControl = freezed,Object? allowBypass = null,Object? systemProxy = null,Object? bypassDomain = null,Object? ipv4Address = null,Object? ipv6Address = null,Object? routeAddress = null,Object? includePackage = null,Object? excludePackage = null,Object? routeMode = null,Object? dnsServerAddress = null,Object? dozeSuspend = null,Object? mtu = null,}) {
   return _then(_AndroidVpnOptions(
 enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
 as bool,port: null == port ? _self.port : port // ignore: cast_nullable_to_non_nullable
@@ -1582,7 +1595,6 @@ as List<String>,includePackage: null == includePackage ? _self._includePackage :
 as List<String>,excludePackage: null == excludePackage ? _self._excludePackage : excludePackage // ignore: cast_nullable_to_non_nullable
 as List<String>,routeMode: null == routeMode ? _self.routeMode : routeMode // ignore: cast_nullable_to_non_nullable
 as String,dnsServerAddress: null == dnsServerAddress ? _self.dnsServerAddress : dnsServerAddress // ignore: cast_nullable_to_non_nullable
-as String,dnsServerAddress6: null == dnsServerAddress6 ? _self.dnsServerAddress6 : dnsServerAddress6 // ignore: cast_nullable_to_non_nullable
 as String,dozeSuspend: null == dozeSuspend ? _self.dozeSuspend : dozeSuspend // ignore: cast_nullable_to_non_nullable
 as bool,mtu: null == mtu ? _self.mtu : mtu // ignore: cast_nullable_to_non_nullable
 as int,
@@ -4950,7 +4962,7 @@ as int,
 /// @nodoc
 mixin _$CoreStatus {
 
- int get physical;@JsonKey(name: 'in-use') int get inUse; int get reclaimable; int get goroutines;@JsonKey(name: 'heap-objects') int get heapObjects;@JsonKey(name: 'last-gc') int get lastGC; int get rules; int get proxies;@JsonKey(name: 'proxy-groups') int get proxyGroups;@JsonKey(name: 'rule-providers') int get ruleProviders;@JsonKey(name: 'proxy-providers') int get proxyProviders;@JsonKey(name: 'geodata-use') String get geodataUse; String get version;
+ int get physical;@JsonKey(name: 'in-use') int get inUse; int get reclaimable; int get goroutines;@JsonKey(name: 'heap-objects') int get heapObjects;@JsonKey(name: 'last-gc') int get lastGC;@JsonKey(name: 'heap-alloc') int get heapAlloc;@JsonKey(name: 'next-gc') int get nextGC;@JsonKey(name: 'num-gc') int get numGC;@JsonKey(name: 'gc-cpu-permille') int get gcCpuPermille; int get rules; int get proxies;@JsonKey(name: 'proxy-groups') int get proxyGroups;@JsonKey(name: 'rule-providers') int get ruleProviders;@JsonKey(name: 'proxy-providers') int get proxyProviders;@JsonKey(name: 'rule-provider-entries') int get ruleProviderEntries;@JsonKey(name: 'proxy-provider-proxies') int get proxyProviderProxies; int get connections;@JsonKey(name: 'log-history') int get logHistory;@JsonKey(name: 'request-history') int get requestHistory;@JsonKey(name: 'geodata-use') String get geodataUse; String get version;
 /// Create a copy of CoreStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4964,20 +4976,20 @@ $CoreStatusCopyWith<CoreStatus> get copyWith => _$CoreStatusCopyWithImpl<CoreSta
 @override
 bool operator ==(Object other) {
   final _this = this as CoreStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreStatus&&(identical(other.physical, _this.physical) || other.physical == _this.physical)&&(identical(other.inUse, _this.inUse) || other.inUse == _this.inUse)&&(identical(other.reclaimable, _this.reclaimable) || other.reclaimable == _this.reclaimable)&&(identical(other.goroutines, _this.goroutines) || other.goroutines == _this.goroutines)&&(identical(other.heapObjects, _this.heapObjects) || other.heapObjects == _this.heapObjects)&&(identical(other.lastGC, _this.lastGC) || other.lastGC == _this.lastGC)&&(identical(other.rules, _this.rules) || other.rules == _this.rules)&&(identical(other.proxies, _this.proxies) || other.proxies == _this.proxies)&&(identical(other.proxyGroups, _this.proxyGroups) || other.proxyGroups == _this.proxyGroups)&&(identical(other.ruleProviders, _this.ruleProviders) || other.ruleProviders == _this.ruleProviders)&&(identical(other.proxyProviders, _this.proxyProviders) || other.proxyProviders == _this.proxyProviders)&&(identical(other.geodataUse, _this.geodataUse) || other.geodataUse == _this.geodataUse)&&(identical(other.version, _this.version) || other.version == _this.version));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreStatus&&(identical(other.physical, _this.physical) || other.physical == _this.physical)&&(identical(other.inUse, _this.inUse) || other.inUse == _this.inUse)&&(identical(other.reclaimable, _this.reclaimable) || other.reclaimable == _this.reclaimable)&&(identical(other.goroutines, _this.goroutines) || other.goroutines == _this.goroutines)&&(identical(other.heapObjects, _this.heapObjects) || other.heapObjects == _this.heapObjects)&&(identical(other.lastGC, _this.lastGC) || other.lastGC == _this.lastGC)&&(identical(other.heapAlloc, _this.heapAlloc) || other.heapAlloc == _this.heapAlloc)&&(identical(other.nextGC, _this.nextGC) || other.nextGC == _this.nextGC)&&(identical(other.numGC, _this.numGC) || other.numGC == _this.numGC)&&(identical(other.gcCpuPermille, _this.gcCpuPermille) || other.gcCpuPermille == _this.gcCpuPermille)&&(identical(other.rules, _this.rules) || other.rules == _this.rules)&&(identical(other.proxies, _this.proxies) || other.proxies == _this.proxies)&&(identical(other.proxyGroups, _this.proxyGroups) || other.proxyGroups == _this.proxyGroups)&&(identical(other.ruleProviders, _this.ruleProviders) || other.ruleProviders == _this.ruleProviders)&&(identical(other.proxyProviders, _this.proxyProviders) || other.proxyProviders == _this.proxyProviders)&&(identical(other.ruleProviderEntries, _this.ruleProviderEntries) || other.ruleProviderEntries == _this.ruleProviderEntries)&&(identical(other.proxyProviderProxies, _this.proxyProviderProxies) || other.proxyProviderProxies == _this.proxyProviderProxies)&&(identical(other.connections, _this.connections) || other.connections == _this.connections)&&(identical(other.logHistory, _this.logHistory) || other.logHistory == _this.logHistory)&&(identical(other.requestHistory, _this.requestHistory) || other.requestHistory == _this.requestHistory)&&(identical(other.geodataUse, _this.geodataUse) || other.geodataUse == _this.geodataUse)&&(identical(other.version, _this.version) || other.version == _this.version));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CoreStatus;
-  return Object.hash(runtimeType,_this.physical,_this.inUse,_this.reclaimable,_this.goroutines,_this.heapObjects,_this.lastGC,_this.rules,_this.proxies,_this.proxyGroups,_this.ruleProviders,_this.proxyProviders,_this.geodataUse,_this.version);
+  return Object.hashAll([runtimeType,_this.physical,_this.inUse,_this.reclaimable,_this.goroutines,_this.heapObjects,_this.lastGC,_this.heapAlloc,_this.nextGC,_this.numGC,_this.gcCpuPermille,_this.rules,_this.proxies,_this.proxyGroups,_this.ruleProviders,_this.proxyProviders,_this.ruleProviderEntries,_this.proxyProviderProxies,_this.connections,_this.logHistory,_this.requestHistory,_this.geodataUse,_this.version]);
 }
 
 @override
 String toString() {
   final _this = this as CoreStatus;
-  return 'CoreStatus(physical: ${_this.physical}, inUse: ${_this.inUse}, reclaimable: ${_this.reclaimable}, goroutines: ${_this.goroutines}, heapObjects: ${_this.heapObjects}, lastGC: ${_this.lastGC}, rules: ${_this.rules}, proxies: ${_this.proxies}, proxyGroups: ${_this.proxyGroups}, ruleProviders: ${_this.ruleProviders}, proxyProviders: ${_this.proxyProviders}, geodataUse: ${_this.geodataUse}, version: ${_this.version})';
+  return 'CoreStatus(physical: ${_this.physical}, inUse: ${_this.inUse}, reclaimable: ${_this.reclaimable}, goroutines: ${_this.goroutines}, heapObjects: ${_this.heapObjects}, lastGC: ${_this.lastGC}, heapAlloc: ${_this.heapAlloc}, nextGC: ${_this.nextGC}, numGC: ${_this.numGC}, gcCpuPermille: ${_this.gcCpuPermille}, rules: ${_this.rules}, proxies: ${_this.proxies}, proxyGroups: ${_this.proxyGroups}, ruleProviders: ${_this.ruleProviders}, proxyProviders: ${_this.proxyProviders}, ruleProviderEntries: ${_this.ruleProviderEntries}, proxyProviderProxies: ${_this.proxyProviderProxies}, connections: ${_this.connections}, logHistory: ${_this.logHistory}, requestHistory: ${_this.requestHistory}, geodataUse: ${_this.geodataUse}, version: ${_this.version})';
 }
 
 
@@ -4988,7 +5000,7 @@ abstract mixin class $CoreStatusCopyWith<$Res>  {
   factory $CoreStatusCopyWith(CoreStatus value, $Res Function(CoreStatus) _then) = _$CoreStatusCopyWithImpl;
 @useResult
 $Res call({
- int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'geodata-use') String geodataUse, String version
+ int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC,@JsonKey(name: 'heap-alloc') int heapAlloc,@JsonKey(name: 'next-gc') int nextGC,@JsonKey(name: 'num-gc') int numGC,@JsonKey(name: 'gc-cpu-permille') int gcCpuPermille, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'rule-provider-entries') int ruleProviderEntries,@JsonKey(name: 'proxy-provider-proxies') int proxyProviderProxies, int connections,@JsonKey(name: 'log-history') int logHistory,@JsonKey(name: 'request-history') int requestHistory,@JsonKey(name: 'geodata-use') String geodataUse, String version
 });
 
 
@@ -5005,7 +5017,7 @@ class _$CoreStatusCopyWithImpl<$Res>
 
 /// Create a copy of CoreStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? geodataUse = null,Object? version = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? heapAlloc = null,Object? nextGC = null,Object? numGC = null,Object? gcCpuPermille = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? ruleProviderEntries = null,Object? proxyProviderProxies = null,Object? connections = null,Object? logHistory = null,Object? requestHistory = null,Object? geodataUse = null,Object? version = null,}) {
   return _then(CoreStatus(
 physical: null == physical ? _self.physical : physical // ignore: cast_nullable_to_non_nullable
 as int,inUse: null == inUse ? _self.inUse : inUse // ignore: cast_nullable_to_non_nullable
@@ -5013,11 +5025,20 @@ as int,reclaimable: null == reclaimable ? _self.reclaimable : reclaimable // ign
 as int,goroutines: null == goroutines ? _self.goroutines : goroutines // ignore: cast_nullable_to_non_nullable
 as int,heapObjects: null == heapObjects ? _self.heapObjects : heapObjects // ignore: cast_nullable_to_non_nullable
 as int,lastGC: null == lastGC ? _self.lastGC : lastGC // ignore: cast_nullable_to_non_nullable
+as int,heapAlloc: null == heapAlloc ? _self.heapAlloc : heapAlloc // ignore: cast_nullable_to_non_nullable
+as int,nextGC: null == nextGC ? _self.nextGC : nextGC // ignore: cast_nullable_to_non_nullable
+as int,numGC: null == numGC ? _self.numGC : numGC // ignore: cast_nullable_to_non_nullable
+as int,gcCpuPermille: null == gcCpuPermille ? _self.gcCpuPermille : gcCpuPermille // ignore: cast_nullable_to_non_nullable
 as int,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as int,proxies: null == proxies ? _self.proxies : proxies // ignore: cast_nullable_to_non_nullable
 as int,proxyGroups: null == proxyGroups ? _self.proxyGroups : proxyGroups // ignore: cast_nullable_to_non_nullable
 as int,ruleProviders: null == ruleProviders ? _self.ruleProviders : ruleProviders // ignore: cast_nullable_to_non_nullable
 as int,proxyProviders: null == proxyProviders ? _self.proxyProviders : proxyProviders // ignore: cast_nullable_to_non_nullable
+as int,ruleProviderEntries: null == ruleProviderEntries ? _self.ruleProviderEntries : ruleProviderEntries // ignore: cast_nullable_to_non_nullable
+as int,proxyProviderProxies: null == proxyProviderProxies ? _self.proxyProviderProxies : proxyProviderProxies // ignore: cast_nullable_to_non_nullable
+as int,connections: null == connections ? _self.connections : connections // ignore: cast_nullable_to_non_nullable
+as int,logHistory: null == logHistory ? _self.logHistory : logHistory // ignore: cast_nullable_to_non_nullable
+as int,requestHistory: null == requestHistory ? _self.requestHistory : requestHistory // ignore: cast_nullable_to_non_nullable
 as int,geodataUse: null == geodataUse ? _self.geodataUse : geodataUse // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as String,
@@ -5105,10 +5126,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC, @JsonKey(name: 'heap-alloc')  int heapAlloc, @JsonKey(name: 'next-gc')  int nextGC, @JsonKey(name: 'num-gc')  int numGC, @JsonKey(name: 'gc-cpu-permille')  int gcCpuPermille,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'rule-provider-entries')  int ruleProviderEntries, @JsonKey(name: 'proxy-provider-proxies')  int proxyProviderProxies,  int connections, @JsonKey(name: 'log-history')  int logHistory, @JsonKey(name: 'request-history')  int requestHistory, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CoreStatus() when $default != null:
-return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
+return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.heapAlloc,_that.nextGC,_that.numGC,_that.gcCpuPermille,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.ruleProviderEntries,_that.proxyProviderProxies,_that.connections,_that.logHistory,_that.requestHistory,_that.geodataUse,_that.version);case _:
   return orElse();
 
 }
@@ -5126,10 +5147,10 @@ return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC, @JsonKey(name: 'heap-alloc')  int heapAlloc, @JsonKey(name: 'next-gc')  int nextGC, @JsonKey(name: 'num-gc')  int numGC, @JsonKey(name: 'gc-cpu-permille')  int gcCpuPermille,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'rule-provider-entries')  int ruleProviderEntries, @JsonKey(name: 'proxy-provider-proxies')  int proxyProviderProxies,  int connections, @JsonKey(name: 'log-history')  int logHistory, @JsonKey(name: 'request-history')  int requestHistory, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)  $default,) {final _that = this;
 switch (_that) {
 case _CoreStatus():
-return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
+return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.heapAlloc,_that.nextGC,_that.numGC,_that.gcCpuPermille,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.ruleProviderEntries,_that.proxyProviderProxies,_that.connections,_that.logHistory,_that.requestHistory,_that.geodataUse,_that.version);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5146,10 +5167,10 @@ return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC, @JsonKey(name: 'heap-alloc')  int heapAlloc, @JsonKey(name: 'next-gc')  int nextGC, @JsonKey(name: 'num-gc')  int numGC, @JsonKey(name: 'gc-cpu-permille')  int gcCpuPermille,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'rule-provider-entries')  int ruleProviderEntries, @JsonKey(name: 'proxy-provider-proxies')  int proxyProviderProxies,  int connections, @JsonKey(name: 'log-history')  int logHistory, @JsonKey(name: 'request-history')  int requestHistory, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,) {final _that = this;
 switch (_that) {
 case _CoreStatus() when $default != null:
-return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
+return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.heapAlloc,_that.nextGC,_that.numGC,_that.gcCpuPermille,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.ruleProviderEntries,_that.proxyProviderProxies,_that.connections,_that.logHistory,_that.requestHistory,_that.geodataUse,_that.version);case _:
   return null;
 
 }
@@ -5161,7 +5182,7 @@ return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_t
 @JsonSerializable()
 
 class _CoreStatus implements CoreStatus {
-  const _CoreStatus({this.physical = 0, @JsonKey(name: 'in-use') this.inUse = 0, this.reclaimable = 0, this.goroutines = 0, @JsonKey(name: 'heap-objects') this.heapObjects = 0, @JsonKey(name: 'last-gc') this.lastGC = 0, this.rules = 0, this.proxies = 0, @JsonKey(name: 'proxy-groups') this.proxyGroups = 0, @JsonKey(name: 'rule-providers') this.ruleProviders = 0, @JsonKey(name: 'proxy-providers') this.proxyProviders = 0, @JsonKey(name: 'geodata-use') this.geodataUse = 'None', this.version = ''});
+  const _CoreStatus({this.physical = 0, @JsonKey(name: 'in-use') this.inUse = 0, this.reclaimable = 0, this.goroutines = 0, @JsonKey(name: 'heap-objects') this.heapObjects = 0, @JsonKey(name: 'last-gc') this.lastGC = 0, @JsonKey(name: 'heap-alloc') this.heapAlloc = 0, @JsonKey(name: 'next-gc') this.nextGC = 0, @JsonKey(name: 'num-gc') this.numGC = 0, @JsonKey(name: 'gc-cpu-permille') this.gcCpuPermille = 0, this.rules = 0, this.proxies = 0, @JsonKey(name: 'proxy-groups') this.proxyGroups = 0, @JsonKey(name: 'rule-providers') this.ruleProviders = 0, @JsonKey(name: 'proxy-providers') this.proxyProviders = 0, @JsonKey(name: 'rule-provider-entries') this.ruleProviderEntries = 0, @JsonKey(name: 'proxy-provider-proxies') this.proxyProviderProxies = 0, this.connections = 0, @JsonKey(name: 'log-history') this.logHistory = 0, @JsonKey(name: 'request-history') this.requestHistory = 0, @JsonKey(name: 'geodata-use') this.geodataUse = 'None', this.version = ''});
   factory _CoreStatus.fromJson(Map<String, dynamic> json) => _$CoreStatusFromJson(json);
 
 @override@JsonKey() final  int physical;
@@ -5170,11 +5191,20 @@ class _CoreStatus implements CoreStatus {
 @override@JsonKey() final  int goroutines;
 @override@JsonKey(name: 'heap-objects') final  int heapObjects;
 @override@JsonKey(name: 'last-gc') final  int lastGC;
+@override@JsonKey(name: 'heap-alloc') final  int heapAlloc;
+@override@JsonKey(name: 'next-gc') final  int nextGC;
+@override@JsonKey(name: 'num-gc') final  int numGC;
+@override@JsonKey(name: 'gc-cpu-permille') final  int gcCpuPermille;
 @override@JsonKey() final  int rules;
 @override@JsonKey() final  int proxies;
 @override@JsonKey(name: 'proxy-groups') final  int proxyGroups;
 @override@JsonKey(name: 'rule-providers') final  int ruleProviders;
 @override@JsonKey(name: 'proxy-providers') final  int proxyProviders;
+@override@JsonKey(name: 'rule-provider-entries') final  int ruleProviderEntries;
+@override@JsonKey(name: 'proxy-provider-proxies') final  int proxyProviderProxies;
+@override@JsonKey() final  int connections;
+@override@JsonKey(name: 'log-history') final  int logHistory;
+@override@JsonKey(name: 'request-history') final  int requestHistory;
 @override@JsonKey(name: 'geodata-use') final  String geodataUse;
 @override@JsonKey() final  String version;
 
@@ -5191,18 +5221,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CoreStatus&&(identical(other.physical, physical) || other.physical == physical)&&(identical(other.inUse, inUse) || other.inUse == inUse)&&(identical(other.reclaimable, reclaimable) || other.reclaimable == reclaimable)&&(identical(other.goroutines, goroutines) || other.goroutines == goroutines)&&(identical(other.heapObjects, heapObjects) || other.heapObjects == heapObjects)&&(identical(other.lastGC, lastGC) || other.lastGC == lastGC)&&(identical(other.rules, rules) || other.rules == rules)&&(identical(other.proxies, proxies) || other.proxies == proxies)&&(identical(other.proxyGroups, proxyGroups) || other.proxyGroups == proxyGroups)&&(identical(other.ruleProviders, ruleProviders) || other.ruleProviders == ruleProviders)&&(identical(other.proxyProviders, proxyProviders) || other.proxyProviders == proxyProviders)&&(identical(other.geodataUse, geodataUse) || other.geodataUse == geodataUse)&&(identical(other.version, version) || other.version == version));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CoreStatus&&(identical(other.physical, physical) || other.physical == physical)&&(identical(other.inUse, inUse) || other.inUse == inUse)&&(identical(other.reclaimable, reclaimable) || other.reclaimable == reclaimable)&&(identical(other.goroutines, goroutines) || other.goroutines == goroutines)&&(identical(other.heapObjects, heapObjects) || other.heapObjects == heapObjects)&&(identical(other.lastGC, lastGC) || other.lastGC == lastGC)&&(identical(other.heapAlloc, heapAlloc) || other.heapAlloc == heapAlloc)&&(identical(other.nextGC, nextGC) || other.nextGC == nextGC)&&(identical(other.numGC, numGC) || other.numGC == numGC)&&(identical(other.gcCpuPermille, gcCpuPermille) || other.gcCpuPermille == gcCpuPermille)&&(identical(other.rules, rules) || other.rules == rules)&&(identical(other.proxies, proxies) || other.proxies == proxies)&&(identical(other.proxyGroups, proxyGroups) || other.proxyGroups == proxyGroups)&&(identical(other.ruleProviders, ruleProviders) || other.ruleProviders == ruleProviders)&&(identical(other.proxyProviders, proxyProviders) || other.proxyProviders == proxyProviders)&&(identical(other.ruleProviderEntries, ruleProviderEntries) || other.ruleProviderEntries == ruleProviderEntries)&&(identical(other.proxyProviderProxies, proxyProviderProxies) || other.proxyProviderProxies == proxyProviderProxies)&&(identical(other.connections, connections) || other.connections == connections)&&(identical(other.logHistory, logHistory) || other.logHistory == logHistory)&&(identical(other.requestHistory, requestHistory) || other.requestHistory == requestHistory)&&(identical(other.geodataUse, geodataUse) || other.geodataUse == geodataUse)&&(identical(other.version, version) || other.version == version));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,physical,inUse,reclaimable,goroutines,heapObjects,lastGC,rules,proxies,proxyGroups,ruleProviders,proxyProviders,geodataUse,version);
+    return Object.hashAll([runtimeType,physical,inUse,reclaimable,goroutines,heapObjects,lastGC,heapAlloc,nextGC,numGC,gcCpuPermille,rules,proxies,proxyGroups,ruleProviders,proxyProviders,ruleProviderEntries,proxyProviderProxies,connections,logHistory,requestHistory,geodataUse,version]);
 }
 
 @override
 String toString() {
-    return 'CoreStatus(physical: $physical, inUse: $inUse, reclaimable: $reclaimable, goroutines: $goroutines, heapObjects: $heapObjects, lastGC: $lastGC, rules: $rules, proxies: $proxies, proxyGroups: $proxyGroups, ruleProviders: $ruleProviders, proxyProviders: $proxyProviders, geodataUse: $geodataUse, version: $version)';
+    return 'CoreStatus(physical: $physical, inUse: $inUse, reclaimable: $reclaimable, goroutines: $goroutines, heapObjects: $heapObjects, lastGC: $lastGC, heapAlloc: $heapAlloc, nextGC: $nextGC, numGC: $numGC, gcCpuPermille: $gcCpuPermille, rules: $rules, proxies: $proxies, proxyGroups: $proxyGroups, ruleProviders: $ruleProviders, proxyProviders: $proxyProviders, ruleProviderEntries: $ruleProviderEntries, proxyProviderProxies: $proxyProviderProxies, connections: $connections, logHistory: $logHistory, requestHistory: $requestHistory, geodataUse: $geodataUse, version: $version)';
 }
 
 
@@ -5213,7 +5243,7 @@ abstract mixin class _$CoreStatusCopyWith<$Res> implements $CoreStatusCopyWith<$
   factory _$CoreStatusCopyWith(_CoreStatus value, $Res Function(_CoreStatus) _then) = __$CoreStatusCopyWithImpl;
 @override @useResult
 $Res call({
- int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'geodata-use') String geodataUse, String version
+ int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC,@JsonKey(name: 'heap-alloc') int heapAlloc,@JsonKey(name: 'next-gc') int nextGC,@JsonKey(name: 'num-gc') int numGC,@JsonKey(name: 'gc-cpu-permille') int gcCpuPermille, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'rule-provider-entries') int ruleProviderEntries,@JsonKey(name: 'proxy-provider-proxies') int proxyProviderProxies, int connections,@JsonKey(name: 'log-history') int logHistory,@JsonKey(name: 'request-history') int requestHistory,@JsonKey(name: 'geodata-use') String geodataUse, String version
 });
 
 
@@ -5230,7 +5260,7 @@ class __$CoreStatusCopyWithImpl<$Res>
 
 /// Create a copy of CoreStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? geodataUse = null,Object? version = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? heapAlloc = null,Object? nextGC = null,Object? numGC = null,Object? gcCpuPermille = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? ruleProviderEntries = null,Object? proxyProviderProxies = null,Object? connections = null,Object? logHistory = null,Object? requestHistory = null,Object? geodataUse = null,Object? version = null,}) {
   return _then(_CoreStatus(
 physical: null == physical ? _self.physical : physical // ignore: cast_nullable_to_non_nullable
 as int,inUse: null == inUse ? _self.inUse : inUse // ignore: cast_nullable_to_non_nullable
@@ -5238,11 +5268,20 @@ as int,reclaimable: null == reclaimable ? _self.reclaimable : reclaimable // ign
 as int,goroutines: null == goroutines ? _self.goroutines : goroutines // ignore: cast_nullable_to_non_nullable
 as int,heapObjects: null == heapObjects ? _self.heapObjects : heapObjects // ignore: cast_nullable_to_non_nullable
 as int,lastGC: null == lastGC ? _self.lastGC : lastGC // ignore: cast_nullable_to_non_nullable
+as int,heapAlloc: null == heapAlloc ? _self.heapAlloc : heapAlloc // ignore: cast_nullable_to_non_nullable
+as int,nextGC: null == nextGC ? _self.nextGC : nextGC // ignore: cast_nullable_to_non_nullable
+as int,numGC: null == numGC ? _self.numGC : numGC // ignore: cast_nullable_to_non_nullable
+as int,gcCpuPermille: null == gcCpuPermille ? _self.gcCpuPermille : gcCpuPermille // ignore: cast_nullable_to_non_nullable
 as int,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as int,proxies: null == proxies ? _self.proxies : proxies // ignore: cast_nullable_to_non_nullable
 as int,proxyGroups: null == proxyGroups ? _self.proxyGroups : proxyGroups // ignore: cast_nullable_to_non_nullable
 as int,ruleProviders: null == ruleProviders ? _self.ruleProviders : ruleProviders // ignore: cast_nullable_to_non_nullable
 as int,proxyProviders: null == proxyProviders ? _self.proxyProviders : proxyProviders // ignore: cast_nullable_to_non_nullable
+as int,ruleProviderEntries: null == ruleProviderEntries ? _self.ruleProviderEntries : ruleProviderEntries // ignore: cast_nullable_to_non_nullable
+as int,proxyProviderProxies: null == proxyProviderProxies ? _self.proxyProviderProxies : proxyProviderProxies // ignore: cast_nullable_to_non_nullable
+as int,connections: null == connections ? _self.connections : connections // ignore: cast_nullable_to_non_nullable
+as int,logHistory: null == logHistory ? _self.logHistory : logHistory // ignore: cast_nullable_to_non_nullable
+as int,requestHistory: null == requestHistory ? _self.requestHistory : requestHistory // ignore: cast_nullable_to_non_nullable
 as int,geodataUse: null == geodataUse ? _self.geodataUse : geodataUse // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as String,

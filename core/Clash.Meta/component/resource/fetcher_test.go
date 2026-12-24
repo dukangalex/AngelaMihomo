@@ -172,3 +172,26 @@ func TestFetcherManualUpdateStampsUnchanged(t *testing.T) {
 		t.Fatalf("after failed ManualUpdate UpdatedAt=%v, want unchanged stamp %v", got, stamped)
 	}
 }
+
+// A dead provider target must not be re-dialed every minute:
+// the first background failure waits at least
+// minFailureRetryInterval, then backoff grows toward the
+// configured interval.
+func TestFailureRetryIntervalFloor(t *testing.T) {
+	f := NewFetcher("test", 24*time.Hour, NewFileVehicle("/nonexistent"), nil,
+		func(buf []byte) (string, error) { return string(buf), nil }, nil)
+	defer f.Close()
+	if got := f.failureRetryInterval(1, 24*time.Hour); got < minFailureRetryInterval {
+		t.Fatalf("first failure retry %v below floor %v", got, minFailureRetryInterval)
+	}
+	if got := f.failureRetryInterval(2, 24*time.Hour); got <= minFailureRetryInterval {
+		t.Fatalf("second failure retry must grow past floor, got %v", got)
+	}
+	// A short configured interval still floors failures.
+	f2 := NewFetcher("test2", time.Minute, NewFileVehicle("/nonexistent"), nil,
+		func(buf []byte) (string, error) { return string(buf), nil }, nil)
+	defer f2.Close()
+	if got := f2.failureRetryInterval(1, time.Minute); got < minFailureRetryInterval {
+		t.Fatalf("short-interval failure retry %v below floor", got)
+	}
+}

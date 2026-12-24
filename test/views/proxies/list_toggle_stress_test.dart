@@ -46,7 +46,6 @@ void main() {
           Profile(id: 'p', label: 'p', autoUpdateDuration: Duration(days: 1)),
         ],
         proxiesStyle: defaultProxiesStyle.copyWith(
-          type: ProxiesType.list,
           sortType: ProxiesSortType.name,
           autoStickyHeader: sticky,
         ),

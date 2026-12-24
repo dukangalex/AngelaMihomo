@@ -309,6 +309,57 @@ Map<String, Object?> _dropUnknownEnumValues(
   return result;
 }
 
+/// Built-in Tailscale entry (next-line feature, default off).
+///
+/// The foolproof surface is only [enabled] + [authKey]: device
+/// name, routing rules, TUN inclusion and MagicDNS are automatic
+/// (see common/tailscale_entry.dart and core/patch.go). The rest
+/// is the folded advanced section. [authKey] is a credential: it
+/// is encrypted at rest by preferences.protectConfigSecrets,
+/// stripped from backups, never restored from a backup, and
+/// masked in logs. The node state lives in the core home
+/// directory under `tailscale/` and never leaves the device.
+@freezed
+abstract class TailscaleProps with _$TailscaleProps {
+  const factory TailscaleProps({
+    @Default(false) bool enabled,
+    @Default('') String authKey,
+
+    /// When the auth key was last saved (unix ms). The core
+    /// retires a spent key by hash; a save newer than the
+    /// retirement is the explicit act that un-retires it.
+    @Default(0) int authKeySavedAt,
+
+    /// Empty = automatic device name (platform-derived).
+    @Default('') String hostname,
+
+    /// Empty = Tailscale's own control plane. A custom URL is
+    /// for self-hosted control servers (e.g. Headscale).
+    @Default('') String controlUrl,
+    @Default(false) bool acceptRoutes,
+
+    /// Empty = no exit node (tailnet access only). Otherwise a
+    /// peer name or tailnet IP chosen from the live list, or
+    /// typed manually in the advanced section.
+    @Default('') String exitNode,
+
+    /// Front proxy for Tailscale's own control/DERP connection
+    /// (dialer-proxy). Empty (or DIRECT-FIRST) = direct first
+    /// with the profile's default proxy group raced in as
+    /// fallback, the default; AUTO = proxy only via that
+    /// group; DIRECT = explicit direct; anything else names
+    /// a proxy or group. Stored '' from older versions meant
+    /// automatic and now reads as direct-first (migration by
+    /// reinterpretation, no data rewrite).
+    @Default('') String frontProxy,
+    @Default(false) bool ephemeral,
+    @Default(true) bool exitNodeAllowLan,
+  }) = _TailscaleProps;
+
+  factory TailscaleProps.fromJson(Map<String, Object?> json) =>
+      _$TailscalePropsFromJson(json);
+}
+
 @freezed
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
@@ -363,7 +414,10 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(RecoveryStrategy.compatible) RecoveryStrategy recoveryStrategy,
     @Default('') String backupPassword,
     @Default(false) bool enableHighPriority,
-    @Default(true) bool sidebarCollapsed,
+    // Desktop large-screen sample (2026-12-19): the sidebar
+    // stands expanded with labels by default; narrow windows
+    // auto-collapse in AppSidebarContainer regardless.
+    @Default(false) bool sidebarCollapsed,
     @Default(false) bool sidebarFlyout,
     @Default(false) bool sidebarFlyoutOutsideTools,
     @Default(SidebarFlyoutDelay.standard) SidebarFlyoutDelay sidebarFlyoutDelay,
@@ -401,7 +455,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     // brightness (T528: the ribbon's band fill became
     // the blocks' tier alphas; the mapping's shape is
     // unchanged).
-    @Default(0.5) double homeLayoutOpacity,
+    @Default(0.0) double homeLayoutOpacity,
     // T528: module-gap factor for the block panel —
     // scales the gaps between blocks (widths
     // redistribute, the panel's total never moves);
@@ -427,6 +481,15 @@ abstract class AppSettingProps with _$AppSettingProps {
     // The image is copied on pick, deleted on clear,
     // and never leaves the device.
     String? homeBackgroundName,
+    @Default(TailscaleProps()) TailscaleProps tailscale,
+
+    /// Per-profile Tailscale settings (FlClash scope): keyed by
+    /// profile id. A profile with no entry falls back to the
+    /// legacy global [tailscale] only until it is first edited,
+    /// then its own entry governs. Auth keys inside are
+    /// encrypted at rest and stripped from backups like the
+    /// legacy one.
+    @Default({}) Map<String, TailscaleProps> tailscaleByProfile,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>
@@ -489,8 +552,11 @@ abstract class AccessControl with _$AccessControl {
     @JsonKey(unknownEnumValue: AccessSortType.none)
     @Default(AccessSortType.none)
     AccessSortType sort,
-    @Default(false) bool isFilterSystemApp,
-    @Default(false) bool isFilterNonInternetApp,
+    // New installs hide system / non-internet apps by default
+    // (clean list out of the box). Stored configs always carry
+    // both booleans in JSON, so existing choices are preserved.
+    @Default(true) bool isFilterSystemApp,
+    @Default(true) bool isFilterNonInternetApp,
   }) = _AccessControl;
 
   factory AccessControl.fromJson(Map<String, Object?> json) =>
@@ -533,6 +599,7 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool networkFix,
     @Default(false) bool loopbackProtection,
     @Default(false) bool disableQuic,
+    @Default(true) bool allowDirectQuic,
     @Default(false) bool highPriorityNotification,
     @Default(false) bool networkSpeedNotification,
     @Default(false) bool trayEnhancement,
@@ -554,13 +621,31 @@ abstract class VpnProps with _$VpnProps {
   }
 }
 
+/// Stored bypass domains, distinguishing "never set" from
+/// "deliberately cleared": a missing/null field (fresh install,
+/// old backup without the key) seeds [defaultBypassDomain],
+/// while an explicitly stored empty list is the user's own
+/// clear and is respected verbatim — the page then offers a
+/// restore-defaults action instead of refilling silently.
+/// Entries are trimmed, blanks and the legacy bare '::1' are
+/// dropped, and duplicates collapse (a duplicate would also
+/// collide as a list key and blank the page). A non-empty
+/// stored list that cleans down to nothing is corruption, not
+/// a deliberate clear (that stores []), so it reseeds defaults.
 List<String> bypassDomainSafeFromJson(List<dynamic>? bypassDomain) {
+  if (bypassDomain == null) return defaultBypassDomain;
   try {
-    return bypassDomain
-            ?.map((e) => e.toString())
-            .where((e) => e != '::1')
-            .toList() ??
-        defaultBypassDomain;
+    final seen = <String>{};
+    final cleaned = <String>[];
+    for (final entry in bypassDomain) {
+      final value = entry.toString().trim();
+      if (value.isEmpty || value == '::1') continue;
+      if (seen.add(value.toLowerCase())) cleaned.add(value);
+    }
+    if (cleaned.isEmpty && bypassDomain.isNotEmpty) {
+      return defaultBypassDomain;
+    }
+    return cleaned;
   } catch (_) {
     return defaultBypassDomain;
   }
@@ -599,7 +684,6 @@ extension NetworkPropsExt on NetworkProps {
 @freezed
 abstract class ProxiesStyle with _$ProxiesStyle {
   const factory ProxiesStyle({
-    @Default(ProxiesType.tab) ProxiesType type,
     @Default(ProxiesSortType.none) ProxiesSortType sortType,
     @Default(ProxiesLayout.standard) ProxiesLayout layout,
     @Default(ProxiesIconStyle.none) ProxiesIconStyle iconStyle,
@@ -616,6 +700,11 @@ abstract class ProxiesStyle with _$ProxiesStyle {
     @Default(false) bool hasCustomizedStyle,
   }) = _ProxiesStyle;
 
+  // List-only proxies page: the style type field is
+  // gone, so a stored 'type' ('tab' or 'list' from
+  // older versions) is ignored on decode — tab-style
+  // configs migrate to the list silently and every
+  // other style field is preserved as saved.
   factory ProxiesStyle.fromJson(Map<String, Object?>? json) =>
       json == null ? defaultProxiesStyle : _$ProxiesStyleFromJson(json);
 }
@@ -636,7 +725,10 @@ abstract class ThemeProps with _$ThemeProps {
   const factory ThemeProps({
     int? primaryColor,
     @Default(defaultPrimaryColors) List<int> primaryColors,
-    @Default(ThemeMode.system) ThemeMode themeMode,
+    // Dark only (2026-12-17 ruling). The field stays so stored
+    // configs keep parsing; a stored light/system value is
+    // ignored and reads as dark everywhere.
+    @Default(ThemeMode.dark) ThemeMode themeMode,
     @Default(DynamicSchemeVariant.content) DynamicSchemeVariant schemeVariant,
     @Default(TextScale()) TextScale textScale,
     @Default(false) bool useDarkIcon,
@@ -707,7 +799,7 @@ extension ScriptPropsExt on ScriptProps {
       try {
         next.add(await script.writeContent(script.content));
       } catch (e) {
-        commonPrint.error('Failed to store script ${script.label}: $e');
+        commonPrint.error('Failed to store script ${script.id}: $e');
         next.add(script);
       }
     }
@@ -789,6 +881,27 @@ abstract class Config with _$Config {
     @Default([]) List<ProxyNode> nodes,
     @Default('') String nodeExcludeFilter,
     @Default(5000) int healthCheckTimeout,
+    // Upstream Bettbox v1.20.5 parity (advanced settings):
+    // null keeps each auto group's own interval/tolerance —
+    // the standing defaults (interval as generated, tolerance
+    // 200) are untouched until the user picks a value.
+    int? testInterval,
+    int? testTolerance,
+    // Historical node health recording, off by default; the
+    // switch lives on the health page (delay_history.dart).
+    @Default(false) bool delayHistoryEnabled,
+    // Smart takeover (Bettbox v1.20.5 mechanism): health-based
+    // member choice for auto groups. Off by default; needs
+    // recording on. Sensitivity: lazy/balanced/active.
+    // Per-network history separation on by default.
+    @Default(false) bool smartTakeoverEnabled,
+    @Default(true) bool smartNetworkEnabled,
+    @Default('balanced') String smartSensitivity,
+    // Weak-link adaptation: on by default; when the physical
+    // link is weak (metro/tunnel/handover stretches), switch
+    // handling and core probing adapt so traffic stays smooth
+    // (see weak_network.dart).
+    @Default(true) bool weakNetworkEnabled,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) => _$ConfigFromJson(json);
@@ -1070,6 +1183,13 @@ abstract class Config with _$Config {
         FormatException('expected a number, got ${rawTimeout.runtimeType}'),
       );
     }
+    final rawTestInterval = json['testInterval'];
+    final rawTestTolerance = json['testTolerance'];
+    final rawDelayHistory = json['delayHistoryEnabled'];
+    final rawSmartTakeover = json['smartTakeoverEnabled'];
+    final rawSmartNetwork = json['smartNetworkEnabled'];
+    final rawSmartSensitivity = json['smartSensitivity'];
+    final rawWeakNetwork = json['weakNetworkEnabled'];
     final rawExclude = json['nodeExcludeFilter'];
     if (rawExclude != null && rawExclude is! String) {
       report(
@@ -1147,6 +1267,17 @@ abstract class Config with _$Config {
       nodes: nodes(),
       nodeExcludeFilter: rawExclude is String ? rawExclude : '',
       healthCheckTimeout: rawTimeout is num ? rawTimeout.toInt() : 5000,
+      testInterval: rawTestInterval is num ? rawTestInterval.toInt() : null,
+      testTolerance: rawTestTolerance is num ? rawTestTolerance.toInt() : null,
+      delayHistoryEnabled: rawDelayHistory is bool ? rawDelayHistory : false,
+      smartTakeoverEnabled: rawSmartTakeover is bool ? rawSmartTakeover : false,
+      smartNetworkEnabled: rawSmartNetwork is bool ? rawSmartNetwork : true,
+      smartSensitivity:
+          rawSmartSensitivity is String &&
+              const {'lazy', 'balanced', 'active'}.contains(rawSmartSensitivity)
+          ? rawSmartSensitivity
+          : 'balanced',
+      weakNetworkEnabled: rawWeakNetwork is bool ? rawWeakNetwork : true,
     );
   }
 }

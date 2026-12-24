@@ -28,43 +28,76 @@ const (
 	ipv6HeaderLen = 40
 )
 
+// ConnectTunnelH2 dials CONNECT-IP over HTTP/2 in the shape
+// Cloudflare's WARP door accepts (desktop-rig verified
+// 2026-12-23, item by item against usque / sing-box-lx /
+// BPB's Xray): plain CONNECT — :method + :authority
+// (cloudflareaccess.com:443) only, no :protocol/:scheme/:path
+// extended-CONNECT pseudo-headers (the door resets those with
+// PROTOCOL_ERROR and never advertises
+// SETTINGS_ENABLE_CONNECT_PROTOCOL), plus cf-connect-proto:
+// cf-connect-ip and pq-enabled: false, no User-Agent, no
+// capsule-protocol. Capsules are type 0 + varint length + raw
+// IP packet (no context ID) in DATA frames.
+//
+// The anycast door intermittently answers a well-formed
+// request with a generic Cloudflare 400 (roughly one dial in
+// four through a working entry; the same request on a fresh
+// connection succeeds), so a 400 / PROTOCOL_ERROR is retried
+// on a fresh connection a bounded number of times instead of
+// failing the tunnel. Through a Cloudflare-Workers front the
+// dial always lands on the generic edge 400 — that entry
+// class cannot carry this relay, and the retries simply
+// exhaust and surface the error.
+const h2ConnectAttempts = 4
+
 func ConnectTunnelH2(ctx context.Context, h2Transport *http.Transport, connectUri string) (*http.ClientConn, IpConn, error) {
-	additionalHeaders := http.Header{
-		"User-Agent": []string{""},
-	}
 	template := uritemplate.MustNew(connectUri)
 
-	h2Headers := additionalHeaders.Clone()
+	h2Headers := http.Header{
+		"User-Agent": []string{""},
+	}
 	h2Headers.Set("cf-connect-proto", "cf-connect-ip")
 	// TODO: support PQC
 	h2Headers.Set("pq-enabled", "false")
 
-	cc, err := h2Transport.NewClientConn(ctx, "https", ":0")
-	if err != nil {
-		return nil, nil, fmt.Errorf("connect-ip: failed to create client connection: %w", err)
-	}
-
-	if err = cc.Reserve(); err != nil {
+	var lastErr error
+	for attempt := 1; attempt <= h2ConnectAttempts; attempt++ {
+		cc, err := h2Transport.NewClientConn(ctx, "https", ":0")
+		if err != nil {
+			return nil, nil, fmt.Errorf("connect-ip: failed to create client connection: %w", err)
+		}
+		if err = cc.Reserve(); err != nil {
+			_ = cc.Close()
+			return nil, nil, fmt.Errorf("connect-ip: failed to reserve client connection: %w", err)
+		}
+		ipConn, rsp, err := dialH2(ctx, cc, template, h2Headers)
+		if err == nil && rsp.StatusCode == http.StatusOK {
+			return cc, ipConn, nil
+		}
+		if ipConn != nil {
+			_ = ipConn.Close()
+		}
 		_ = cc.Close()
-		return nil, nil, fmt.Errorf("connect-ip: failed to reserve client connection: %w", err)
-	}
-
-	ipConn, rsp, err := dialH2(ctx, cc, template, h2Headers)
-	if err != nil {
-		_ = cc.Close()
-		if strings.Contains(err.Error(), "tls: access denied") {
+		if err != nil && strings.Contains(err.Error(), "tls: access denied") {
 			return nil, nil, errors.New("login failed! Please double-check if your tls key and cert is enrolled in the Cloudflare Access service")
 		}
-		return nil, nil, fmt.Errorf("failed to dial connect-ip over HTTP/2: %w", err)
+		if err == nil {
+			err = fmt.Errorf("connect-ip: server responded with %d", rsp.StatusCode)
+		}
+		lastErr = err
+		if ctx.Err() != nil || !isRetryableH2ConnectError(err) {
+			break
+		}
+		log.Warnln("[Masque] connect-ip h2 attempt %d/%d rejected (%v), retrying on a fresh connection", attempt, h2ConnectAttempts, err)
 	}
+	return nil, nil, fmt.Errorf("failed to dial connect-ip over HTTP/2: %w", lastErr)
+}
 
-	if rsp.StatusCode != http.StatusOK {
-		_ = ipConn.Close()
-		_ = cc.Close()
-		return nil, nil, fmt.Errorf("failed to dial connect-ip: %v", rsp.Status)
-	}
-
-	return cc, ipConn, nil
+func isRetryableH2ConnectError(err error) bool {
+	msg := err.Error()
+	return strings.Contains(msg, "server responded with 400") ||
+		strings.Contains(msg, "PROTOCOL_ERROR")
 }
 
 // dialH2 dials a proxied connection over HTTP/2 CONNECT-IP.
@@ -107,6 +140,8 @@ func dialH2(ctx context.Context, rt http.RoundTripper, template *uritemplate.Tem
 		return nil, nil, fmt.Errorf("connect-ip: failed to send request: %w", err)
 	}
 	if rsp.StatusCode < 200 || rsp.StatusCode > 299 {
+		body, _ := io.ReadAll(io.LimitReader(rsp.Body, 2048))
+		log.Warnln("[Masque] connect-ip h2 rejected status=%d proto=%s headers=%v body=%q", rsp.StatusCode, rsp.Proto, rsp.Header, string(body))
 		cancel()
 		_ = pr.Close()
 		_ = pw.Close()

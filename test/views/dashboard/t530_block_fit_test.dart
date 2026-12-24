@@ -291,17 +291,24 @@ void main() {
     // 150+54+50, hub 267..413, bottom band 424..752
     // (six independent rows left 214 wide, elevator
     // theme card right 161 wide).
-    'subscription': Rect.fromLTWH(12, 0, 387, 150),
-    'group': Rect.fromLTWH(12, 151, 387, 54),
-    'nodeLine': Rect.fromLTWH(12, 206, 387, 50),
-    'hero': Rect.fromLTWH(12, 267, 222, 146),
-    'tun': Rect.fromLTWH(242, 321, 143, 38),
-    'sysProxy': Rect.fromLTWH(242, 365, 143, 38),
-    'todayTraffic': Rect.fromLTWH(12, 424, 214, 48),
-    'connections': Rect.fromLTWH(12, 480, 214, 48),
-    'memory': Rect.fromLTWH(12, 536, 214, 48),
-    'intranet': Rect.fromLTWH(12, 592, 214, 48),
-    'zodiac': Rect.fromLTWH(238, 424, 161, 328),
+    // Current phone stack (2026-12-17/19): start
+    // card on top (hero 64 over the cabin's mode
+    // row and VPN/system-proxy pair), subscription
+    // chain below, six cards 3x2, theme full width
+    // at the bottom; the stack stands 752 tall.
+    // Combined24: side margin 12 -> 8, cards 395
+    // wide, cabin at 20/371, tiles 126.33 wide.
+    'hero': Rect.fromLTWH(8, 0, 395, 64),
+    'tun': Rect.fromLTWH(20, 100, 148.4, 36),
+    'sysProxy': Rect.fromLTWH(168.4, 100, 222.6, 36),
+    'subscription': Rect.fromLTWH(8, 157, 395, 150),
+    'group': Rect.fromLTWH(8, 308, 395, 54),
+    'nodeLine': Rect.fromLTWH(8, 363, 395, 50),
+    'todayTraffic': Rect.fromLTWH(8, 424, 126.33, 95.5),
+    'connections': Rect.fromLTWH(142.33, 424, 126.33, 95.5),
+    'memory': Rect.fromLTWH(276.67, 424, 126.33, 95.5),
+    'intranet': Rect.fromLTWH(8, 527.5, 126.33, 95.5),
+    'zodiac': Rect.fromLTWH(8, 634, 395, 118),
   };
 
   for (final brightness in Brightness.values) {
@@ -361,7 +368,7 @@ void main() {
                             const SizedBox(height: 4),
                             Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
+                                horizontal: dashboardHorizontalPadding,
                               ),
                               child: Stack(
                                 children: [
@@ -412,21 +419,23 @@ void main() {
         );
       }
 
-      // 1 — hero: the status label and value never touch,
-      // the duration is fully shown inside the block.
-      final labelRect = tester.getRect(find.text('连接状态'));
+      // 1 — hero (three-row start card, 2026-12-19):
+      // status and duration share row 1's line, the
+      // hint under the status, no label seats.
       final valueRect = tester.getRect(find.text('已连接'));
-      // Reference layout stacks label over value.
+      final durationRect = tester.getRect(find.text('00:00:24'));
       expect(
-        labelRect.bottom,
-        lessThanOrEqualTo(valueRect.top + 0.5),
-        reason: 'hero label and value overlap',
+        valueRect.top < durationRect.bottom &&
+            durationRect.top < valueRect.bottom,
+        isTrue,
+        reason: 'status and duration share the row 1 line',
       );
-      _expectFullyShown(tester, '连接状态');
+      expect(valueRect.right, lessThanOrEqualTo(durationRect.left + 0.5));
+      expect(find.text('连接状态'), findsNothing);
+      expect(find.text('连接时长'), findsNothing);
       _expectFullyShown(tester, '已连接');
       _expectFullyShown(tester, '00:00:24');
       _expectInside(tester, '00:00:24', piece('hero'), 'duration in hero');
-      _expectFullyShown(tester, '连接时长');
       // T532 item 4/5: the power hint is the short line now,
       // and it too must be fully shown inside the hero.
       _expectFullyShown(tester, '长按重启核心');
@@ -492,26 +501,22 @@ void main() {
         (w) => w.runtimeType.toString() == '_BlockSwitch',
       );
       expect(switches, findsNWidgets(2));
-      final words = find.text('开');
-      expect(words, findsNWidgets(2));
-      // System-proxy row (the lower switch block).
+      // Row 3 pair seats (2026-12-19): label + switch
+      // only — the switch itself shows the state, no
+      // state word in either pair seat.
+      expect(find.text('开'), findsNothing);
       final sysLabel = tester.getRect(find.text('系统代理'));
       final sysPiece = piece('sysProxy');
-      final sysWord = tester.getRect(words.at(1));
       final sysSwitch = tester.getRect(switches.at(1));
       expect(
-        sysWord.center.dy,
+        sysLabel.center.dy,
         inInclusiveRange(sysPiece.top, sysPiece.bottom),
       );
-      // T605: the cabin label rides an Expanded slot
-      // (the switch must hug the row's right edge at
-      // any label length), so the label's box abuts
-      // the state word by construction; the visible
-      // token gap is the word-to-switch one, asserted
-      // next, and the label's glyphs are covered by
-      // the fully-shown checks below.
-      expect(sysWord.left, greaterThanOrEqualTo(sysLabel.left));
-      expect(sysSwitch.left - sysWord.right, greaterThanOrEqualTo(3));
+      expect(
+        sysSwitch.center.dy,
+        inInclusiveRange(sysPiece.top, sysPiece.bottom),
+      );
+      expect(sysSwitch.left - sysLabel.right, greaterThanOrEqualTo(3));
       _expectFullyShown(tester, '系统代理');
       _expectFullyShown(tester, 'VPN');
 
@@ -567,12 +572,18 @@ void main() {
       );
       final selectedDisc = find.byWidgetPredicate((w) {
         if (w is! Container) return false;
+        if (w.key != const ValueKey('t605-zodiac-disc-scorpio')) {
+          return false;
+        }
         final d = w.decoration;
         if (d is! BoxDecoration) return false;
-        // Symbol-only circular elevator button.
-        return d.color == zodiacSignColor('scorpio', brightness) &&
-            d.shape == BoxShape.circle &&
-            d.border != null;
+        // Go-stone disc: the sign colour rides the
+        // radial gradient's middle stop, no border.
+        final gradient = d.gradient;
+        return d.shape == BoxShape.circle &&
+            d.border == null &&
+            gradient is RadialGradient &&
+            gradient.colors.contains(zodiacSignColor('scorpio', brightness));
       });
       expect(
         selectedDisc,
@@ -590,9 +601,7 @@ void main() {
       // the capsule.
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pump();
-      final watermark = tester.getRect(
-        find.byType(ZodiacGuardianWatermark),
-      );
+      final watermark = tester.getRect(find.byType(ZodiacGuardianWatermark));
       final capsule = tester.getRect(find.byType(CapsuleTabBar));
       expect(watermark.right, closeTo(411 - kWatermarkSideMargin, 1));
       expect(watermark.width, closeTo(411 / 3, 1));
@@ -639,9 +648,7 @@ void main() {
                       child: SizedBox(
                         width: 1088,
                         child: Stack(
-                          children: [
-                            BlockHomePanel(data: _realFixture()),
-                          ],
+                          children: [BlockHomePanel(data: _realFixture())],
                         ),
                       ),
                     ),
@@ -718,9 +725,7 @@ void main() {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Stack(
-                              children: [
-                                BlockHomePanel(data: _realFixture()),
-                              ],
+                              children: [BlockHomePanel(data: _realFixture())],
                             ),
                           ),
                         ],

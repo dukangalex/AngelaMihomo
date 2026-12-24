@@ -145,13 +145,19 @@ BlockHomeData _data() {
     onTodayTraffic: noop,
     onConnections: noop,
     onSpeedTest: noop,
+    trendLabel: '今日流量趋势',
+    trendValues: const [1, 3, 2, 5, 4, 6, 5, 8],
+    trendEmptyLabel: '暂无数据',
+    trendNowLabel: '21:30',
+    onTrendTap: noop,
   );
 }
 
 /// One bench tier: the window, the panel's available
-/// width/height inside it (sidebar + page padding
-/// and the header taken out), and the kind the
-/// solver must choose.
+/// width/height inside it (page padding and the
+/// header taken out; no sidebar since the desktop
+/// dock ruling 2026-12-19, the tablet tier keeps
+/// its rail), and the kind the solver must choose.
 typedef _Tier = ({
   String name,
   Size window,
@@ -164,21 +170,26 @@ const _tiers = <_Tier>[
   (
     name: 'wide-desktop-1920x1080',
     window: Size(1920, 1080),
-    availWidth: 1088,
-    heightBudget: 992,
+    // Panel cap 1760 - 32 page padding inside the
+    // 1920 window; height room 1080 - toolbar -
+    // dock reserve.
+    availWidth: 1728,
+    heightBudget: 924,
     kind: HomeLayoutKind.wide,
   ),
   (
     name: 'desktop-1280x800',
     window: Size(1280, 800),
-    availWidth: 1072,
+    availWidth: 1248,
     heightBudget: 712,
     kind: HomeLayoutKind.wide,
   ),
   (
     name: 'narrow-800x900',
     window: Size(800, 900),
-    availWidth: 592,
+    // Narrow desktop window: no sidebar, the dock
+    // floats below, so the panel gets 800 - 32.
+    availWidth: 768,
     heightBudget: 812,
     kind: HomeLayoutKind.duo,
   ),
@@ -189,16 +200,16 @@ const _tiers = <_Tier>[
     // its smallest text above the 12px line.
     name: 'short-1280x600',
     window: Size(1280, 600),
-    availWidth: 1072,
+    availWidth: 1248,
     heightBudget: 512,
     kind: HomeLayoutKind.wide,
   ),
   (
     name: 'tablet-1024x768',
     window: Size(1024, 768),
-    availWidth: 816,
+    availWidth: 916,
     heightBudget: 680,
-    kind: HomeLayoutKind.duo,
+    kind: HomeLayoutKind.wide,
   ),
 ];
 
@@ -236,49 +247,8 @@ Future<void> _pumpTier(
           key: key,
           child: ColoredBox(
             color: variant.background.firstColor,
-            child: Row(
+            child: Column(
               children: [
-                // A plain sidebar stand-in so the frame
-                // reads as the desktop window it is.
-                SizedBox(
-                  width: 176,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 28, 14, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AngelaMihomo',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: dark ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(height: 26),
-                        for (final item in ['首页', '代理', '配置', '轨迹'])
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 11),
-                            child: Text(
-                              item,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: dark ? Colors.white70 : Colors.black54,
-                              ),
-                            ),
-                          ),
-                        const Spacer(),
-                        Text(
-                          '设置',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: dark ? Colors.white70 : Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
@@ -308,6 +278,56 @@ Future<void> _pumpTier(
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+                // Dock stand-in at the real geometry
+                // (centred capsule, max 780 wide, 68
+                // tall, 10 bottom gap) so the frame
+                // reads as the desktop window since
+                // the 2026-12-19 bottom-nav ruling.
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Center(
+                    child: Container(
+                      width: tier.window.width - 36 > 780
+                          ? 780
+                          : tier.window.width - 36,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: (dark ? Colors.white : Colors.black).withValues(
+                          alpha: 0.14,
+                        ),
+                        borderRadius: BorderRadius.circular(34),
+                      ),
+                      child: Row(
+                        children: [
+                          for (final item in ['首页', '代理', '配置', '轨迹', '设置'])
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.circle,
+                                    size: 24,
+                                    color: dark
+                                        ? Colors.white70
+                                        : Colors.black54,
+                                  ),
+                                  Text(
+                                    item,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: dark
+                                          ? Colors.white70
+                                          : Colors.black54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -367,7 +387,7 @@ void main() {
           '856.20 GB',
           '1024.00 GB',
           '2027-06-30',
-          '连接状态',
+          '已连接',
           '00:59:47',
           '系统代理',
           '今日流量',
@@ -382,10 +402,12 @@ void main() {
           '128 ms',
           '射手座',
           '11月22日 – 12月21日',
-          '茶叶末青绿',
         ]) {
           expect(find.text(text), findsWidgets, reason: text);
         }
+        // Phone compact form: colour rides the label line
+        // (主题 · 皇家紫), one text seat.
+        expect(find.textContaining('皇家紫'), findsWidgets);
         // The VPN row: full name on the wide grid,
         // the compact VPN form in the reflows.
         expect(
@@ -408,21 +430,60 @@ void main() {
           );
         }
         expect(find.text('10.24–11.21'), findsNothing);
-        if (tier.kind != HomeLayoutKind.trio) {
-          expect(find.text('11.22–12.21'), findsWidgets);
-        }
+        // Phone compact form on desktop too (2026-12-19):
+        // no ring-centre short date anywhere; the capsule
+        // carries the full date alone, as on the phone.
+        expect(find.text('11.22–12.21'), findsNothing);
 
+        if (tier.name == 'wide-desktop-1920x1080') {
+          // The panel fills the wide window (2026-12-19:
+          // the 1120 content cap left it a ~1090 island).
+          final fit = solveBlockHomeFit(
+            desktop: true,
+            availWidth: tier.availWidth,
+            heightBudget: tier.heightBudget,
+            userGapScale: 1.0,
+            subHasUsage: true,
+          );
+          expect(fit.size.width * fit.scale, greaterThan(1550));
+          expect(dashboardMaxGridWidth, greaterThanOrEqualTo(1700));
+        }
         if (tier.kind == HomeLayoutKind.wide) {
-          // Subscription first, status beside it,
-          // tiles under, theme band last — the 7:5
-          // grid's reading order in geometry.
+          // Start card first (2026-12-17), subscription
+          // beside it, six cards under, theme last.
+          // No status/duration labels.
+          expect(find.text('连接状态'), findsNothing);
+          expect(find.text('连接时长'), findsNothing);
           final sub = tester.getTopLeft(find.text('Example Network'));
-          final status = tester.getTopLeft(find.text('连接状态'));
+          final status = tester.getTopLeft(find.text('已连接'));
           final tiles = tester.getTopLeft(find.text('今日流量'));
           final theme = tester.getTopLeft(find.text('射手座').first);
-          expect(sub.dx, lessThan(status.dx));
+          expect(status.dx, lessThan(sub.dx));
           expect(tiles.dy, greaterThan(sub.dy));
           expect(theme.dy, greaterThan(tiles.dy));
+          // Desktop sample (2026-12-19): trend and theme
+          // side by side on the bottom row, trend left.
+          final trend = tester.getTopLeft(find.text('今日流量趋势'));
+          expect(trend.dx, lessThan(theme.dx));
+          expect((trend.dy - theme.dy).abs(), lessThan(80));
+          // Three-row start card (2026-12-19): status
+          // and duration share row 1, the clock rides
+          // tight against the figure it labels, and
+          // the hint sits under the status.
+          final clock = tester.getRect(find.byIcon(Icons.schedule));
+          final duration = tester.getRect(find.text('00:59:47'));
+          final statusRect = tester.getRect(find.text('已连接'));
+          final hint = tester.getRect(find.text('长按重启核心'));
+          expect(clock.right, lessThanOrEqualTo(duration.left + 1));
+          expect(duration.left - clock.right, lessThan(40));
+          expect(clock.left, greaterThan(status.dx));
+          expect(
+            statusRect.top < duration.bottom &&
+                duration.top < statusRect.bottom,
+            isTrue,
+            reason: 'status and duration share row 1',
+          );
+          expect(hint.top, greaterThanOrEqualTo(statusRect.bottom - 1));
           // Reference hierarchy: remaining is the hero
           // figure, total and expiry a tier below.
           final heights = [

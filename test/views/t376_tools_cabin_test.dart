@@ -203,6 +203,11 @@ void main() {
     // both while the tree is alive, or the teardown
     // complains about a pending timer.
     dashboardRefreshManager.stop();
+    // Unmount so autoDispose providers cancel their
+    // refresh timers (today-traffic 15 s cadence)
+    // instead of rescheduling past the drain.
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
     await tester.pump(const Duration(seconds: 6));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 500)),

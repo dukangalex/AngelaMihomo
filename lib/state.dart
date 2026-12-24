@@ -21,13 +21,16 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as flutter_riverpod;
+import 'package:flutter_svg/svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'common/chain_health.dart';
 import 'common/common.dart';
 import 'common/profile_chain.dart';
 import 'common/profile_chain_overlay.dart';
+import 'common/warp_relay.dart';
 import 'controller.dart';
 import 'models/models.dart';
 import 'views/proxies/common.dart';
@@ -459,7 +462,7 @@ class GlobalState {
   Future<void> _checkAndRunBackgroundCoreGc() async {
     if (!backgroundMode.value) return;
     try {
-      await clashCore.requestGc(forceFreeOSMemory: true, purge: false);
+      await clashCore.requestGc(forceFreeOSMemory: true, purge: true);
     } catch (e) {
       commonPrint.debug('Background requestGc ignored: $e');
     }
@@ -469,7 +472,9 @@ class GlobalState {
     if (!backgroundMode.value) return;
 
     final imageCache = PaintingBinding.instance.imageCache;
+    imageCache.clear();
     imageCache.clearLiveImages();
+    svg.cache.clear();
 
     await Future.delayed(const Duration(milliseconds: 250));
     if (!backgroundMode.value) return;
@@ -547,6 +552,10 @@ class GlobalState {
     startTime ??= DateTime.now();
     final prefs = await preferences.sharedPreferencesCompleter.future;
     await prefs?.setBool('is_vpn_running', true);
+    // The tunnel was just built with the current per-app
+    // access list: advance the persisted pending-reconnect
+    // baseline to match, wherever the start came from.
+    await preferences.setAccessBaseline(config.vpnProps.accessControl);
 
     if (system.isAndroid) {
       await service?.setHighPriorityNotification(
@@ -633,6 +642,7 @@ class GlobalState {
     required InlineSpan message,
     String? confirmText,
     bool cancelable = true,
+    String? detail,
   }) async {
     return await showCommonDialog<bool>(
       child: Builder(
@@ -658,14 +668,27 @@ class GlobalState {
               width: 300,
               constraints: const BoxConstraints(maxHeight: 240),
               child: SingleChildScrollView(
-                child: SelectableText.rich(
-                  TextSpan(
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.5),
-                    children: [message],
-                  ),
-                  style: const TextStyle(overflow: TextOverflow.visible),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SelectableText.rich(
+                      TextSpan(
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontSize: 15,
+                          height: 1.5,
+                        ),
+                        children: [message],
+                      ),
+                      style: const TextStyle(overflow: TextOverflow.visible),
+                    ),
+                    // One-sentence rule: the summary above is the
+                    // message; the original failure text stays
+                    // folded until asked for, same as the toast's
+                    // detail affordance.
+                    if (detail != null && detail.isNotEmpty)
+                      _MessageDetail(detail: detail),
+                  ],
                 ),
               ),
             ),
@@ -866,6 +889,11 @@ class GlobalState {
       await prefs.remove(customDashboardTitleKey);
     }
     await prefs?.remove(customSidebarIconKey);
+    // The emergency entry pool feature was removed; drop
+    // its stored state (sources and validated
+    // nodes with credentials) so nothing of it lingers or can
+    // be injected into a chain entry group again.
+    await prefs?.remove('emergency_pool_v1');
 
     final synced = config.managedProps.syncedVersion;
     if (synced != null &&
@@ -888,8 +916,22 @@ class GlobalState {
       vpnProps: config.vpnProps,
       onlyStatisticsProxy: config.appSetting.onlyStatisticsProxy,
       currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
-      bypassDomain: config.networkProps.bypassDomain,
+      bypassDomain: effectiveBypassDomains(
+        config.networkProps.bypassDomain,
+        tailscaleEnabled: tailscaleEntryActive(
+          tailscalePropsForProfile(config.appSetting, currentProfile?.id),
+        ),
+      ),
       trafficStats: TrafficStatsOptions.fromProps(config.trafficStatsProps),
+      delayHistory: config.delayHistoryEnabled,
+      smartPick: config.delayHistoryEnabled && config.smartTakeoverEnabled,
+      smartNetwork: config.delayHistoryEnabled && config.smartNetworkEnabled,
+      smartSensitivity: config.smartSensitivity,
+      networkKey: NetworkMatcher.hashedNetworkKey(
+        gateway: appState.localNetwork?.gateway ?? '',
+        interfaceName: appState.localNetwork?.interfaceName ?? '',
+        ip: appState.localNetwork?.ip ?? '',
+      ),
     );
   }
 
@@ -1169,10 +1211,12 @@ class GlobalState {
     });
   }
 
-  /// T426 (T420 D8): surface dialer-proxy references the managed
-  /// script dropped while generating the config, one log line per
-  /// drop in the generation report (the app log). Best effort: a
-  /// reporting failure never affects config generation.
+  /// Surface dialer-proxy references the managed script
+  /// fail-closed while generating the config (entry missing,
+  /// node pointed at REJECT instead of dialing directly), one
+  /// log line per block in the generation report (the app
+  /// log). Best effort: a reporting failure never affects
+  /// config generation.
   Future<void> _reportDroppedDialerProxies(
     String inputPath,
     String outputPath,
@@ -1186,14 +1230,15 @@ class GlobalState {
         return const [];
       }
 
-      final dropped = droppedDialerProxyRefs(
+      final dropped = failClosedDialerProxyRefs(
         proxiesOf(await File(inputPath).readAsString()),
         proxiesOf(await File(outputPath).readAsString()),
       );
       for (final line in dropped) {
         commonPrint.warn(
-          'Managed script dropped a dialer-proxy reference '
-          '(node now dials directly): $line',
+          'Managed script blocked a chained node whose '
+          'dialer-proxy entry is missing (pointed at REJECT, '
+          'not dialing directly): $line',
         );
       }
     } catch (_) {}
@@ -1300,6 +1345,8 @@ class GlobalState {
         name.toString(),
     };
     final targets = <Map<String, dynamic>>[];
+    Map<String, dynamic>? exitConfig;
+    ChainLanding? exitLanding;
     // T310: exactly one exit is in effect — the first stored landing.
     // The choice among landing nodes lives in the generated landing
     // group on the proxies page, not in extra configured exits.
@@ -1319,6 +1366,8 @@ class GlobalState {
         );
       }
       final source = await getProfileConfig(landingProfileId, effective: true);
+      exitConfig = source;
+      exitLanding = landing;
       final overlay = ProfileChainOverlay.build(
         profileId: sourceProfile.id,
         source: source,
@@ -1343,6 +1392,96 @@ class GlobalState {
       targets.add(overlay);
     }
     policy['external-targets'] = targets;
+    // WARP relay middle hop: a TCP-stream entry (ws/xhttp/gRPC)
+    // may not carry a WireGuard exit's UDP, so the device relay
+    // is injected between entry and exit automatically, zero
+    // configuration (verified through airport ws entries). A
+    // pair that can already carry UDP stays direct.
+    //
+    // The one unsupported combination (user定版 2026-12-23,
+    // Bettbox parity): a recognisable Cloudflare self-built
+    // front (workers.dev / pages.dev) + WireGuard/IPv6 exit.
+    // Such entries forward only DNS UDP and the relay loop
+    // through them does not close, so no registration is even
+    // attempted — assembly falls back to direct with one
+    // explicit notice, and the chain page keeps the permanent
+    // red unsupported notice with the alternatives. An entry
+    // that cannot be told apart from an airport entry is never
+    // declared unsupported; its relay registration failure
+    // likewise falls back explicitly, latches, and does not
+    // retry periodically or storm the log/toasts.
+    //
+    // Library nodes bound to this profile are chain-selectable
+    // entries too; they are not in the profile config, so merge
+    // them into the judgement's entry view.
+    final entryConfig = {
+      ...activeConfig,
+      'proxies': [
+        ...?activeConfig['proxies'] as List?,
+        for (final node in config.nodes)
+          if (node.activeOf(profile.id, managed: profile.isManaged)) node.proxy,
+      ],
+    };
+    final chainForm = exitLanding == null
+        ? ChainForm.direct
+        : chainFormOf(
+            entryConfig: entryConfig,
+            entryKind: chain.entryKind,
+            entry: chain.entry,
+            exitConfig: exitConfig,
+            exitKind: exitLanding.kind,
+            exit: exitLanding.name,
+          );
+    if (chainForm == ChainForm.unsupportedCfWg) {
+      final fingerprint = warpRelayEntryFingerprint(
+        chain.entry,
+        chainLeafProxies(entryConfig, chain.entryKind, chain.entry),
+      );
+      if (WarpRelayStore.instance.consumeUnsupportedNotice(fingerprint)) {
+        commonPrint.error(
+          'Chain unsupported: Cloudflare self-built front + '
+          'WireGuard/IPv6 exit; fell back to direct, may not pass',
+        );
+        showNotifier(
+          appLocalizations.chainWarnCfEntryWgUnsupported,
+          kind: ToastKind.error,
+        );
+      }
+    } else if (chainForm == ChainForm.warpRelay) {
+      final relay = await WarpRelayStore.instance.ensureRelay(
+        entry: chain.entry,
+        // Name + leaf-shape fingerprint binding (combined22):
+        // a same-name node swap must re-register, not reuse a
+        // credential pinned for the old entry egress.
+        entryLeaves: chainLeafProxies(
+          entryConfig,
+          chain.entryKind,
+          chain.entry,
+        ),
+      );
+      if (relay != null) {
+        policy['warp-relay'] = relay;
+        // Desensitized assembly trace in the app log (combined19:
+        // an unassembled relay left no evidence anywhere).
+        commonPrint.log(
+          'Chain translation relay assembled: entry -> WARP relay -> exit',
+        );
+      } else if (WarpRelayStore.instance.consumeFailureNotice()) {
+        // Failure is explicit with its reason, exactly once per
+        // episode: the chain page keeps the red notice, and
+        // only a deliberate chain-page action retries — periodic
+        // applies neither re-register nor re-log nor re-toast.
+        commonPrint.error(
+          'Chain translation relay registration failed: '
+          '${WarpRelayStore.instance.lastError}',
+        );
+        showNotifier(
+          '${appLocalizations.chainWarpRelayRegisterFailed}'
+          '\n${WarpRelayStore.instance.lastError ?? ''}',
+          kind: ToastKind.error,
+        );
+      }
+    }
     return policy;
   }
 
@@ -1358,10 +1497,16 @@ class GlobalState {
     final dns = patchConfig.dns.copyWith(fakeIpRangeV6: fakeIpRangeV6);
     final tun = patchConfig.tun.getRealTun(
       config.networkProps.bypassPrivateRoute,
+      lanDirect: SystemExplicitStore.instance.value.lanDirect,
       fakeIpRange: patchConfig.dns.fakeIpRange,
       fakeIpRangeV6: fakeIpRangeV6,
       bypassPrivateRouteAddress:
           config.networkProps.realBypassPrivateRouteAddress,
+      // Built-in Tailscale entry: tailnet space enters the TUN
+      // so the core outbound can carry it (see tailscale_entry).
+      tailscaleEnabled: tailscaleEntryActive(
+        tailscalePropsForProfile(config.appSetting, profile.id),
+      ),
     );
     final externalController = patchConfig.externalController;
     final secret = patchConfig.secret;
@@ -1383,7 +1528,17 @@ class GlobalState {
       'unified-delay': patchConfig.unifiedDelay,
       'ipv6': patchConfig.ipv6,
       'log-level': patchConfig.logLevel.name,
-      'keep-alive-interval': patchConfig.keepAliveInterval,
+      // Weak-link keep-alive: 30 -> 15 s while the physical
+      // link is weak (metro/tunnel/handover stretches), so
+      // carrier NAT does not reap idle connections between
+      // signal gaps. Only while the user left the default;
+      // a value they set themselves stands.
+      'keep-alive-interval':
+          config.weakNetworkEnabled &&
+              WeakNetworkMonitor.instance.current.isWeak &&
+              patchConfig.keepAliveInterval == defaultKeepAliveInterval
+          ? 15
+          : patchConfig.keepAliveInterval,
       'mixed-port': patchConfig.mixedPort,
       'port': patchConfig.port,
       'socks-port': patchConfig.socksPort,
@@ -1487,6 +1642,19 @@ class GlobalState {
       'providers-path': await appPath.getProvidersDirPath(profile.id),
       'node-exclude-filter': config.nodeExcludeFilter,
       'health-check-timeout': config.healthCheckTimeout,
+      'test-interval': config.testInterval,
+      'test-tolerance': config.testTolerance,
+      // Weak-link tier: judged Dart-side from link events
+      // first and delay aggregates second; the core patch
+      // retunes auto-group probing and DNS budget and
+      // deprioritises UDP nodes only while this is on.
+      // Manual settings win core-side.
+      'weak-network':
+          config.weakNetworkEnabled &&
+          WeakNetworkMonitor.instance.current.isWeak,
+      'weak-udp-restricted':
+          config.weakNetworkEnabled &&
+          WeakNetworkMonitor.instance.current.udpRestricted,
       'override-rules': overrideData.enable
           ? {'rules': overrideData.runningRule}
           : null,
@@ -1500,19 +1668,17 @@ class GlobalState {
             'AND,((DST-PORT,853),(IP-CIDR,198.51.100.0/30,no-resolve)),REJECT',
         ],
         if (config.vpnProps.disableQuic && !profile.isManaged)
-          quicBlockExemptsChina(
-                // Upstream v1.19.8 dropped VpnProps.excludeChina (and its
-                // toggle); its chain.13 default was false. The retained
-                // trigger is the system-explicit chinaDirect option.
-                vpnExcludeChina: false,
-                chinaDirect: SystemExplicitStore.instance.value.chinaDirect,
-                isRussian: isRussian,
-              )
-              // T633: intranet (tailnet) QUIC is always exempt —
-              // it rides the user's own overlay direct, like China
-              // direct traffic, and must not be rejected here.
-              ? 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((GEOSITE,geolocation-cn),(GEOIP,CN,no-resolve),(DOMAIN-SUFFIX,ts.net),(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT'
-              : 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((DOMAIN-SUFFIX,ts.net),(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT',
+          quicBlockRule(
+            exemptChina: quicBlockExemptsChina(
+              // Upstream v1.19.8 dropped VpnProps.excludeChina (and its
+              // toggle); its chain.13 default was false. The retained
+              // trigger is the system-explicit chinaDirect option.
+              vpnExcludeChina: false,
+              chinaDirect: SystemExplicitStore.instance.value.chinaDirect,
+              isRussian: isRussian,
+            ),
+            allowDirectQuic: config.vpnProps.allowDirectQuic,
+          ),
       ],
       // AngelaMihomo fork: the remaining SystemExplicitStore.apply /
       // ProfileChainStore.apply mutations are applied Go-side in
@@ -1523,6 +1689,12 @@ class GlobalState {
           .buildRuntimeRulesForMode(patchConfig.mode),
       'nodes': nodesPatch,
       'region-names': regionNames,
+      // Built-in Tailscale entry; null (off / lite / keyless)
+      // keeps the standing external-Tailscale behaviour.
+      'tailscale': tailscalePatchParams(
+        tailscalePropsForProfile(config.appSetting, profile.id),
+        profileId: profile.id,
+      ),
       'chain-policy': await buildChainPolicyParams(
         profile,
         // F6-1: without an explicit override this consults the store,
@@ -1652,6 +1824,107 @@ class GlobalState {
         snippet: true,
       ),
     };
+  }
+}
+
+/// Folded original failure text inside [GlobalState.showMessage]:
+/// collapsed by default, expandable to read and copy — the dialog
+/// twin of the toast's detail affordance (same wording).
+class _MessageDetail extends StatefulWidget {
+  final String detail;
+
+  const _MessageDetail({required this.detail});
+
+  @override
+  State<_MessageDetail> createState() => _MessageDetailState();
+}
+
+class _MessageDetailState extends State<_MessageDetail> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton(
+              onPressed: () => setState(() => _open = !_open),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
+                foregroundColor: colorScheme.onSurfaceVariant,
+                textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _open
+                        ? appLocalizations.toastHideDetail
+                        : appLocalizations.toastViewDetail,
+                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 16),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: () async {
+                // Same sharing-surface scrub as the toast detail copy
+                // and log export.
+                await Clipboard.setData(
+                  ClipboardData(text: redactLogForExport(widget.detail)),
+                );
+              },
+              iconSize: 14,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              padding: EdgeInsets.zero,
+              color: colorScheme.onSurfaceVariant,
+              tooltip: appLocalizations.copy,
+              icon: const Icon(Icons.copy_outlined),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectionArea(
+                      child: Text(
+                        widget.detail,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 14,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 }
 

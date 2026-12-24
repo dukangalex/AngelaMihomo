@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:angelamihomo/common/app_localizations.dart';
+import 'package:angelamihomo/enum/enum.dart';
 
 import 'common.dart';
 import 'profile.dart';
@@ -162,5 +163,6 @@ class ProfileUsage {
 
 extension ProfileUsageExt on Profile {
   String? usageExpireText(ProfileUsage? usage) =>
-      usage?.expireText ?? (!canRefresh ? appLocalizations.localFile : null);
+      usage?.expireText ??
+      (type == ProfileType.file ? appLocalizations.localFile : null);
 }
