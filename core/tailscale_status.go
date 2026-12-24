@@ -326,10 +326,18 @@ var tailscaleExitDriverOnce sync.Once
 func ensureTailscaleExitDriver() {
 	tailscaleExitDriverOnce.Do(func() {
 		go func() {
-			ticker := time.NewTicker(2 * time.Second)
-			defer ticker.Stop()
-			for range ticker.C {
-				driveTailscaleExitSelector()
+			// Adaptive cadence: 2s only while an exit
+			// selector exists to drive; 60s otherwise so a
+			// profile without Tailscale does not wake the
+			// CPU 43,200 times a day (battery: 阻止休眠).
+			timer := time.NewTimer(2 * time.Second)
+			defer timer.Stop()
+			for range timer.C {
+				if driveTailscaleExitSelector() {
+					timer.Reset(2 * time.Second)
+				} else {
+					timer.Reset(60 * time.Second)
+				}
 			}
 		}()
 	})
@@ -403,14 +411,16 @@ func closeStaleExitConnections(selectorName, outboundName string, toExit bool) i
 	return closed
 }
 
-func driveTailscaleExitSelector() {
+// driveTailscaleExitSelector reports whether an exit
+// selector exists (active cadence) or not (idle cadence).
+func driveTailscaleExitSelector() bool {
 	selector, selectorName, outboundName, fallbackName := tailscaleExitGroup()
 	if selector == nil {
-		return
+		return false
 	}
 	ts := findTailscaleOutbound()
 	if ts == nil {
-		return
+		return false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	evidence := ts.ExitEvidence(ctx)
@@ -420,11 +430,11 @@ func driveTailscaleExitSelector() {
 		want = outboundName
 	}
 	if selector.Now() == want {
-		return
+		return true
 	}
 	if err := selector.Set(want); err != nil {
 		log.Warnln("[Tailscale] exit selector flip failed: %v", err)
-		return
+		return true
 	}
 	closed := closeStaleExitConnections(selectorName, outboundName, evidence)
 	if evidence {
@@ -432,4 +442,5 @@ func driveTailscaleExitSelector() {
 	} else {
 		log.Infoln("[Tailscale] exit evidence gone; MATCH traffic back on proxy routing (%d stale exit-side connections closed)", closed)
 	}
+	return true
 }

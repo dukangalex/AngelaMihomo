@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/constant"
@@ -376,7 +377,12 @@ func memGovernorTick() {
 		return
 	}
 	before := readMemSplit()
-	logMemSplit("tick", before)
+	// Log one tick in ten: the 30s cadence stays for reclaim
+	// responsiveness, but a log line (and its storage wakeup)
+	// every 30s all night is battery spent on bookkeeping.
+	if memGovernorTickCount.Add(1)%10 == 1 {
+		logMemSplit("tick", before)
+	}
 	if maybeCaptureHeapEvidence(before, time.Now()) {
 		before = readMemSplit()
 		logMemSplit("post-heap-capture", before)
@@ -389,7 +395,10 @@ func memGovernorTick() {
 	logMemSplit("reclaimed", readMemSplit())
 }
 
-var memGovernorOnce sync.Once
+var (
+	memGovernorOnce      sync.Once
+	memGovernorTickCount atomic.Int64
+)
 
 func startMemGovernor() {
 	memGovernorOnce.Do(func() {
