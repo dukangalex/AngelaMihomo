@@ -4478,7 +4478,7 @@ class _PieceContent extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: u(stack ? 4 : 0)),
+                padding: EdgeInsets.only(top: u(stack ? 10 : 0)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4525,7 +4525,11 @@ class _PieceContent extends StatelessWidget {
           ],
         ),
       ),
-      alignment: Alignment.center,
+      // Phone stack: top-align so the hint line
+      // clears the short switch row riding this
+      // seat's foot (true-device overlap 2026-12-25;
+      // bench metrics hid it).
+      alignment: stack ? Alignment.topCenter : Alignment.center,
     );
   }
 
