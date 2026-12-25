@@ -70,6 +70,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Settings layout ruling 2026-12-24: the subtitle
+  // never occupies the leading identifier slot; it
+  // aligns with the title's left edge.
+  testWidgets('subtitle indents past the leading icon slot', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            child: ListItem(
+              leading: const Icon(Icons.dark_mode_outlined),
+              title: const Text('深色模式'),
+              subtitle: const Text('跟随系统外观自动切换'),
+              onTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final titleRect = tester.getRect(find.text('深色模式'));
+    final subtitleRect = tester.getRect(find.text('跟随系统外观自动切换'));
+    final iconRect = tester.getRect(find.byIcon(Icons.dark_mode_outlined));
+    expect((subtitleRect.left - titleRect.left).abs(), lessThan(1));
+    expect(subtitleRect.left, greaterThan(iconRect.right));
+  });
+
   testWidgets('switch pins to right edge under loose-width parent', (
     tester,
   ) async {

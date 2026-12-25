@@ -473,15 +473,27 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         titleRow,
         if (subtitle != null) ...[
           const SizedBox(height: 2),
-          // Long explanatory copy wraps at normal size;
+          // Settings layout ruling 2026-12-24: the
+          // explanatory subtitle never occupies the
+          // leading identifier slot — it indents to the
+          // title's left edge (icon 22 + title gap),
+          // so the icon column stays clean down the
+          // page. Rows without a leading keep the full
+          // width. Long copy wraps at normal size;
           // one-line shrink made it unreadable (2026-12-23).
-          if (subtitleWrap)
-            DefaultTextStyle.merge(
-              style: effectiveSubtitleStyle,
-              child: privacyMaskedWidget(subtitle!),
-            )
-          else
-            oneLine(subtitle!, effectiveSubtitleStyle),
+          Padding(
+            padding: EdgeInsets.only(
+              left: effectiveLeading != null
+                  ? 22 + (horizontalTitleGap ?? 14)
+                  : 0,
+            ),
+            child: subtitleWrap
+                ? DefaultTextStyle.merge(
+                    style: effectiveSubtitleStyle,
+                    child: privacyMaskedWidget(subtitle!),
+                  )
+                : oneLine(subtitle!, effectiveSubtitleStyle),
+          ),
         ],
       ],
     );

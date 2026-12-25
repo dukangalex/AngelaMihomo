@@ -434,30 +434,40 @@ abstract final class StarRailShadow {
 /// no pixel. The display tier keeps its Material sizes on purpose:
 /// displayMedium is the speed-test hero number's designed size.
 abstract final class StarRailType {
+  // Font spacing (2026-12-24): display/headline tiers
+  // take slight negative tracking so large CJK/Latin
+  // titles read tight, body tiers a hair of positive
+  // tracking so dense CJK paragraphs breathe; sizes
+  // and line heights unchanged (fixed seats hold).
   static const headlineXl = TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.w700,
     height: 40 / 32,
+    letterSpacing: -0.4,
   );
   static const headlineLg = TextStyle(
     fontSize: 24,
     fontWeight: FontWeight.w700,
     height: 32 / 24,
+    letterSpacing: -0.3,
   );
   static const headlineMd = TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.w600,
     height: 28 / 20,
+    letterSpacing: -0.2,
   );
   static const bodyLg = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w400,
     height: 24 / 16,
+    letterSpacing: 0.15,
   );
   static const bodyMd = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w400,
     height: 21 / 15,
+    letterSpacing: 0.15,
   );
   static const labelSm = TextStyle(
     fontSize: 13,
@@ -520,11 +530,19 @@ abstract final class StarRailType {
     fontWeight: FontWeight.w400,
     height: 36 / 28,
   );
-  static const titleMd = TextStyle(fontSize: 16, fontWeight: FontWeight.w500);
-  static const titleSm = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
-  static const bodySm = TextStyle(fontSize: 14);
+  static const titleMd = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.1,
+  );
+  static const titleSm = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.1,
+  );
+  static const bodySm = TextStyle(fontSize: 14, letterSpacing: 0.15);
   static const labelLg = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
-  static const labelMd = TextStyle(fontSize: 14);
+  static const labelMd = TextStyle(fontSize: 14, letterSpacing: 0.1);
 }
 
 /// Applies the token type scale onto [base]. Since T523 the scale

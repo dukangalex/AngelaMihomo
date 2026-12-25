@@ -332,7 +332,9 @@ class CommonScaffoldState extends State<CommonScaffold> {
   /// is pointer-transparent, so the bar's blank area
   /// never intercepts touches. Palette and the in-flow
   /// seat stay exactly as combined21/22 left them; the
-  /// status inset is still counted once.
+  /// status inset is still counted once. Translucency
+  /// raised 2026-12-24 (form unchanged): edge-fade and
+  /// disc fills halved, rim kept so buttons still read.
   Widget _topBarEdgeFade(BuildContext context) {
     final colorScheme = context.colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -345,10 +347,10 @@ class CommonScaffoldState extends State<CommonScaffold> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              navColor.withValues(alpha: dark ? 0.16 : 0.14),
+              navColor.withValues(alpha: dark ? 0.08 : 0.07),
               navColor.withValues(alpha: 0.0),
             ],
-            stops: const [0.0, 0.65],
+            stops: const [0.0, 0.55],
           ),
         ),
       ),
@@ -375,7 +377,7 @@ class CommonScaffoldState extends State<CommonScaffold> {
           // with the ground; the hairline rim steps up
           // a touch so the circle still reads as glass.
           backgroundColor: WidgetStatePropertyAll(
-            ink.withValues(alpha: dark ? 0.10 : 0.08),
+            ink.withValues(alpha: dark ? 0.06 : 0.05),
           ),
           side: WidgetStatePropertyAll(
             BorderSide(color: rim.withValues(alpha: dark ? 0.28 : 0.34)),
