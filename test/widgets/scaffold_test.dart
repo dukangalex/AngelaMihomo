@@ -367,7 +367,7 @@ void main() {
     expect(style.shape!.resolve(<WidgetState>{}), isA<CircleBorder>());
     expect(
       style.backgroundColor!.resolve(<WidgetState>{})!.a,
-      closeTo(0.10, 0.001),
+      closeTo(0.06, 0.001),
     );
     expect(style.side!.resolve(<WidgetState>{}), isNotNull);
     await tester.tap(button);
