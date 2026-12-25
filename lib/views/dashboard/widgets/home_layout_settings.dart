@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -71,33 +73,15 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     required int divisions,
     required double defaultValue,
     required ValueChanged<double> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListItem(
-          title: Text(title),
-          trailing: value != defaultValue
-              ? IconButton(
-                  tooltip: appLocalizations.homeResetItem,
-                  icon: const Icon(Icons.restore),
-                  onPressed: () => onChanged(defaultValue),
-                )
-              : null,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Slider(
-            min: min,
-            max: max,
-            divisions: divisions,
-            value: value.clamp(min, max),
-            onChanged: onChanged,
-          ),
-        ),
-      ],
-    );
-  }
+  }) => _ThrottledSliderRow(
+    title: title,
+    value: value,
+    min: min,
+    max: max,
+    divisions: divisions,
+    defaultValue: defaultValue,
+    onChanged: onChanged,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -233,7 +217,16 @@ class HomeLayoutSettingsView extends ConsumerWidget {
   /// moved or deleted. The image never leaves the
   /// device.
   Future<void> _pickBackground(BuildContext context, WidgetRef ref) async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    // Cap the stored copy at background size: a
+    // full-resolution photo decoded whole on every
+    // repaint was the custom-background jank (and
+    // megabytes of decoded bitmap for a backdrop).
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 88,
+    );
     if (picked == null) return;
     final dir = await appPath.dataDir.future;
     var ext = p.extension(picked.path).toLowerCase();
@@ -276,6 +269,7 @@ class HomeLayoutSettingsView extends ConsumerWidget {
   /// orphan is unreferenced and the next pick's cleanup
   /// or a clear removes it once released.
   Future<bool> _deleteStoredBackground(String dirPath, String name) async {
+    _backgroundBytesCache.remove(name);
     final file = File(p.join(dirPath, name));
     // Release the image cache's hold so Windows lets the
     // file go; harmless where nothing is cached.
@@ -305,6 +299,111 @@ class HomeLayoutSettingsView extends ConsumerWidget {
       await WidgetsBinding.instance.endOfFrame;
       await _deleteStoredBackground(dirPath!, name!);
     }
+  }
+}
+
+/// A layout slider that keeps the drag local and
+/// writes the store at most every 100 ms (trailing),
+/// flushing on release. Writing the store on every
+/// tick rebuilt the whole settings sheet, the live
+/// miniature (a full home panel) and the dashboard
+/// behind it per tick — the 版面设置 drag jank,
+/// worst with a custom background repainting under
+/// the glass. The thumb itself still tracks the
+/// finger at full rate from local state.
+class _ThrottledSliderRow extends StatefulWidget {
+  const _ThrottledSliderRow({
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.defaultValue,
+    required this.onChanged,
+  });
+
+  final String title;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final double defaultValue;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_ThrottledSliderRow> createState() => _ThrottledSliderRowState();
+}
+
+class _ThrottledSliderRowState extends State<_ThrottledSliderRow> {
+  double? _dragValue;
+  Timer? _flushTimer;
+  double? _pending;
+
+  @override
+  void dispose() {
+    _flushTimer?.cancel();
+    // A pending trailing write must not be lost when
+    // the sheet closes mid-drag.
+    final pending = _pending;
+    if (pending != null) widget.onChanged(pending);
+    super.dispose();
+  }
+
+  void _schedule(double v) {
+    _pending = v;
+    _flushTimer ??= Timer(const Duration(milliseconds: 100), () {
+      _flushTimer = null;
+      final pending = _pending;
+      _pending = null;
+      if (pending != null && mounted) widget.onChanged(pending);
+    });
+  }
+
+  void _flush(double v) {
+    _flushTimer?.cancel();
+    _flushTimer = null;
+    _pending = null;
+    widget.onChanged(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = (_dragValue ?? widget.value).clamp(widget.min, widget.max);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListItem(
+          title: Text(widget.title),
+          trailing: value != widget.defaultValue
+              ? IconButton(
+                  tooltip: appLocalizations.homeResetItem,
+                  icon: const Icon(Icons.restore),
+                  onPressed: () {
+                    setState(() => _dragValue = null);
+                    _flush(widget.defaultValue);
+                  },
+                )
+              : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Slider(
+            min: widget.min,
+            max: widget.max,
+            divisions: widget.divisions,
+            value: value,
+            onChanged: (v) {
+              setState(() => _dragValue = v);
+              _schedule(v);
+            },
+            onChangeEnd: (v) {
+              _flush(v);
+              setState(() => _dragValue = null);
+            },
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -393,22 +492,24 @@ class HomePreviewThumb extends ConsumerWidget {
           // height cap — a plain Column hands the thumb unbounded
           // height and it overflows the sheet (T647 C1 follow-up).
           Flexible(
-            child: MiniScreenThumb(
-              designWidth: seatWidth,
-              backgroundColor: variant.background.firstColor,
-              child: SizedBox(
-                width: seatWidth,
-                height: seatHeight,
-                child: BlockHomePanel(
-                  data: _homePreviewFixture(
-                    settings: settings,
-                    brightness: brightness,
-                    activeZodiac: zodiacId,
+            child: RepaintBoundary(
+              child: MiniScreenThumb(
+                designWidth: seatWidth,
+                backgroundColor: variant.background.firstColor,
+                child: SizedBox(
+                  width: seatWidth,
+                  height: seatHeight,
+                  child: BlockHomePanel(
+                    data: _homePreviewFixture(
+                      settings: settings,
+                      brightness: brightness,
+                      activeZodiac: zodiacId,
+                    ),
+                    gapScaleOverride: fit.gapScale,
+                    layoutKindOverride: fit.kind,
+                    densityOverride: fit.density,
+                    extraHeightOverride: fit.extraHeight,
                   ),
-                  gapScaleOverride: fit.gapScale,
-                  layoutKindOverride: fit.kind,
-                  densityOverride: fit.density,
-                  extraHeightOverride: fit.extraHeight,
                 ),
               ),
             ),
@@ -564,6 +665,28 @@ class _LabelColorChip extends StatelessWidget {
   }
 }
 
+/// Stored-background bytes, read once per stored
+/// name and shared by the thumbnail and the home
+/// layer. The old build-time readAsBytesSync +
+/// fresh MemoryImage re-read and re-decoded the
+/// whole photo on EVERY rebuild — each slider tick
+/// in 版面设置 paid a synchronous multi-megabyte
+/// read and a full decode on the UI thread.
+final _backgroundBytesCache = <String, Future<Uint8List?>>{};
+
+Future<Uint8List?> _backgroundBytes(String name) {
+  return _backgroundBytesCache.putIfAbsent(name, () async {
+    try {
+      final dir = await appPath.dataDir.future;
+      final file = File(p.join(dir.path, name));
+      if (!await file.exists()) return null;
+      return await file.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  });
+}
+
 class _BackgroundThumbnail extends StatelessWidget {
   final String name;
 
@@ -571,32 +694,37 @@ class _BackgroundThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Directory>(
-      future: appPath.dataDir.future,
+    return FutureBuilder<Uint8List?>(
+      future: _backgroundBytes(name),
       builder: (context, snapshot) {
-        final dir = snapshot.data;
-        if (snapshot.hasError) {
+        final bytes = snapshot.data;
+        if (bytes == null) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const SizedBox(width: 44, height: 44);
+          }
           // T647 M1: named failure placeholder, not blank.
-          return Tooltip(
-            message: failureNoticeOf(snapshot.error!),
-            child: const SizedBox(
+          return const Tooltip(
+            message: 'background image unavailable',
+            child: SizedBox(
               width: 44,
               height: 44,
               child: Icon(Icons.broken_image_outlined, size: 22),
             ),
           );
         }
-        if (dir == null) return const SizedBox(width: 44, height: 44);
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
           // MemoryImage, not FileImage: a file-backed
           // image keeps the stored copy open on Windows,
           // so replacing/clearing the background could
           // not delete it (orphan files piled up).
+          // cacheWidth: decode at thumbnail size, never
+          // the photo's full resolution.
           child: Image.memory(
-            File(p.join(dir.path, name)).readAsBytesSync(),
+            bytes,
             width: 44,
             height: 44,
+            cacheWidth: 132,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => const SizedBox(
               width: 44,
@@ -622,26 +750,30 @@ class HomeBackgroundLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Directory>(
-      future: appPath.dataDir.future,
+    return FutureBuilder<Uint8List?>(
+      future: _backgroundBytes(name),
       builder: (context, snapshot) {
-        final dir = snapshot.data;
-        if (snapshot.hasError) {
-          // Background layer degrades to no background, but the
-          // failure is logged, never silently swallowed.
-          commonPrint.warn('home background load failed: ${snapshot.error}');
-          return const SizedBox.expand();
-        }
-        if (dir == null) return const SizedBox.expand();
-        final file = File(p.join(dir.path, name));
-        if (!file.existsSync()) return const SizedBox.expand();
-        // MemoryImage for the same Windows file-lock
-        // reason as the thumbnail above.
-        return Image.memory(
-          file.readAsBytesSync(),
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
+        final bytes = snapshot.data;
+        if (bytes == null) return const SizedBox.expand();
+        // Decode at display width (capped), never the
+        // photo's full resolution; RepaintBoundary so
+        // content repaints above never re-raster the
+        // backdrop. MemoryImage for the same Windows
+        // file-lock reason as the thumbnail above.
+        final mq = MediaQuery.of(context);
+        final decodeWidth = (mq.size.width * mq.devicePixelRatio).ceil().clamp(
+          720,
+          1600,
+        );
+        return RepaintBoundary(
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            cacheWidth: decodeWidth,
+            gaplessPlayback: true,
+          ),
         );
       },
     );

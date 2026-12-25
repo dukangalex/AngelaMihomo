@@ -456,6 +456,21 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
       // dark homepage. Other phases keep their colours.
       TailscalePhase.off => const Color(0xFFFFFFFF),
     };
+    // Narrow eyebrow (2026-12-24 device report): on a
+    // 360dp phone the title, PRE badge and this switch
+    // crowded each other. The compact form trims the
+    // doorway padding, the icon gap and the switch
+    // scale only — name, phase word, tap doorway and
+    // toggle all stay exactly as they are.
+    final compact = MediaQuery.sizeOf(context).width < 400;
+    // The two stacked 12.5 lines outgrow the 52dp
+    // eyebrow bar under an enlarged font (scaler 1.3:
+    // 37.4 of text + 20 of padding); trim the doorway
+    // padding then so the column never overflows it.
+    final doorwayVerticalPadding =
+        compact || MediaQuery.textScalerOf(context).scale(1) > 1.15
+        ? 4.0
+        : 10.0;
     return Tooltip(
       message: '${appLocalizations.tailscale}: ${tailscalePhaseText(phase)}',
       child: Row(
@@ -472,9 +487,9 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
               onTap: widget.onOpen,
               onLongPress: widget.onOpen,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 10,
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 2 : 4,
+                  vertical: doorwayVerticalPadding,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -503,7 +518,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                         ),
                       ],
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: compact ? 4 : 6),
                     // Name over phase word (2026-12-20):
                     // the bare phase word beside an
                     // unlabelled switch was mistaken for
@@ -546,7 +561,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
             ),
           ),
           Transform.scale(
-            scale: 0.8,
+            scale: compact ? 0.72 : 0.8,
             child: Switch(
               value: props.enabled,
               onChanged: _busy ? null : (on) => unawaited(_toggle(on)),

@@ -295,25 +295,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         // mode (enter only; exit stays on the banner).
         child: PrivacyTitleToggle(
           showHintTooltip: system.isDesktop,
-          child: globalState.isPre
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      // Full-display rule: shrink
-                      // elastically, never ellipsise.
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: EmojiText(title, maxLines: 1),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const _PreviewMark(),
-                  ],
-                )
-              : EmojiText(title),
+          child: DashboardTitlePlate(title: title, isPre: globalState.isPre),
         ),
       ),
       actions: [
@@ -683,6 +665,55 @@ class _DashboardTitleDialogState extends State<_DashboardTitleDialog> {
           onChanged: _validate,
         ),
       ),
+    );
+  }
+}
+
+/// The eyebrow nameplate: the brand title shrink-fits
+/// its slot (full display, never ellipsised, never
+/// painted under the header actions) and the PRE badge
+/// rides beside it only while the slot is wide enough
+/// for both — on a narrow phone the badge yields so
+/// the title and the Tailscale switch keep clear of
+/// each other (2026-12-24 device report: title + PRE
+/// overlapped the Tailscale phase word at 360dp under
+/// an enlarged font). The badge is a release-stage
+/// marker only; hiding it on the narrow slot loses no
+/// function, and it returns as soon as the slot widens.
+class DashboardTitlePlate extends StatelessWidget {
+  final String title;
+  final bool isPre;
+
+  const DashboardTitlePlate({
+    super.key,
+    required this.title,
+    required this.isPre,
+  });
+
+  /// Slot width below which the PRE badge hides: the
+  /// title alone needs this much to stay readable
+  /// beside the Tailscale switch and the menu button.
+  static const double preBadgeMinSlotWidth = 170;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showPre = isPre && constraints.maxWidth >= preBadgeMinSlotWidth;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: EmojiText(title, maxLines: 1, softWrap: false),
+              ),
+            ),
+            if (showPre) ...[const SizedBox(width: 8), const _PreviewMark()],
+          ],
+        );
+      },
     );
   }
 }

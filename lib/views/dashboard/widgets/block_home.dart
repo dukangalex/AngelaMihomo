@@ -4718,10 +4718,17 @@ class _PieceContent extends StatelessWidget {
     // and title on one line, larger type; the seat is
     // wide and short (height < 115), unlike the tall
     // vertical six-card seats elsewhere (height 130).
+    // Six cards equal size (user ruling 2026-12-24):
+    // the tool cards take the data tiles' exact seat
+    // geometry (_horizontalTile) — same padding, title
+    // seat, value seat and footnote seat — so all six
+    // cards share one outer size AND one internal
+    // rhythm; the chevron rides the value seat, the
+    // footnote seat stays reserved.
     if (!desktop && size.width < 130 && size.height < 115) {
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(10)),
+          padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(7)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4741,19 +4748,38 @@ class _PieceContent extends StatelessWidget {
                   ),
                   SizedBox(width: u(8)),
                   Expanded(
-                    child: _fit(label, 16, ink.title, weight: FontWeight.w700),
+                    child: SizedBox(
+                      height: u(19.2),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: _fit(
+                          label,
+                          16,
+                          ink.title,
+                          weight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              SizedBox(height: u(10)),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ink.iconWidget(Icons.chevron_right, 20, ink.off),
+              SizedBox(height: u(6)),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: u(24)),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ink.iconWidget(Icons.chevron_right, 20, ink.off),
+                ),
+              ),
+              SizedBox(height: u(2)),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: u(15)),
+                child: const SizedBox.shrink(),
               ),
             ],
           ),
         ),
-        alignment: Alignment.center,
+        alignment: Alignment.centerLeft,
       );
     }
     // Six vertical narrow cards (2026-12-17): same
@@ -5070,22 +5096,26 @@ class _PieceContent extends StatelessWidget {
   }
 
   /// T605 batch 5 (item 3): a data tile's footnote,
-  /// seated at the label row's right end — the label
-  /// never wraps (flex-none), the footnote never
-  /// wraps. Small-print sweep (2026-12-23): the old
-  /// 9 -> 8 ladder is retired; the footnote rides the
-  /// 12.5 micro-label floor like every other label,
-  /// and _FitText's measure guarantee keeps the
-  /// painted width inside the tile's reserved line.
+  /// seated at the label row's right end. Small-print
+  /// sweep (2026-12-23): the footnote rides the 12.5
+  /// micro-label size like every other label — but as
+  /// a floor it left a long footnote no shrink room
+  /// at all, and the width-constrained _net never
+  /// scaled the clipped line down (2026-12-24 device
+  /// report: the traffic split cropped in its card).
+  /// Full display outranks the floor: the footnote
+  /// may shrink toward 9 design units on one line,
+  /// then wrap to a second line whole — never clip,
+  /// never ellipsise. The stat value seats take the
+  /// same ladder (lower minDesign + two lines).
   Widget _footnote(String text) {
     if (text.isEmpty) return const SizedBox.shrink();
-    // No FittedBox: it would scale the painted text
-    // back under the 12.5 floor in a narrow slot.
     return _FitText(
       value: text,
       style: ink.style(12.5, ink.off),
-      minFontSize: ink.fs(12.5),
+      minFontSize: math.min(ink.fs(12.5), 9 * ink.scale),
       textAlign: TextAlign.end,
+      maxLines: 2,
     );
   }
 
@@ -5169,8 +5199,12 @@ class _PieceContent extends StatelessWidget {
               child: Center(child: _verticalTitle(label)),
             ),
             SizedBox(height: u(6)),
-            SizedBox(
-              height: u(26),
+            // Min-height seats, not fixed: a value or
+            // footnote that wraps to its second line
+            // grows the column and the _net scales the
+            // tile down whole instead of clipping it.
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(26)),
               child: Center(
                 child: _fit(
                   value,
@@ -5180,16 +5214,26 @@ class _PieceContent extends StatelessWidget {
                   figure: true,
                   align: TextAlign.center,
                   sensitive: valueSensitive,
+                  maxLines: 2,
+                  minDesign: 9.5,
+                  wrapCapDesign: 14,
                 ),
               ),
             ),
             SizedBox(height: u(3)),
-            SizedBox(
-              height: u(24),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(24)),
               child: Center(
                 child: footnote.isEmpty
                     ? const SizedBox.shrink()
-                    : _fit(footnote, 12.5, ink.off, align: TextAlign.center),
+                    : _fit(
+                        footnote,
+                        12.5,
+                        ink.off,
+                        align: TextAlign.center,
+                        maxLines: 2,
+                        minDesign: 9,
+                      ),
               ),
             ),
           ],
@@ -5259,12 +5303,16 @@ class _PieceContent extends StatelessWidget {
               ],
             ),
             SizedBox(height: u(6)),
-            // Fixed value seat (Combined24): a value
-            // that shrink-fits smaller must not pull
-            // the label row out of alignment with its
-            // neighbouring tiles.
-            SizedBox(
-              height: u(24),
+            // Min-height value seat (Combined24 fixed
+            // seat, relaxed 2026-12-24): a value that
+            // shrink-fits smaller must not pull the
+            // label row out of alignment, but a long
+            // value may shrink past the old 72% floor
+            // and wrap to a second line whole — the
+            // seat grows and the _net scales the tile
+            // down instead of cropping the reading.
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(24)),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: _fit(
@@ -5274,15 +5322,18 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w800,
                   figure: true,
                   sensitive: valueSensitive,
+                  maxLines: 2,
+                  minDesign: 10.5,
+                  wrapCapDesign: 15,
                 ),
               ),
             ),
             SizedBox(height: u(2)),
-            SizedBox(
-              height: u(15),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(15)),
               child: footnote.isEmpty
                   ? const SizedBox.shrink()
-                  : _fit(footnote, 12.5, ink.off),
+                  : _fit(footnote, 12.5, ink.off, maxLines: 2, minDesign: 9),
             ),
           ],
         ),
@@ -5377,15 +5428,25 @@ class _PieceContent extends StatelessWidget {
             weight: FontWeight.w800,
             figure: true,
             sensitive: valueSensitive,
+            maxLines: 2,
+            minDesign: 24,
+            wrapCapDesign: 36,
           ),
           SizedBox(height: u(8)),
-          SizedBox(
-            height: u(36),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: u(36)),
             child: footnote.isEmpty
                 ? null
                 : Align(
                     alignment: Alignment.centerLeft,
-                    child: _fit(footnote, 28, ink.off),
+                    child: _fit(
+                      footnote,
+                      28,
+                      ink.off,
+                      maxLines: 2,
+                      minDesign: 16,
+                      wrapCapDesign: 22,
+                    ),
                   ),
           ),
         ],
@@ -5441,6 +5502,9 @@ class _PieceContent extends StatelessWidget {
                     align: TextAlign.center,
                     figure: true,
                     sensitive: true,
+                    maxLines: 2,
+                    minDesign: 27,
+                    wrapCapDesign: 39,
                   ),
                 ),
               ),
@@ -5458,6 +5522,9 @@ class _PieceContent extends StatelessWidget {
                       30,
                       ink.off,
                       align: TextAlign.center,
+                      maxLines: 2,
+                      minDesign: 16,
+                      wrapCapDesign: 22,
                     ),
                   ),
                 ),
@@ -5488,6 +5555,9 @@ class _PieceContent extends StatelessWidget {
                 align: TextAlign.end,
                 figure: true,
                 sensitive: true,
+                maxLines: 2,
+                minDesign: 27,
+                wrapCapDesign: 39,
               ),
             ),
           ],
@@ -5532,6 +5602,9 @@ class _PieceContent extends StatelessWidget {
         weight: FontWeight.w800,
         figure: true,
         sensitive: true,
+        maxLines: 2,
+        minDesign: 10,
+        wrapCapDesign: 15,
       ),
     );
   }
@@ -5576,6 +5649,9 @@ class _PieceContent extends StatelessWidget {
                 figure: true,
                 align: TextAlign.end,
                 sensitive: valueSensitive,
+                maxLines: 2,
+                minDesign: valueSize * 0.52,
+                wrapCapDesign: valueSize * 0.75,
               ),
             ),
           ],
@@ -5663,6 +5739,9 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w800,
                   align: TextAlign.center,
                   figure: true,
+                  maxLines: 2,
+                  minDesign: valueSize * 0.5,
+                  wrapCapDesign: valueSize * 0.72,
                 ),
               ),
             ),
@@ -5675,7 +5754,15 @@ class _PieceContent extends StatelessWidget {
               child: Center(
                 child: SizedBox(
                   width: size.width * ink.scale - u(16),
-                  child: _fit(footnote, 30, ink.off, align: TextAlign.center),
+                  child: _fit(
+                    footnote,
+                    30,
+                    ink.off,
+                    align: TextAlign.center,
+                    maxLines: 2,
+                    minDesign: 16,
+                    wrapCapDesign: 22,
+                  ),
                 ),
               ),
             ),
@@ -5723,6 +5810,9 @@ class _PieceContent extends StatelessWidget {
         palette.valueColor,
         weight: FontWeight.w800,
         figure: true,
+        maxLines: 2,
+        minDesign: valueSize * 0.52,
+        wrapCapDesign: valueSize * 0.75,
       ),
     );
   }
@@ -7098,7 +7188,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 54 : 30), // helm glyph fills most of its round button (2026-12-15 enlarged)
+              size: u(
+                desktop ? 54 : 30,
+              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),

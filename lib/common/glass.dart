@@ -146,19 +146,24 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: BackdropFilter(
-        filter: glassFilter(sigma: sigma),
-        child: Container(
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: borderRadius,
-            border: borderColor == null
-                ? null
-                : Border.all(color: borderColor!, width: 1),
+    // RepaintBoundary: glass re-raster (blur) stays in
+    // its own layer, so page motion under/over the
+    // surface never repaints the whole tree with it.
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: BackdropFilter(
+          filter: glassFilter(sigma: sigma),
+          child: Container(
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: borderRadius,
+              border: borderColor == null
+                  ? null
+                  : Border.all(color: borderColor!, width: 1),
+            ),
+            child: child,
           ),
-          child: child,
         ),
       ),
     );
@@ -551,8 +556,9 @@ class _PressGlowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final radius = size.longestSide * 0.75;
     final paint = Paint()
-      ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)])
-          .createShader(Rect.fromCircle(center: center, radius: radius));
+      ..shader = RadialGradient(
+        colors: [color, color.withValues(alpha: 0)],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
     canvas.drawRect(Offset.zero & size, paint);
   }
 
