@@ -387,8 +387,8 @@ void main() {
         // Three-row start card (2026-12-19) on the
         // desktop grid (2026-12-20 polish): hero
         // seats left, 1154x224; status and duration
-        // duration under the status, the hint
-        // below that, no label seats.
+        // duration under the status, the hint after
+        // the status words (2026-12-25), no labels.
         final hero = Rect.fromLTWH(panel.left, panel.top, 1154 * s, 224 * s);
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
@@ -400,10 +400,17 @@ void main() {
           greaterThanOrEqualTo(value.bottom - 1),
           reason: 'duration seats under the status',
         );
+        // User ruling 2026-12-25: the hint seats
+        // after the status words on the same row.
         expect(
-          hint.top,
-          greaterThanOrEqualTo(value.bottom - 1),
-          reason: 'hint seats under the status',
+          hint.left,
+          greaterThanOrEqualTo(value.right - 1),
+          reason: 'hint seats after the status',
+        );
+        expect(
+          (hint.center.dy - value.center.dy).abs(),
+          lessThan(value.height),
+          reason: 'hint rides the status row',
         );
         for (final (name, r) in [
           ('value', value),

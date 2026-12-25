@@ -2077,7 +2077,10 @@ class _ProfileItemState extends State<ProfileItem> {
     return Container(
       constraints: const BoxConstraints(minHeight: 68),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      alignment: Alignment.centerLeft,
+      // No alignment: an aligned Container expands to
+      // any bounded parent height (600 in the bench,
+      // combined28 regression); minHeight alone seats
+      // the equal compact height.
       child: LayoutBuilder(
         builder: (context, constraints) {
           // The one-line need, measured: spine bar + gap, the

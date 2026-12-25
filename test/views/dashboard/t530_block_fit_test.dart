@@ -423,7 +423,8 @@ void main() {
 
       // 1 — hero (three-row start card, 2026-12-19):
       // duration under the status (2026-12-24),
-      // the hint below that, no label seats.
+      // the hint after the status words
+      // (2026-12-25), no label seats.
       final valueRect = tester.getRect(find.text('已连接'));
       final durationRect = tester.getRect(find.text('00:00:24'));
       expect(

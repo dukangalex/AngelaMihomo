@@ -4514,8 +4514,13 @@ class _PieceContent extends StatelessWidget {
                       children: [
                         _statusBadge(stack ? 28 * f : (tall ? 20 : 19)),
                         SizedBox(width: u(stack ? 8 : 6)),
+                        // Flex shares follow the natural
+                        // widths (status ~92f, hint ~78f):
+                        // 3:2 starved the hint past its
+                        // shrink floor and clipped it
+                        // (combined28 regression).
                         Flexible(
-                          flex: 3,
+                          flex: stack ? 11 : 3,
                           child: _fit(
                             data.statusValue,
                             stack ? 30 * f : (tall ? 22 : 23),
@@ -4529,11 +4534,20 @@ class _PieceContent extends StatelessWidget {
                         // status/duration type and rhythm.
                         SizedBox(width: u(stack ? 8 : 6)),
                         Flexible(
-                          flex: 2,
+                          flex: stack ? 9 : 2,
                           child: _fit(
                             data.powerHint,
                             stack ? 13 * f : 12.5,
                             ink.off,
+                            // Beside the status the hint's
+                            // slot is bounded; at an
+                            // enlarged text scaler the
+                            // 12.5 floor (painted x scaler)
+                            // clipped it (t530). Full
+                            // display outranks the floor,
+                            // same as the pair switch
+                            // labels' minDesign.
+                            minDesign: 8.5,
                           ),
                         ),
                       ],
@@ -4547,8 +4561,14 @@ class _PieceContent extends StatelessWidget {
                           ink.aux,
                         ),
                         SizedBox(width: u(stack ? 7 : 5)),
-                        SizedBox(
-                          width: u(stack ? 196 * f : (tall ? 120 : 128)),
+                        // The figure takes the column's
+                        // remaining width and shrink-fits
+                        // inside it: a fixed 196*f slot
+                        // overflowed the column once the
+                        // well grew with the seat
+                        // (combined28: 13-19px right at
+                        // every phone width).
+                        Expanded(
                           child: _durationFit(
                             stack ? 32 * f : (tall ? 24 : 26),
                           ),
@@ -5035,7 +5055,10 @@ class _PieceContent extends StatelessWidget {
     // Напрямую and every other locale show whole.
     final tall = size.height >= 50;
     final segH = desktop ? 84.0 : (tall ? 44.0 : 32.0);
-    final segFont = desktop ? 34.0 : (tall ? 19.0 : 16.0);
+    // Same size as the VPN/system-proxy pair labels
+    // beside it (T532 item 6 same-level ruling):
+    // 17.5 in the compact seat, 19 in the tall one.
+    final segFont = desktop ? 34.0 : (tall ? 19.0 : 17.5);
     final capsule = Container(
       height: u(segH),
       // 2026-12-16 (user ruling): no capsule track of
