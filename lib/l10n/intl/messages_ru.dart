@@ -4857,14 +4857,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "Добавьте своё правило маршрутизации в текущий профиль на одной странице",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage(
+      "Своё правило маршрутизации",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage(
       "Очистить историю",
     ),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "Узнайте, под какое правило попадает домен или IP и через какой выход идёт",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "Правило и выход домена",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "Скорость загрузки, отдачи и задержка",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "Загрузка, отдача, задержка",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("Инструменты"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage(

@@ -4664,14 +4664,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "قانون مسیریابی خودتان را در یک صفحه به پروفایل فعلی اضافه کنید",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage(
+      "افزودن قانون مسیریابی",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage(
       "پاک کردن تاریخچه",
     ),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "ببینید دامنه یا IP با کدام قانون مطابقت دارد و از کدام خروجی می‌رود",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "قانون و خروجی دامنه",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "سنجش سرعت دانلود، آپلود و تأخیر",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "دانلود، آپلود و تأخیر",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("جعبه ابزار"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage(

@@ -3594,11 +3594,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "給目前訂閱加一條自己的分流規則，一頁填完",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage("給目前訂閱加分流規則"),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("清空歷史"),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "查一個域名或 IP 會命中哪條規則、走哪個出口",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "查域名命中的規則與出口",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("測量下載、上傳速度與網路延遲"),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage("測下載、上傳與延遲"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("網路診斷調試與實用工具"),
     "toolboxEditTip": MessageLookupByLibrary.simpleMessage("拖動卡片右側的手柄調整位置"),

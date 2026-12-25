@@ -9764,6 +9764,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Download, upload, latency`
+  String get toolSpeedTestDescShort {
+    return Intl.message(
+      'Download, upload, latency',
+      name: 'toolSpeedTestDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Route Trace`
   String get routeTrace {
     return Intl.message('Route Trace', name: 'routeTrace', desc: '', args: []);
@@ -10294,11 +10304,31 @@ class AppLocalizations {
     );
   }
 
+  /// `Add a routing rule`
+  String get toolAddRuleDescShort {
+    return Intl.message(
+      'Add a routing rule',
+      name: 'toolAddRuleDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Which rule a domain hits, and its exit`
   String get toolRuleMatchDesc {
     return Intl.message(
       'Which rule a domain hits, and its exit',
       name: 'toolRuleMatchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule and exit for a domain`
+  String get toolRuleMatchDescShort {
+    return Intl.message(
+      'Rule and exit for a domain',
+      name: 'toolRuleMatchDescShort',
       desc: '',
       args: [],
     );

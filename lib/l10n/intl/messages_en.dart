@@ -4631,12 +4631,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "Add your own routing rule, all on one page",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage(
+      "Add a routing rule",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("Clear history"),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "Which rule a domain hits, and its exit",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "Rule and exit for a domain",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "Measure download, upload and latency",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "Download, upload, latency",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("Toolbox"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage(

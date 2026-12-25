@@ -4011,12 +4011,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "현재 프로필에 나만의 라우팅 규칙을 한 페이지에서 추가",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage("라우팅 규칙 추가"),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("기록 지우기"),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "도메인이나 IP가 어떤 규칙에 걸리고 어떤 출구로 나가는지 확인",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "도메인의 규칙과 출구",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "다운로드·업로드 속도와 지연 측정",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "다운로드·업로드·지연",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("도구상자"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("네트워크 진단·디버깅 및 유틸리티"),

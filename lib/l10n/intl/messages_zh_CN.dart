@@ -3581,11 +3581,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "给当前订阅加一条自己的分流规则，一页填完",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage("给当前订阅加分流规则"),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("清空历史"),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "查一个域名或 IP 会命中哪条规则、走哪个出口",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "查域名命中的规则与出口",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("测量下载、上传速度与网络延迟"),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage("测下载、上传与延迟"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("网络诊断调试与实用工具"),
     "toolboxEditTip": MessageLookupByLibrary.simpleMessage("拖动卡片右侧的手柄调整位置"),

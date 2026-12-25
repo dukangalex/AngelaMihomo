@@ -4022,12 +4022,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
       "現在のプロファイルに自分のルーティングルールを1ページで追加",
     ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage(
+      "ルーティングルールを追加",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("履歴を消去"),
     "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
       "ドメインや IP がどのルールに一致し、どの出口を通るか確認",
     ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "ドメインのルールと出口",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "ダウンロード・アップロード速度と遅延を測定",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "ダウンロード・アップロード・遅延",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("ツールボックス"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage(

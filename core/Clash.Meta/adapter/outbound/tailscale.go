@@ -1998,9 +1998,10 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	t.exitGateMu.Lock()
 	t.exitGate.noteExitPeer(exitPeerID, exitRx)
 	carrying, startProbe := t.exitGate.decide(now, tailscaleRelayUnreachable(status.Health), lastDialOK, lastDialFail, streak, exitRx)
+	probeGen := t.exitGate.probeGen
 	t.exitGateMu.Unlock()
 	if startProbe {
-		go t.runExitProbe()
+		go t.runExitProbe(probeGen)
 	}
 	return carrying
 }
@@ -2023,20 +2024,30 @@ const (
 	exitProbeTargetBudget = 6 * time.Second
 	exitBackoffMin        = 30 * time.Second
 	exitBackoffMax        = 5 * time.Minute
+	// exitProbeHardTimeout: a probe whose dial ignores its
+	// context (netstack black-hole, real device 2026-12-25:
+	// probe failed, backoff elapsed, then no probe result
+	// ever again) must not wedge the gate in probing=true
+	// for the life of the backend. Past this bound the
+	// gate records the probe as failed and re-arms; the
+	// hung goroutine's late result is ignored by generation.
+	exitProbeHardTimeout = 45 * time.Second
 )
 
 // exitGate is the carrying state machine. Pure decision
 // logic with an injected clock; the outbound owns locking
 // and actually running probes.
 type exitGate struct {
-	carrying      bool
-	probing       bool
-	backoff       time.Duration
-	nextProbeAt   time.Time
-	lastProbeOKAt time.Time
-	lastProbeFail time.Time
-	probeOKCount  int64
-	probeFailCnt  int64
+	carrying       bool
+	probing        bool
+	probeStartedAt time.Time
+	probeGen       int
+	backoff        time.Duration
+	nextProbeAt    time.Time
+	lastProbeOKAt  time.Time
+	lastProbeFail  time.Time
+	probeOKCount   int64
+	probeFailCnt   int64
 	// streakBackoffFor is the last-dial-fail time the
 	// current backoff was entered for, so one failure
 	// episode enters backoff once — the streak stays >= 5
@@ -2076,6 +2087,17 @@ func (g *exitGate) noteExitPeer(peerID string, exitRx int64) {
 // decide returns whether MATCH may ride the exit now, and
 // whether the caller should start a probe.
 func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, lastDialFail time.Time, streak int, exitRx int64) (bool, bool) {
+	if g.probing && !g.probeStartedAt.IsZero() && now.Sub(g.probeStartedAt) > exitProbeHardTimeout {
+		// Hung probe (see exitProbeHardTimeout): count it
+		// failed and re-arm after the minimum backoff.
+		// Carrying is left to the proof logic below — a
+		// hung refresh probe must not tear down a path
+		// with fresh real-dial proof.
+		g.probing = false
+		g.lastProbeFail = now
+		g.probeFailCnt++
+		g.nextProbeAt = now.Add(exitBackoffMin)
+	}
 	// Rx growth maintains, never starts, carrying: on
 	// fallback the exit peer still sees probe/control
 	// bytes, so growth alone must not flip MATCH in. But
@@ -2133,7 +2155,7 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 			g.nextProbeAt = time.Time{}
 		}
 		if refresh {
-			g.probing = true
+			g.beginProbe(now)
 		}
 		return true, refresh
 	}
@@ -2145,8 +2167,14 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 	if g.probing || now.Before(g.nextProbeAt) {
 		return false, false
 	}
-	g.probing = true
+	g.beginProbe(now)
 	return false, true
+}
+
+func (g *exitGate) beginProbe(now time.Time) {
+	g.probing = true
+	g.probeStartedAt = now
+	g.probeGen++
 }
 
 func (g *exitGate) enterBackoff(now time.Time) {
@@ -2167,18 +2195,33 @@ func (g *exitGate) enterBackoff(now time.Time) {
 // (the caller resets the streak); a failed probe enters
 // backoff. Returns the retry delay for logging (0 on ok).
 func (g *exitGate) probeDone(now time.Time, ok bool) time.Duration {
+	retry, _ := g.applyProbeDone(now, ok)
+	return retry
+}
+
+func (g *exitGate) probeDoneGen(now time.Time, ok bool, gen int) (time.Duration, bool) {
+	if gen != g.probeGen || !g.probing {
+		// Late result of a probe the watchdog already
+		// counted failed: it must not clear a newer
+		// probe's state or resurrect stale proof.
+		return 0, false
+	}
+	return g.applyProbeDone(now, ok)
+}
+
+func (g *exitGate) applyProbeDone(now time.Time, ok bool) (time.Duration, bool) {
 	g.probing = false
 	if ok {
 		g.lastProbeOKAt = now
 		g.probeOKCount++
 		g.backoff = 0
 		g.nextProbeAt = time.Time{}
-		return 0
+		return 0, true
 	}
 	g.lastProbeFail = now
 	g.probeFailCnt++
 	g.enterBackoff(now)
-	return g.backoff
+	return g.backoff, true
 }
 
 // runExitProbe makes payload-free TCP connects through the
@@ -2190,12 +2233,16 @@ func (g *exitGate) probeDone(now time.Time, ok bool) time.Duration {
 // unchanged: only a landed connect is proof, and without
 // proof MATCH stays on proxy routing — the probe never
 // black-holes user traffic to test itself.
-func (t *Tailscale) runExitProbe() {
+func (t *Tailscale) runExitProbe(gen int) {
 	result := t.probeExitOnce()
 	now := time.Now()
 	t.exitGateMu.Lock()
-	retry := t.exitGate.probeDone(now, result.ok)
+	retry, applied := t.exitGate.probeDoneGen(now, result.ok, gen)
 	t.exitGateMu.Unlock()
+	if !applied {
+		log.Infoln("[Tailscale](%s) exit probe result arrived after watchdog recovery; ignored", t.Name())
+		return
+	}
 	if result.ok {
 		// The path lands connects again; old dial failures
 		// no longer describe it.

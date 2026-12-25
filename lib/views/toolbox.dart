@@ -193,7 +193,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF2F80ED),
       title: appLocalizations.speedTest,
       description: appLocalizations.toolSpeedTestDesc,
-      shortDescription: appLocalizations.toolSpeedTestDesc,
+      shortDescription: appLocalizations.toolSpeedTestDescShort,
       open: (context) => push(context, const SpeedTestPage()),
     ),
     _ToolItem(
@@ -244,7 +244,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF00897B),
       title: appLocalizations.addRule,
       description: appLocalizations.toolAddRuleDesc,
-      shortDescription: appLocalizations.toolAddRuleDesc,
+      shortDescription: appLocalizations.toolAddRuleDescShort,
       open: (context) {
         final profileId = globalState.config.currentProfileId;
         if (profileId == null || profileId.isEmpty) {
@@ -260,7 +260,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF6A1B9A),
       title: appLocalizations.routeTraceRules,
       description: appLocalizations.toolRuleMatchDesc,
-      shortDescription: appLocalizations.toolRuleMatchDesc,
+      shortDescription: appLocalizations.toolRuleMatchDescShort,
       open: (context) => push(context, const RouteTracePage()),
     ),
     _ToolItem(
@@ -431,18 +431,19 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
     return CommonCard(
       type: CommonCardType.filled,
       onPressed: () => entry.open(context),
-      // Small-print sweep: vertical padding/icon/gap
-      // give back 10dp so the 14pt summary (12.5 floor)
-      // still fits two lines at the 1.4 text clamp.
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      // Compact tile (real device 2026-12-25: summary
+      // second line clipped): padding/icon/gap/line-height
+      // all tightened so title + two summary lines fit the
+      // ~76dp share an 8-row phone grid actually leaves.
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 28,
+                height: 28,
                 decoration: ShapeDecoration(
                   color: entry.color.withValues(alpha: 0.15),
                   shape: RoundedSuperellipseBorder(
@@ -456,7 +457,7 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
                 child: _TileTitle(
                   value: entry.title,
                   style: TextStyle(
-                    fontSize: 16.5,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w700,
                     color: colorScheme.onSurface,
                   ),
@@ -464,13 +465,13 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 3),
           Expanded(
             child: _TileSummary(
               value: entry.shortDescription,
               style: TextStyle(
-                fontSize: 14,
-                height: 1.3,
+                fontSize: 13,
+                height: 1.15,
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
@@ -486,13 +487,14 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
   /// treatment.
   Widget _glyph(ToolboxEntry entry) {
     return switch (entry.id) {
-      'providersInfo' => LayeredConnectionIcon(color: entry.color),
+      'providersInfo' => LayeredConnectionIcon(color: entry.color, size: 20),
       'trafficStats' => LayeredIcon(
         icon: entry.icon,
         color: entry.color,
+        size: 20,
         style: LayeredIconStyle.palette,
       ),
-      _ => LayeredIcon(icon: entry.icon, color: entry.color),
+      _ => LayeredIcon(icon: entry.icon, color: entry.color, size: 20),
     };
   }
 
@@ -515,22 +517,30 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
         // Floating frosted top bar overlays the body:
         // the grid's first row must start below it,
         // not under the pill where taps die.
-        final topPad = 12.0 + floatingTopBarReserve(context);
+        final topPad = 8.0 + floatingTopBarReserve(context);
         // Tighter gap/bottom pad since the floating top
         // bar reserve joined the budget: the tile share
         // must still fit two summary lines at the 1.4
         // text clamp in the long-word locale.
-        const bottomPad = 12.0;
-        const gap = 8.0;
+        const bottomPad = 8.0;
+        const gap = 6.0;
         // Floor to whole dp: the exact quotient can sum
         // back to a hair over the viewport (1e-13 scroll
         // extent), breaking the one-screen guarantee.
-        final tileHeight =
+        final share =
             ((constraints.maxHeight - topPad - bottomPad - (rows - 1) * gap) /
                     rows)
                 .floorToDouble();
+        // Minimum tile that still paints title + two summary
+        // lines whole (padding 12 + chip 28 + gap 3 + two
+        // 13/1.15 lines). A shorter body scrolls at this
+        // height instead of clipping text (2026-12-25).
+        const minTileHeight = 74.0;
+        final tileHeight = share < minTileHeight ? minTileHeight : share;
         return GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
+          physics: share < minTileHeight
+              ? const ClampingScrollPhysics()
+              : const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(hPad, topPad, hPad, bottomPad),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
@@ -758,24 +768,12 @@ class _TileSummary extends StatelessWidget {
           }
 
           var guard = 0;
-          while (!fits(size) && size > floor && guard < 8) {
-            // Wrapped height falls roughly linearly with
-            // the font size; step by the height ratio,
-            // re-measured each round.
-            final painter = TextPainter(
-              text: TextSpan(
-                text: value,
-                style: effective.copyWith(fontSize: size),
-              ),
-              textDirection: direction,
-              textScaler: scaler,
-            )..layout(maxWidth: constraints.maxWidth);
-            final lineHeight =
-                painter.height /
-                painter.computeLineMetrics().length.clamp(1, 99);
-            final allowed = lineHeight * 2;
-            final ratio = allowed / painter.height;
-            size = math.max(floor, size * math.min(ratio, 0.92) * 0.98);
+          while (!fits(size) && size > floor && guard < 12) {
+            // Step down until the wrapped text fits the
+            // SLOT (the old ratio aimed at two-line height
+            // regardless of slot, so a short slot clipped
+            // the second line at the floor).
+            size = math.max(floor, size * 0.94);
             guard++;
           }
         }

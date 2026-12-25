@@ -548,6 +548,52 @@ func TestExitGateNoProofNoCarry(t *testing.T) {
 	}
 }
 
+// A probe whose dial ignores its context must not wedge
+// the gate (real device 2026-12-25: probe failed, backoff
+// elapsed, no probe result ever again, exit never became
+// effective). Past the hard timeout the gate counts the
+// probe failed, re-arms, and ignores the hung probe's
+// late result by generation.
+func TestExitGateHungProbeRecovers(t *testing.T) {
+	var g exitGate
+	now := time.Date(2026, 12, 25, 8, 10, 0, 0, time.UTC)
+	zero := time.Time{}
+
+	carrying, probe := g.decide(now, false, zero, zero, 0, 0)
+	if carrying || !probe {
+		t.Fatalf("initial: carrying=%v probe=%v", carrying, probe)
+	}
+	hungGen := g.probeGen
+	// Still inside the hard timeout: no second probe.
+	if _, probe = g.decide(now.Add(44*time.Second), false, zero, zero, 0, 0); probe {
+		t.Fatal("probe restarted before hard timeout")
+	}
+	// Past it: counted failed, re-arm after minimum backoff.
+	if carrying, probe = g.decide(now.Add(46*time.Second), false, zero, zero, 0, 0); carrying || probe {
+		t.Fatalf("watchdog: carrying=%v probe=%v", carrying, probe)
+	}
+	if g.probeFailCnt != 1 {
+		t.Fatalf("probeFailCnt = %d, want 1", g.probeFailCnt)
+	}
+	// Backoff expiry starts a fresh probe generation.
+	if _, probe = g.decide(now.Add(77*time.Second), false, zero, zero, 0, 0); !probe {
+		t.Fatal("no retry probe after watchdog backoff")
+	}
+	// The hung probe finally returns ok: stale generation,
+	// ignored — it must not clear the new probe or prove.
+	if retry, applied := g.probeDoneGen(now.Add(78*time.Second), true, hungGen); retry != 0 || applied {
+		t.Fatalf("stale probeDone retry=%v applied=%v, want 0/false", retry, applied)
+	}
+	if !g.probing || !g.lastProbeOKAt.IsZero() {
+		t.Fatal("stale probe result disturbed the gate")
+	}
+	// The fresh probe lands: carrying.
+	g.probeDone(now.Add(80*time.Second), true)
+	if carrying, _ = g.decide(now.Add(82*time.Second), false, zero, zero, 0, 0); !carrying {
+		t.Fatal("after fresh probe: not carrying")
+	}
+}
+
 func TestExitGateStreakFallbackAndRetry(t *testing.T) {
 	var g exitGate
 	now := time.Date(2026, 12, 17, 17, 51, 0, 0, time.UTC)

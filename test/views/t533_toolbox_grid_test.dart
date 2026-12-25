@@ -355,6 +355,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Short body (real device 2026-12-25, summary second
+  // line clipped): below the minimum tile height the grid
+  // scrolls at that height instead of clipping text.
+  testWidgets('short body scrolls at min tile height, no clip', (tester) async {
+    await _loadFonts(tester);
+    await _pumpPage(
+      tester,
+      brightness: Brightness.dark,
+      logical: const Size(360, 640),
+    );
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    expect(grid.physics, isA<ClampingScrollPhysics>());
+    for (final tile in tester.widgetList(_tiles())) {
+      expect(tester.getSize(find.byWidget(tile)).height, 74);
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: find.byWidget(tile), matching: find.byType(Text)),
+      )) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.byWidget(text),
+        );
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '"${text.data}" exceeds its line cap',
+        );
+        expect(
+          paragraph.textSize.height,
+          lessThanOrEqualTo(paragraph.size.height + 0.6),
+          reason: '"${text.data}" paints taller than its slot',
+        );
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('desktop width reflows to four columns, still one screen', (
     tester,
   ) async {
