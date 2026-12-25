@@ -1259,10 +1259,18 @@ _PanelLayout _phoneLayout(
   // row sinks to the foot full width in its own
   // inset cabin. Margins on every side — the well
   // and the words never touch the card edge.
-  const cabinH = 38.0;
+  // Space-use pass (user ruling 2026-12-25): the
+  // mode cabin trims 38 -> 36 and the switch row
+  // drops 4 units, handing the status column a
+  // taller seat to fill (bigger status/duration
+  // type, wider row rhythm) instead of pooling
+  // blank under the hint. The switch seats split
+  // 112/138 so the VPN label stops shrink-fitting
+  // to a whisper beside its switch.
+  const cabinH = 36.0;
   final heroHgt = hubH - cabinH - 8;
-  final switchY = hubTop + heroHgt - 38;
-  final switchRect = Rect.fromLTWH(marginX + 14, switchY, 255, 36);
+  final switchY = hubTop + heroHgt - 36;
+  final switchRect = Rect.fromLTWH(marginX + 14, switchY, 250, 34);
   pieces.add(
     _PieceLayout(
       BlockPiece.hero,
@@ -1275,11 +1283,11 @@ _PanelLayout _phoneLayout(
       tapExclusion: switchRect,
     ),
   );
-  final tunW = 100.0;
+  final tunW = 112.0;
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(switchRect.left, switchY, tunW, 36),
+      Rect.fromLTWH(switchRect.left, switchY, tunW, 34),
       tier: _BlockTier.sub,
     ),
   );
@@ -1290,7 +1298,7 @@ _PanelLayout _phoneLayout(
         switchRect.left + tunW,
         switchY,
         switchRect.width - tunW,
-        36,
+        34,
       ),
       tier: _BlockTier.sub,
     ),
@@ -1313,7 +1321,7 @@ _PanelLayout _phoneLayout(
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 2, cabinRect.width, 34),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 2, cabinRect.width, 32),
       tier: _BlockTier.sub,
     ),
   );
@@ -4466,11 +4474,25 @@ class _PieceContent extends StatelessWidget {
     // the short switch row below it (the switch
     // pieces ride this seat's lower left, excluded
     // from the power tap); duo/trio keep 84/78.
+    // Space-use pass (user ruling 2026-12-25,
+    // 排版随机应变、利用空间): the stack status
+    // column scales WITH its seat — status 26,
+    // duration 28, hint 13 at the natural seat,
+    // growing on tall screens and easing down at
+    // the dense steps — and any surplus height is
+    // spent on row rhythm, never pooled as blank
+    // under the hint. The well follows the seat
+    // too (112 natural, capped 118).
     final stack = kind == HomeLayoutKind.stack;
-    final well = stack ? 108.0 : (tall ? 84.0 : 78.0);
+    final well = stack
+        ? (size.height - 16).clamp(96.0, 118.0)
+        : (tall ? 84.0 : 78.0);
+    final avail = size.height - 36; // above the switch row
+    final f = stack ? (avail / 92).clamp(0.82, 1.12) : 1.0;
+    final rhythm = stack ? 4.5 * f + math.max(0.0, avail - 92 * f) / 2 : 3.0;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(stack ? 14 : 18)),
+        padding: EdgeInsets.symmetric(horizontal: u(18)),
         child: Row(
           crossAxisAlignment: stack
               ? CrossAxisAlignment.start
@@ -4478,48 +4500,56 @@ class _PieceContent extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: u(stack ? 4 : 0)),
+                padding: EdgeInsets.only(top: u(stack ? 2 : 0)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        _statusBadge(tall ? 20 : 19),
-                        SizedBox(width: u(6)),
+                        _statusBadge(stack ? 26 * f : (tall ? 20 : 19)),
+                        SizedBox(width: u(stack ? 8 : 6)),
                         Flexible(
                           child: _fit(
                             data.statusValue,
-                            stack ? 19 : (tall ? 22 : 23),
+                            stack ? 26 * f : (tall ? 22 : 23),
                             statusColor,
                             weight: FontWeight.w800,
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: u(3)),
+                    SizedBox(height: u(rhythm)),
                     Row(
                       children: [
-                        ink.iconWidget(Icons.schedule, 15, ink.aux),
-                        SizedBox(width: u(5)),
+                        ink.iconWidget(
+                          Icons.schedule,
+                          stack ? 21 * f : 15,
+                          ink.aux,
+                        ),
+                        SizedBox(width: u(stack ? 7 : 5)),
                         SizedBox(
-                          width: u(tall ? 120 : 128),
-                          child: _durationFit(stack ? 19 : (tall ? 24 : 26)),
+                          width: u(stack ? 196 * f : (tall ? 120 : 128)),
+                          child: _durationFit(
+                            stack ? 28 * f : (tall ? 24 : 26),
+                          ),
                         ),
                       ],
                     ),
-                    SizedBox(height: u(3)),
-                    _fit(data.powerHint, stack ? 11 : 12.5, ink.off),
+                    SizedBox(height: u(rhythm)),
+                    _fit(data.powerHint, stack ? 13 * f : 12.5, ink.off),
                   ],
                 ),
               ),
             ),
-            SizedBox(width: u(stack ? 8 : 12)),
+            SizedBox(width: u(stack ? 10 : 12)),
             // User ruling 2026-12-24: the start
             // button sits after the status words,
             // the duration under the status.
             Padding(
-              padding: EdgeInsets.only(top: u(stack ? 9 : 0)),
+              padding: EdgeInsets.only(
+                top: u(stack ? (size.height - well) / 2 : 0),
+              ),
               child: _powerWell(well, well * 0.52),
             ),
           ],
@@ -4642,7 +4672,7 @@ class _PieceContent extends StatelessWidget {
               Expanded(
                 child: _fit(
                   label,
-                  pair ? (tall ? 19 : 16) : 20,
+                  pair ? (tall ? 19 : 17.5) : 20,
                   labelColor,
                   weight: FontWeight.w700,
                   // Short switch row (2026-12-25):
@@ -4721,7 +4751,7 @@ class _PieceContent extends StatelessWidget {
               Expanded(
                 child: _fit(
                   data.sysProxyLabel,
-                  pair ? (tall ? 19 : 16) : 20,
+                  pair ? (tall ? 19 : 17.5) : 20,
                   labelColor,
                   weight: FontWeight.w700,
                   minDesign: pair ? 7 : null,

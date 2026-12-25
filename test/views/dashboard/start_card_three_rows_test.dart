@@ -200,10 +200,20 @@ void _assertThreeRows(
   expect(sysRect.left, greaterThan(vpnRect.right));
   expect(sysRect.right, lessThanOrEqualTo(panelWidth + 1));
   if (phoneWell) {
-    // Enlarged well (108 design at panel scale 1),
+    // Space-use pass (2026-12-25): the status
+    // column fills its seat — big status/duration
+    // type, and the hint lands just above the
+    // switch row instead of pooling blank.
+    expect(statusRect.height, greaterThan(22));
+    expect(durationRect.height, greaterThan(26));
+    if (hint != null) {
+      final hintRect = tester.getRect(find.text(hint));
+      expect(vpnRect.top - hintRect.bottom, lessThan(20));
+    }
+    // Enlarged well (112 design at panel scale 1),
     // clear of the switch labels and the panel edge.
     final wellRect = tester.getRect(find.byType(PowerButtonWell));
-    expect(wellRect.width, greaterThan(100));
+    expect(wellRect.width, greaterThan(104));
     expect(wellRect.right, lessThanOrEqualTo(panelWidth - 8));
     expect(wellRect.top, greaterThanOrEqualTo(4));
     expect(sysRect.right, lessThan(wellRect.left + 1));
