@@ -34,6 +34,7 @@ class TunnelListWidget extends ConsumerWidget {
                 index: index,
               ),
               trailing: IconButton(
+                tooltip: appLocalizations.delete,
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () => _deleteTunnel(ref, tunnels, index),
               ),
@@ -225,6 +226,7 @@ class TunnelListView extends ConsumerWidget {
               ),
             ),
       floatingActionButton: FloatingActionButton(
+        tooltip: appLocalizations.addTunnel,
         onPressed: () => _showTunnelDialog(context, ref, tunnels),
         child: const Icon(Icons.add),
       ),

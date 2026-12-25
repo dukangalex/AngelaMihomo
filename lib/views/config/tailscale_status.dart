@@ -688,8 +688,8 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       // makes the row claim half the tile even at
       // mainAxisSize.min, squeezing the title into a
       // narrow vertical column. Cap the value instead
-      // and let it ellipsise; the full value is what
-      // the tap copies.
+      // and let it wrap whole; the full value is
+      // what the tap copies.
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -698,8 +698,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
             child: MaskedText(
               value,
               whole: true,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 3,
               textAlign: TextAlign.end,
             ),
           ),
@@ -1106,8 +1105,7 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
             child: MaskedText(
               value,
               whole: whole,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 3,
               textAlign: TextAlign.end,
             ),
           ),

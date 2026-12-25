@@ -364,10 +364,11 @@ class _ConnectionProcessIconState extends State<ConnectionProcessIcon> {
 
     return RepaintBoundary(
       child: GestureDetector(
-        onTap: () {
-          if (widget.process.isEmpty) return;
-          widget.onClick?.call(widget.process);
-        },
+        // No process, no tap affordance: a dead click
+        // reads as a broken button (2026-12-25 audit).
+        onTap: widget.process.isEmpty
+            ? null
+            : () => widget.onClick?.call(widget.process),
         child: Container(
           width: 38,
           height: 38,
@@ -605,7 +606,6 @@ class TrackerInfoDetailView extends ConsumerWidget {
     );
   }
 
-
   /// Connection-detail toolbox row, restored on the user's
   /// ruling (2026-12-23) after T377 deleted it: add-rule,
   /// rule matching (route trace), DNS lookup and MRS lookup,
@@ -766,6 +766,7 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: IconButton(
+                    tooltip: appLocalizations.copy,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     icon: Icon(Icons.content_copy, size: 18),

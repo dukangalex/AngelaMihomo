@@ -136,6 +136,7 @@ class _FcmStatusState extends State<FcmStatus> {
                   SizedBox.square(
                     dimension: 28,
                     child: IconButton(
+                      tooltip: appLocalizations.coreInfo,
                       padding: EdgeInsets.zero,
                       onPressed: () => _showFcmInfoDialog(context),
                       icon: Icon(
@@ -168,7 +169,7 @@ class _FcmStatusState extends State<FcmStatus> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            ' Minutes',
+                            ' ${appLocalizations.minutes(status.minutes ?? 0)}',
                             style: context.textTheme.bodyMedium?.adjustSize(0),
                           ),
                         ],

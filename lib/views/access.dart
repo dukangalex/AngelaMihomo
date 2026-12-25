@@ -551,6 +551,7 @@ class _AccessViewState extends ConsumerState<AccessView>
 
   Widget _buildSettingButton() {
     return IconButton(
+      tooltip: appLocalizations.proxiesSetting,
       onPressed: () async {
         final res = await showSheet<int>(
           context: context,
@@ -1127,6 +1128,7 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
+                        tooltip: appLocalizations.clear,
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _queryController.clear();
@@ -1241,6 +1243,7 @@ class AccessControlSearchDelegate extends SearchDelegate {
   List<Widget>? buildActions(BuildContext context) {
     return [
       IconButton(
+        tooltip: appLocalizations.clear,
         onPressed: () {
           if (query.isEmpty) {
             close(context, null);
@@ -1257,6 +1260,7 @@ class AccessControlSearchDelegate extends SearchDelegate {
   @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
+      tooltip: appLocalizations.back,
       onPressed: () {
         close(context, null);
       },

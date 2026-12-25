@@ -195,6 +195,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                     prefixIcon: const Icon(Icons.lock_outline),
                     isDense: true,
                     suffixIcon: IconButton(
+                      tooltip: appLocalizations.password,
                       icon: Icon(
                         _entries[i].obscurePassword
                             ? Icons.visibility_off

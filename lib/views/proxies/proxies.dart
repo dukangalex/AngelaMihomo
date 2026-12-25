@@ -408,6 +408,7 @@ class _GlobalDelayTestStatusBar extends StatelessWidget {
               ),
               if (!running)
                 IconButton(
+                  tooltip: appLocalizations.close,
                   onPressed: state.dismiss,
                   icon: const Icon(Icons.close, size: 16),
                   padding: EdgeInsets.zero,

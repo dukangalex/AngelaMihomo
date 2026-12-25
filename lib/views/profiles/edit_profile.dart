@@ -412,6 +412,7 @@ class EditProfileViewState extends State<EditProfileView> {
               labelText: appLocalizations.ageSecretKeyOptional,
               hintText: 'AGE-SECRET-KEY-...',
               suffixIcon: IconButton(
+                tooltip: appLocalizations.password,
                 icon: Icon(
                   _obscureAgeSecretKey
                       ? Icons.visibility
@@ -752,6 +753,7 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
               floatingLabelBehavior: FloatingLabelBehavior.always,
               labelText: appLocalizations.agePrivateKeyLabel,
               suffixIcon: IconButton(
+                tooltip: appLocalizations.copy,
                 icon: const Icon(Icons.copy),
                 onPressed: () => _copyToClipboard(_privateKeyController.text),
               ),
@@ -779,6 +781,7 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
                         ? TextStyle(color: context.colorScheme.primary)
                         : null),
               suffixIcon: IconButton(
+                tooltip: appLocalizations.copy,
                 icon: const Icon(Icons.copy),
                 onPressed: () => _copyToClipboard(_publicKeyController.text),
               ),

@@ -693,6 +693,9 @@ class _GroupHeader extends ConsumerWidget {
                         padding: EdgeInsets.zero,
                         visualDensity: VisualDensity.compact,
                         icon: expandIcon,
+                        tooltip: isExpand
+                            ? appLocalizations.collapse
+                            : appLocalizations.bundleExpand,
                         onPressed: handleToggle,
                         style: expandButtonStyle,
                       )
@@ -700,6 +703,9 @@ class _GroupHeader extends ConsumerWidget {
                         padding: EdgeInsets.zero,
                         visualDensity: VisualDensity.compact,
                         icon: expandIcon,
+                        tooltip: isExpand
+                            ? appLocalizations.collapse
+                            : appLocalizations.bundleExpand,
                         onPressed: handleToggle,
                         style: expandButtonStyle,
                       ),

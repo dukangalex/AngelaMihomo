@@ -362,11 +362,11 @@ void main() {
       final rect = tester.getRect(f);
       // The group row seats inside the subscription
       // chain below the start card (design y
-      // 308..362); the name stays whole inside it.
+      // 334..386); the name stays whole inside it.
       expect(rect.left, greaterThanOrEqualTo(18));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(308));
-      expect(rect.bottom, lessThanOrEqualTo(362 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(334));
+      expect(rect.bottom, lessThanOrEqualTo(386 + 0.5));
       expect(tester.takeException(), isNull);
     });
 

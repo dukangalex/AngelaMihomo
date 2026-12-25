@@ -1059,6 +1059,7 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
+                        tooltip: appLocalizations.delete,
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () => _handleDeleteCustomRegion(customIndex),
                       ),

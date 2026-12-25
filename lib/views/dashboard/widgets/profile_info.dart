@@ -269,7 +269,9 @@ class _GroupProxyGrid extends ConsumerWidget {
         (state) => (state.cardType, state.layout),
       ),
     );
-    if (group == null) return const SizedBox.shrink();
+    if (group == null || proxies.isEmpty) {
+      return Center(child: NullStatus(label: appLocalizations.noData));
+    }
     return LayoutBuilder(
       builder: (_, constraints) => GridView.builder(
         padding: EdgeInsets.fromLTRB(

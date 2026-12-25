@@ -843,6 +843,13 @@ class _PieceLayout {
   /// merge is presentation only.
   final bool bare;
 
+  /// A sub-rect of this piece where a nested piece
+  /// (the phone start card's short switch row inside
+  /// the hero seat) owns the tap instead of this
+  /// piece's whole-piece overlay. The overlay is
+  /// split around it, never painted over it.
+  final Rect? tapExclusion;
+
   const _PieceLayout(
     this.piece,
     this.rect, {
@@ -852,6 +859,7 @@ class _PieceLayout {
     this.surface = _ModuleSurface.module,
     required this.tier,
     this.bare = false,
+    this.tapExclusion,
   });
 }
 
@@ -1095,29 +1103,35 @@ _PanelLayout _phoneLayout(
     // the whole hub height and the ~92 units the old
     // hero-over-cabin stack spent are re-spent on
     // the theme card, tiles and subscription chain.
+    // 2026-12-25 start-card sample: the hub grows
+    // 26 (switch row short at the left, power well
+    // enlarged beside it, mode row at the foot),
+    // funded by the tile/theme/group/node seats so
+    // the panel stands only ~4 taller and the
+    // one-screen account holds.
     1 => (
-      heroH: 138.0,
+      heroH: 164.0,
       subH: 142.0,
-      groupH: 51.0,
-      nodeH: 47.0,
-      tileH: 57.0,
-      themeH: 114.0,
-    ),
-    2 => (
-      heroH: 132.0,
-      subH: 136.0,
       groupH: 49.0,
       nodeH: 45.0,
       tileH: 54.0,
-      themeH: 110.0,
+      themeH: 108.0,
+    ),
+    2 => (
+      heroH: 158.0,
+      subH: 136.0,
+      groupH: 47.0,
+      nodeH: 43.0,
+      tileH: 51.0,
+      themeH: 104.0,
     ),
     _ => (
-      heroH: 146.0,
+      heroH: 172.0,
       subH: 150.0,
-      groupH: 54.0,
-      nodeH: 50.0,
-      tileH: 60.0,
-      themeH: 118.0,
+      groupH: 52.0,
+      nodeH: 48.0,
+      tileH: 57.0,
+      themeH: 112.0,
     ),
   };
   // §6.1 font-scale isolation (T608 bench-proven):
@@ -1138,8 +1152,8 @@ _PanelLayout _phoneLayout(
     step = (
       heroH: step.heroH,
       subH: 150.0,
-      groupH: 54.0,
-      nodeH: 50.0,
+      groupH: 52.0,
+      nodeH: 48.0,
       tileH: step.tileH,
       themeH: step.themeH,
     );
@@ -1227,29 +1241,63 @@ _PanelLayout _phoneLayout(
 
   // 1 — Status hub (start card) on top (user ruling
   // 2026-12-17: 启动卡放到最上面), subscription below it.
-  // Three rows (user ruling 2026-12-19): row 1 the
-  // power mark with the status and the duration on
-  // ONE line, row 2 the outbound mode segmented
-  // full width, row 3 VPN and system proxy side by
-  // side at the foot. The old left-hero / right-
-  // cabin split squeezed the three mode labels into
-  // a ~143-unit column, where every locale longer
-  // than Chinese truncated (Rule/Global/Direct and
-  // the Russian labels painted over each other on
-  // the user's phone); full-width rows give every
-  // label its whole seat in every language. The
-  // hub height is unchanged, so the one-screen fit
-  // account stands. The bottom pair splits 40/60:
-  // "VPN" is short in every locale, the system-
-  // proxy label is the long one.
+  // Sample form (user-approved 2026-12-25, swapping
+  // the 2026-12-19 rows): status with the duration
+  // under it and the enlarged power well after the
+  // words, the VPN / system-proxy pair short at the
+  // left below the hint, the outbound mode segmented
+  // full width at the foot. Mode labels keep their
+  // whole full-width seat in every language; the
+  // switch labels shrink-fit their short seats.
   final hubTop = y;
   final hubH = step.heroH;
-  const cabinH = 72.0;
-  final heroRect = Rect.fromLTWH(marginX, hubTop, innerW, hubH - cabinH - 10);
-  pieces.add(bare(BlockPiece.hero, heroRect, tier: _BlockTier.main));
+  // 2026-12-25 sample (user-approved): the switch
+  // row moves above the mode row and runs short at
+  // the left inside the hero seat, the enlarged
+  // power well stands at the right spanning the
+  // status and switch rows, and the mode segmented
+  // row sinks to the foot full width in its own
+  // inset cabin. Margins on every side — the well
+  // and the words never touch the card edge.
+  const cabinH = 38.0;
+  final heroHgt = hubH - cabinH - 8;
+  final switchY = hubTop + heroHgt - 42;
+  final switchRect = Rect.fromLTWH(marginX + 14, switchY, 255, 36);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.hero,
+      Rect.fromLTWH(marginX, hubTop, innerW, heroHgt),
+      radius: rInner,
+      knobH: knobH,
+      kwCap: kwCap,
+      tier: _BlockTier.main,
+      bare: true,
+      tapExclusion: switchRect,
+    ),
+  );
+  final tunW = 100.0;
+  pieces.add(
+    bare(
+      BlockPiece.tun,
+      Rect.fromLTWH(switchRect.left, switchY, tunW, 36),
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    bare(
+      BlockPiece.sysProxy,
+      Rect.fromLTWH(
+        switchRect.left + tunW,
+        switchY,
+        switchRect.width - tunW,
+        36,
+      ),
+      tier: _BlockTier.sub,
+    ),
+  );
   final cabinRect = Rect.fromLTWH(
     marginX + 12,
-    hubTop + hubH - cabinH - 10,
+    hubTop + hubH - cabinH - 8,
     innerW - 24,
     cabinH,
   );
@@ -1265,34 +1313,7 @@ _PanelLayout _phoneLayout(
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top, cabinRect.width, 34),
-      tier: _BlockTier.sub,
-    ),
-  );
-  dividers.add(
-    _DividerLayout(
-      cabinRect.left + 14,
-      cabinRect.right - 14,
-      cabinRect.top + 35,
-    ),
-  );
-  final tunW = cabinRect.width * 0.40;
-  pieces.add(
-    bare(
-      BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 36, tunW, 36),
-      tier: _BlockTier.sub,
-    ),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      Rect.fromLTWH(
-        cabinRect.left + tunW,
-        cabinRect.top + 36,
-        cabinRect.width - tunW,
-        36,
-      ),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 2, cabinRect.width, 34),
       tier: _BlockTier.sub,
     ),
   );
@@ -1511,7 +1532,7 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, cabinRect.width, 62),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 68, cabinRect.width, 62),
       tier: _BlockTier.sub,
     ),
   );
@@ -1526,7 +1547,7 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 68, tunW, 62),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, tunW, 62),
       tier: _BlockTier.sub,
     ),
   );
@@ -1535,7 +1556,7 @@ _PanelLayout _duoLayout(double gapScale) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 68,
+        cabinRect.top + 4,
         cabinRect.width - tunW,
         62,
       ),
@@ -1720,7 +1741,7 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, cabinRect.width, 60),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 68, cabinRect.width, 60),
       tier: _BlockTier.sub,
     ),
   );
@@ -1728,14 +1749,14 @@ _PanelLayout _trioLayout(double gapScale) {
     _DividerLayout(
       cabinRect.left + 18,
       cabinRect.right - 18,
-      cabinRect.top + 65,
+      cabinRect.top + 67,
     ),
   );
   final tunW = cabinRect.width * 0.40;
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 66, tunW, 62),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, tunW, 62),
       tier: _BlockTier.sub,
     ),
   );
@@ -1744,7 +1765,7 @@ _PanelLayout _trioLayout(double gapScale) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 66,
+        cabinRect.top + 4,
         cabinRect.width - tunW,
         62,
       ),
@@ -1972,7 +1993,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 6, cabinRect.width, 128),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 160, cabinRect.width, 128),
       tier: _BlockTier.sub,
     ),
   );
@@ -1980,14 +2001,14 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _DividerLayout(
       cabinRect.left + 40,
       cabinRect.right - 40,
-      cabinRect.top + 135,
+      cabinRect.top + 159,
     ),
   );
   final tunW = cabinRect.width / 2;
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 136, tunW, 152),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 6, tunW, 152),
       tier: _BlockTier.sub,
     ),
   );
@@ -1996,7 +2017,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 136,
+        cabinRect.top + 6,
         cabinRect.width - tunW,
         152,
       ),
@@ -3883,22 +3904,44 @@ class BlockHomePanel extends StatelessWidget {
                 ),
               for (final piece in layout.pieces)
                 if (_wholePieceTap(piece.piece) != null)
-                  Positioned.fromRect(
-                    rect: seat(piece.rect),
-                    child: _pieceHint(
-                      piece.piece,
-                      GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onTap: _wholePieceTap(piece.piece),
-                        onLongPress: _wholePieceLongPress(piece.piece),
+                  for (final overlayRect in _overlayRects(piece))
+                    Positioned.fromRect(
+                      rect: seat(overlayRect),
+                      child: _pieceHint(
+                        piece.piece,
+                        GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: _wholePieceTap(piece.piece),
+                          onLongPress: _wholePieceLongPress(piece.piece),
+                        ),
                       ),
                     ),
-                  ),
             ],
           ),
         );
       },
     );
+  }
+
+  /// The whole-piece overlay rects for [piece]: its
+  /// seat split around any nested piece's exclusion
+  /// (the phone hero's short switch row), so the
+  /// nested switches keep their own taps and the
+  /// power tap covers everything else in the seat.
+  List<Rect> _overlayRects(_PieceLayout piece) {
+    final rect = piece.rect;
+    final ex = piece.tapExclusion;
+    if (ex == null) return [rect];
+    return [
+      if (ex.top > rect.top)
+        Rect.fromLTRB(rect.left, rect.top, rect.right, ex.top),
+      if (ex.right < rect.right)
+        Rect.fromLTRB(ex.right, ex.top, rect.right, ex.bottom),
+      if (ex.left > rect.left)
+        Rect.fromLTRB(rect.left, ex.top, ex.left, ex.bottom),
+      if (ex.bottom < rect.bottom)
+        Rect.fromLTRB(rect.left, ex.bottom, rect.right, rect.bottom),
+    ];
   }
 
   // Pieces carrying a painted sub-control (the mode
@@ -4418,52 +4461,67 @@ class _PieceContent extends StatelessWidget {
     // 56 -> 84), glyph keeps its 0.52 ratio, the
     // row layout otherwise unchanged.
     final tall = size.height >= 90;
-    final well = tall ? 84.0 : 78.0;
+    // 2026-12-25 sample: on the phone stack the
+    // well grows to 108 and spans the status and
+    // the short switch row below it (the switch
+    // pieces ride this seat's lower left, excluded
+    // from the power tap); duo/trio keep 84/78.
+    final stack = kind == HomeLayoutKind.stack;
+    final well = stack ? 108.0 : (tall ? 84.0 : 78.0);
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(18)),
+        padding: EdgeInsets.symmetric(horizontal: u(stack ? 14 : 18)),
         child: Row(
+          crossAxisAlignment: stack
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _statusBadge(tall ? 20 : 19),
-                      SizedBox(width: u(6)),
-                      Flexible(
-                        child: _fit(
-                          data.statusValue,
-                          tall ? 22 : 23,
-                          statusColor,
-                          weight: FontWeight.w800,
+              child: Padding(
+                padding: EdgeInsets.only(top: u(stack ? 4 : 0)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _statusBadge(tall ? 20 : 19),
+                        SizedBox(width: u(6)),
+                        Flexible(
+                          child: _fit(
+                            data.statusValue,
+                            tall ? 22 : 23,
+                            statusColor,
+                            weight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: u(3)),
-                  Row(
-                    children: [
-                      ink.iconWidget(Icons.schedule, 15, ink.aux),
-                      SizedBox(width: u(5)),
-                      SizedBox(
-                        width: u(tall ? 120 : 128),
-                        child: _durationFit(tall ? 24 : 26),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: u(3)),
-                  _fit(data.powerHint, 12.5, ink.off),
-                ],
+                      ],
+                    ),
+                    SizedBox(height: u(3)),
+                    Row(
+                      children: [
+                        ink.iconWidget(Icons.schedule, 15, ink.aux),
+                        SizedBox(width: u(5)),
+                        SizedBox(
+                          width: u(tall ? 120 : 128),
+                          child: _durationFit(tall ? 24 : 26),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: u(3)),
+                    _fit(data.powerHint, 12.5, ink.off),
+                  ],
+                ),
               ),
             ),
-            SizedBox(width: u(12)),
+            SizedBox(width: u(stack ? 8 : 12)),
             // User ruling 2026-12-24: the start
             // button sits after the status words,
             // the duration under the status.
-            _powerWell(well, well * 0.52),
+            Padding(
+              padding: EdgeInsets.only(top: u(stack ? 9 : 0)),
+              child: _powerWell(well, well * 0.52),
+            ),
           ],
         ),
       ),
@@ -4564,7 +4622,7 @@ class _PieceContent extends StatelessWidget {
         data.onTunSettings,
       );
     }
-    // Row 3 pair seat (2026-12-19): label + switch
+    // Pair seat: label + switch
     // only — the switch itself shows the state, and
     // dropping the state word gives the label its
     // whole seat in every language. A wide seat
@@ -4574,7 +4632,7 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(pair ? 12 : 18)),
+          padding: EdgeInsets.symmetric(horizontal: u(pair ? 4 : 18)),
           child: Row(
             children: [
               Expanded(
@@ -4583,11 +4641,16 @@ class _PieceContent extends StatelessWidget {
                   pair ? (tall ? 19 : 16) : 20,
                   labelColor,
                   weight: FontWeight.w700,
+                  // Short switch row (2026-12-25):
+                  // the long locale label shows
+                  // whole below the micro floor
+                  // rather than clipping.
+                  minDesign: pair ? 7 : null,
                 ),
               ),
-              ?_dualInfo(icon: 17, box: 28),
+              ?_dualInfo(icon: pair ? 14 : 17, box: pair ? 20 : 28),
               if (!pair) ...[SizedBox(width: u(8)), _stateWord(data.tunOn, 13)],
-              SizedBox(width: u(7)),
+              SizedBox(width: u(pair ? 3 : 7)),
               toggle,
             ],
           ),
@@ -4640,7 +4703,7 @@ class _PieceContent extends StatelessWidget {
         data.onSysProxySettings,
       );
     }
-    // Row 3 pair seat (2026-12-19): label + switch
+    // Pair seat: label + switch
     // only, as the VPN seat — Системный прокси /
     // System Proxy / システムプロキシ show whole.
     final pair = size.width < 250;
@@ -4648,7 +4711,7 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(pair ? 12 : 18)),
+          padding: EdgeInsets.symmetric(horizontal: u(pair ? 4 : 18)),
           child: Row(
             children: [
               Expanded(
@@ -4657,14 +4720,15 @@ class _PieceContent extends StatelessWidget {
                   pair ? (tall ? 19 : 16) : 20,
                   labelColor,
                   weight: FontWeight.w700,
+                  minDesign: pair ? 7 : null,
                 ),
               ),
-              ?_dualInfo(icon: 17, box: 28),
+              ?_dualInfo(icon: pair ? 14 : 17, box: pair ? 20 : 28),
               if (!pair) ...[
                 SizedBox(width: u(8)),
                 _stateWord(data.sysProxyOn, 13),
               ],
-              SizedBox(width: u(7)),
+              SizedBox(width: u(pair ? 3 : 7)),
               toggle,
             ],
           ),
@@ -4911,7 +4975,7 @@ class _PieceContent extends StatelessWidget {
         data.onMode,
       );
     }
-    // Row 2 of the three-row start card (2026-12-19):
+    // Foot row of the start card (2026-12-25 sample):
     // the outbound segmented control spans the whole
     // cabin width at every tier — the selected
     // segment is the current mode, no separate title
@@ -6570,6 +6634,11 @@ extension _PieceContentBlocks on _PieceContent {
                 m(26),
                 ink.title,
                 weight: FontWeight.w800,
+                // Long sign names (Sagittarius)
+                // show whole in the info column
+                // below the shrink floor rather
+                // than clipping (audit 2026-12-25).
+                minDesign: m(12),
               ),
             ),
             SizedBox(width: u(m(7))),

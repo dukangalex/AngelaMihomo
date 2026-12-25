@@ -2247,6 +2247,7 @@ class _ProfileItemState extends State<ProfileItem> {
         ),
         if (onToggleExpanded != null) _buildExpandButton(size: 24),
         IconButton(
+          tooltip: appLocalizations.more,
           onPressed: () => _showTVMenu(context),
           icon: const Icon(Icons.more_vert),
         ),
@@ -2527,6 +2528,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
       type: widget.type,
       actions: [
         IconButton(
+          tooltip: appLocalizations.save,
           onPressed: () {
             Navigator.of(context).pop();
             globalState.appController.setProfiles(profiles);
@@ -2630,6 +2632,7 @@ class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
       type: widget.type,
       actions: [
         IconButton(
+          tooltip: appLocalizations.save,
           onPressed: () {
             Navigator.of(context).pop();
             globalState.appController.setNodes(nodes);

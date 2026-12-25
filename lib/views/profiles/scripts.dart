@@ -873,6 +873,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
   Widget build(BuildContext context) {
     return CommonScaffold(
       floatingActionButton: FloatingActionButton(
+        tooltip: appLocalizations.import,
         onPressed: () {
           _handleImport();
         },

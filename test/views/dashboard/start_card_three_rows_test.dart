@@ -1,14 +1,13 @@
-// Three-row start card (user ruling 2026-12-19):
-// row 1 status with duration under it, row 2 the
-// outbound mode segmented full width, row 3 VPN and
-// system proxy side by side at the foot. The old
-// left-hero / right-cabin split truncated every
-// locale longer than Chinese (English Rule/Global/
-// Direct and the Russian labels painted over each
-// other on the user's phone). Proven with the
-// longest shipped labels (Russian) at phone, duo
-// and wide-desktop tiers: same-row geometry, no
-// label overlap, every label inside the panel.
+// Start card sample form (user-approved
+// 2026-12-25): status with duration under it and
+// the enlarged power well after the words, the
+// VPN / system-proxy pair above the mode row
+// (short at the left on the phone), the outbound
+// mode segmented full width at the foot. Proven
+// with the longest shipped labels (Russian) at
+// phone, duo and wide-desktop tiers: same-row
+// geometry, no label overlap, every label inside
+// the panel, the phone well enlarged with margins.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -153,6 +152,8 @@ void _assertThreeRows(
   required List<String> segments,
   required String sysProxy,
   required double panelWidth,
+  bool phoneWell = false,
+  String? hint,
 }) {
   expect(tester.takeException(), isNull);
   final statusRect = tester.getRect(find.text(status));
@@ -166,8 +167,9 @@ void _assertThreeRows(
   );
   expect(durationRect.right, lessThanOrEqualTo(panelWidth + 1));
 
-  // Row 2: the three mode labels below row 1, side
-  // by side, never overlapping, inside the panel.
+  // Foot row: the three mode labels below the
+  // switch pair, side by side, never overlapping,
+  // inside the panel.
   final segRects = [
     for (final label in segments) tester.getRect(find.text(label).first),
   ];
@@ -180,14 +182,33 @@ void _assertThreeRows(
   expect(segRects[0].right, lessThanOrEqualTo(segRects[1].left + 1));
   expect(segRects[1].right, lessThanOrEqualTo(segRects[2].left + 1));
 
-  // Row 3: VPN and system proxy side by side at the
-  // foot, below the mode row.
+  // Switch pair: VPN and system proxy side by side
+  // above the mode row (2026-12-25 swap).
   final vpnRect = tester.getRect(find.text('VPN').first);
   final sysRect = tester.getRect(find.text(sysProxy));
-  expect(vpnRect.center.dy, greaterThan(segRects[0].center.dy + 10));
+  expect(vpnRect.center.dy, lessThan(segRects[0].center.dy - 10));
+  expect(vpnRect.center.dy, greaterThan(durationRect.center.dy));
+  if (hint != null) {
+    // The restart hint never paints under the
+    // switch row (bench目检 2026-12-25).
+    expect(
+      tester.getRect(find.text(hint)).bottom,
+      lessThanOrEqualTo(vpnRect.top + 1),
+    );
+  }
   expect((vpnRect.center.dy - sysRect.center.dy).abs(), lessThan(2));
   expect(sysRect.left, greaterThan(vpnRect.right));
   expect(sysRect.right, lessThanOrEqualTo(panelWidth + 1));
+  if (phoneWell) {
+    // Enlarged well (108 design at panel scale 1),
+    // clear of the switch labels and the panel edge.
+    final wellRect = tester.getRect(find.byType(PowerButtonWell));
+    expect(wellRect.width, greaterThan(100));
+    expect(wellRect.right, lessThanOrEqualTo(panelWidth - 8));
+    expect(wellRect.top, greaterThanOrEqualTo(4));
+    expect(sysRect.right, lessThan(wellRect.left + 1));
+    expect(wellRect.bottom, lessThan(segRects[0].top));
+  }
 }
 
 const _bench = bool.fromEnvironment('START_CARD_BENCH');
@@ -238,6 +259,8 @@ void main() {
       segments: ruSegments,
       sysProxy: 'Системный прокси',
       panelWidth: 411,
+      phoneWell: true,
+      hint: 'Долгое нажатие — перезапуск ядра',
     );
   });
 
@@ -262,6 +285,8 @@ void main() {
       segments: segments,
       sysProxy: 'System Proxy',
       panelWidth: 411,
+      phoneWell: true,
+      hint: 'Long-press to restart core',
     );
   });
 

@@ -362,7 +362,7 @@ void main() {
   // T608: the phone card widened (margin 18 -> 12,
   // card 375 -> 387); Combined24 widened it again
   // (margin 12 -> 8, card 395); the seat follows.
-  const subPieceDesign = Rect.fromLTWH(8, 157, 395, 150);
+  const subPieceDesign = Rect.fromLTWH(8, 183, 395, 150);
 
   final panelHeights = <String, double>{};
 
