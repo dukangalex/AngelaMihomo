@@ -699,7 +699,8 @@ class _BackgroundThumbnail extends StatelessWidget {
       builder: (context, snapshot) {
         final bytes = snapshot.data;
         if (bytes == null) {
-          if (snapshot.connectionState != ConnectionState.done) {
+          if (!snapshot.hasError &&
+              snapshot.connectionState != ConnectionState.done) {
             return const SizedBox(width: 44, height: 44);
           }
           // T647 M1: named failure placeholder, not blank.
@@ -754,7 +755,11 @@ class HomeBackgroundLayer extends StatelessWidget {
       future: _backgroundBytes(name),
       builder: (context, snapshot) {
         final bytes = snapshot.data;
-        if (bytes == null) return const SizedBox.expand();
+        // A read failure renders no backdrop, same as
+        // a missing stored copy — never a crash.
+        if (snapshot.hasError || bytes == null) {
+          return const SizedBox.expand();
+        }
         // Decode at display width (capped), never the
         // photo's full resolution; RepaintBoundary so
         // content repaints above never re-raster the
