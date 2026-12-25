@@ -259,10 +259,10 @@ Future<GlobalKey> _pumpDesktop(
 
 /// The subscription piece's content rect, found among
 /// the panel's piece contents by its design seat
-/// (desktop grid 2026-12-20 polish: right column
-/// left 1182, width 1154 in the 2336 design space
-/// (Combined24: design width 2242 -> 2336)
-/// at gapScale 1 — start card first, left).
+/// (overflow-feel pass 2026-12-25: module gap 32,
+/// right column left 1184, width 1152 in the 2336
+/// design space at gapScale 1 — start card first,
+/// left).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
   final s = panel.width / 2336;
   final pieces = find.byWidgetPredicate(
@@ -270,8 +270,8 @@ Rect _subPieceRect(WidgetTester tester, Rect panel) {
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - panel.left - 1182 * s).abs() < 2 &&
-        (r.width - 1154 * s).abs() < 2) {
+    if ((r.left - panel.left - 1184 * s).abs() < 2 &&
+        (r.width - 1152 * s).abs() < 2) {
       return r;
     }
   }
@@ -313,7 +313,7 @@ void main() {
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(312 * s, 2),
+        closeTo(304 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
       // Down and up both read 0.00 B/s without usage;
@@ -346,7 +346,7 @@ void main() {
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(312 * s, 2),
+        closeTo(304 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
       expect(panel.height, closeTo(1096 * s, 2));
@@ -385,11 +385,13 @@ void main() {
         final panel = tester.getRect(find.byType(BlockHomePanel));
         final s = panel.width / 2336;
         // Three-row start card (2026-12-19) on the
-        // desktop grid (2026-12-20 polish): hero
-        // seats left, 1154x224; status and duration
-        // duration under the status, the hint after
-        // the status words (2026-12-25), no labels.
-        final hero = Rect.fromLTWH(panel.left, panel.top, 1154 * s, 224 * s);
+        // desktop grid (overflow-feel pass
+        // 2026-12-25): hero seats left, 1152x262 —
+        // tall enough that the 222 power well stands
+        // whole inside the card; duration under the
+        // status, the hint after the status words
+        // (2026-12-25), no labels.
+        final hero = Rect.fromLTWH(panel.left, panel.top, 1152 * s, 262 * s);
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
         final hint = tester.getRect(find.text('长按重启核心'));

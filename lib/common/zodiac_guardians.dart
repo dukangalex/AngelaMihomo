@@ -375,12 +375,30 @@ typedef GuardianInkBox = ({
 /// square asset box, so no viewBox whitespace is seated.
 const double kWatermarkSideMargin = 16.0;
 
+/// The watermark's side margin at [screenWidth]: the
+/// phone's 16, stepping to 40 on wide desktop
+/// windows (overflow-feel pass, 2026-12-25) so the
+/// figure's ink — which touches its slot edge by
+/// construction — never reads as cropped by the
+/// window rim.
+double watermarkSideMarginFor(double screenWidth) =>
+    screenWidth > 1024 ? 40.0 : kWatermarkSideMargin;
+
 /// The guardian figure's INK width: a third of the
 /// screen width (T623 round 2, user ruling
 /// 2026-12-10: 「水印再放大点，占屏1/3，放右侧」 —
 /// supersedes the T532 quarter; the T536 measure
-/// stands: the drawing itself, not its asset box).
-double watermarkInkWidth(double screenWidth) => screenWidth / 3;
+/// stands: the drawing itself, not its asset box),
+/// capped at 460 on wide desktop windows
+/// (overflow-feel pass, 2026-12-25): at 1920 the
+/// uncapped third stood 640 wide and ~580 tall,
+/// swamping the right cards and reading as cropped
+/// at the rim; the cap keeps the whole figure
+/// inside one screen at the right with air around
+/// it. Phone and tablet widths are untouched
+/// (the cap only binds above 1380).
+double watermarkInkWidth(double screenWidth) =>
+    screenWidth / 3 > 460 ? 460.0 : screenWidth / 3;
 
 /// The figure slot height for [guardian] at [screenWidth]:
 /// the ink width is pinned at [watermarkInkWidth] and the
@@ -583,7 +601,11 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
               right: 0,
               bottom: getFloatingBottomBarReserveHeight(context),
               child: Padding(
-                padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+                padding: EdgeInsets.only(
+                  right: watermarkSideMarginFor(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                ),
                 child: ZodiacGuardianWatermark(
                   themeId: active.guardian.themeId,
                 ),
