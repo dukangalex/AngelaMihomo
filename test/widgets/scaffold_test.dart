@@ -344,8 +344,8 @@ void main() {
         .where((g) => g.stops?.length == 2)
         .toList();
     expect(grounds, hasLength(1));
-    expect(grounds.single.stops, [0.0, 0.65]);
-    expect(grounds.single.colors.first.a, closeTo(0.16, 0.001));
+    expect(grounds.single.stops, [0.0, 0.55]);
+    expect(grounds.single.colors.first.a, closeTo(0.08, 0.001));
     expect(grounds.single.colors.last.a, 0.0);
     // Action button seats in a 44dp circular glass disc
     // and still taps through.

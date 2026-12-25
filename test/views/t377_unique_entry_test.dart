@@ -245,7 +245,7 @@ void main() {
     // assertions hold for a drop one to three rows down.)
     await tester.drag(
       find.byIcon(Icons.drag_handle).first,
-      const Offset(0, 260),
+      const Offset(0, 360),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

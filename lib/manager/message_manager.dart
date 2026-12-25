@@ -601,9 +601,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                   backgroundColor:
                                       colorScheme.surfaceContainerHighest,
                                   textStyle: context.textTheme.labelLarge
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
                                   ),
@@ -613,7 +611,9 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                             ],
                             IconButton(
                               onPressed: widget.onClose,
-                              tooltip: appLocalizations.close,
+                              tooltip: MaterialLocalizations.of(
+                                context,
+                              ).closeButtonLabel,
                               iconSize: 14,
                               constraints: const BoxConstraints(
                                 minWidth: 44,
