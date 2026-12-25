@@ -189,12 +189,15 @@ void _assertThreeRows(
   expect(vpnRect.center.dy, lessThan(segRects[0].center.dy - 10));
   expect(vpnRect.center.dy, greaterThan(durationRect.center.dy));
   if (hint != null) {
-    // The restart hint never paints under the
-    // switch row (bench目检 2026-12-25).
+    // User ruling 2026-12-25: the restart hint
+    // sits after the status words, same row.
+    final hintRect = tester.getRect(find.text(hint));
+    expect(hintRect.left, greaterThanOrEqualTo(statusRect.right - 1));
     expect(
-      tester.getRect(find.text(hint)).bottom,
-      lessThanOrEqualTo(vpnRect.top + 1),
+      (hintRect.center.dy - statusRect.center.dy).abs(),
+      lessThan(statusRect.height),
     );
+    expect(hintRect.bottom, lessThanOrEqualTo(vpnRect.top + 1));
   }
   expect((vpnRect.center.dy - sysRect.center.dy).abs(), lessThan(2));
   expect(sysRect.left, greaterThan(vpnRect.right));
@@ -202,14 +205,11 @@ void _assertThreeRows(
   if (phoneWell) {
     // Space-use pass (2026-12-25): the status
     // column fills its seat — big status/duration
-    // type, and the hint lands just above the
-    // switch row instead of pooling blank.
+    // type; the hint rides the status row, so no
+    // blank pools under the duration.
     expect(statusRect.height, greaterThan(22));
     expect(durationRect.height, greaterThan(26));
-    if (hint != null) {
-      final hintRect = tester.getRect(find.text(hint));
-      expect(vpnRect.top - hintRect.bottom, lessThan(20));
-    }
+    expect(vpnRect.top - durationRect.bottom, lessThan(28));
     // Enlarged well (112 design at panel scale 1),
     // clear of the switch labels and the panel edge.
     final wellRect = tester.getRect(find.byType(PowerButtonWell));

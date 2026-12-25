@@ -2069,8 +2069,15 @@ class _ProfileItemState extends State<ProfileItem> {
       ],
     ];
 
+    // Equal-size profile cards (user ruling 2026-12-25):
+    // every spine card seats the same compact height;
+    // extra lines (subline/failures) may grow past it,
+    // never clip. The current profile's chart card keeps
+    // its expanded form and actions.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: const BoxConstraints(minHeight: 68),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      alignment: Alignment.centerLeft,
       child: LayoutBuilder(
         builder: (context, constraints) {
           // The one-line need, measured: spine bar + gap, the

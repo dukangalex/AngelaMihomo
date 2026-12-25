@@ -4434,9 +4434,16 @@ class _PieceContent extends StatelessWidget {
                             weight: FontWeight.w800,
                           ),
                         ),
+                        // User ruling 2026-12-25: the
+                        // long-press hint sits after the
+                        // status words, not on its own
+                        // line — the freed line goes to
+                        // row rhythm.
+                        SizedBox(width: u(20)),
+                        Flexible(child: _fit(data.powerHint, 30, ink.off)),
                       ],
                     ),
-                    SizedBox(height: u(10)),
+                    SizedBox(height: u(24)),
                     Row(
                       children: [
                         ink.iconWidget(Icons.schedule, 40, ink.aux),
@@ -4444,8 +4451,6 @@ class _PieceContent extends StatelessWidget {
                         SizedBox(width: u(282), child: _durationFit(66)),
                       ],
                     ),
-                    SizedBox(height: u(10)),
-                    _fit(data.powerHint, 30, ink.off),
                   ],
                 ),
               ),
@@ -4489,7 +4494,7 @@ class _PieceContent extends StatelessWidget {
         : (tall ? 84.0 : 78.0);
     final avail = size.height - 36; // above the switch row
     final f = stack ? (avail / 92).clamp(0.82, 1.12) : 1.0;
-    final rhythm = stack ? 4.5 * f + math.max(0.0, avail - 92 * f) / 2 : 3.0;
+    final rhythm = stack ? 12 * f + math.max(0.0, avail - 92 * f) : 6.0;
     return _net(
       Padding(
         padding: EdgeInsets.symmetric(horizontal: u(18)),
@@ -4507,14 +4512,28 @@ class _PieceContent extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        _statusBadge(stack ? 26 * f : (tall ? 20 : 19)),
+                        _statusBadge(stack ? 28 * f : (tall ? 20 : 19)),
                         SizedBox(width: u(stack ? 8 : 6)),
                         Flexible(
+                          flex: 3,
                           child: _fit(
                             data.statusValue,
-                            stack ? 26 * f : (tall ? 22 : 23),
+                            stack ? 30 * f : (tall ? 22 : 23),
                             statusColor,
                             weight: FontWeight.w800,
+                          ),
+                        ),
+                        // User ruling 2026-12-25: hint
+                        // after the status words; its
+                        // old line's height goes to the
+                        // status/duration type and rhythm.
+                        SizedBox(width: u(stack ? 8 : 6)),
+                        Flexible(
+                          flex: 2,
+                          child: _fit(
+                            data.powerHint,
+                            stack ? 13 * f : 12.5,
+                            ink.off,
                           ),
                         ),
                       ],
@@ -4531,13 +4550,11 @@ class _PieceContent extends StatelessWidget {
                         SizedBox(
                           width: u(stack ? 196 * f : (tall ? 120 : 128)),
                           child: _durationFit(
-                            stack ? 28 * f : (tall ? 24 : 26),
+                            stack ? 32 * f : (tall ? 24 : 26),
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: u(rhythm)),
-                    _fit(data.powerHint, stack ? 13 * f : 12.5, ink.off),
                   ],
                 ),
               ),

@@ -19243,6 +19243,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Health settings`
+  String get healthSettings {
+    return Intl.message(
+      'Health settings',
+      name: 'healthSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scored {scored} / {total}`
+  String healthScored(Object scored, Object total) {
+    return Intl.message(
+      'Scored $scored / $total',
+      name: 'healthScored',
+      desc: '',
+      args: [scored, total],
+    );
+  }
+
+  /// `Excellent`
+  String get healthExcellent {
+    return Intl.message(
+      'Excellent',
+      name: 'healthExcellent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fair`
+  String get healthFair {
+    return Intl.message('Fair', name: 'healthFair', desc: '', args: []);
+  }
+
+  /// `Poor`
+  String get healthPoor {
+    return Intl.message('Poor', name: 'healthPoor', desc: '', args: []);
+  }
+
   /// `Chain diagnosis`
   String get chainDiagnosis {
     return Intl.message(
