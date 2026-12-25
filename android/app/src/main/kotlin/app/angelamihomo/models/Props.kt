@@ -31,7 +31,19 @@ data class VpnOptions(
     val dnsServerAddress: String,
     val dozeSuspend: Boolean = false,
     val mtu: Int = 9000,
-)
+) {
+    /**
+     * System-proxy-only run (2026-12-25): VPN/TUN off but the
+     * system-proxy switch on. Android only hands apps a system
+     * proxy through VpnService.setHttpProxy, so this mode still
+     * establishes a VpnService — but with no routes, no DNS and
+     * no package rules, so nothing is captured at the IP layer;
+     * proxy-aware apps reach the mixed port, everything else
+     * goes direct exactly as the desktop system-proxy-only
+     * mode leaks. The TUN switch itself stays off.
+     */
+    val proxyOnly: Boolean get() = !enable && systemProxy
+}
 
 data class StartForegroundParams(
     val title: String,

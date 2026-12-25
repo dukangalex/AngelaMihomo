@@ -1252,7 +1252,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("雙環迴旋"),
     "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
-      "桌面上兩者同時開啟是預設用法，是分工、不是重複。\n\n認系統代理的應用直連本機混合連接埠，核心直接拿到完整域名；不認代理的應用（遊戲、UDP、自帶網路堆疊等）由虛擬網卡在 IP 層兜住。連回本機連接埠的回環流量不進虛擬網卡，不會繞圈、也不會被處理兩次。\n\n只開系統代理：不認代理的應用會繞過核心直連，等於漏走。只開虛擬網卡：能用，但少了域名直達這一路，域名只能靠 fake-ip 對應或嗅探補回，規則精度低一檔。\n\n安卓不同：系統代理附在 VPN（VpnService）上，只在 VPN 執行時生效；VPN 關閉時這個開關只是被記住、單獨不起作用。",
+      "桌面上兩者同時開啟是預設用法，是分工、不是重複。\n\n認系統代理的應用直連本機混合連接埠，核心直接拿到完整域名；不認代理的應用（遊戲、UDP、自帶網路堆疊等）由虛擬網卡在 IP 層兜住。連回本機連接埠的回環流量不進虛擬網卡，不會繞圈、也不會被處理兩次。\n\n只開系統代理：不認代理的應用會繞過核心直連，等於漏走。只開虛擬網卡：能用，但少了域名直達這一路，域名只能靠 fake-ip 對應或嗅探補回，規則精度低一檔。\n\n安卓不同：系統代理只能透過 VPN 服務（VpnService）下發。只開系統代理、關 VPN 時，會建立一個無路由的 VPN 服務只下發代理位址，不接管流量（狀態列仍會出現 VPN 圖示）；認代理的應用走核心，不認的直連漏走，與桌面只開系統代理相同。安卓 10 以下不支援此模式。",
     ),
     "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
       "虛擬網卡與系統代理：雙開分工",
@@ -3825,7 +3825,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage("與 VPN 雙開為預設用法"),
     "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
-      "手機上 VPN 與系統代理同時開啟是正常預設用法，兩者不是二選一。\n\nVPN 把應用流量路由進核心；系統代理再給 VPN 附加一個 HTTP 代理（本機混合連接埠），讀取系統 HTTP 代理的應用會經它把請求交給核心，應用也可以忽略它，忽略的應用仍走 VPN。關掉它不會關 VPN，流量仍按 VPN 與分流規則走。\n\n它只在 VPN 執行時生效（安卓 10 及以上）。VPN 關閉時這個開關只是被記住、單獨不起作用，不像桌面系統代理可脫離 TUN 單獨工作。執行中改動需重啟 VPN 才生效。",
+      "手機上 VPN 與系統代理同時開啟是正常預設用法，兩者不是二選一。\n\nVPN 把應用流量路由進核心；系統代理再給 VPN 附加一個 HTTP 代理（本機混合連接埠），讀取系統 HTTP 代理的應用會經它把請求交給核心，應用也可以忽略它，忽略的應用仍走 VPN。關掉它不會關 VPN，流量仍按 VPN 與分流規則走。\n\n安卓 10 及以上。VPN 關閉、只開系統代理時，會建立無路由的 VPN 服務只下發代理位址、不接管流量（狀態列仍會出現 VPN 圖示）：認代理的應用走核心，不認的直連。執行中改動需重啟才生效。",
     ),
     "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
       "安卓上的系統代理",

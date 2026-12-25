@@ -12,6 +12,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Parcel
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -37,6 +38,12 @@ class AngelaMihomoVpnService : VpnService(), BaseServiceInterface {
     }
 
     override val destructionComplete = CompletableDeferred<Unit>()
+
+    // Proxy-only mode: the established descriptor stays here
+    // (closing it tears the proxy-only VPN down); no fd is
+    // handed to the core, whose TUN never starts in this mode.
+    @Volatile
+    private var proxyOnlyPfd: ParcelFileDescriptor? = null
 
     @Volatile
     private var isStopped = false
@@ -98,7 +105,60 @@ class AngelaMihomoVpnService : VpnService(), BaseServiceInterface {
         )
     }
 
-    override suspend fun start(options: VpnOptions): Int = with(Builder()) {
+    override suspend fun start(options: VpnOptions): Int {
+        if (options.proxyOnly) return startProxyOnly(options)
+        return startTun(options)
+    }
+
+    /**
+     * System-proxy-only (2026-12-25): establish a VpnService
+     * that carries only the HTTP-proxy advertisement — an
+     * address (required by Builder) and setHttpProxy, but no
+     * routes, no DNS server and no package rules, so no
+     * traffic is captured at the IP layer. Proxy-aware apps
+     * connect to the mixed port with their domain; the rest
+     * go direct, the same leak the desktop system-proxy-only
+     * mode has. Returns 0 on success (descriptor retained by
+     * this service), -1 on failure. Below Android Q there is
+     * no setHttpProxy, so the mode cannot work and fails
+     * honestly instead of reporting a proxy that is not set.
+     */
+    private fun startProxyOnly(options: VpnOptions): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Log.e(TAG, "System-proxy-only needs Android 10+ (setHttpProxy)")
+            return -1
+        }
+        val builder = Builder()
+        val ipv4 = options.ipv4Address.takeIf { it.isNotEmpty() }
+            ?: return -1
+        val cidr = ipv4.toCIDR()
+        builder.addAddress(cidr.address, cidr.prefixLength)
+        builder.setSession("Angela Mihomo")
+        builder.setBlocking(false)
+        builder.setMetered(false)
+        // The proxy is advisory: apps may bypass the VPN
+        // entirely, which is exactly the direct leak this
+        // mode accepts.
+        builder.allowBypass()
+        val exclusionList = options.bypassDomain.filter { proxyExclusionPattern.matches(it) }
+        builder.setHttpProxy(
+            ProxyInfo.buildDirectProxy("127.0.0.1", options.port, exclusionList)
+        )
+        val pfd = runCatching { builder.establish() }.getOrElse { e ->
+            Log.e(TAG, "Proxy-only establish exception: ${e.message}")
+            null
+        }
+        if (pfd == null) {
+            Log.e(TAG, "Proxy-only establish rejected by system")
+            return -1
+        }
+        proxyOnlyPfd?.let { runCatching { it.close() } }
+        proxyOnlyPfd = pfd
+        Log.i(TAG, "Proxy-only VPN established, http proxy 127.0.0.1:${options.port}")
+        return 0
+    }
+
+    private suspend fun startTun(options: VpnOptions): Int = with(Builder()) {
         options.ipv4Address.takeIf { it.isNotEmpty() }?.let { ipv4 ->
             val cidr = ipv4.toCIDR()
             addAddress(cidr.address, cidr.prefixLength)
@@ -223,6 +283,10 @@ class AngelaMihomoVpnService : VpnService(), BaseServiceInterface {
     }
 
     override fun stop() {
+        // Closing the retained descriptor tears a proxy-only
+        // VPN down; harmless in TUN mode (never set there).
+        proxyOnlyPfd?.let { runCatching { it.close() } }
+        proxyOnlyPfd = null
         if (isStopped) return
         isStopped = true
         hasStartedForeground = false
