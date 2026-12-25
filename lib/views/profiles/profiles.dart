@@ -23,6 +23,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'add_profile.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
+import 'scripts.dart';
 
 /// T647 m7: the card's age text — content-update age, plus
 /// "Checked: AGE" when the last successful check is not the
@@ -403,12 +404,28 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           onPressed: _updateProfiles,
           tooltip: appLocalizations.syncAll,
         ),
-      // T377 (unique-entry rule): the app-bar script button is
-      // deleted — the override scripts' one entry is the hub
-      // data cabin's script row. The button's script-mode tint
-      // was the entry icon's own coloring, not a separate
-      // display; script state stays visible in the scripts
-      // view and on managed profiles themselves.
+      // Override-script entry on the config page (user
+      // ruling 2026-12-24, superseding the T377
+      // unique-entry deletion): the scripts live with
+      // the profiles they override, one tap from the
+      // config page's app bar.
+      if (!_showNodes)
+        IconButton(
+          onPressed: () {
+            showExtend(
+              context,
+              builder: (_, type) {
+                return AdaptiveSheetScaffold(
+                  type: type,
+                  body: const ScriptsView(),
+                  title: appLocalizations.script,
+                );
+              },
+            );
+          },
+          tooltip: appLocalizations.script,
+          icon: const Icon(Icons.terminal_outlined),
+        ),
       IconButton(
         onPressed: () {
           if (_showNodes) {
