@@ -613,10 +613,11 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                             ],
                             IconButton(
                               onPressed: widget.onClose,
+                              tooltip: appLocalizations.close,
                               iconSize: 14,
                               constraints: const BoxConstraints(
-                                minWidth: 30,
-                                minHeight: 30,
+                                minWidth: 44,
+                                minHeight: 44,
                               ),
                               padding: EdgeInsets.zero,
                               color: colorScheme.onSurfaceVariant,
@@ -713,7 +714,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                 );
               },
               iconSize: 14,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               padding: EdgeInsets.zero,
               color: colorScheme.onSurfaceVariant,
               tooltip: appLocalizations.copy,

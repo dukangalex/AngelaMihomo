@@ -153,6 +153,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
               onPressed: () {
                 Navigator.of(context).pop();
               },
+              tooltip: appLocalizations.close,
               icon: const Icon(Icons.close),
             ),
             actions: [
