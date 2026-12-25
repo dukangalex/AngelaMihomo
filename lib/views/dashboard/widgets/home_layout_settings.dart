@@ -269,18 +269,28 @@ class HomeLayoutSettingsView extends ConsumerWidget {
   /// orphan is unreferenced and the next pick's cleanup
   /// or a clear removes it once released.
   Future<bool> _deleteStoredBackground(String dirPath, String name) async {
-    _backgroundBytesCache.remove(name);
+    // Wait out any in-flight async read first: on Windows
+    // an open read handle blocks the delete.
+    final pending = _backgroundBytesCache.remove(name);
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+    }
     final file = File(p.join(dirPath, name));
     // Release the image cache's hold so Windows lets the
     // file go; harmless where nothing is cached.
     await FileImage(file).evict();
-    try {
-      if (await file.exists()) await file.delete();
-      return true;
-    } catch (_) {
-      // Still held open; caller retries after the switch.
-      return false;
+    for (var attempt = 0; attempt < 5; attempt++) {
+      try {
+        if (await file.exists()) await file.delete();
+        return true;
+      } catch (_) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
     }
+    // Still held open; caller retries after the switch.
+    return false;
   }
 
   /// Clears the custom background: deletes the
