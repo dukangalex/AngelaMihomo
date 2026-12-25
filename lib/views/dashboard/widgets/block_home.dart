@@ -1261,7 +1261,7 @@ _PanelLayout _phoneLayout(
   // and the words never touch the card edge.
   const cabinH = 38.0;
   final heroHgt = hubH - cabinH - 8;
-  final switchY = hubTop + heroHgt - 42;
+  final switchY = hubTop + heroHgt - 38;
   final switchRect = Rect.fromLTWH(marginX + 14, switchY, 255, 36);
   pieces.add(
     _PieceLayout(
@@ -4478,7 +4478,7 @@ class _PieceContent extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: u(stack ? 10 : 0)),
+                padding: EdgeInsets.only(top: u(stack ? 6 : 0)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4490,7 +4490,7 @@ class _PieceContent extends StatelessWidget {
                         Flexible(
                           child: _fit(
                             data.statusValue,
-                            tall ? 22 : 23,
+                            stack ? 21 : (tall ? 22 : 23),
                             statusColor,
                             weight: FontWeight.w800,
                           ),
@@ -4504,12 +4504,12 @@ class _PieceContent extends StatelessWidget {
                         SizedBox(width: u(5)),
                         SizedBox(
                           width: u(tall ? 120 : 128),
-                          child: _durationFit(tall ? 24 : 26),
+                          child: _durationFit(stack ? 21 : (tall ? 24 : 26)),
                         ),
                       ],
                     ),
                     SizedBox(height: u(3)),
-                    _fit(data.powerHint, 12.5, ink.off),
+                    _fit(data.powerHint, stack ? 11.5 : 12.5, ink.off),
                   ],
                 ),
               ),

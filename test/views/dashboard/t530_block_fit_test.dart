@@ -301,8 +301,8 @@ void main() {
     // 2026-12-25 swap: hero seat 126 tall with the
     // short VPN pair at its foot, mode cabin below.
     'hero': Rect.fromLTWH(8, 0, 395, 126),
-    'tun': Rect.fromLTWH(22, 84, 100, 36),
-    'sysProxy': Rect.fromLTWH(122, 84, 155, 36),
+    'tun': Rect.fromLTWH(22, 88, 100, 36),
+    'sysProxy': Rect.fromLTWH(122, 88, 155, 36),
     'subscription': Rect.fromLTWH(8, 183, 395, 150),
     'group': Rect.fromLTWH(8, 334, 395, 52),
     'nodeLine': Rect.fromLTWH(8, 387, 395, 48),
