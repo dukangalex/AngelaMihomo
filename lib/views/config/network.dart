@@ -29,9 +29,11 @@ Future<void> _handleNetworkConfigChange(WidgetRef ref) async {
   globalState.appController.updateClashConfig();
 }
 
-/// ⓘ guide dialog shared by the switch items below and
-/// the home start card's two switches: one explanation,
-/// wherever the user meets the pair.
+/// ⓘ guide dialog shared by the switch items below:
+/// one explanation, wherever the user meets the pair
+/// in settings or in the home rows' sheets. The home
+/// start card itself carries no ⓘ symbols (2026-12-25
+/// user ruling: the front page stays clean).
 void showInfoGuide(BuildContext context, String title, String body) {
   AppHaptics.selection();
   globalState.showCommonDialog(
@@ -48,20 +50,6 @@ void showInfoGuide(BuildContext context, String title, String body) {
   );
 }
 
-/// The TUN / system-proxy pair's guide (kernel map §1):
-/// both on is a division of labour — proxy-aware apps
-/// reach the mixed port with their domain, the rest are
-/// caught by TUN, loopback never enters TUN — and what
-/// running only one of them costs. The body also carries
-/// the Android difference (attached to VpnService, only
-/// remembered while the VPN is off), because the home
-/// card shows this same ⓘ on the phone.
-void showDualSwitchGuide(BuildContext context) => showInfoGuide(
-  context,
-  appLocalizations.dualSwitchGuideTitle,
-  appLocalizations.dualSwitchGuideBody,
-);
-
 Widget _infoTrailing(BuildContext context, String title, String body) =>
     IconButton(
       icon: const Icon(Icons.info_outline, size: 20),
@@ -70,6 +58,15 @@ Widget _infoTrailing(BuildContext context, String title, String body) =>
       onPressed: () => showInfoGuide(context, title, body),
     );
 
+/// The TUN / system-proxy pair's guide (kernel map §1):
+/// both on is a division of labour — proxy-aware apps
+/// reach the mixed port with their domain, the rest are
+/// caught by TUN, loopback never enters TUN — and what
+/// running only one of them costs. The body also carries
+/// the Android difference (system proxy handed out by a
+/// route-less VpnService when the VPN is off). Seated on
+/// the settings/sheet switch items; the home start card
+/// carries no ⓘ symbols (2026-12-25 user ruling).
 Widget _dualSwitchInfoTrailing(BuildContext context) => _infoTrailing(
   context,
   appLocalizations.dualSwitchGuideTitle,
@@ -87,6 +84,10 @@ class VPNItem extends ConsumerWidget {
     return ListItem.switchItem(
       title: const Text('VPN'),
       subtitle: Text(appLocalizations.vpnEnableDesc),
+      // The dual-switch guide's Android seat: the home
+      // card carries no ⓘ any more (2026-12-25), so the
+      // guide is reached here and on VpnSystemProxyItem.
+      trailing: _dualSwitchInfoTrailing(context),
       delegate: SwitchDelegate(
         value: enable,
         onChanged: (value) async {

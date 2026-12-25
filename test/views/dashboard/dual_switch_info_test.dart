@@ -1,16 +1,19 @@
-// The home start card's VPN/TUN and system-proxy
-// switches each carry an in-place ⓘ opening the
-// both-on division-of-labour guide (kernel map §1/§14).
-// It must sit inside the existing row (no seat grows,
-// no one-screen squeeze) and its tap must neither
-// toggle the switch nor open the settings sheet —
-// the same body/control split as T570.
+// The home start card carries no ⓘ symbols beside its
+// VPN/TUN and system-proxy switches (2026-12-25 user
+// ruling: the front page stays clean, both symbols
+// gone). The both-on division-of-labour guide
+// (kernel map §1/§14) is not lost: it sits on the
+// settings/sheet switch items (TUNItem, SystemProxyItem,
+// VPNItem, VpnSystemProxyItem), reached by tapping a
+// switch row's body or through settings. Switch
+// semantics labels stay on the home rows.
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +21,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Counts {
-  int info = 0;
   int tunToggle = 0;
   int tunSheet = 0;
   int sysToggle = 0;
@@ -39,8 +41,6 @@ BlockHomeData _fixture(_Counts counts) {
     tunOn: true,
     sysProxyLabel: '系统代理',
     sysProxyOn: true,
-    dualSwitchInfoLabel: '虚拟网卡与系统代理：双开分工',
-    onDualSwitchInfo: () => counts.info++,
     unlockLabel: '解锁检测',
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
@@ -157,28 +157,87 @@ Future<void> _pumpPanel(
 }
 
 Future<void> _contract(WidgetTester tester, _Counts counts) async {
-  final infos = find.byIcon(Icons.info_outline);
-  expect(infos, findsNWidgets(2), reason: 'one ⓘ per switch seat');
-  await tester.tap(infos.first);
-  await tester.tap(infos.last);
-  expect(counts.info, 2, reason: 'both ⓘ open the guide');
-  expect(counts.tunToggle, 0, reason: 'ⓘ never toggles TUN/VPN');
-  expect(counts.sysToggle, 0, reason: 'ⓘ never toggles system proxy');
-  expect(counts.tunSheet, 0, reason: 'ⓘ opens no TUN/VPN sheet');
-  expect(counts.sysSheet, 0, reason: 'ⓘ opens no system-proxy sheet');
+  // Both symbols gone: no ⓘ anywhere on the front page.
+  expect(
+    find.byIcon(Icons.info_outline),
+    findsNothing,
+    reason: 'start card carries no ⓘ symbols',
+  );
+  // Accessibility labels survive the symbols' removal:
+  // each switch still announces itself and its state.
+  final semantics = tester.ensureSemantics();
+  expect(
+    find.bySemanticsLabel(RegExp('VPN|虚拟网卡')),
+    findsWidgets,
+    reason: 'VPN/TUN switch keeps its semantics label',
+  );
+  expect(
+    find.bySemanticsLabel(RegExp('系统代理')),
+    findsWidgets,
+    reason: 'system-proxy switch keeps its semantics label',
+  );
+  semantics.dispose();
   expect(tester.takeException(), isNull, reason: 'no row overflow');
 }
 
 void main() {
-  testWidgets('phone: ⓘ on both switch seats, tap-isolated', (tester) async {
+  testWidgets('phone: no ⓘ on either switch seat', (tester) async {
     final counts = _Counts();
     await _pumpPanel(tester, counts, viewSize: const Size(411, 914));
     await _contract(tester, counts);
   });
 
-  testWidgets('wide: ⓘ on both switch seats, tap-isolated', (tester) async {
+  testWidgets('wide: no ⓘ on either switch seat', (tester) async {
     final counts = _Counts();
     await _pumpPanel(tester, counts, viewSize: const Size(1800, 1200));
     await _contract(tester, counts);
+  });
+
+  testWidgets('guide reachable on the settings switch items', (tester) async {
+    _seedState(const Size(411, 914));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          navigatorKey: globalState.navigatorKey,
+          locale: const Locale('zh', 'CN'),
+          supportedLocales: AppLocalizations.delegate.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  VPNItem(),
+                  VpnSystemProxyItem(),
+                  TUNItem(),
+                  SystemProxyItem(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Every switch item carries its guide ⓘ in settings,
+    // so removing the home symbols lost no entry point.
+    final infos = find.byIcon(Icons.info_outline);
+    expect(infos, findsNWidgets(4), reason: 'one guide ⓘ per settings item');
+    // The guide entry announces itself: the dual-switch
+    // guide's title rides the ⓘ tooltip/semantics, so the
+    // entry point is reachable and labelled in settings.
+    expect(
+      find.byTooltip('虚拟网卡与系统代理：双开分工'),
+      findsNWidgets(3),
+      reason: 'dual-switch guide ⓘ on VPN/TUN/system-proxy items',
+    );
+    expect(
+      find.byTooltip('安卓上的系统代理'),
+      findsOneWidget,
+      reason: 'Android system-proxy guide ⓘ stays reachable',
+    );
+    expect(tester.takeException(), isNull);
   });
 }
