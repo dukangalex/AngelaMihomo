@@ -13,14 +13,14 @@ enum PowerButtonState { idle, starting, connected, stopping, failed }
 
 /// The start-card mark's colours (2026-12-23 user
 /// ruling, replacing the four-colour cross): four
-/// rounded squares inside an outer ring, read in
-/// the tray icon's three-state language — disabled
-/// white, enabled in the mark's own colours (blue /
-/// green / red / orange clockwise from the
-/// top-left, sampled from the app icon), and a
-/// weak network flashing enabled/white. The ring
-/// carries the constellation accent while enabled,
-/// white while disabled.
+/// rounded squares, read in the tray icon's
+/// three-state language — disabled white, enabled
+/// in the mark's own colours (blue / green / red /
+/// orange clockwise from the top-left, sampled
+/// from the app icon), and a weak network flashing
+/// enabled/white. No outer ring (2026-12-25 user
+/// ruling): the squares alone are the key, as in
+/// the tray icon files, which never had one.
 abstract final class StartSquaresMark {
   static const colors = <Color>[
     Color(0xFF3476C2), // top-left, blue
@@ -35,52 +35,66 @@ abstract final class StartSquaresMark {
 }
 
 /// Paints the start-card mark filling [size] (a
-/// square): an outer ring at the rim and a 2x2 grid
-/// of rounded squares centred inside it. Proportions
-/// keep the retired cross mark's optical seat — the
-/// grid spans 56% of the diameter (2026-12-24: the
-/// squares read too big inside the ring at 68%),
-/// the ring stroke is
-/// the well ring's old 4.5% — so the icon weighs the
-/// same on the card, only the glyph changed.
-/// [colors] are the four square colours clockwise
-/// from the top-left; [lifts] (0..1 each) nudge a
-/// square diagonally outward — the starting state's
-/// sequential hop.
+/// square): a 2x2 grid of rounded squares centred
+/// in the seat, no outer ring and no disc behind
+/// them (2026-12-25 user ruling). The grid spans
+/// 76% of the diameter — the old in-ring 56% grid
+/// scaled up uniformly (gap included) so the mark
+/// keeps its weight on the card now that the ring
+/// no longer defines its extent, with a 12% margin
+/// each side so it never touches the seat's edge.
+/// Each square carries its own soft drop shadow,
+/// keeping the raised feel the old circular emboss
+/// gave without painting a disc. [colors] are the
+/// four square colours clockwise from the top-left;
+/// [lifts] (0..1 each) nudge a square diagonally
+/// outward — the starting state's sequential hop.
 class StartSquaresPainter extends CustomPainter {
   /// Grid extent as a fraction of the diameter.
-  static const gridRatio = 0.56;
+  static const gridRatio = 0.76;
 
   /// Gap between squares, fraction of the diameter.
-  static const gapRatio = 0.06;
-
-  /// Outer-ring stroke, fraction of the diameter.
-  static const ringRatio = 0.045;
+  static const gapRatio = 0.08;
 
   final List<Color> colors;
   final List<double> lifts;
-  final Color ringColor;
+
+  /// Soft state glow behind the squares (accent
+  /// while starting/connected, red on failure),
+  /// painted as a radial gradient that reaches
+  /// zero at the seat's rim — a box shadow's disc
+  /// read as the very outer circle the mark no
+  /// longer has, and a gradient contained in the
+  /// seat cannot spill behind the neighbouring
+  /// text. Null paints no glow (idle/stopping).
+  final Color? glow;
 
   const StartSquaresPainter({
     required this.colors,
     required this.lifts,
-    required this.ringColor,
+    this.glow,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
     final center = size.center(Offset.zero);
-    // Outer ring at the rim.
-    final stroke = s * ringRatio;
-    canvas.drawCircle(
-      center,
-      (s - stroke) / 2,
-      Paint()
-        ..color = ringColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke,
-    );
+    final glow = this.glow;
+    if (glow != null) {
+      canvas.drawCircle(
+        center,
+        s / 2,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              glow,
+              glow.withValues(alpha: glow.a * 0.45),
+              glow.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.6, 1],
+          ).createShader(Rect.fromCircle(center: center, radius: s / 2)),
+      );
+    }
     // Four rounded squares, clockwise from top-left.
     final gap = s * gapRatio;
     final cell = (s * gridRatio - gap) / 2;
@@ -92,11 +106,17 @@ class StartSquaresPainter extends CustomPainter {
       final shift = dirs[i] * (s * 0.018 * lift);
       final left = origin.dx + (dirs[i].dx < 0 ? 0 : cell + gap);
       final top = origin.dy + (dirs[i].dy < 0 ? 0 : cell + gap);
+      final rect = Rect.fromLTWH(left + shift.dx, top + shift.dy, cell, cell);
+      // Per-square soft shadow: the raised feel
+      // without a circular disc behind the mark.
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(left + shift.dx, top + shift.dy, cell, cell),
-          corner,
-        ),
+        RRect.fromRectAndRadius(rect.translate(0, s * 0.015), corner),
+        Paint()
+          ..color = const Color(0xFF02060C).withValues(alpha: 0.35)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.02),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, corner),
         Paint()..color = colors[i],
       );
     }
@@ -106,17 +126,18 @@ class StartSquaresPainter extends CustomPainter {
   bool shouldRepaint(StartSquaresPainter oldDelegate) =>
       colors != oldDelegate.colors ||
       lifts != oldDelegate.lifts ||
-      ringColor != oldDelegate.ringColor;
+      glow != oldDelegate.glow;
 }
 
 /// The enlarged homepage power well: the start-card
-/// icon — four squares inside an outer ring — in
-/// the tray's three-state language (2026-12-23):
-/// - idle / stopping / failed: white squares (the
-///   disabled face; failed keeps its red ring, glow
-///   and shake);
-/// - connected: squares in the mark's own colours,
-///   ring in the constellation accent;
+/// icon — four squares, no outer ring (2026-12-25)
+/// — in the tray's three-state language
+/// (2026-12-23):
+/// - idle / failed: white squares (the disabled
+///   face; failed keeps its red glow and shake),
+///   stopping the same white dimmed to half;
+/// - connected: squares in the mark's own colours
+///   over a soft accent glow;
 /// - connected on a weak network: the whole mark
 ///   flashes own-colours / white every 600ms, the
 ///   tray icon's exact cadence, until the tier
@@ -135,9 +156,9 @@ class StartSquaresPainter extends CustomPainter {
 class PowerButtonWell extends StatefulWidget {
   final double diameter;
 
-  /// Kept for call-site compatibility; the mark now
-  /// spans the well itself (ring at the rim, squares
-  /// at a 56% seat inside it).
+  /// Kept for call-site compatibility; the mark
+  /// spans the well itself (squares at a 76% seat,
+  /// no ring).
   final double glyphSize;
   final PowerButtonState state;
 
@@ -148,21 +169,18 @@ class PowerButtonWell extends StatefulWidget {
   final bool weakNetwork;
 
   /// Theme accent (follows the constellation);
-  /// tints the ring and base glow while
-  /// starting/connected.
+  /// tints the soft glow while starting/connected.
   final Color accent;
 
   /// Round base fill.
   final Color fill;
 
-  /// Kept for call-site compatibility; the ring's
-  /// colour derives from state, [accent] and
-  /// [glyphColor].
+  /// Kept for call-site compatibility; unused now
+  /// that the mark has no ring or disc.
   final Color stroke;
 
-  /// Resting ink of the surrounding hero; tints the
-  /// ring while stopping so the transition reads
-  /// dimmer than the plain disabled white.
+  /// Kept for call-site compatibility; unused now
+  /// that the stopping face dims its own white.
   final Color glyphColor;
 
   const PowerButtonWell({
@@ -272,9 +290,14 @@ class _PowerButtonWellState extends State<PowerButtonWell>
         const [0.0, 0.0, 0.0, 0.0],
       ),
       PowerButtonState.starting => _hopping(t),
-      PowerButtonState.idle ||
-      PowerButtonState.stopping ||
-      PowerButtonState.failed => (
+      // Stopping: the disabled white at half
+      // strength, so the transition still reads
+      // dimmer than idle now that no ring dims.
+      PowerButtonState.stopping => (
+        List.filled(4, white.withValues(alpha: 0.55)),
+        const [0.0, 0.0, 0.0, 0.0],
+      ),
+      PowerButtonState.idle || PowerButtonState.failed => (
         List.filled(4, white),
         const [0.0, 0.0, 0.0, 0.0],
       ),
@@ -313,9 +336,9 @@ class _PowerButtonWellState extends State<PowerButtonWell>
         final state = widget.state;
         final failed = state == PowerButtonState.failed;
         final glowAlpha = switch (state) {
-          PowerButtonState.connected => 0.26,
-          PowerButtonState.starting => 0.20,
-          PowerButtonState.failed => 0.30,
+          PowerButtonState.connected => 0.34,
+          PowerButtonState.starting => 0.26,
+          PowerButtonState.failed => 0.40,
           PowerButtonState.idle || PowerButtonState.stopping => 0.0,
         };
         final shakeX = reduced || _shake.value == 0 || _shake.value == 1
@@ -325,66 +348,19 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   widget.diameter *
                   0.07;
         final (colors, lifts) = _markFace(reduced ? 0 : _loop.value, reduced);
-        // Ring in the tray's language: white while
-        // disabled (and in the flash's white phase),
-        // accent while enabled, red on failure; the
-        // stopping transition dims through glyph ink.
-        final ringColor = failed
-            ? const Color(0xFFE5484D)
-            : switch (state) {
-                PowerButtonState.idle => StartSquaresMark.white,
-                PowerButtonState.stopping => widget.glyphColor.withValues(
-                  alpha: 0.55,
-                ),
-                PowerButtonState.connected when _flashWhite =>
-                  StartSquaresMark.white,
-                _ => widget.accent,
-              };
         return Transform.translate(
           offset: Offset(shakeX, 0),
-          child: AnimatedContainer(
-            duration: context.motionDuration(const Duration(milliseconds: 350)),
-            curve: AppCurves.standard,
-            width: widget.diameter,
-            height: widget.diameter,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.diameter / 2),
-              boxShadow: [
-                // Emboss: contact + lift shadows so the
-                // mark sits raised off the card.
-                BoxShadow(
-                  color: const Color(0xFF02060C).withValues(alpha: 0.45),
-                  offset: Offset(0, widget.diameter * 0.03),
-                  blurRadius: widget.diameter * 0.06,
-                ),
-                BoxShadow(
-                  color: const Color(0xFF02060C).withValues(alpha: 0.35),
-                  offset: Offset(0, widget.diameter * 0.08),
-                  blurRadius: widget.diameter * 0.14,
-                ),
-                if (glowAlpha > 0)
-                  // The halo stays at the key's own rim:
-                  // at the old 0.32-diameter blur it
-                  // spilled ~27 units past the circle,
-                  // across the gap and behind the
-                  // duration label/figure beside it,
-                  // which read as the key overlapping
-                  // the text. Half the blur, no spread.
-                  BoxShadow(
-                    color: (failed ? const Color(0xFFE5484D) : widget.accent)
-                        .withValues(alpha: glowAlpha),
-                    blurRadius: widget.diameter * 0.16,
-                  ),
-              ],
-            ),
-            child: Center(
-              child: CustomPaint(
-                size: Size.square(widget.diameter),
-                painter: StartSquaresPainter(
-                  colors: colors,
-                  lifts: lifts,
-                  ringColor: ringColor,
-                ),
+          child: SizedBox.square(
+            dimension: widget.diameter,
+            child: CustomPaint(
+              size: Size.square(widget.diameter),
+              painter: StartSquaresPainter(
+                colors: colors,
+                lifts: lifts,
+                glow: glowAlpha > 0
+                    ? (failed ? const Color(0xFFE5484D) : widget.accent)
+                          .withValues(alpha: glowAlpha)
+                    : null,
               ),
             ),
           ),
