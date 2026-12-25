@@ -4478,7 +4478,7 @@ class _PieceContent extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: u(stack ? 6 : 0)),
+                padding: EdgeInsets.only(top: u(stack ? 4 : 0)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4490,7 +4490,7 @@ class _PieceContent extends StatelessWidget {
                         Flexible(
                           child: _fit(
                             data.statusValue,
-                            stack ? 21 : (tall ? 22 : 23),
+                            stack ? 19 : (tall ? 22 : 23),
                             statusColor,
                             weight: FontWeight.w800,
                           ),
@@ -4504,12 +4504,12 @@ class _PieceContent extends StatelessWidget {
                         SizedBox(width: u(5)),
                         SizedBox(
                           width: u(tall ? 120 : 128),
-                          child: _durationFit(stack ? 21 : (tall ? 24 : 26)),
+                          child: _durationFit(stack ? 19 : (tall ? 24 : 26)),
                         ),
                       ],
                     ),
                     SizedBox(height: u(3)),
-                    _fit(data.powerHint, stack ? 11.5 : 12.5, ink.off),
+                    _fit(data.powerHint, stack ? 11 : 12.5, ink.off),
                   ],
                 ),
               ),
