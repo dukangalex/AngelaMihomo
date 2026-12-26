@@ -1423,19 +1423,15 @@ func TestSystemExplicitPatchKeepsSourceSafetyBlocks(t *testing.T) {
 		"DOMAIN-SUFFIX,ts.net,DIRECT",
 		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
 		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
-		"PROCESS-NAME,tailscaled,DIRECT",
-		"PROCESS-NAME,tailscaled.exe,DIRECT",
-		"PROCESS-NAME,tailscale-ipn,DIRECT",
-		"PROCESS-NAME,tailscale-ipn.exe,DIRECT",
-		"PROCESS-NAME,tailscale,DIRECT",
-		"PROCESS-NAME,tailscale.exe,DIRECT",
-		"PROCESS-NAME,com.tailscale.ipn,DIRECT",
+	}
+	want = append(want, tailscaleProcessDirectRules...)
+	want = append(want,
 		"GEOSITE,geolocation-cn,DIRECT",
 		"GEOIP,CN,DIRECT,no-resolve",
 		"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
 		"DOMAIN-SUFFIX,service.example,Proxy",
 		"MATCH,Proxy",
-	}
+	)
 	if !reflect.DeepEqual(raw.Rule, want) {
 		t.Fatalf("patched profile rules = %#v, want %#v", raw.Rule, want)
 	}
@@ -2244,20 +2240,21 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := rawCfg.Rule
-	// T633: +3 intranet direct, +7 tailscale process direct.
-	if len(rules) != total+13 {
-		t.Fatalf("merged rule count = %d, want %d", len(rules), total+13)
+	// T633: +3 intranet direct, +21 narrow tailscale underlay
+	// (7 process names x control-domain/WireGuard/STUN).
+	if len(rules) != total+27 {
+		t.Fatalf("merged rule count = %d, want %d", len(rules), total+27)
 	}
 	// DIRECT targets retarget to the PROXY default path; the
 	// merge order and count this test guards are unchanged.
-	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[10] != "DOMAIN,vip.com,PROXY" || rules[11] != "DOMAIN,cdn.com,PROXY" {
-		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[10], rules[11])
+	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[24] != "DOMAIN,vip.com,PROXY" || rules[25] != "DOMAIN,cdn.com,PROXY" {
+		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[24], rules[25])
 	}
-	if rules[12] != "DOMAIN-KEYWORD,google,PROXY" {
-		t.Errorf("override rule not after prepend: %q", rules[12])
+	if rules[26] != "DOMAIN-KEYWORD,google,PROXY" {
+		t.Errorf("override rule not after prepend: %q", rules[26])
 	}
-	if rules[13] != "DOMAIN-SUFFIX,site-0.com,PROXY" {
-		t.Errorf("first profile rule displaced: %q", rules[13])
+	if rules[27] != "DOMAIN-SUFFIX,site-0.com,PROXY" {
+		t.Errorf("first profile rule displaced: %q", rules[27])
 	}
 	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,PROXY", total-2) {
 		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])

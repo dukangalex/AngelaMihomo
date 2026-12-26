@@ -88,7 +88,12 @@ rules:
 	// T601 (F2-4): the profile has a leaf proxy but no proxy-capable
 	// group, so the DIRECT targets fail closed to REJECT.
 	// T633: built-in intranet direct heads the rule list.
-	if !strings.Contains(out, "\nmode: rule\nrules:\n  - DOMAIN-SUFFIX,ts.net,DIRECT\n  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve\n  - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve\n  - PROCESS-NAME,tailscaled,DIRECT\n  - PROCESS-NAME,tailscaled.exe,DIRECT\n  - PROCESS-NAME,tailscale-ipn,DIRECT\n  - PROCESS-NAME,tailscale-ipn.exe,DIRECT\n  - PROCESS-NAME,tailscale,DIRECT\n  - PROCESS-NAME,tailscale.exe,DIRECT\n  - PROCESS-NAME,com.tailscale.ipn,DIRECT\n  - DOMAIN,a.com,REJECT\n  - MATCH,REJECT\n") {
+	wantHead := "\nmode: rule\nrules:\n  - DOMAIN-SUFFIX,ts.net,DIRECT\n  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve\n  - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve\n"
+	for _, rule := range tailscaleProcessDirectRules {
+		wantHead += "  - " + rule + "\n"
+	}
+	wantHead += "  - DOMAIN,a.com,REJECT\n  - MATCH,REJECT\n"
+	if !strings.Contains(out, wantHead) {
 		t.Fatalf("patched fields not in place:\n%s", out)
 	}
 	for _, line := range []string{"\nmixed-port: 7891\n", "\nlog-level: info\n"} {

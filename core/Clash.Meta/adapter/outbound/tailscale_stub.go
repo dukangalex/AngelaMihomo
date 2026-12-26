@@ -93,6 +93,8 @@ type TailscaleStatus struct {
 	LastExitProbeFailAt string
 	ExitProbeOKCount    int64
 	ExitProbeFailCount  int64
+	ExitProofInherited  bool
+	ExitUDPProven       bool
 }
 
 // TailscalePingResult mirrors the full build's ping surface.

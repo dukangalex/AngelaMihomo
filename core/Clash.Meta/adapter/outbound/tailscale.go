@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/component/ca"
@@ -134,6 +135,20 @@ type Tailscale struct {
 	exitDialFailStreak int
 	exitDialOKCount    int64
 	exitDialFailCount  int64
+	// Exit route families actually granted (AllowedIPs /0
+	// per family), learned from status reads. A single-family
+	// exit must never be dialed in the other family: those
+	// attempts cannot land by construction and used to
+	// pollute the failure streak (real device 2026-12-25).
+	exitFamiliesKnown bool
+	exitV4            bool
+	exitV6            bool
+	// Last UDP payload received through the exit (real
+	// traffic or the UDP probe). QUIC (UDP/443) is only
+	// allowed through the exit while this is fresh;
+	// otherwise it is rejected so apps fall back to TCP
+	// instead of black-holing on an unproven UDP path.
+	lastExitUDPPayloadAt time.Time
 
 	// Exit carrying gate: MATCH traffic may ride the exit
 	// only on fresh data-plane proof (a landed dial or a
@@ -589,6 +604,24 @@ func (t *Tailscale) inheritExitEvidence(old *Tailscale) {
 	t.exitGate.lastProbeOKAt = gate.lastProbeOKAt
 	t.exitGate.lastRxGrowthAt = gate.lastRxGrowthAt
 	t.exitGate.lastExitPeerID = gate.lastExitPeerID
+	// Inherited proof is downgraded: it may keep traffic
+	// riding while re-proving, but it is marked inherited
+	// (UI: verifying, not active) and its freshness window
+	// is halved in decide until this backend earns its own
+	// landed dial/probe/rx proof.
+	if !gate.lastProbeOKAt.IsZero() || !gate.lastRxGrowthAt.IsZero() || !lastDialOK.IsZero() {
+		t.exitGate.inheritedProof = true
+		// Downgrade ends when proof newer than the newest
+		// inherited proof lands on this backend.
+		inheritedAt := lastDialOK
+		if gate.lastProbeOKAt.After(inheritedAt) {
+			inheritedAt = gate.lastProbeOKAt
+		}
+		if gate.lastRxGrowthAt.After(inheritedAt) {
+			inheritedAt = gate.lastRxGrowthAt
+		}
+		t.exitGate.inheritedAt = inheritedAt
+	}
 	// The rx counter itself restarts with the backend;
 	// leave the baseline unset so the first sample
 	// re-baselines instead of reading as a counter
@@ -1080,23 +1113,39 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	v4, v6 := t.server.TailscaleIPs()
 	options := t.DialOptions()
 	options = append(options, dialer.WithResolver(t.hybridResolver()))
+	// Exit evidence is accounted per target, never per IP
+	// attempt: tcp-concurrent / dual-stack racing dials
+	// several addresses for one target and the losers fail
+	// (or are cancelled) even when the target lands, and a
+	// single-family exit fails the other family by
+	// construction. Per-attempt accounting let those losers
+	// build a failure streak >= 5 on a healthy exit, the
+	// selector flipped out and killed established
+	// connections, the probe cleared the streak, it flipped
+	// back and killed again (real device 2026-12-25:
+	// evidence gone, 22 connections closed, holds 2s later,
+	// 8 more closed, page ERR_CONNECTION_CLOSED while rx/tx
+	// kept growing). Attempts only note what was tried; the
+	// target outcome is recorded once, below.
+	var attemptedInternet atomic.Bool
+	var attemptedUnsupportedFamily atomic.Bool
 	options = append(options, dialer.WithNetDialer(dialer.NetDialerFunc(func(ctx context.Context, network, address string) (net.Conn, error) {
 		dst, err := netip.ParseAddrPort(address) // the dialer will resolve the domain to ip
 		if err != nil {
 			return nil, err
+		}
+		if !tailscaleIsTailnetAddr(dst.Addr()) {
+			if !t.exitFamilyAllowed(dst.Addr()) {
+				attemptedUnsupportedFamily.Store(true)
+				return nil, errExitFamilyUnsupported
+			}
+			attemptedInternet.Store(true)
 		}
 		src := v4
 		if dst.Addr().Is6() {
 			src = v6
 		}
 		tcpConn, err := netStack.DialContextTCPWithBind(ctx, src, dst)
-		// Internet destinations ride the exit node; a
-		// landed (or failed) dial there is the data-plane
-		// evidence the exit claim stands on. Tailnet
-		// destinations prove peer reachability only.
-		if !tailscaleIsTailnetAddr(dst.Addr()) {
-			t.recordExitDial(err == nil, time.Now())
-		}
 		if err != nil {
 			return nil, err
 		}
@@ -1105,10 +1154,20 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	var conn net.Conn
 	conn, err = dialer.NewDialer(options...).DialContext(ctx, "tcp", metadata.RemoteAddress())
 	if err != nil {
+		// One failure per target, and only when a real
+		// internet attempt was made: race losers, caller
+		// cancellation and unsupported-family-only targets
+		// say nothing about the exit path.
+		if attemptedInternet.Load() {
+			t.recordExitTarget(false, err, time.Now())
+		}
 		return nil, err
 	}
 	if conn == nil {
 		return nil, errors.New("conn is nil")
+	}
+	if attemptedInternet.Load() {
+		t.recordExitTarget(true, nil, time.Now())
 	}
 	return NewConn(conn, t), nil
 }
@@ -1119,6 +1178,18 @@ func (t *Tailscale) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 	}
 	if err = t.ResolveUDP(ctx, metadata); err != nil {
 		return nil, err
+	}
+	internet := metadata.DstIP.IsValid() && !tailscaleIsTailnetAddr(metadata.DstIP)
+	if internet && !t.exitFamilyAllowed(metadata.DstIP) {
+		return nil, errExitFamilyUnsupported
+	}
+	// QUIC through the exit is allowed only on fresh UDP
+	// payload proof (real received UDP or the UDP probe).
+	// Unproven, UDP/443 is rejected at once so the app
+	// falls back to TCP, which the gate has proven, instead
+	// of timing out on a UDP path that may not forward.
+	if internet && metadata.DstPort == 443 && !t.exitUDPProven(time.Now()) {
+		return nil, errExitQUICUnproven
 	}
 	v4, v6 := t.server.TailscaleIPs()
 	src := v4
@@ -1132,7 +1203,26 @@ func (t *Tailscale) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 	if pc == nil {
 		return nil, errors.New("packetConn is nil")
 	}
+	if internet {
+		pc = &exitPayloadPacketConn{PacketConn: pc, onPayload: func() { t.recordExitUDPPayload(time.Now()) }}
+	}
 	return NewPacketConn(pc, t), nil
+}
+
+// exitPayloadPacketConn notes received UDP payload through
+// the exit: one real datagram back is stronger proof than
+// any probe, and it is what keeps QUIC allowed.
+type exitPayloadPacketConn struct {
+	net.PacketConn
+	onPayload func()
+}
+
+func (c *exitPayloadPacketConn) ReadFrom(p []byte) (int, net.Addr, error) {
+	n, addr, err := c.PacketConn.ReadFrom(p)
+	if n > 0 && c.onPayload != nil {
+		c.onPayload()
+	}
+	return n, addr, err
 }
 
 func (t *Tailscale) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
@@ -1160,12 +1250,16 @@ func (t *Tailscale) ResolveUDP(ctx context.Context, metadata *C.Metadata) error 
 type tailscaleHybridResolver struct {
 	ts   resolver.Resolver
 	core func() resolver.Resolver
+	// filter drops addresses in families the exit route
+	// does not grant (single-family exit), so a dual-stack
+	// answer is dialed only in the family that can land.
+	filter func([]netip.Addr) []netip.Addr
 }
 
 func (t *Tailscale) hybridResolver() resolver.Resolver {
 	return tailscaleHybridResolver{ts: t.dnsResolver, core: func() resolver.Resolver {
 		return resolver.DefaultResolver
-	}}
+	}, filter: t.filterExitFamilies}
 }
 
 func isMagicDNSName(host string) bool {
@@ -1177,9 +1271,15 @@ func (r tailscaleHybridResolver) lookup(ctx context.Context, host string, fn fun
 	if isMagicDNSName(host) {
 		return fn(ctx, r.ts)
 	}
+	filtered := func(ips []netip.Addr, err error) ([]netip.Addr, error) {
+		if r.filter != nil && len(ips) > 0 {
+			ips = r.filter(ips)
+		}
+		return ips, err
+	}
 	core := r.core()
 	if core == nil {
-		return fn(ctx, r.ts)
+		return filtered(fn(ctx, r.ts))
 	}
 	// Public names race exit-side QueryDNS against the core
 	// resolver, first answer wins. Sequential try-first let a
@@ -1200,8 +1300,8 @@ func (r tailscaleHybridResolver) lookup(ctx context.Context, host string, fn fun
 	var firstErr error
 	for i := 0; i < 2; i++ {
 		res := <-results
-		if len(res.ips) > 0 {
-			return res.ips, nil
+		if ips, _ := filtered(res.ips, nil); len(ips) > 0 {
+			return ips, nil
 		}
 		if firstErr == nil {
 			firstErr = res.err
@@ -1408,6 +1508,14 @@ type TailscaleStatus struct {
 	LastExitProbeFailAt string
 	ExitProbeOKCount    int64
 	ExitProbeFailCount  int64
+	// ExitProofInherited: carrying rests on proof earned
+	// by the previous backend instance (same exit), not
+	// yet re-proven on this one. UI shows verifying, never
+	// plain active, until fresh proof lands here.
+	ExitProofInherited bool
+	// ExitUDPProven: fresh UDP payload proof through the
+	// exit; QUIC is allowed only while this holds.
+	ExitUDPProven bool
 }
 
 // recordDialFailure keeps the newest system-dial failure shape.
@@ -1614,7 +1722,9 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	if !t.exitGate.lastRxGrowthAt.IsZero() {
 		out.LastExitRxGrowthAt = t.exitGate.lastRxGrowthAt.UTC().Format(time.RFC3339)
 	}
+	out.ExitProofInherited = t.exitGate.inheritedProof
 	t.exitGateMu.Unlock()
+	out.ExitUDPProven = t.exitUDPProven(time.Now())
 	return out, nil
 }
 
@@ -2031,6 +2141,7 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 			rawOK = true
 			exitRx = peer.RxBytes
 			exitPeerID = string(peer.ID)
+			t.noteExitFamilies(peer)
 			break
 		}
 	}
@@ -2102,6 +2213,15 @@ const (
 	// new information. Carrying continues on the fresh
 	// proof meanwhile.
 	exitProbeMinInterval = 15 * time.Second
+	// Fallback hysteresis: leaving the exit needs the
+	// down condition confirmed on consecutive gate ticks
+	// spanning this long. One tick's streak/proof read
+	// flipped the selector out and back within seconds on
+	// a healthy exit (real device 2026-12-25), and every
+	// flip killed established connections. Entry stays
+	// proof-gated as before; only exit is damped.
+	exitFallbackConfirmTicks = 3
+	exitFallbackConfirmSpan  = 10 * time.Second
 )
 
 // exitGate is the carrying state machine. Pure decision
@@ -2143,6 +2263,15 @@ type exitGate struct {
 	// baseline, proof never refreshes, brief flap) or
 	// fakes it (new counter already far above).
 	lastExitPeerID string
+	// Fallback hysteresis state: first tick the down
+	// condition was seen while carrying, and how many
+	// consecutive ticks have confirmed it.
+	downSince   time.Time
+	downConfirm int
+	// Inherited proof (previous backend, same exit):
+	// downgraded until this backend earns its own proof.
+	inheritedProof bool
+	inheritedAt    time.Time
 }
 
 // noteExitPeer records which exit peer the rx samples come
@@ -2156,6 +2285,8 @@ func (g *exitGate) noteExitPeer(peerID string, exitRx int64) {
 	g.lastExitPeerID = peerID
 	g.lastExitRx = exitRx
 	g.lastRxGrowthAt = time.Time{}
+	g.inheritedProof = false
+	g.inheritedAt = time.Time{}
 }
 
 // decide returns whether MATCH may ride the exit now, and
@@ -2197,10 +2328,50 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 	if g.lastProbeOKAt.After(proofAt) {
 		proofAt = g.lastProbeOKAt
 	}
-	freshProof := !proofAt.IsZero() && now.Sub(proofAt) <= exitProofFresh
+	// Proof earned on this backend (after the inherit
+	// moment) ends the inherited downgrade.
+	if g.inheritedProof && proofAt.After(g.inheritedAt) {
+		g.inheritedProof = false
+		g.inheritedAt = time.Time{}
+	}
+	proofWindow := exitProofFresh
+	if g.inheritedProof {
+		proofWindow = exitProofFresh / 2
+	}
+	freshProof := !proofAt.IsZero() && now.Sub(proofAt) <= proofWindow
 
-	// Real dials failing in a streak while carrying: the
-	// path died under traffic. Fall back now, retry by
+	// Fallback hysteresis: while carrying, a down read
+	// (failure streak, or proof no longer fresh) must be
+	// confirmed on consecutive ticks spanning
+	// exitFallbackConfirmSpan before the selector may
+	// leave the exit. During confirmation traffic keeps
+	// riding and a probe is earned, so a transient read
+	// on a healthy path never flips anything.
+	rxFreshEarly := !g.lastRxGrowthAt.IsZero() && now.Sub(g.lastRxGrowthAt) <= exitProofFresh
+	down := (streak >= 5 && !rxFreshEarly) || !freshProof
+	if g.carrying && down {
+		if g.downSince.IsZero() {
+			g.downSince = now
+			g.downConfirm = 1
+		} else {
+			g.downConfirm++
+		}
+		if g.downConfirm < exitFallbackConfirmTicks || now.Sub(g.downSince) < exitFallbackConfirmSpan {
+			probe := !g.probing && !now.Before(g.nextProbeAt) &&
+				(g.lastProbeStartAt.IsZero() || now.Sub(g.lastProbeStartAt) >= exitProbeMinInterval)
+			if probe {
+				g.beginProbe(now)
+			}
+			return true, probe
+		}
+	} else {
+		g.downSince = time.Time{}
+		g.downConfirm = 0
+	}
+
+	// Real dials failing in a streak while carrying, and
+	// the hysteresis above has confirmed it across ticks:
+	// the path died under traffic. Fall back, retry by
 	// probe after backoff.
 	rxFresh := !g.lastRxGrowthAt.IsZero() && now.Sub(g.lastRxGrowthAt) <= exitProofFresh
 	if streak >= 5 && !rxFresh && !lastDialFail.Equal(g.streakBackoffFor) {
@@ -2266,7 +2437,12 @@ func (g *exitGate) beginProbe(now time.Time) {
 }
 
 func (g *exitGate) enterBackoff(now time.Time) {
-	g.carrying = false
+	// Carrying is deliberately not cleared here: a failed
+	// probe is one down read, and decide() owns leaving
+	// the exit (proof expiry + hysteresis). Clearing it
+	// here flipped the selector out on the next driver
+	// tick even with fresh dial proof, then back in.
+
 	if g.backoff < exitBackoffMin {
 		g.backoff = exitBackoffMin
 	} else {
@@ -2301,6 +2477,8 @@ func (g *exitGate) applyProbeDone(now time.Time, ok bool) (time.Duration, bool) 
 	g.probing = false
 	if ok {
 		g.lastProbeOKAt = now
+		g.inheritedProof = false
+		g.inheritedAt = time.Time{}
 		g.probeOKCount++
 		g.backoff = 0
 		g.nextProbeAt = time.Time{}
@@ -2335,6 +2513,13 @@ func (t *Tailscale) runExitProbe(gen int) {
 		// The path lands connects again; old dial failures
 		// no longer describe it.
 		t.resetExitDialStreak()
+		// UDP payload proof rides along: one DNS exchange
+		// through the exit is what allows QUIC (UDP/443)
+		// through it. Failure only keeps QUIC on TCP
+		// fallback; it never un-proves the TCP path.
+		if t.probeExitUDPOnce() {
+			t.recordExitUDPPayload(time.Now())
+		}
 		log.Infoln("[Tailscale](%s) exit probe landed family=%s attempts=%s; exit path proven", t.Name(), result.family, result.summary())
 	} else {
 		log.Infoln("[Tailscale](%s) exit probe failed attempts=%s; MATCH stays on proxy routing, next probe in %s", t.Name(), result.summary(), retry)
@@ -2352,6 +2537,12 @@ func (t *Tailscale) probeExitOnce() exitProbeResult {
 		return exitProbeResult{attempts: []exitProbeAttempt{{family: "setup", errClass: classifyExitProbeError(err)}}}
 	}
 	v4, v6 := t.server.TailscaleIPs()
+	if !t.exitFamilyAllowed(netip.MustParseAddr("192.0.2.1")) {
+		v4 = netip.Addr{}
+	}
+	if !t.exitFamilyAllowed(netip.MustParseAddr("2001:db8::1")) {
+		v6 = netip.Addr{}
+	}
 	return runExitProbeAttempts(exitProbeTargets(v4, v6), exitProbeTargetBudget,
 		func(ctx context.Context, target exitProbeTarget) error {
 			conn, err := netStack.DialContextTCPWithBind(ctx, target.src, target.dst)
@@ -2360,6 +2551,60 @@ func (t *Tailscale) probeExitOnce() exitProbeResult {
 			}
 			return conn.Close()
 		})
+}
+
+// probeExitUDPOnce sends one root NS DNS query over UDP
+// through the exit and reports whether a response payload
+// came back. IP-literal anycast resolver, generic question:
+// nothing about the user rides along.
+func (t *Tailscale) probeExitUDPOnce() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := t.ensureStarted(ctx); err != nil {
+		return false
+	}
+	v4, v6 := t.server.TailscaleIPs()
+	type target struct{ src, dst string }
+	var targets []target
+	if v4.IsValid() && t.exitFamilyAllowed(netip.MustParseAddr("192.0.2.1")) {
+		targets = append(targets, target{v4.String(), "1.1.1.1:53"})
+	}
+	if v6.IsValid() && t.exitFamilyAllowed(netip.MustParseAddr("2001:db8::1")) {
+		targets = append(targets, target{v6.String(), "[2606:4700:4700::1111]:53"})
+	}
+	msg := new(D.Msg)
+	msg.SetQuestion(".", D.TypeNS)
+	query, err := msg.Pack()
+	if err != nil {
+		return false
+	}
+	for _, target := range targets {
+		pc, err := t.server.ListenPacket("udp", net.JoinHostPort(target.src, "0"))
+		if err != nil {
+			continue
+		}
+		dst, err := net.ResolveUDPAddr("udp", target.dst)
+		if err != nil {
+			_ = pc.Close()
+			continue
+		}
+		_ = pc.SetDeadline(time.Now().Add(5 * time.Second))
+		if _, err := pc.WriteTo(query, dst); err != nil {
+			_ = pc.Close()
+			continue
+		}
+		buf := make([]byte, 2048)
+		n, _, err := pc.ReadFrom(buf)
+		_ = pc.Close()
+		if err != nil || n == 0 {
+			continue
+		}
+		resp := new(D.Msg)
+		if resp.Unpack(buf[:n]) == nil && resp.Response {
+			return true
+		}
+	}
+	return false
 }
 
 // exitProbeTarget is one probe connect: a source address of
@@ -2580,6 +2825,98 @@ func (t *Tailscale) recordExitDial(ok bool, at time.Time) {
 		t.exitDialFailStreak++
 		t.exitDialFailCount++
 	}
+}
+
+var (
+	errExitFamilyUnsupported = errors.New("exit node does not grant this address family")
+	errExitQUICUnproven      = errors.New("QUIC via exit node not proven yet; fall back to TCP")
+)
+
+// recordExitTarget is the only dial-evidence writer: one
+// record per target outcome. Caller cancellation is not
+// exit evidence (the app went away, the path was never
+// judged); race losers never reach here at all.
+func (t *Tailscale) recordExitTarget(ok bool, err error, at time.Time) {
+	if !ok && errors.Is(err, context.Canceled) {
+		return
+	}
+	t.recordExitDial(ok, at)
+}
+
+// noteExitFamilies learns which default-route families the
+// selected exit actually grants from its AllowedIPs.
+func (t *Tailscale) noteExitFamilies(peer *ipnstate.PeerStatus) {
+	v4, v6 := false, false
+	if peer != nil && peer.AllowedIPs != nil {
+		for i := 0; i < peer.AllowedIPs.Len(); i++ {
+			prefix := peer.AllowedIPs.At(i)
+			if prefix.Bits() != 0 {
+				continue
+			}
+			if prefix.Addr().Is4() {
+				v4 = true
+			} else {
+				v6 = true
+			}
+		}
+	}
+	t.exitDialMu.Lock()
+	t.exitFamiliesKnown = v4 || v6
+	t.exitV4, t.exitV6 = v4, v6
+	t.exitDialMu.Unlock()
+}
+
+// exitFamilyAllowed reports whether an internet address's
+// family can ride the exit. Unknown families (no status
+// read yet, or no /0 granted) allow everything: filtering
+// on a guess could strand a working dual-stack exit.
+func (t *Tailscale) exitFamilyAllowed(addr netip.Addr) bool {
+	t.exitDialMu.Lock()
+	defer t.exitDialMu.Unlock()
+	if !t.exitFamiliesKnown || (t.exitV4 && t.exitV6) {
+		return true
+	}
+	if addr.Unmap().Is4() {
+		return t.exitV4
+	}
+	return t.exitV6
+}
+
+// filterExitFamilies drops resolved addresses in families
+// the exit does not grant. Tailnet addresses always pass.
+func (t *Tailscale) filterExitFamilies(ips []netip.Addr) []netip.Addr {
+	kept := ips[:0:0]
+	for _, ip := range ips {
+		// A fake-ip answer is only meaningful inside this
+		// core: dialing it through the exit forwards a
+		// synthetic address to the exit device, where it
+		// times out (real device 2026-12-25). Drop it so
+		// the other resolver's real answer wins.
+		if resolver.IsFakeIP(ip) {
+			continue
+		}
+		if tailscaleIsTailnetAddr(ip) || t.exitFamilyAllowed(ip) {
+			kept = append(kept, ip)
+		}
+	}
+	return kept
+}
+
+// exitUDPProofFresh bounds how long one UDP payload proof
+// keeps QUIC allowed; refresh probes renew it while
+// carrying, real QUIC payload renews it continuously.
+const exitUDPProofFresh = 10 * time.Minute
+
+func (t *Tailscale) recordExitUDPPayload(at time.Time) {
+	t.exitDialMu.Lock()
+	t.lastExitUDPPayloadAt = at
+	t.exitDialMu.Unlock()
+}
+
+func (t *Tailscale) exitUDPProven(now time.Time) bool {
+	t.exitDialMu.Lock()
+	defer t.exitDialMu.Unlock()
+	return !t.lastExitUDPPayloadAt.IsZero() && now.Sub(t.lastExitUDPPayloadAt) <= exitUDPProofFresh
 }
 
 func (t *Tailscale) exitDialEvidence() (okAt, failAt string, streak int, okCount, failCount int64) {

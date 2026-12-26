@@ -519,6 +519,7 @@ void main() {
         String dialOkAt = '',
         String probeOkAt = '',
         String probeFailAt = '',
+        bool inherited = false,
         List<String> health = const [],
       }) => {
         'present': true,
@@ -531,6 +532,7 @@ void main() {
         'last-exit-probe-ok-at': probeOkAt,
         'last-exit-probe-fail-at': probeFailAt,
         'exit-dial-fail-streak': streak,
+        'exit-proof-inherited': inherited,
         'peers': [
           {
             'id': 'n1',
@@ -574,6 +576,17 @@ void main() {
       expect(
         tailscaleExitState(savedExit: 'exit-a', status: landed),
         TailscaleExitState.active,
+      );
+      // Inherited proof only: carrying may ride while
+      // re-proving, but the claim is verifying, not active.
+      final inheritedOnly = TailscaleStatus.fromCoreJson(
+        payload(dialOk: 1, dialOkAt: fresh, inherited: true),
+      );
+      expect(inheritedOnly.exitProofInherited, isTrue);
+      expect(inheritedOnly.exitEffective, isFalse);
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: inheritedOnly),
+        TailscaleExitState.unverified,
       );
       // A freshly landed gate probe is evidence too.
       expect(

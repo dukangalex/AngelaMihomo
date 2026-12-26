@@ -525,6 +525,16 @@ class TailscaleStatus {
   final int exitProbeOkCount;
   final int exitProbeFailCount;
 
+  /// Carrying rests on proof inherited from the previous
+  /// backend instance (same exit), not yet re-proven here.
+  /// Downgraded claim: the UI shows verifying, never plain
+  /// active, until fresh proof lands on this backend.
+  final bool exitProofInherited;
+
+  /// Fresh UDP payload proof through the exit; QUIC is
+  /// allowed through it only while this holds.
+  final bool exitUdpProven;
+
   /// Running without real connection evidence — cached
   /// netmap (control plane not reached) or zero synced
   /// peers. The fake-connected shape: show connection
@@ -578,6 +588,7 @@ class TailscaleStatus {
       exitPeer != null &&
       !relayUnreachable &&
       exitHasEvidence &&
+      !exitProofInherited &&
       (exitDialFailStreak < 3 || _freshEvidence(lastExitRxGrowthAt));
 
   const TailscaleStatus({
@@ -618,6 +629,8 @@ class TailscaleStatus {
     this.lastExitProbeFailAt = '',
     this.exitProbeOkCount = 0,
     this.exitProbeFailCount = 0,
+    this.exitProofInherited = false,
+    this.exitUdpProven = false,
   });
 
   /// Parse the core bridge payload (core/tailscale_status.go).
@@ -700,6 +713,8 @@ class TailscaleStatus {
       lastExitProbeFailAt: text(json['last-exit-probe-fail-at']),
       exitProbeOkCount: count(json['exit-probe-ok-count']),
       exitProbeFailCount: count(json['exit-probe-fail-count']),
+      exitProofInherited: json['exit-proof-inherited'] == true,
+      exitUdpProven: json['exit-udp-proven'] == true,
       peers: rawPeers is List
           ? [
               for (final item in rawPeers)
@@ -790,6 +805,12 @@ TailscaleExitState tailscaleExitState({
     return TailscaleExitState.paused;
   }
   if (status.exitEffective) return TailscaleExitState.active;
+  // Inherited proof only: traffic may ride while the new
+  // backend re-proves, but the honest display is verifying
+  // (unverified), not active and not failing.
+  if (status.exitProofInherited && status.exitCarrying) {
+    return TailscaleExitState.unverified;
+  }
   // Candidate selected and online, but no exit routes were
   // granted to this device: dials cannot land by
   // construction. Name the policy grant, not the network.

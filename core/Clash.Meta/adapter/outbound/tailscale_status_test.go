@@ -470,6 +470,18 @@ func TestTailscaleExitDialEvidence(t *testing.T) {
 	}
 }
 
+// confirmExitDown ticks the gate through fallback
+// hysteresis: the down condition must hold on consecutive
+// ticks spanning exitFallbackConfirmSpan before carrying
+// ends. Returns the final decide result.
+func confirmExitDown(g *exitGate, start time.Time, relay bool, dialOK, dialFail time.Time, streak int, rx int64) (bool, bool) {
+	var carrying, probe bool
+	for _, offset := range []time.Duration{0, 5 * time.Second, exitFallbackConfirmSpan} {
+		carrying, probe = g.decide(start.Add(offset), relay, dialOK, dialFail, streak, rx)
+	}
+	return carrying, probe
+}
+
 func TestTailscaleIsTailnetAddr(t *testing.T) {
 	if !tailscaleIsTailnetAddr(netip.MustParseAddr("100.64.0.2")) {
 		t.Error("100.64/10 is tailnet")
@@ -610,26 +622,33 @@ func TestExitGateStreakFallbackAndRetry(t *testing.T) {
 		t.Fatalf("streak 3: carrying=%v probe=%v", carrying, probe)
 	}
 	g.probeDone(now.Add(25*time.Second), true)
-	// Long streak: fall back into backoff at once.
+	// Long streak: hysteresis first — one down tick keeps
+	// carrying (and earns a probe), only consecutive
+	// confirmation spanning the span falls back.
 	failAt = now.Add(38 * time.Second)
 	carrying, probe = g.decide(failAt, false, dialOK, failAt, 5, 0)
-	if carrying || probe {
-		t.Fatalf("streak 5: carrying=%v probe=%v", carrying, probe)
+	if !carrying {
+		t.Fatalf("streak 5 first tick must not flip out: carrying=%v probe=%v", carrying, probe)
 	}
-	// The streak stays 5 on fallback; it must not re-arm
-	// the backoff, and the retry is a probe, not a flip-in
-	// of user traffic (the old blind-cooldown flap).
-	carrying, probe = g.decide(now.Add(44*time.Second), false, dialOK, failAt, 5, 0)
-	if carrying || probe {
-		t.Fatalf("in backoff: carrying=%v probe=%v", carrying, probe)
+	if probe {
+		g.probeDone(now.Add(40*time.Second), false)
 	}
-	carrying, probe = g.decide(now.Add(49*time.Second), false, dialOK, failAt, 5, 0)
-	if carrying || !probe {
-		t.Fatalf("retry probe: carrying=%v probe=%v", carrying, probe)
+	carrying, probe = confirmExitDown(&g, now.Add(44*time.Second), false, dialOK, failAt, 5, 0)
+	if carrying {
+		t.Fatalf("confirmed streak 5 must fall back: carrying=%v probe=%v", carrying, probe)
+	}
+	// The streak stays 5 on fallback; the retry is a probe,
+	// not a flip-in of user traffic (blind-cooldown flap).
+	// A retry probe may already be running from the
+	// confirmation ticks; either way exactly one is in
+	// flight and carrying stays off until it lands.
+	carrying, probe = g.decide(now.Add(70*time.Second), false, dialOK, failAt, 5, 0)
+	if carrying || (!probe && !g.probing) {
+		t.Fatalf("retry probe: carrying=%v probe=%v probing=%v", carrying, probe, g.probing)
 	}
 	// Probe lands: caller resets the streak, gate carries.
-	g.probeDone(now.Add(51*time.Second), true)
-	if carrying, _ := g.decide(now.Add(52*time.Second), false, dialOK, failAt, 0, 0); !carrying {
+	g.probeDone(now.Add(72*time.Second), true)
+	if carrying, _ := g.decide(now.Add(73*time.Second), false, dialOK, failAt, 0, 0); !carrying {
 		t.Fatal("landed retry probe must carry")
 	}
 }
@@ -645,14 +664,14 @@ func TestExitGateStreakDoesNotInflateBackoff(t *testing.T) {
 	zero := time.Time{}
 	// Two separate streak episodes while carrying on dial
 	// proof, each falling back.
-	for i, offset := range []time.Duration{0, 30 * time.Second} {
+	for i, offset := range []time.Duration{0, 60 * time.Second} {
 		at := now.Add(offset)
 		if carrying, _ := g.decide(at, false, at, zero, 0, 0); !carrying {
 			t.Fatalf("episode %d: fresh dial proof must carry", i)
 		}
 		failAt := at.Add(5 * time.Second)
-		if carrying, _ := g.decide(failAt, false, at, failAt, 5, 0); carrying {
-			t.Fatalf("episode %d: streak 5 must fall back", i)
+		if carrying, _ := confirmExitDown(&g, failAt, false, at, failAt, 5, 0); carrying {
+			t.Fatalf("episode %d: confirmed streak 5 must fall back", i)
 		}
 	}
 	if g.backoff != 0 {
@@ -661,8 +680,8 @@ func TestExitGateStreakDoesNotInflateBackoff(t *testing.T) {
 	// The retry probe is due one minimum backoff after the
 	// last fallback, and its failure starts the ladder at
 	// the minimum, not at an inflated level.
-	retryAt := now.Add(30*time.Second + 5*time.Second + exitBackoffMin)
-	if _, probe := g.decide(retryAt, false, zero, zero, 0, 0); !probe {
+	retryAt := now.Add(60*time.Second + 5*time.Second + exitFallbackConfirmSpan + exitBackoffMin)
+	if _, probe := g.decide(retryAt, false, zero, zero, 0, 0); !probe && !g.probing {
 		t.Fatal("no retry probe after streak fallback")
 	}
 	if retry := g.probeDone(retryAt.Add(10*time.Second), false); retry != exitBackoffMin {
@@ -752,8 +771,9 @@ func TestExitGateRelayUnreachableNeedsProof(t *testing.T) {
 	if carrying, _ := g.decide(now.Add(6*time.Second), true, now.Add(6*time.Second), zero, 0, 0); !carrying {
 		t.Fatal("fresh dial proof must carry despite relay warning")
 	}
-	// Proof expires: carrying ends, back to probing.
-	if carrying, _ := g.decide(now.Add(200*time.Second), true, now.Add(6*time.Second), zero, 0, 0); carrying {
+	// Proof expires: after hysteresis confirmation,
+	// carrying ends, back to probing.
+	if carrying, _ := confirmExitDown(&g, now.Add(200*time.Second), true, now.Add(6*time.Second), zero, 0, 0); carrying {
 		t.Fatal("expired proof must not carry")
 	}
 }
@@ -966,8 +986,9 @@ func TestExitGateRxGrowthMaintainsCarrying(t *testing.T) {
 	if carrying, _ := g.decide(now.Add(110*time.Second), false, time.Time{}, now.Add(110*time.Second), 5, 885400); !carrying {
 		t.Fatal("probe failure/streak must not flap out while rx grows")
 	}
-	// Rx stops: after freshness window it falls back honestly.
-	if carrying, _ := g.decide(now.Add(110*time.Second+100*time.Second), false, time.Time{}, now.Add(110*time.Second), 5, 885400); carrying {
+	// Rx stops: after freshness window + hysteresis it
+	// falls back honestly.
+	if carrying, _ := confirmExitDown(&g, now.Add(210*time.Second), false, time.Time{}, now.Add(110*time.Second), 5, 885400); carrying {
 		t.Fatal("stale rx must not claim carrying")
 	}
 	// Rx growth alone never starts carrying from fallback.
@@ -1215,8 +1236,9 @@ func TestExitGateRxBaselineResetsOnExitSwitch(t *testing.T) {
 		t.Fatal("probe proof should carry")
 	}
 	g2.noteExitPeer("peer-c", 5000000)
-	// Probe proof expired, no growth on peer-c yet: no claim.
-	if carrying, _ := g2.decide(now.Add(100*time.Second), false, time.Time{}, time.Time{}, 0, 5000000); carrying {
+	// Probe proof expired, no growth on peer-c yet: after
+	// hysteresis, no claim.
+	if carrying, _ := confirmExitDown(&g2, now.Add(100*time.Second), false, time.Time{}, time.Time{}, 0, 5000000); carrying {
 		t.Fatal("new exit counter level must not fake growth proof")
 	}
 
@@ -1256,5 +1278,101 @@ func TestTailscaleIsClosedAfterClose(t *testing.T) {
 	// Second Close is a no-op, still closed.
 	if err := ts.Close(); err != nil || !ts.isClosed() {
 		t.Fatalf("second Close: err=%v closed=%v", err, ts.isClosed())
+	}
+}
+
+// Race losers must not pollute exit evidence: one target
+// dialed over several addresses lands once, however many
+// attempts failed or were cancelled along the way. The old
+// per-attempt accounting built a streak >= 5 on a healthy
+// exit and flipped the selector, killing established
+// connections (real device 2026-12-25).
+func TestExitTargetAccountingIgnoresRaceLosers(t *testing.T) {
+	ts := &Tailscale{}
+	now := time.Now()
+	// Simulated tcp-concurrent target: losers cancelled,
+	// winner lands. Only the target outcome is recorded.
+	for i := 0; i < 6; i++ {
+		ts.recordExitTarget(false, context.Canceled, now)
+	}
+	ts.recordExitTarget(true, nil, now)
+	_, _, streak, okCount, failCount := ts.exitDialEvidence()
+	if streak != 0 || okCount != 1 || failCount != 0 {
+		t.Fatalf("race losers polluted evidence: streak=%d ok=%d fail=%d", streak, okCount, failCount)
+	}
+	// A real target failure records exactly once.
+	ts.recordExitTarget(false, errors.New("i/o timeout"), now)
+	_, _, streak, _, failCount = ts.exitDialEvidence()
+	if streak != 1 || failCount != 1 {
+		t.Fatalf("target failure: streak=%d fail=%d, want 1/1", streak, failCount)
+	}
+}
+
+// Single-family exit: the ungranted family is filtered from
+// resolution and never dialed; tailnet addresses pass.
+func TestExitSingleFamilyFilter(t *testing.T) {
+	ts := &Tailscale{}
+	allowed := views.SliceOf([]netip.Prefix{netip.MustParsePrefix("0.0.0.0/0"), netip.MustParsePrefix("100.64.0.2/32")})
+	ts.noteExitFamilies(&ipnstate.PeerStatus{AllowedIPs: &allowed})
+	if ts.exitFamilyAllowed(netip.MustParseAddr("2001:db8::1")) {
+		t.Fatal("v6 must not be allowed on a v4-only exit")
+	}
+	if !ts.exitFamilyAllowed(netip.MustParseAddr("192.0.2.1")) {
+		t.Fatal("v4 must be allowed on a v4-only exit")
+	}
+	kept := ts.filterExitFamilies([]netip.Addr{
+		netip.MustParseAddr("192.0.2.1"),
+		netip.MustParseAddr("2001:db8::1"),
+		netip.MustParseAddr("100.64.0.2"),
+	})
+	if len(kept) != 2 {
+		t.Fatalf("filtered = %v, want v4 + tailnet only", kept)
+	}
+	// Unknown families allow everything (no guess-filtering).
+	fresh := &Tailscale{}
+	if !fresh.exitFamilyAllowed(netip.MustParseAddr("2001:db8::1")) {
+		t.Fatal("unknown exit families must allow both")
+	}
+}
+
+// QUIC gate: UDP payload proof is fresh-bounded.
+func TestExitUDPProvenWindow(t *testing.T) {
+	ts := &Tailscale{}
+	now := time.Now()
+	if ts.exitUDPProven(now) {
+		t.Fatal("no payload yet must not prove UDP")
+	}
+	ts.recordExitUDPPayload(now)
+	if !ts.exitUDPProven(now.Add(time.Minute)) {
+		t.Fatal("fresh payload must prove UDP")
+	}
+	if ts.exitUDPProven(now.Add(exitUDPProofFresh + time.Second)) {
+		t.Fatal("stale payload must not prove UDP")
+	}
+}
+
+// Inherited proof is downgraded: marked inherited, halved
+// freshness, and cleared by proof earned on this backend.
+func TestInheritedProofDowngraded(t *testing.T) {
+	now := time.Date(2026, 12, 25, 20, 44, 0, 0, time.UTC)
+	old := &Tailscale{option: TailscaleOption{ExitNode: "exit-a"}}
+	old.exitGate.lastProbeOKAt = now
+	old.lastExitDialOKAt = now
+	next := &Tailscale{option: TailscaleOption{ExitNode: "exit-a"}}
+	next.inheritExitEvidence(old)
+	if !next.exitGate.inheritedProof {
+		t.Fatal("inherited proof must be marked inherited")
+	}
+	// Carries inside the halved window, still marked.
+	if carrying, _ := next.exitGate.decide(now.Add(30*time.Second), false, now, time.Time{}, 0, 0); !carrying {
+		t.Fatal("inherited proof should carry while re-proving")
+	}
+	if !next.exitGate.inheritedProof {
+		t.Fatal("inherited mark must survive until own proof lands")
+	}
+	// Own landed dial clears the downgrade.
+	next.exitGate.decide(now.Add(40*time.Second), false, now.Add(40*time.Second), time.Time{}, 0, 0)
+	if next.exitGate.inheritedProof {
+		t.Fatal("own proof must clear inherited downgrade")
 	}
 }
