@@ -471,7 +471,7 @@ class _DnsRecordRow extends StatelessWidget {
                       record.type,
                       style: textTheme.labelSmall?.copyWith(
                         color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

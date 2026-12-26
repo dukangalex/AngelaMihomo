@@ -154,7 +154,7 @@ class _GroupSheetHeader extends ConsumerWidget {
               // full instead of ellipsizing.
               groupName,
               style: context.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.4,
               ),
             ),
@@ -164,7 +164,7 @@ class _GroupSheetHeader extends ConsumerWidget {
             '$count',
             style: context.textTheme.bodySmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const Spacer(),

@@ -176,7 +176,7 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
                       Text(
                         _sectionText(section).$1,
                         style: context.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 8),

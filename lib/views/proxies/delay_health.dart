@@ -163,7 +163,7 @@ class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
                   color: selected
                       ? colorScheme.onPrimaryContainer
                       : colorScheme.onSurfaceVariant,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   height: 1.15,
                 ),
               ),
@@ -614,7 +614,7 @@ class _MemberHealthCard extends StatelessWidget {
                   score < 0 ? '—' : '$score',
                   style: context.textTheme.titleLarge?.copyWith(
                     color: scoreColor,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     height: 1.1,
                   ),
                 ),
@@ -623,7 +623,7 @@ class _MemberHealthCard extends StatelessWidget {
                     gradeWord!,
                     style: context.textTheme.labelSmall?.copyWith(
                       color: scoreColor,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       height: 1.15,
                     ),
                   ),
@@ -703,7 +703,7 @@ class _NodeHealthCard extends StatelessWidget {
                     score < 0 ? '—' : '$score',
                     style: context.textTheme.headlineSmall?.copyWith(
                       color: scoreColor,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
@@ -712,7 +712,7 @@ class _NodeHealthCard extends StatelessWidget {
                         : l10n.healthGrade(stats.grade),
                     style: context.textTheme.labelSmall?.copyWith(
                       color: scoreColor,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -798,7 +798,7 @@ class _TrendView extends StatelessWidget {
                     score < 0 ? '—' : '$score',
                     style: context.textTheme.displaySmall?.copyWith(
                       color: _scoreColor(score, colorScheme),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(width: 10),

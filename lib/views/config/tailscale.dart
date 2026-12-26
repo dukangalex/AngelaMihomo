@@ -778,7 +778,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                             softWrap: false,
                             style: TextStyle(
                               fontSize: 21,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: connected
                                   ? const Color(0xFF3E9B4F)
                                   : tailscalePhaseColor(context, phase),

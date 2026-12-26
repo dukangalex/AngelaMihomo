@@ -128,7 +128,7 @@ class _StarrySeaThemeItemState extends ConsumerState<_StarrySeaThemeItem> {
                       Text(
                         starrySeaNameZh,
                         style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 3,
                         ),
                       ),
@@ -398,7 +398,7 @@ class _ZodiacRingPicker extends StatelessWidget {
           minFontSize: 10,
           style: TextStyle(
             fontSize: 12.5,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             color: isSelected ? tokens.textPrimary : tokens.textSecondary,
           ),
         ),
@@ -433,7 +433,7 @@ class _ZodiacRingPicker extends StatelessWidget {
           Text(
             zodiacGuardianSignName(selected.id, locale),
             style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 2),
@@ -468,7 +468,7 @@ class _ZodiacRingPicker extends StatelessWidget {
                     appLocalizations.currentTheme,
                     style: context.textTheme.labelSmall?.copyWith(
                       color: tokens.secondary,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -975,7 +975,7 @@ class _PalaceRingSection extends ConsumerWidget {
                     Text(
                       starrySeaNameZh,
                       style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 3,
                       ),
                     ),
@@ -1029,7 +1029,7 @@ class _PalaceRingSection extends ConsumerWidget {
                       Text(
                         guardian.localizedName(appLocalizations),
                         style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),

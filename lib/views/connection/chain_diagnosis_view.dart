@@ -227,7 +227,7 @@ class ChainDiagnosisCard extends ConsumerWidget {
                 child: Text(
                   l10n.chainDiagnosis,
                   style: context.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -280,7 +280,7 @@ class ChainDiagnosisCard extends ConsumerWidget {
                           label,
                           style: context.textTheme.labelSmall?.copyWith(
                             color: color,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                     ],

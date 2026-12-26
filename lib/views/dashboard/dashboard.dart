@@ -735,7 +735,7 @@ class _PreviewMark extends StatelessWidget {
         style: context.textTheme.labelSmall?.copyWith(
           fontSize: 12.5,
           height: 1.3,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.8,
           color: colorScheme.primary,
         ),

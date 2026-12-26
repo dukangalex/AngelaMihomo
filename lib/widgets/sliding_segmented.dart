@@ -229,7 +229,7 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                                                   fontSize: 14,
                                                   fontWeight:
                                                       (position - i).abs() < 0.5
-                                                      ? FontWeight.w700
+                                                      ? FontWeight.w600
                                                       : FontWeight.w500,
                                                   color:
                                                       (position - i).abs() < 0.5

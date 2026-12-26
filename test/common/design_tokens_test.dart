@@ -37,21 +37,21 @@ void main() {
 
   test('card radius token stays aligned with commonCardRadius', () {
     expect(StarRailRadius.card, commonCardRadius);
-    expect(StarRailRadius.button, 24);
-    expect(StarRailRadius.sheetRow, 24);
+    expect(StarRailRadius.button, 16);
+    expect(StarRailRadius.sheetRow, 16);
   });
 
   test('type scale carries the design table sizes and weights', () {
     expect(StarRailType.headlineXl.fontSize, 32);
-    expect(StarRailType.headlineXl.fontWeight, FontWeight.w700);
+    expect(StarRailType.headlineXl.fontWeight, FontWeight.w600);
     expect(StarRailType.headlineLg.fontSize, 24);
-    expect(StarRailType.headlineLg.fontWeight, FontWeight.w700);
+    expect(StarRailType.headlineLg.fontWeight, FontWeight.w600);
     expect(StarRailType.headlineMd.fontSize, 20);
     expect(StarRailType.headlineMd.fontWeight, FontWeight.w600);
     expect(StarRailType.bodyLg.fontSize, 16);
     expect(StarRailType.bodyMd.fontSize, 15);
-    expect(StarRailType.labelSm.fontSize, 13);
-    expect(StarRailType.labelSm.fontWeight, FontWeight.w700);
+    expect(StarRailType.labelSm.fontSize, 12.5);
+    expect(StarRailType.labelSm.fontWeight, FontWeight.w600);
     expect(StarRailType.labelSm.letterSpacing, 0.65);
     expect(
       StarRailType.readout.fontFeatures,
@@ -68,7 +68,7 @@ void main() {
     expect(scaled.titleLarge?.fontSize, 20);
     expect(scaled.bodyLarge?.fontSize, 16);
     expect(scaled.bodyMedium?.fontSize, 15);
-    expect(scaled.labelSmall?.fontSize, 13);
+    expect(scaled.labelSmall?.fontSize, 12.5);
     // The nine rungs T523 filled in, pinned to the values the app
     // already rendered with (Material defaults + the T177 bumps),
     // so completing the ladder changed no pixel.
@@ -87,12 +87,12 @@ void main() {
   });
 
   test('radius ladder covers the theme components (T523)', () {
-    expect(StarRailRadius.fab, 20);
+    expect(StarRailRadius.fab, 16);
     expect(StarRailRadius.dialog, 20);
-    expect(StarRailRadius.groupedCard, 20);
-    expect(StarRailRadius.sheet, 28);
-    expect(StarRailRadius.menu, 16);
-    expect(StarRailRadius.chip, 16);
+    expect(StarRailRadius.groupedCard, 16);
+    expect(StarRailRadius.sheet, 24);
+    expect(StarRailRadius.menu, 14);
+    expect(StarRailRadius.chip, 999);
     expect(StarRailRadius.tooltip, 10);
     expect(StarRailRadius.pill, 999);
   });

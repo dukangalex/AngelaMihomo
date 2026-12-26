@@ -243,28 +243,28 @@ abstract final class PorcelainSurface {
 /// concentric rule (research item 5): nested surfaces step down,
 /// never sideways.
 abstract final class StarRailRadius {
-  static const card = 28.0;
-  static const button = 24.0;
-  static const sheetRow = 24.0;
+  static const card = 20.0;
+  static const button = 16.0;
+  static const sheetRow = 16.0;
 
   /// Floating action button (application.dart theme value, 20).
-  static const fab = 20.0;
+  static const fab = 16.0;
 
   /// Dialogs (application.dart theme value, 20).
   static const dialog = 20.0;
 
   /// Grouped-list cards: ContinuousListItem end caps and the
   /// SectionContainer cards mode (both ship 20).
-  static const groupedCard = 20.0;
+  static const groupedCard = 16.0;
 
   /// Bottom sheet top corners (application.dart theme value, 28).
-  static const sheet = 28.0;
+  static const sheet = 24.0;
 
   /// Popup menus (application.dart theme value, 16).
-  static const menu = 16.0;
+  static const menu = 14.0;
 
   /// Chips (application.dart theme value, 16).
-  static const chip = 16.0;
+  static const chip = 999.0;
 
   /// Tooltips (application.dart theme value, 10).
   static const tooltip = 10.0;
@@ -297,14 +297,14 @@ abstract final class StarRailRadius {
 /// seam 17 (the phone stack layout seats its shells at
 /// 38/29/25 in the 411-wide design).
 abstract final class HomeRadius {
-  static const panelLarge = 44.0;
-  static const innerLarge = 33.0;
-  static const blockLarge = 42.0;
-  static const seamLarge = 19.0;
-  static const panelPhone = 44.0;
-  static const innerPhone = 29.0;
-  static const blockPhone = 36.0;
-  static const seamPhone = 17.0;
+  static const panelLarge = 28.0;
+  static const innerLarge = 20.0;
+  static const blockLarge = 24.0;
+  static const seamLarge = 14.0;
+  static const panelPhone = 26.0;
+  static const innerPhone = 18.0;
+  static const blockPhone = 22.0;
+  static const seamPhone = 13.0;
 
   /// The full-capsule segmented control (rule/global/direct):
   /// fully rounded at every tier.
@@ -322,12 +322,12 @@ abstract final class HomeBodyMetrics {
   // cabin row and dominated the row label — shrunk to an
   // accessory scale; the 78x40 hit zone in _switchZone is
   // unchanged, so the tap target stays larger than the visual).
-  static const switchWidthLarge = 58.0;
-  static const switchHeightLarge = 34.0;
-  static const switchKnobLarge = 28.0;
-  static const switchWidthPhone = 44.0;
-  static const switchHeightPhone = 26.0;
-  static const switchKnobPhone = 20.0;
+  static const switchWidthLarge = 50.0;
+  static const switchHeightLarge = 29.0;
+  static const switchKnobLarge = 23.0;
+  static const switchWidthPhone = 46.0;
+  static const switchHeightPhone = 27.0;
+  static const switchKnobPhone = 21.0;
 
   /// Power well diameter: 132 large tier, 84 phone
   /// (2026-12-12 user ruling: 启动键做大点, reference
@@ -441,13 +441,13 @@ abstract final class StarRailType {
   // and line heights unchanged (fixed seats hold).
   static const headlineXl = TextStyle(
     fontSize: 32,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 40 / 32,
     letterSpacing: -0.4,
   );
   static const headlineLg = TextStyle(
     fontSize: 24,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 32 / 24,
     letterSpacing: -0.3,
   );
@@ -470,8 +470,8 @@ abstract final class StarRailType {
     letterSpacing: 0.15,
   );
   static const labelSm = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0.65, // 0.05em at 13px
   );
 
@@ -484,7 +484,7 @@ abstract final class StarRailType {
   /// source instead of scattering the literal.
   static const double microLabelSize = 12.5;
   static const readout = TextStyle(
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 

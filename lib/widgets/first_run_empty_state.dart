@@ -140,7 +140,7 @@ class _FirstRunEmptyStateState extends State<FirstRunEmptyState>
               widget.title,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.4,
               ),
             ),

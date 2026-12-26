@@ -343,7 +343,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
             style: TextStyle(
               color: color,
               fontSize: StarRailType.bodyMd.fontSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
             ),
           ),
@@ -374,7 +374,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
             style: TextStyle(
               color: Colors.white,
               fontSize: StarRailType.bodyLg.fontSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
               fontFeatures: [FontFeature.tabularFigures()],
             ),
@@ -425,7 +425,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
                     style: TextStyle(
                       color: ink,
                       fontSize: StarRailType.bodyMd.fontSize,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 )

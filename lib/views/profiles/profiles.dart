@@ -633,7 +633,7 @@ double _badgePillWidth(
 }) {
   const badgeStyle = TextStyle(
     fontSize: StarRailType.microLabelSize,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.2,
   );
   return 16 + iconWidth + _textWidth(context, label, badgeStyle);
@@ -1790,7 +1790,7 @@ class _ProfileItemState extends State<ProfileItem> {
                   centerChild: Text(
                     percentText,
                     style: context.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -1989,7 +1989,7 @@ class _ProfileItemState extends State<ProfileItem> {
       fontWeight: FontWeight.w600,
     );
     final expiryStyle = context.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: expiry?.color,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
@@ -2084,7 +2084,7 @@ class _ProfileItemState extends State<ProfileItem> {
                       context,
                       '${(((1 - (usage.ratio ?? 0)).clamp(0.0, 1.0)) * 100).round()}%',
                       context.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     );
@@ -2368,7 +2368,7 @@ class _CurrentProfileBadge extends StatelessWidget {
         style: TextStyle(
           color: colorScheme.onPrimary,
           fontSize: StarRailType.microLabelSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           height: 1.2,
         ),
       ),
@@ -2397,7 +2397,7 @@ class _ManagedProfileBadge extends StatelessWidget {
         style: TextStyle(
           color: colorScheme.onSurfaceVariant,
           fontSize: StarRailType.microLabelSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           height: 1.2,
         ),
       ),
@@ -2438,7 +2438,7 @@ class _ChainProfileBadge extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: StarRailType.microLabelSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               height: 1.2,
             ),
           ),

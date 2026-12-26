@@ -489,7 +489,7 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
                     style: TextStyle(
                       fontSize: titlePainted / scaler,
                       height: 1.15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
                     ),
                   ),

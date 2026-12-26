@@ -456,7 +456,7 @@ class _Verdict extends StatelessWidget {
             natTypeBadge(state.natType),
             style: textTheme.titleSmall?.copyWith(
               color: Colors.white,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),

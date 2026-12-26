@@ -88,7 +88,7 @@ class InfoHeader extends StatelessWidget {
 /// this token as well; inner panels float inside their card rather
 /// than hugging its edge, so the concentric outer-minus-inset value
 /// does not apply to them.
-const double commonCardRadius = 28.0;
+const double commonCardRadius = 20.0;
 
 // Dark cards are glass across the whole zodiac family (surface token
 // at 7% white): any black shadow stack paints a dark blob directly
@@ -282,7 +282,7 @@ class CommonCard extends StatelessWidget {
           padding: const WidgetStatePropertyAll(EdgeInsets.zero),
           shape: WidgetStatePropertyAll(shape),
           iconColor: WidgetStatePropertyAll(context.colorScheme.primary),
-          iconSize: WidgetStateProperty.all(20),
+          iconSize: WidgetStateProperty.all(19),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => getBackgroundColor(context, states),
           ),
@@ -324,7 +324,7 @@ class CommonCard extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0x21FFF0E1), Color(0x00FFF0E1)],
+                    colors: [Color(0x14FFF0E1), Color(0x00FFF0E1)],
                     stops: [0.0, 0.55],
                   ),
                 ),
@@ -337,7 +337,7 @@ class CommonCard extends StatelessWidget {
           // (the blur budget is the bottom bar and
           // the start card).
           Positioned.fill(
-            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.55),
+            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.34),
           ),
         ],
       );

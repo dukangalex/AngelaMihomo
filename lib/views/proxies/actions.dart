@@ -301,7 +301,7 @@ class _ProxyPreviewMenu extends StatelessWidget {
                                 // name wraps, never truncates.
                                 proxy.name,
                                 style: context.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: ink,
                                 ),
                               ),
@@ -310,7 +310,7 @@ class _ProxyPreviewMenu extends StatelessWidget {
                             Text(
                               delayText,
                               style: context.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: delayColor,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),

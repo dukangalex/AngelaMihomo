@@ -1064,7 +1064,7 @@ class ToolRing extends StatelessWidget {
                   value,
                   textAlign: TextAlign.center,
                   style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     height: 1.1,
                   ),
                 ),

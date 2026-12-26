@@ -218,7 +218,7 @@ class SpineScale extends StatelessWidget {
         Text(
           '${(remaining * 100).round()}%',
           style: context.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

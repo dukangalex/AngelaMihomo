@@ -230,7 +230,9 @@ class ZodiacVariant {
       // bright artwork (T175).
       surface: surfaceSolid,
       onSurface: textPrimary,
-      onSurfaceVariant: textSecondary,
+      onSurfaceVariant: brightness == Brightness.dark
+          ? Color.lerp(textSecondary, surfaceSolid, 0.22)!
+          : textSecondary,
       surfaceDim: Color.alphaBlend(const Color(0x14000000), base),
       surfaceBright: surfaceSolid,
       surfaceContainerLowest: brightness == Brightness.light
@@ -546,9 +548,7 @@ SwitchThemeData zodiacSwitchTheme(
     thumbColor: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.disabled)) return null;
       if (states.contains(WidgetState.selected)) {
-        return variant == null
-            ? colorScheme.onPrimary
-            : _zodiacSwitchOnThumb(variant);
+        return isLight ? Colors.white : const Color(0xFFF6F1FA);
       }
       return isLight ? Colors.white : colorScheme.onSurfaceVariant;
     }),

@@ -592,7 +592,7 @@ class _GroupTabChipState extends State<_GroupTabChip>
                         style: widget.style?.copyWith(
                           color: textColor,
                           fontWeight: t > 0.5
-                              ? FontWeight.w700
+                              ? FontWeight.w600
                               : FontWeight.w500,
                         ),
                       ),

@@ -379,7 +379,7 @@ class _Overview extends StatelessWidget {
               Text(
                 total.showValue,
                 style: context.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   height: 1.1,
                 ),
               ),
@@ -559,7 +559,7 @@ class _RuleCard extends StatelessWidget {
               centerChild: Text(
                 _percent(ratio),
                 style: context.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -1017,7 +1017,7 @@ class _HostDetailState extends State<_HostDetail> {
                   Text(
                     _bytes(result?.total ?? 0),
                     style: context.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(

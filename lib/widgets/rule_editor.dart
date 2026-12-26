@@ -254,7 +254,7 @@ Future<String?> pickRuleTarget(
                   ruleTargetLabel(option),
                   style: routeContext.textTheme.bodyLarge?.copyWith(
                     fontWeight: option == value
-                        ? FontWeight.w700
+                        ? FontWeight.w600
                         : FontWeight.w400,
                   ),
                 ),
@@ -299,7 +299,7 @@ Future<String?> pickRuleOption(
                         option,
                         style: routeContext.textTheme.bodyLarge?.copyWith(
                           fontWeight: option == value
-                              ? FontWeight.w700
+                              ? FontWeight.w600
                               : FontWeight.w400,
                         ),
                       ),

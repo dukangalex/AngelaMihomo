@@ -239,7 +239,7 @@ class _IconSweepProgressState extends State<IconSweepProgress>
                 widget.done ? '100' : '$percent',
                 style: const TextStyle(
                   fontSize: 30,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -1.2,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
@@ -248,7 +248,7 @@ class _IconSweepProgressState extends State<IconSweepProgress>
                 '%',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),

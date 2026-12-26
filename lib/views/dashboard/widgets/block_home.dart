@@ -4677,7 +4677,7 @@ class _PieceContent extends StatelessWidget {
       text ?? '—',
       design,
       text != null ? palette.valueColor : ink.aux,
-      weight: FontWeight.w800,
+      weight: FontWeight.w600,
       align: align,
       figure: true,
     );
@@ -4810,7 +4810,7 @@ class _PieceContent extends StatelessWidget {
                             data.statusValue,
                             62,
                             statusColor,
-                            weight: FontWeight.w800,
+                            weight: FontWeight.w600,
                           ),
                         ),
                         // User ruling 2026-12-25: the
@@ -4904,7 +4904,7 @@ class _PieceContent extends StatelessWidget {
                             data.statusValue,
                             stack ? 30 * f : (tall ? 22 : 23),
                             statusColor,
-                            weight: FontWeight.w800,
+                            weight: FontWeight.w600,
                           ),
                         ),
                         // User ruling 2026-12-25: hint
@@ -5006,7 +5006,7 @@ class _PieceContent extends StatelessWidget {
     on ? switchOnWord : switchOffWord,
     size,
     on ? palette.valueColor : ink.off,
-    weight: FontWeight.w700,
+    weight: FontWeight.w600,
     align: align,
   );
 
@@ -5039,7 +5039,7 @@ class _PieceContent extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: _fit(label, 46, labelColor, weight: FontWeight.w700),
+                child: _fit(label, 46, labelColor, weight: FontWeight.w600),
               ),
               _stateWord(data.tunOn, 32),
               SizedBox(width: u(16)),
@@ -5069,7 +5069,7 @@ class _PieceContent extends StatelessWidget {
                   label,
                   pair ? (tall ? 19 : 17.5) : 20,
                   labelColor,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
                   // Short switch row (2026-12-25):
                   // the long locale label shows
                   // whole below the micro floor
@@ -5119,7 +5119,7 @@ class _PieceContent extends StatelessWidget {
                   data.sysProxyLabel,
                   46,
                   labelColor,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
                 ),
               ),
               _stateWord(data.sysProxyOn, 32),
@@ -5148,7 +5148,7 @@ class _PieceContent extends StatelessWidget {
                   data.sysProxyLabel,
                   pair ? (tall ? 19 : 17.5) : 20,
                   labelColor,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
                   minDesign: pair ? 7 : null,
                 ),
               ),
@@ -5198,7 +5198,7 @@ class _PieceContent extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _fit(label, 36, ink.title, weight: FontWeight.w700),
+                  child: _fit(label, 36, ink.title, weight: FontWeight.w600),
                 ),
                 ink.iconWidget(Icons.chevron_right, 34, ink.off),
               ],
@@ -5249,7 +5249,7 @@ class _PieceContent extends StatelessWidget {
                           label,
                           16,
                           ink.title,
-                          weight: FontWeight.w700,
+                          weight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -5353,7 +5353,7 @@ class _PieceContent extends StatelessWidget {
                 label,
                 desktop ? 34 : 16,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
               ),
             ),
             ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
@@ -5393,7 +5393,7 @@ class _PieceContent extends StatelessWidget {
                     data.modeLabel,
                     desktop ? 46 : 20,
                     ink.title,
-                    weight: FontWeight.w700,
+                    weight: FontWeight.w600,
                   ),
                 ),
                 ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
@@ -5441,7 +5441,7 @@ class _PieceContent extends StatelessWidget {
                   ? const Color(0xFF14202E)
                   : const Color(0xFFFFFFFF))
             : ink.aux,
-        weight: selected ? FontWeight.w700 : FontWeight.w600,
+        weight: selected ? FontWeight.w600 : FontWeight.w600,
       ),
       labelPadding: u(6),
       hint: data.modeLongPressHint.isEmpty ? null : data.modeLongPressHint,
@@ -5482,14 +5482,14 @@ class _PieceContent extends StatelessWidget {
               SizedBox(width: u(22)),
               _fit(data.groupLabel, 34, ink.aux, weight: FontWeight.w500),
               SizedBox(width: u(14)),
-              _fit('·', 34, ink.off, weight: FontWeight.w700),
+              _fit('·', 34, ink.off, weight: FontWeight.w600),
               SizedBox(width: u(14)),
               Expanded(
                 child: _fit(
                   data.groupName,
                   42,
                   ink.title,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   sensitive: true,
                   maxLines: 2,
                   // Two wrapped lines clear the 98 seat
@@ -5525,14 +5525,14 @@ class _PieceContent extends StatelessWidget {
             SizedBox(width: u(8)),
             _fit(data.groupLabel, 12.5, ink.aux, weight: FontWeight.w500),
             SizedBox(width: u(5)),
-            _fit('·', 12.5, ink.off, weight: FontWeight.w700),
+            _fit('·', 12.5, ink.off, weight: FontWeight.w600),
             SizedBox(width: u(5)),
             Expanded(
               child: _fit(
                 data.groupName,
                 15,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 sensitive: true,
                 maxLines: 3,
                 minDesign: 8,
@@ -5617,7 +5617,7 @@ class _PieceContent extends StatelessWidget {
           PrivacyMask.mask(text),
           textAlign: TextAlign.center,
           style: ink
-              .style(16, ink.title, weight: FontWeight.w700)
+              .style(16, ink.title, weight: FontWeight.w600)
               .copyWith(height: 1.2),
         ),
       );
@@ -5673,7 +5673,7 @@ class _PieceContent extends StatelessWidget {
                   value,
                   18,
                   palette.valueColor,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   figure: true,
                   align: TextAlign.center,
                   sensitive: valueSensitive,
@@ -5758,7 +5758,7 @@ class _PieceContent extends StatelessWidget {
                         label,
                         16,
                         ink.title,
-                        weight: FontWeight.w700,
+                        weight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -5782,7 +5782,7 @@ class _PieceContent extends StatelessWidget {
                   value,
                   20,
                   palette.valueColor,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   figure: true,
                   sensitive: valueSensitive,
                   maxLines: 2,
@@ -5892,7 +5892,7 @@ class _PieceContent extends StatelessWidget {
             value,
             48,
             palette.valueColor,
-            weight: FontWeight.w800,
+            weight: FontWeight.w600,
             figure: true,
             sensitive: valueSensitive,
             maxLines: 2,
@@ -5965,7 +5965,7 @@ class _PieceContent extends StatelessWidget {
                     data.intranetValue,
                     54,
                     palette.valueColor,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w600,
                     align: TextAlign.center,
                     figure: true,
                     sensitive: true,
@@ -6018,7 +6018,7 @@ class _PieceContent extends StatelessWidget {
                 data.intranetValue,
                 54,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 align: TextAlign.end,
                 figure: true,
                 sensitive: true,
@@ -6066,7 +6066,7 @@ class _PieceContent extends StatelessWidget {
         data.intranetValue,
         19,
         palette.valueColor,
-        weight: FontWeight.w800,
+        weight: FontWeight.w600,
         figure: true,
         sensitive: true,
         maxLines: 2,
@@ -6112,7 +6112,7 @@ class _PieceContent extends StatelessWidget {
                 value,
                 valueSize,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 figure: true,
                 align: TextAlign.end,
                 sensitive: valueSensitive,
@@ -6203,7 +6203,7 @@ class _PieceContent extends StatelessWidget {
                   value,
                   valueSize,
                   palette.valueColor,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   align: TextAlign.center,
                   figure: true,
                   maxLines: 2,
@@ -6275,7 +6275,7 @@ class _PieceContent extends StatelessWidget {
         value,
         valueSize,
         palette.valueColor,
-        weight: FontWeight.w800,
+        weight: FontWeight.w600,
         figure: true,
         maxLines: 2,
         minDesign: valueSize * 0.52,
@@ -6301,7 +6301,7 @@ class _PieceContent extends StatelessWidget {
           data.testingLabel,
           design,
           palette.valueColor,
-          weight: FontWeight.w800,
+          weight: FontWeight.w600,
         ),
         valueChild: data.nodeDelay == null
             ? null
@@ -6309,7 +6309,7 @@ class _PieceContent extends StatelessWidget {
                 data.nodeDelay!,
                 design,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 figure: true,
               ),
       ),
@@ -6336,14 +6336,14 @@ class _PieceContent extends StatelessWidget {
                 SizedBox(width: u(24)),
                 _fit(data.speedTestLabel, 34, ink.aux, weight: FontWeight.w500),
                 SizedBox(width: u(14)),
-                _fit('·', 34, ink.off, weight: FontWeight.w700),
+                _fit('·', 34, ink.off, weight: FontWeight.w600),
                 SizedBox(width: u(14)),
                 Expanded(
                   child: _fit(
                     data.nodeName,
                     44,
                     ink.title,
-                    weight: FontWeight.w700,
+                    weight: FontWeight.w600,
                     emoji: true,
                     sensitive: true,
                     maxLines: 2,
@@ -6390,14 +6390,14 @@ class _PieceContent extends StatelessWidget {
             SizedBox(width: u(8)),
             _fit(data.speedTestLabel, 12.5, ink.aux, weight: FontWeight.w500),
             SizedBox(width: u(5)),
-            _fit('·', 12.5, ink.off, weight: FontWeight.w700),
+            _fit('·', 12.5, ink.off, weight: FontWeight.w600),
             SizedBox(width: u(5)),
             Expanded(
               child: _fit(
                 data.nodeName,
                 16,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 emoji: true,
                 sensitive: true,
                 maxLines: 3,
@@ -6532,7 +6532,7 @@ extension _PieceContentBlocks on _PieceContent {
                   data.trendLabel,
                   34,
                   ink.title,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
                 ),
               ),
               // Desktop polish (2026-12-20): today's
@@ -6543,7 +6543,7 @@ extension _PieceContentBlocks on _PieceContent {
                 data.todayTrafficValue,
                 34,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 figure: true,
               ),
               SizedBox(width: u(10)),
@@ -6602,7 +6602,7 @@ extension _PieceContentBlocks on _PieceContent {
         SizedBox(width: u(7)),
         Text(
           zodiacGuardianSignName(data.activeZodiac, locale),
-          style: ink.style(nameSize, ink.title, weight: FontWeight.w700),
+          style: ink.style(nameSize, ink.title, weight: FontWeight.w600),
         ),
       ],
     );
@@ -6827,7 +6827,7 @@ extension _PieceContentBlocks on _PieceContent {
                   zodiacGuardianSignName(data.activeZodiac, locale),
                   nameSize,
                   ink.title,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                 ),
               ),
               SizedBox(width: u(wide ? 18 : 8)),
@@ -6855,7 +6855,7 @@ extension _PieceContentBlocks on _PieceContent {
               capsuleText,
               capsuleSize,
               ink.title,
-              weight: FontWeight.w700,
+              weight: FontWeight.w600,
               figure: true,
               // Same full-display floor as the
               // compact seat (2026-12-24 audit):
@@ -7053,7 +7053,7 @@ extension _PieceContentBlocks on _PieceContent {
                 zodiacGuardianSignName(data.activeZodiac, locale),
                 m(26),
                 ink.title,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 // Long sign names (Sagittarius)
                 // show whole in the info column
                 // below the shrink floor rather
@@ -7086,7 +7086,7 @@ extension _PieceContentBlocks on _PieceContent {
             capsuleText,
             m(12),
             ink.title,
-            weight: FontWeight.w700,
+            weight: FontWeight.w600,
             figure: true,
             // Combined24: the date shows whole in
             // the narrow info column — it may reduce
@@ -7237,7 +7237,7 @@ extension _PieceContentBlocks on _PieceContent {
                   zodiacGuardianSignName(data.activeZodiac, locale),
                   16,
                   ink.title,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                 ),
               ),
             ],
@@ -7256,7 +7256,7 @@ extension _PieceContentBlocks on _PieceContent {
                 capsuleText,
                 10.5,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 figure: true,
                 minDesign: 7.5,
               ),
@@ -7314,7 +7314,7 @@ extension _PieceContentBlocks on _PieceContent {
   /// silently re-inflates a three-line name and the
   /// fixed seat overflows.
   TextStyle _nameStyle(double design) {
-    final style = ink.style(design, ink.title, weight: FontWeight.w800);
+    final style = ink.style(design, ink.title, weight: FontWeight.w600);
     if (design * ink.fontScale >= 12.5) return style;
     return style.copyWith(fontSize: design * ink.fontScale * ink.scale);
   }
@@ -7361,7 +7361,7 @@ extension _PieceContentBlocks on _PieceContent {
         data.subscriptionName,
         size,
         ink.title,
-        weight: FontWeight.w800,
+        weight: FontWeight.w600,
         maxWidth: avail,
         maxLines: maxLines,
         nameStyle: true,
@@ -7377,7 +7377,7 @@ extension _PieceContentBlocks on _PieceContent {
       data.subscriptionName,
       floor,
       ink.title,
-      weight: FontWeight.w800,
+      weight: FontWeight.w600,
       maxWidth: avail,
       maxLines: maxLines,
       nameStyle: true,
@@ -7426,7 +7426,7 @@ extension _PieceContentBlocks on _PieceContent {
                 value,
                 12.5,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
               ).width /
               ink.scale;
       ratesW =
@@ -7492,7 +7492,7 @@ extension _PieceContentBlocks on _PieceContent {
             data.subscriptionName,
             20,
             ink.title,
-            weight: FontWeight.w800,
+            weight: FontWeight.w600,
           ).width /
           ink.scale;
       if (nameW + 10 + ratesW > availW - 58) {
@@ -7736,7 +7736,7 @@ extension _PieceContentBlocks on _PieceContent {
         text,
         size,
         palette.valueColor,
-        weight: FontWeight.w700,
+        weight: FontWeight.w600,
         wrap: true,
       ),
     );
@@ -7787,7 +7787,7 @@ extension _PieceContentBlocks on _PieceContent {
                 value,
                 hasUsage ? 15 : 24,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 figure: true,
                 wrap: true,
               ),
@@ -7843,7 +7843,7 @@ extension _PieceContentBlocks on _PieceContent {
                     '·',
                     12.5,
                     ink.off,
-                    weight: FontWeight.w700,
+                    weight: FontWeight.w600,
                     wrap: true,
                   ),
                 ),
@@ -7922,7 +7922,7 @@ extension _PieceContentBlocks on _PieceContent {
                     data.remainingValue!,
                     tier2 ? 18 : 20,
                     palette.valueColor,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w600,
                     figure: true,
                     wrap: true,
                   ),
@@ -8094,7 +8094,7 @@ extension _PieceContentBlocks on _PieceContent {
                 value,
                 hasUsage ? 40 : 58,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 figure: true,
                 wrap: true,
               ),
@@ -8151,7 +8151,7 @@ extension _PieceContentBlocks on _PieceContent {
                 SizedBox(width: u(14)),
               ],
               if (data.subscriptionBadge != null) ...[
-                _fit('·', 28, ink.off, weight: FontWeight.w700),
+                _fit('·', 28, ink.off, weight: FontWeight.w600),
                 SizedBox(width: u(14)),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: u(160)),
@@ -8225,7 +8225,7 @@ extension _PieceContentBlocks on _PieceContent {
                     data.remainingValue!,
                     50,
                     palette.valueColor,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w600,
                     figure: true,
                     wrap: true,
                   ),

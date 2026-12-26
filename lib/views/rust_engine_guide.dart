@@ -98,7 +98,7 @@ class RustEngineGuidePage extends StatelessWidget {
                       '${i + 1}',
                       style: context.textTheme.labelMedium?.copyWith(
                         color: scheme.onPrimary,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -122,7 +122,7 @@ class RustEngineGuidePage extends StatelessWidget {
         label,
         style: context.textTheme.labelMedium?.copyWith(
           color: scheme.onPrimaryContainer,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -143,7 +143,7 @@ class RustEngineGuidePage extends StatelessWidget {
                 text: '$label：',
                 style: bodyStyle?.copyWith(
                   color: mint,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               TextSpan(text: text, style: bodyStyle),
@@ -198,7 +198,7 @@ class RustEngineGuidePage extends StatelessWidget {
                   Text(
                     l10n.rustEngineSwitch,
                     style: context.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 14),

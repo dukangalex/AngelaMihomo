@@ -98,11 +98,11 @@ class CapsuleTabBar extends ConsumerWidget {
   /// Mirrored as floatingBottomBarHeight in
   /// common/constant.dart, where the reserve height
   /// is computed; keep the two in step.
-  static const double barHeight = 62;
+  static const double barHeight = 58;
 
   /// Desktop dock capsule height (mirrored as
   /// floatingDockBarHeight in common/constant.dart).
-  static const double dockBarHeight = 68;
+  static const double dockBarHeight = 64;
 
   /// Bottom gap between the capsule and the screen
   /// edge (before the safe-area inset is honoured;
@@ -267,7 +267,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
     final labelPainter = TextPainter(
       text: TextSpan(
         text: selected.label.localizedName,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
       ),
       textDirection: Directionality.of(context),
     )..layout();
@@ -634,7 +634,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                                     style: TextStyle(
                                                       fontSize: 12.5,
                                                       fontWeight:
-                                                          FontWeight.w700,
+                                                          FontWeight.w600,
                                                       color: ink,
                                                     ),
                                                   ),
@@ -750,7 +750,7 @@ class _CapsuleFace extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: selected
-                            ? FontWeight.w700
+                            ? FontWeight.w600
                             : FontWeight.w500,
                         color: selected ? ink : idle,
                       ),

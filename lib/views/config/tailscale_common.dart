@@ -538,7 +538,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                           style: TextStyle(
                             fontSize: 12.5,
                             height: 1.15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: dotColor,
                           ),
                         ),

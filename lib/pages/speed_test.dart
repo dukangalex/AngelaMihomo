@@ -957,7 +957,7 @@ class _SpeedGauge extends StatelessWidget {
     final labelStyle = (context.textTheme.labelLarge ?? const TextStyle())
         .copyWith(
           fontSize: size / 20,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: colorScheme.outline.withValues(alpha: 0.75),
         );
 

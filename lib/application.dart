@@ -215,11 +215,31 @@ class ApplicationState extends ConsumerState<Application>
         color: colorScheme.outlineVariant.withValues(
           alpha: isLight ? 0.45 : 0.25,
         ),
-        thickness: 1,
-        space: 1,
+        thickness: 0.5,
+        space: 0.5,
       ),
       inputDecorationTheme: _inputDecorationTheme(colorScheme),
       switchTheme: zodiacSwitchTheme(colorScheme, zodiac.variant),
+      iconTheme: IconThemeData(
+        size: 21,
+        color: colorScheme.onSurfaceVariant,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: colorScheme.onSurfaceVariant,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        minVerticalPadding: 10,
+        titleTextStyle: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: colorScheme.onSurface,
+          letterSpacing: 0.1,
+        ),
+        subtitleTextStyle: TextStyle(
+          fontSize: 12.5,
+          height: 1.45,
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
       chipTheme: ChipThemeData(
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.chip)),
