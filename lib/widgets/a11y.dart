@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:angelamihomo/common/privacy_mask.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,6 +230,18 @@ class ShrinkWrapText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Privacy mode: the default rendering masks like MaskedText
+    // (combined36 regression: connection/trajectory rows moved
+    // to this seat and leaked host/IP). Builder seats render
+    // through EmojiText/MaskedText, which mask themselves.
+    return ValueListenableBuilder<bool>(
+      valueListenable: PrivacyMask.enabled,
+      builder: (context, _, _) => _buildMasked(context),
+    );
+  }
+
+  Widget _buildMasked(BuildContext context) {
+    final displayText = builder != null ? text : PrivacyMask.mask(text);
     return LayoutBuilder(
       builder: (context, constraints) {
         final effective = DefaultTextStyle.of(context).style.merge(style);
@@ -239,10 +252,10 @@ class ShrinkWrapText extends StatelessWidget {
         );
         var size = baseSize;
         var wrapped = false;
-        if (constraints.maxWidth.isFinite && text.isNotEmpty) {
+        if (constraints.maxWidth.isFinite && displayText.isNotEmpty) {
           final painter = TextPainter(
             text: TextSpan(
-              text: text,
+              text: displayText,
               style: effective.copyWith(fontSize: baseSize),
             ),
             textDirection: Directionality.of(context),
@@ -271,7 +284,7 @@ class ShrinkWrapText extends StatelessWidget {
                 bool fits(double candidate) {
                   final p = TextPainter(
                     text: TextSpan(
-                      text: text,
+                      text: displayText,
                       style: effective.copyWith(fontSize: candidate),
                     ),
                     textDirection: Directionality.of(context),
@@ -295,7 +308,7 @@ class ShrinkWrapText extends StatelessWidget {
         final resolved = effective.copyWith(fontSize: size);
         if (builder != null) return builder!(resolved, wrapped);
         return Text(
-          text,
+          displayText,
           style: resolved,
           textAlign: textAlign,
           softWrap: true,
