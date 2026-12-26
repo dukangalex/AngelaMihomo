@@ -2367,6 +2367,8 @@
   "storageCatIconCache": "图标缓存",
   "storageCatTemp": "临时文件",
   "storageCatGeo": "Geo 数据",
+  "storageCatSnapshots": "恢复快照遗留",
+  "storageCatOther": "其他数据",
   "clearCache": "清理缓存",
   "storageCleared": "已释放 {size}",
   "storageClearing": "清理中…",

@@ -2367,6 +2367,8 @@
   "storageCatIconCache": "アイコンキャッシュ",
   "storageCatTemp": "一時ファイル",
   "storageCatGeo": "Geo データ",
+  "storageCatSnapshots": "復旧スナップショット",
+  "storageCatOther": "その他のデータ",
   "clearCache": "キャッシュを消去",
   "storageCleared": "{size} を解放しました",
   "storageClearing": "消去中…",

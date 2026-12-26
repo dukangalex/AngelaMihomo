@@ -2367,6 +2367,8 @@
   "storageCatIconCache": "کش نمادها",
   "storageCatTemp": "فایل‌های موقت",
   "storageCatGeo": "داده geo",
+  "storageCatSnapshots": "نسخه‌های بازیابی",
+  "storageCatOther": "داده‌های دیگر",
   "clearCache": "پاک‌سازی کش",
   "storageCleared": "{size} آزاد شد",
   "storageClearing": "در حال پاک‌سازی…",
