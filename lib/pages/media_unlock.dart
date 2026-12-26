@@ -1249,8 +1249,7 @@ class _MediaBatchSheetState extends ConsumerState<_MediaBatchSheet> {
                                 widget.byPlatform
                                     ? item.platform.defaultName
                                     : item.name,
-                                // T492: two lines in full.
-                                maxLines: 2,
+                                // T492: full wrap, no cap.
                                 style: context.textTheme.bodyMedium,
                               ),
                             ),

@@ -274,7 +274,14 @@ class _LogsViewState extends ConsumerState<LogsView>
   void _initLogs() async {
     if (!mounted) return;
     clashCore.startLog();
-    final history = await clashCore.getLogs();
+    // Core may be stopped/unreachable when the page opens;
+    // history is best-effort, never an unhandled timeout.
+    final List<Log> history;
+    try {
+      history = await clashCore.getLogs();
+    } catch (_) {
+      return;
+    }
     if (!mounted) return;
     if (history.isNotEmpty) {
       ref.read(logsProvider.notifier).mergeHistory(history);
@@ -725,12 +732,24 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
           TextSpan(text: parts.first),
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: InkWell(
+            child: Semantics(
+              button: true,
+              label: level.label,
               onTap: widget.onAdjustLevel,
-              borderRadius: BorderRadius.circular(4),
-              child: Text(
-                '「 ${level.label} 」',
-                style: style?.copyWith(color: context.colorScheme.primary),
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 0,
+                  child: InkWell(
+                    onTap: widget.onAdjustLevel,
+                    borderRadius: BorderRadius.circular(4),
+                    child: Text(
+                      '「 ${level.label} 」',
+                      style: style?.copyWith(
+                        color: context.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1080,14 +1099,28 @@ class _LogRow extends StatelessWidget {
         type: MaterialType.transparency,
         child: GestureHintTooltip(
           message: appLocalizations.gestureHintCopy,
-          child: InkWell(
+          child: Semantics(
+            button: true,
+            label: appLocalizations.logs,
             onTap: onTap,
-            onLongPress: onCopy,
-            onSecondaryTap: onCopy,
-            hoverColor: colors.hover,
-            child: expanded
-                ? _buildDetails(context)
-                : Padding(padding: metrics.rowPadding, child: _buildLine()),
+            selected: expanded,
+            child: ExcludeSemantics(
+              child: ExpandedHitArea(
+                minWidth: 0,
+                child: InkWell(
+                  onTap: onTap,
+                  onLongPress: onCopy,
+                  onSecondaryTap: onCopy,
+                  hoverColor: colors.hover,
+                  child: expanded
+                      ? _buildDetails(context)
+                      : Padding(
+                          padding: metrics.rowPadding,
+                          child: _buildLine(),
+                        ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -1215,31 +1248,44 @@ class _NewLogsPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return Material(
-      color: scheme.secondaryContainer,
-      elevation: 2,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              Icon(
-                Icons.arrow_upward_rounded,
-                size: 14,
-                color: scheme.onSecondaryContainer,
-              ),
-              Text(
-                appLocalizations.newLogsCount(count),
-                style: context.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSecondaryContainer,
+    return Semantics(
+      button: true,
+      label: appLocalizations.newLogsCount(count),
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: Material(
+            color: scheme.secondaryContainer,
+            elevation: 2,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Icon(
+                      Icons.arrow_upward_rounded,
+                      size: 14,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                    Text(
+                      appLocalizations.newLogsCount(count),
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -218,8 +218,12 @@ class _StarPoint extends StatelessWidget {
             height: 9,
             decoration: BoxDecoration(shape: BoxShape.circle, color: color),
           );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return A11yTapTarget(
+      label: entry.hasDelay
+          ? '${entry.proxy.name} ${entry.delay} ms'
+          : entry.proxy.name,
+      selected: isCurrent,
+      expandHitArea: true,
       onTap: onTap,
       child: SizedBox(
         width: 44,
@@ -382,8 +386,9 @@ class CurrentStarRow extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            A11yTapTarget(
+              label: '${appLocalizations.speedTest} $delayText',
+              expandHitArea: true,
               onTap: member == null
                   ? null
                   : () => proxyDelayTest(member, group.testUrl),

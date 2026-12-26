@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 
+import 'a11y.dart';
 import 'text.dart';
 
 class CommonChip extends StatelessWidget {
@@ -50,7 +51,8 @@ class CommonChip extends StatelessWidget {
       color: focusedColor,
       labelPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 4),
       clipBehavior: Clip.antiAlias,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      // 48dp hit seat; the painted chip is unchanged.
+      materialTapTargetSize: MaterialTapTargetSize.padded,
       // T647 m5: no callback = no delete cross, not a dead one.
       onDeleted: onPressed,
       labelStyle: labelStyle,
@@ -208,55 +210,61 @@ class _ActionChipState extends State<_ActionChip> {
     return Semantics(
       button: true,
       container: true,
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Focus(
-          onFocusChange: _handleFocusChange,
-          onKeyEvent: _handleKeyEvent,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _handleTap,
-              onTapDown: (_) => _setPressed(true),
-              onTapUp: (_) => _setPressed(false),
-              onTapCancel: () => _setPressed(false),
-              child: AnimatedScale(
-                // Press feedback (2026-12-12 sync-motion batch):
-                // a subtle squish under the finger, Apple-style;
-                // instant under reduced motion.
-                scale: _pressed ? 0.96 : 1,
-                duration: context.motionDuration(
-                  const Duration(milliseconds: 120),
-                ),
-                curve: AppCurves.standard,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: _pressed
-                        ? Color.alphaBlend(
-                            colorScheme.onSurface.withValues(alpha: 0.1),
-                            background,
-                          )
-                        : background,
-                    shape: shape.copyWith(side: BorderSide.none),
-                  ),
-                  child: ClipPath(
-                    clipper: ShapeBorderClipper(shape: shape),
+      label: widget.label,
+      onTap: widget.onPressed == null ? null : _handleTap,
+      child: ExcludeSemantics(
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Focus(
+            onFocusChange: _handleFocusChange,
+            onKeyEvent: _handleKeyEvent,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: ExpandedHitArea(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _handleTap,
+                  onTapDown: (_) => _setPressed(true),
+                  onTapUp: (_) => _setPressed(false),
+                  onTapCancel: () => _setPressed(false),
+                  child: AnimatedScale(
+                    // Press feedback (2026-12-12 sync-motion batch):
+                    // a subtle squish under the finger, Apple-style;
+                    // instant under reduced motion.
+                    scale: _pressed ? 0.96 : 1,
+                    duration: context.motionDuration(
+                      const Duration(milliseconds: 120),
+                    ),
+                    curve: AppCurves.standard,
                     child: DecoratedBox(
-                      decoration: border,
-                      child: DecoratedBox(
-                        decoration: border,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 8 + density,
-                          ).add(shape.dimensions),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: _minContentHeight,
+                      decoration: ShapeDecoration(
+                        color: _pressed
+                            ? Color.alphaBlend(
+                                colorScheme.onSurface.withValues(alpha: 0.1),
+                                background,
+                              )
+                            : background,
+                        shape: shape.copyWith(side: BorderSide.none),
+                      ),
+                      child: ClipPath(
+                        clipper: ShapeBorderClipper(shape: shape),
+                        child: DecoratedBox(
+                          decoration: border,
+                          child: DecoratedBox(
+                            decoration: border,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8 + density,
+                              ).add(shape.dimensions),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: _minContentHeight,
+                                ),
+                                child: content,
+                              ),
                             ),
-                            child: content,
                           ),
                         ),
                       ),

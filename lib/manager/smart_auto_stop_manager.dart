@@ -41,6 +41,11 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
     }
     _initNativeNetworkListener();
     _syncSmartStopped();
+    // Registered exactly once here (c31 audit): these used
+    // to live in didChangeDependencies, which re-runs on
+    // every dependency change and stacked duplicate
+    // listenManual subscriptions each time.
+    _registerListeners();
   }
 
   void _syncSmartStopped() async {
@@ -50,7 +55,9 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
       if (mounted) {
         ref.read(isSmartStoppedProvider.notifier).set(isStopped);
       }
-    } catch (_) {}
+    } catch (e) {
+      commonPrint.warn('Smart Auto Stop: sync state error: $e');
+    }
   }
 
   void _initNativeNetworkListener() {
@@ -62,9 +69,7 @@ class _SmartAutoStopManagerState extends ConsumerState<SmartAutoStopManager> {
     service?.addNativeEventCallback(_nativeEventCallback);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void _registerListeners() {
     ref.listenManual(vpnSettingProvider, (prev, next) {
       if (prev?.smartAutoStop != next.smartAutoStop ||
           prev?.smartAutoStopNetworks != next.smartAutoStopNetworks) {

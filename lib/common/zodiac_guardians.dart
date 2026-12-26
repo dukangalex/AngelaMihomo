@@ -315,6 +315,14 @@ const _monthAbbrRu = [
   'дек',
 ];
 
+// Persian has no standard Gregorian month abbreviations,
+// and the full names ('21 مارس - 19 آوریل') clip the date
+// capsule at phone widths even at the shrink floor
+// (zodiac_date_fulltext_audit_test, fa phone cases), so fa
+// uses the numeric day/month form; the dates stay the same
+// Gregorian span every other locale shows. fa previously
+// fell through to the English abbreviations.
+
 /// One date of a sign's span in [locale]'s convention, hand-rolled so
 /// the plate never depends on intl date-symbol data being loaded.
 String _zodiacDate(int month, int day, Locale locale) {
@@ -326,6 +334,8 @@ String _zodiacDate(int month, int day, Locale locale) {
       return '$month월 $day일';
     case 'ru':
       return '$day ${_monthAbbrRu[month - 1]}';
+    case 'fa':
+      return '$day/$month';
     default:
       return '${_monthAbbrEn[month - 1]} $day';
   }

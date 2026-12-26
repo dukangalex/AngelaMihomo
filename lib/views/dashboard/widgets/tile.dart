@@ -92,8 +92,7 @@ class DashboardTileCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       info.label,
-                      // T492: tile titles get two lines in full.
-                      maxLines: 2,
+                      // T492: tile titles get full wrap, no cap.
                       style: context.textTheme.labelSmall?.copyWith(
                         color:
                             tokens?.textSecondary ??
@@ -250,8 +249,7 @@ class DashboardChip extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            // T492: chip labels get two lines in full.
-            maxLines: 2,
+            // T492: chip labels get full wrap, no cap.
             style: context.textTheme.labelSmall?.copyWith(color: primary),
           ),
         ),
@@ -269,15 +267,25 @@ class DashboardChip extends StatelessWidget {
       );
     }
 
-    return Material(
-      color: primary.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: content,
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: Material(
+            color: primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: content,
+              ),
+            ),
+          ),
         ),
       ),
     );

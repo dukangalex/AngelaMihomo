@@ -393,46 +393,65 @@ class _PreviewMenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasChildren = item.children != null && item.children!.isNotEmpty;
     final enabled = hasChildren || item.onPressed != null;
-    return InkWell(
-      onTap: !enabled
-          ? null
-          : () {
+    return Semantics(
+      button: true,
+      label: item.label,
+      onTap: enabled
+          ? () {
               if (hasChildren) {
                 onFallbackToContextMenu();
-                return;
+              } else {
+                Navigator.of(context).pop();
+                item.onPressed?.call();
               }
-              Navigator.of(context).pop();
-              item.onPressed?.call();
-            },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        child: Row(
-          children: [
-            if (item.icon != null) ...[
-              Icon(
-                item.icon,
-                size: 19,
-                color: enabled ? ink : ink.withValues(alpha: 0.4),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: Text(
-                item.label,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  color: enabled ? ink : ink.withValues(alpha: 0.4),
-                ),
+            }
+          : null,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
+            onTap: !enabled
+                ? null
+                : () {
+                    if (hasChildren) {
+                      onFallbackToContextMenu();
+                      return;
+                    }
+                    Navigator.of(context).pop();
+                    item.onPressed?.call();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              child: Row(
+                children: [
+                  if (item.icon != null) ...[
+                    Icon(
+                      item.icon,
+                      size: 19,
+                      color: enabled ? ink : ink.withValues(alpha: 0.4),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        color: enabled ? ink : ink.withValues(alpha: 0.4),
+                      ),
+                    ),
+                  ),
+                  if (item.trailing != null) item.trailing!,
+                  if (hasChildren)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: ink.withValues(alpha: 0.4),
+                    ),
+                ],
               ),
             ),
-            if (item.trailing != null) item.trailing!,
-            if (hasChildren)
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: ink.withValues(alpha: 0.4),
-              ),
-          ],
+          ),
         ),
       ),
     );

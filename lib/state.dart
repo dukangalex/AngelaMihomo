@@ -15,6 +15,7 @@ import 'package:angelamihomo/plugins/service.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/providers/state.dart' as providers_state;
 
+import 'package:angelamihomo/widgets/a11y.dart';
 import 'package:angelamihomo/widgets/dialog.dart';
 import 'package:angelamihomo/widgets/sheet.dart';
 import 'package:flutter/foundation.dart';
@@ -1464,7 +1465,7 @@ class GlobalState {
         // Desensitized assembly trace in the app log (combined19:
         // an unassembled relay left no evidence anywhere).
         commonPrint.log(
-          'Chain translation relay assembled: entry -> WARP relay -> exit',
+          'Chain WARP relay assembled: entry -> WARP relay -> exit',
         );
       } else if (WarpRelayStore.instance.consumeFailureNotice()) {
         // Failure is explicit with its reason, exactly once per
@@ -1472,7 +1473,7 @@ class GlobalState {
         // only a deliberate chain-page action retries — periodic
         // applies neither re-register nor re-log nor re-toast.
         commonPrint.error(
-          'Chain translation relay registration failed: '
+          'Chain WARP relay registration failed: '
           '${WarpRelayStore.instance.lastError}',
         );
         showNotifier(
@@ -1513,9 +1514,13 @@ class GlobalState {
     final hasSecret = secret != null && secret.isNotEmpty;
     final hasAuthentication = patchConfig.authentication.isNotEmpty;
     final general = <String, dynamic>{
-      'external-controller': patchConfig.allowLan && hasSecret
-          ? externalController.value.replaceAll('127.0.0.1', '0.0.0.0')
-          : externalController.value,
+      // c31 audit: never bind the control API without a
+      // secret (legacy/restored open+empty-secret state).
+      'external-controller': effectiveExternalController(
+        open: externalController == ExternalControllerStatus.open,
+        allowLan: patchConfig.allowLan,
+        secret: secret,
+      ),
       if (externalController == ExternalControllerStatus.open && hasSecret)
         'secret': secret,
       'external-ui': await appPath.uiPath,
@@ -1856,7 +1861,7 @@ class _MessageDetailState extends State<_MessageDetail> {
               onPressed: () => setState(() => _open = !_open),
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                tapTargetSize: MaterialTapTargetSize.padded,
                 padding: EdgeInsets.zero,
                 foregroundColor: colorScheme.onSurfaceVariant,
                 textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -1877,20 +1882,22 @@ class _MessageDetailState extends State<_MessageDetail> {
               ),
             ),
             const SizedBox(width: 4),
-            IconButton(
-              onPressed: () async {
-                // Same sharing-surface scrub as the toast detail copy
-                // and log export.
-                await Clipboard.setData(
-                  ClipboardData(text: redactLogForExport(widget.detail)),
-                );
-              },
-              iconSize: 14,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              padding: EdgeInsets.zero,
-              color: colorScheme.onSurfaceVariant,
-              tooltip: appLocalizations.copy,
-              icon: const Icon(Icons.copy_outlined),
+            ExpandedHitArea(
+              child: IconButton(
+                onPressed: () async {
+                  // Same sharing-surface scrub as the toast detail copy
+                  // and log export.
+                  await Clipboard.setData(
+                    ClipboardData(text: redactLogForExport(widget.detail)),
+                  );
+                },
+                iconSize: 14,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                padding: EdgeInsets.zero,
+                color: colorScheme.onSurfaceVariant,
+                tooltip: appLocalizations.copy,
+                icon: const Icon(Icons.copy_outlined),
+              ),
             ),
           ],
         ),

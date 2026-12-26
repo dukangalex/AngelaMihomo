@@ -292,6 +292,8 @@ class CommonCard extends StatelessWidget {
           overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           splashFactory: NoSplash.splashFactory,
           minimumSize: WidgetStatePropertyAll(isInteractive ? null : Size.zero),
+          // Non-interactive cards are not touch targets;
+          // interactive cards keep the padded 48dp seat.
           tapTargetSize: isInteractive
               ? null
               : MaterialTapTargetSize.shrinkWrap,
@@ -329,6 +331,14 @@ class CommonCard extends StatelessWidget {
               ),
             ),
           ),
+          // Liquid-glass specular rim (combined31):
+          // mirror top edge + shoulder bright spot,
+          // static stroke only — cards never blur
+          // (the blur budget is the bottom bar and
+          // the start card).
+          Positioned.fill(
+            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.55),
+          ),
         ],
       );
       return card;
@@ -338,9 +348,14 @@ class CommonCard extends StatelessWidget {
         ? _CardPressScale(builder: buildCard)
         : buildCard(null);
 
+    // Selected state for assistive tech; merges with
+    // the button node the OutlinedButton creates.
+    final semanticCard = isInteractive
+        ? Semantics(selected: isSelected, child: card)
+        : card;
     return switch (enterAnimated) {
-      true => FadeScaleEnterBox(child: card),
-      false => card,
+      true => FadeScaleEnterBox(child: semanticCard),
+      false => semanticCard,
     };
   }
 }
@@ -379,12 +394,23 @@ class _CardPressScaleState extends State<_CardPressScale> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedScale(
-      scale: _pressed ? 0.98 : 1.0,
+    // Liquid press (combined31): the card flattens
+    // under the finger and springs back with a
+    // slight overshoot, instead of shrinking evenly.
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: _pressed ? 1 : 0),
       duration: _pressed
           ? const Duration(milliseconds: 100)
-          : const Duration(milliseconds: 260),
+          : const Duration(milliseconds: 300),
       curve: _pressed ? AppCurves.easeOut : AppCurves.easeOutBack,
+      builder: (context, t, child) {
+        final squash = liquidPressSquash(t * 0.55);
+        return Transform.scale(
+          scaleX: squash.scaleX,
+          scaleY: squash.scaleY,
+          child: child,
+        );
+      },
       child: widget.builder(_controller),
     );
   }

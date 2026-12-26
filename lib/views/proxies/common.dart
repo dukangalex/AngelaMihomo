@@ -233,7 +233,7 @@ double getItemHeight(ProxyCardType proxyCardType) {
     ProxyCardType.shrink => baseHeight,
     // T545: min used to discount one bodyMedium line — the
     // one-line name it no longer has. T492 gave every card
-    // type the two-line name box, so min's content is now
+    // type the full-wrap name box, so min's content is now
     // shrink's content; the stale discount subtracted a
     // SCALED metric from the family's scale-invariant 20dp
     // slack, and the card overflowed by exactly the growth

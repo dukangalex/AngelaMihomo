@@ -1,5 +1,4 @@
 import 'package:angelamihomo/common/common.dart';
-import 'package:angelamihomo/common/explicit_policy.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/widgets/text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -414,44 +413,4 @@ List<ChainPathGroup> aggregateChainPaths(List<TrackerInfo> infos) {
     return b.latestStart.compareTo(a.latestStart);
   });
   return groups;
-}
-
-/// The translation form currently carrying a true chain:
-/// how the entry leg transports the exit's UDP. Derived
-/// from the entry node's protocol type — the only signal
-/// the core API exposes (connection records carry hop
-/// names, group members carry types; packet-encoding
-/// overrides and fallback state are not in the API).
-/// Protocols whose form cannot be known from type alone
-/// (Shadowsocks: native UDP or UoT depending on options)
-/// and unresolvable hops yield null, and the page shows
-/// nothing rather than guessing.
-enum ChainMediatorForm { nativeUdp, xudp, uot }
-
-ChainMediatorForm? chainMediatorFormOf(
-  List<String> path, {
-  required Map<String, String> typeByName,
-  required Map<String, String> nowByGroup,
-}) {
-  final entryGroupAt = path.indexOf(explicitChainEntryGroup);
-  if (entryGroupAt < 0 || entryGroupAt + 1 >= path.length) {
-    return null;
-  }
-  var hop = path[entryGroupAt + 1];
-  // The recorded hop may be a subgroup (auto selection);
-  // follow group selections to the node actually carrying.
-  for (var depth = 0; depth < 8; depth++) {
-    final now = nowByGroup[hop];
-    if (now == null || now == hop) break;
-    hop = now;
-  }
-  return switch (typeByName[hop]?.toLowerCase()) {
-    'hysteria2' ||
-    'tuic' ||
-    'wireguard' ||
-    'masque' => ChainMediatorForm.nativeUdp,
-    'vless' || 'vmess' => ChainMediatorForm.xudp,
-    'trojan' || 'anytls' || 'mieru' => ChainMediatorForm.uot,
-    _ => null,
-  };
 }

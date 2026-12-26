@@ -1462,8 +1462,22 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
   final scriptDigest = runsManagedScript
       ? ref.watch(
           managedSettingProvider.select(
-            (state) =>
-                '${ManagedScript.version(state)}:${state.options}:${state.routes}:${state.order}',
+            // c31 audit: removed/regions/customRegions/
+            // syncedVersion also shape the generated config;
+            // omitting them left those edits unapplied until
+            // an unrelated change re-ran setup.
+            (state) => jsonEncode({
+              'version': ManagedScript.version(state),
+              'syncedVersion': state.syncedVersion,
+              'options': state.options,
+              'routes': state.routes.map((route) => route.toJson()).toList(),
+              'order': state.order,
+              'removed': state.removed,
+              'regions': state.regions,
+              'customRegions': state.customRegions
+                  .map((region) => region.toJson())
+                  .toList(),
+            }),
           ),
         )
       : script == null
@@ -1479,13 +1493,41 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
   final interfaceName = ref.watch(
     patchClashConfigProvider.select((state) => state.interfaceName),
   );
+  // c31 audit (needSetup identity blind spots): same-id
+  // content replacement (subscription update, restore, file
+  // edit), override rules, script/managed switches, age key,
+  // group switches and bundle membership all change what
+  // setup must apply, yet none moved this identity — the
+  // core kept the old configuration silently. Fold a digest
+  // of exactly those fields into the last slot. Deliberately
+  // excluded: selectedMap/currentGroupName/unfoldSet (node
+  // switches apply through changeProxy, not full setup) and
+  // isUpdating/label (display only).
+  final profileIdentity = ref.watch(
+    currentProfileProvider.select((profile) {
+      if (profile == null) return '';
+      return jsonEncode({
+        'lastUpdateDate': profile.lastUpdateDate?.toIso8601String(),
+        'overrideData': profile.overrideData.toJson(),
+        'useScriptOverride': profile.useScriptOverride,
+        'scriptId': profile.scriptId,
+        'managed': profile.managed,
+        'ageSecretKey': profile.ageSecretKey,
+        'groupSwitches': profile.groupSwitches,
+        'bundleMembers': profile.bundle?.members
+            .map((member) => member.toJson())
+            .toList(),
+        'converterRevision': profile.converterRevision,
+      });
+    }),
+  );
   return VM6(
     a: profileId,
     b: scriptDigest,
     c: loopbackPorts,
     d: ipv6,
     e: interfaceName,
-    f: nodesDigest,
+    f: '$nodesDigest|$profileIdentity',
   );
 }
 

@@ -45,9 +45,7 @@ class _SystemExplicitSectionState extends ConsumerState<SystemExplicitSection> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(appLocalizations.systemExplicitRuleModeTitle),
-          content: Text(
-            appLocalizations.systemExplicitDirectExceptionModeDesc,
-          ),
+          content: Text(appLocalizations.systemExplicitDirectExceptionModeDesc),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -125,15 +123,26 @@ class _SystemExplicitSectionState extends ConsumerState<SystemExplicitSection> {
       padding: const EdgeInsets.only(left: 16, right: 8),
       title: Text(title),
       subtitle: expanded ? Text(desc) : null,
-      trailing: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      trailing: Semantics(
+        button: true,
+        label: title,
         onTap: () => _toggleExpanded(id),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(
-            expanded ? Icons.expand_less : Icons.expand_more,
-            size: 20,
-            color: context.colorScheme.onSurfaceVariant,
+        selected: expanded,
+        child: ExcludeSemantics(
+          child: ExpandedHitArea(
+            minWidth: 48,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _toggleExpanded(id),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  expanded ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -162,9 +171,7 @@ class _SystemExplicitSectionState extends ConsumerState<SystemExplicitSection> {
     final alreadyOn =
         value.privacy && value.blockCommonWebRtc && value.blockAds;
     if (alreadyOn) {
-      context.showNotifier(
-        appLocalizations.systemExplicitRecommendAlreadyOn,
-      );
+      context.showNotifier(appLocalizations.systemExplicitRecommendAlreadyOn);
       return;
     }
     setState(() {
@@ -237,88 +244,88 @@ class _SystemExplicitSectionState extends ConsumerState<SystemExplicitSection> {
     return generateSection(
       title: appLocalizations.systemExplicitTitle,
       items: [
-          // T54: effectiveness is per class and visible on this page —
-          // direct exceptions are the only options that pause outside
-          // rule mode; interception options keep working everywhere.
-          if (incompatible)
-            ListItem(
-              title: Text(appLocalizations.systemExplicitExceptionsInactive),
-              subtitle: Text(
-                appLocalizations.systemExplicitExceptionsInactiveDesc,
-              ),
-            ),
-          if (mode != Mode.rule && value.interceptionEnabled)
-            _infoItem(
-              id: 'interceptionActive',
-              title: appLocalizations.systemExplicitInterceptionActive,
-              desc: appLocalizations.systemExplicitInterceptionActiveDesc,
-            ),
-          if (_applyError.isNotEmpty)
-            ListItem(
-              title: Text(appLocalizations.systemExplicitApplyState),
-              subtitle: Text(_applyError),
-            ),
-          _recommendItem(),
-          _optionItem(
-            id: 'privacy',
-            title: appLocalizations.systemExplicitPrivacy,
-            desc: appLocalizations.systemExplicitPrivacyDesc,
-            value: value.privacy,
-            onChanged: (on) => _setRuleOption(
-              on,
-              (valueOn) => value.privacy = valueOn,
-              directException: false,
+        // T54: effectiveness is per class and visible on this page —
+        // direct exceptions are the only options that pause outside
+        // rule mode; interception options keep working everywhere.
+        if (incompatible)
+          ListItem(
+            title: Text(appLocalizations.systemExplicitExceptionsInactive),
+            subtitle: Text(
+              appLocalizations.systemExplicitExceptionsInactiveDesc,
             ),
           ),
-          _optionItem(
-            id: 'chinaDirect',
-            title: appLocalizations.systemExplicitChinaDirect,
-            desc: appLocalizations.systemExplicitChinaDirectDesc,
-            value: value.chinaDirect,
-            onChanged: (on) => _setRuleOption(
-              on,
-              (valueOn) => value.chinaDirect = valueOn,
-              directException: true,
-            ),
-          ),
-          _optionItem(
-            id: 'lanDirect',
-            title: appLocalizations.systemExplicitLanDirect,
-            desc: appLocalizations.systemExplicitLanDirectDesc,
-            value: value.lanDirect,
-            onChanged: (on) => _setRuleOption(
-              on,
-              (valueOn) => value.lanDirect = valueOn,
-              directException: true,
-            ),
-          ),
-          _optionItem(
-            id: 'blockWebRtc',
-            title: appLocalizations.systemExplicitBlockWebRtc,
-            desc: appLocalizations.systemExplicitBlockWebRtcDesc,
-            value: value.blockCommonWebRtc,
-            onChanged: (on) => _setRuleOption(
-              on,
-              (valueOn) => value.blockCommonWebRtc = valueOn,
-              directException: false,
-            ),
-          ),
-          _optionItem(
-            id: 'blockAds',
-            title: appLocalizations.systemExplicitBlockAds,
-            desc: appLocalizations.systemExplicitBlockAdsDesc,
-            value: value.blockAds,
-            onChanged: (on) => _setRuleOption(
-              on,
-              (valueOn) => value.blockAds = valueOn,
-              directException: false,
-            ),
-          ),
+        if (mode != Mode.rule && value.interceptionEnabled)
           _infoItem(
-            id: 'limits',
-            title: appLocalizations.systemExplicitLimits,
-            desc: appLocalizations.systemExplicitLimitsDesc,
+            id: 'interceptionActive',
+            title: appLocalizations.systemExplicitInterceptionActive,
+            desc: appLocalizations.systemExplicitInterceptionActiveDesc,
           ),
+        if (_applyError.isNotEmpty)
+          ListItem(
+            title: Text(appLocalizations.systemExplicitApplyState),
+            subtitle: Text(_applyError),
+          ),
+        _recommendItem(),
+        _optionItem(
+          id: 'privacy',
+          title: appLocalizations.systemExplicitPrivacy,
+          desc: appLocalizations.systemExplicitPrivacyDesc,
+          value: value.privacy,
+          onChanged: (on) => _setRuleOption(
+            on,
+            (valueOn) => value.privacy = valueOn,
+            directException: false,
+          ),
+        ),
+        _optionItem(
+          id: 'chinaDirect',
+          title: appLocalizations.systemExplicitChinaDirect,
+          desc: appLocalizations.systemExplicitChinaDirectDesc,
+          value: value.chinaDirect,
+          onChanged: (on) => _setRuleOption(
+            on,
+            (valueOn) => value.chinaDirect = valueOn,
+            directException: true,
+          ),
+        ),
+        _optionItem(
+          id: 'lanDirect',
+          title: appLocalizations.systemExplicitLanDirect,
+          desc: appLocalizations.systemExplicitLanDirectDesc,
+          value: value.lanDirect,
+          onChanged: (on) => _setRuleOption(
+            on,
+            (valueOn) => value.lanDirect = valueOn,
+            directException: true,
+          ),
+        ),
+        _optionItem(
+          id: 'blockWebRtc',
+          title: appLocalizations.systemExplicitBlockWebRtc,
+          desc: appLocalizations.systemExplicitBlockWebRtcDesc,
+          value: value.blockCommonWebRtc,
+          onChanged: (on) => _setRuleOption(
+            on,
+            (valueOn) => value.blockCommonWebRtc = valueOn,
+            directException: false,
+          ),
+        ),
+        _optionItem(
+          id: 'blockAds',
+          title: appLocalizations.systemExplicitBlockAds,
+          desc: appLocalizations.systemExplicitBlockAdsDesc,
+          value: value.blockAds,
+          onChanged: (on) => _setRuleOption(
+            on,
+            (valueOn) => value.blockAds = valueOn,
+            directException: false,
+          ),
+        ),
+        _infoItem(
+          id: 'limits',
+          title: appLocalizations.systemExplicitLimits,
+          desc: appLocalizations.systemExplicitLimitsDesc,
+        ),
       ],
     ).first;
   }

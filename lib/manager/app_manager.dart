@@ -16,6 +16,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 class AppStateManager extends ConsumerStatefulWidget {
   final Widget child;
@@ -296,42 +297,58 @@ class _SidebarToggleButtonState extends State<_SidebarToggleButton> {
               ? colorScheme.onSurface.withValues(alpha: isLight ? 0.08 : 0.12)
               : Colors.transparent);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() {
-        _isHovering = false;
-        _isPressed = false;
-      }),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) => setState(() => _isPressed = false),
-        onTapCancel: () => setState(() => _isPressed = false),
-        onTap: widget.onTap,
-        child: Padding(
-          padding: system.isDesktop
-              ? EdgeInsets.zero
-              : const EdgeInsets.fromLTRB(0, 6, _sidebarToggleTouchSlack, 6),
-          child: AnimatedScale(
-            scale: _isPressed ? 0.92 : 1.0,
-            duration: const Duration(milliseconds: 100),
-            curve: AppCurves.standard,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 100),
-              curve: AppCurves.standard,
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(StarRailRadius.miniControl),
-              ),
-              alignment: Alignment.center,
-              child: _SidebarIcon(
-                color: iconColor,
-                width: 15,
-                height: 13,
-                progress: widget.progress,
+    return Semantics(
+      button: true,
+      label: appLocalizations.sidebarToggle,
+      onTap: widget.onTap,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _isHovering = true),
+            onExit: (_) => setState(() {
+              _isHovering = false;
+              _isPressed = false;
+            }),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) => setState(() => _isPressed = true),
+              onTapUp: (_) => setState(() => _isPressed = false),
+              onTapCancel: () => setState(() => _isPressed = false),
+              onTap: widget.onTap,
+              child: Padding(
+                padding: system.isDesktop
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.fromLTRB(
+                        0,
+                        6,
+                        _sidebarToggleTouchSlack,
+                        6,
+                      ),
+                child: AnimatedScale(
+                  scale: _isPressed ? 0.92 : 1.0,
+                  duration: const Duration(milliseconds: 100),
+                  curve: AppCurves.standard,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 100),
+                    curve: AppCurves.standard,
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: bgColor,
+                      borderRadius: BorderRadius.circular(
+                        StarRailRadius.miniControl,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: _SidebarIcon(
+                      color: iconColor,
+                      width: 15,
+                      height: 13,
+                      progress: widget.progress,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -1145,14 +1162,22 @@ class _SidebarItemState extends State<_SidebarItem> {
       ),
     );
 
-    final itemWidget = MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() => _isHovering = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        behavior: HitTestBehavior.opaque,
-        child: content,
+    final itemWidget = Semantics(
+      button: true,
+      selected: widget.isSelected,
+      label: widget.label,
+      onTap: widget.onTap,
+      child: ExcludeSemantics(
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _isHovering = true),
+          onExit: (_) => setState(() => _isHovering = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            behavior: HitTestBehavior.opaque,
+            child: content,
+          ),
+        ),
       ),
     );
 

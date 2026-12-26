@@ -348,16 +348,11 @@ void main() {
     expect(grounds.single.colors.first.a, closeTo(0.08, 0.001));
     expect(grounds.single.colors.last.a, 0.0);
     // Action button seats in a 44dp circular glass disc
-    // and still taps through.
+    // and still taps through. Combined31: the tap seat
+    // grows to the 48dp touch target around the disc.
     final button = find.byType(IconButton);
     expect(button, findsOneWidget);
-    expect(
-      tester.getSize(button),
-      const Size(
-        CommonScaffoldState.topBarButtonSize,
-        CommonScaffoldState.topBarButtonSize,
-      ),
-    );
+    expect(tester.getSize(button), const Size(48, 48));
     final theme = tester
         .widgetList<IconButtonTheme>(
           find.ancestor(of: button, matching: find.byType(IconButtonTheme)),

@@ -547,9 +547,57 @@ func (t *Tailscale) claimStateDir() {
 			// A different identity takes the dir: drain
 			// the old backend fully (not one ref) before
 			// the new one starts under the dir lock.
+			t.inheritExitEvidence(old)
 			old.forceClose()
 		}
 	}
+}
+
+// inheritExitEvidence carries fresh exit proof across a
+// backend restart that keeps the same exit node. Changing
+// the front path or another identity field rebuilds the
+// outbound and its gate; discarding proof earned seconds
+// earlier through the same exit left the exit unproven
+// until a fresh probe landed, and when that probe raced
+// peer-path re-establishment and timed out, the exit
+// stayed off for minutes despite having just carried
+// (real device 2026-12-25: probe landed, backend
+// restarted 2s later on a settings change, next probes
+// timed out, exit read "not effective" throughout).
+// Only proof timestamps and the exit peer identity transfer —
+// never probing/backoff state, so a stale proof still
+// re-probes at once on the new backend, and the dial
+// failure streak restarts at zero because old-front
+// failures do not describe the new underlay. Carrying on
+// inherited proof is still evidence-based: the proof is
+// a landed connect through this exit within the same
+// freshness window the gate always uses, and real dials
+// plus the failure streak fall back at once if the new
+// underlay does not actually carry.
+func (t *Tailscale) inheritExitEvidence(old *Tailscale) {
+	if t.option.ExitNode == "" || t.option.ExitNode != old.option.ExitNode {
+		return
+	}
+	old.exitGateMu.Lock()
+	gate := old.exitGate
+	old.exitGateMu.Unlock()
+	old.exitDialMu.Lock()
+	lastDialOK := old.lastExitDialOKAt
+	old.exitDialMu.Unlock()
+
+	t.exitGateMu.Lock()
+	t.exitGate.lastProbeOKAt = gate.lastProbeOKAt
+	t.exitGate.lastRxGrowthAt = gate.lastRxGrowthAt
+	t.exitGate.lastExitPeerID = gate.lastExitPeerID
+	// The rx counter itself restarts with the backend;
+	// leave the baseline unset so the first sample
+	// re-baselines instead of reading as a counter
+	// reset that erases the inherited growth proof.
+	t.exitGate.lastExitRx = 0
+	t.exitGateMu.Unlock()
+	t.exitDialMu.Lock()
+	t.lastExitDialOKAt = lastDialOK
+	t.exitDialMu.Unlock()
 }
 
 func (t *Tailscale) forceClose() {
@@ -1952,8 +2000,8 @@ func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, 
 // the gate's own probe (one payload-free TCP connect
 // through the exit) landed within the same window. With
 // no fresh proof the selector stays on proxy routing and
-// the gate probes on an exponential backoff (30s doubling
-// to 5m) — recovery is picked up automatically, but a
+// the gate probes on an exponential backoff (10s doubling
+// to 60s) — recovery is picked up automatically, but a
 // dead exit is re-tested by one probe, never by flipping
 // all MATCH traffic back into it. A failure streak while
 // carrying falls back immediately and enters the same
@@ -2013,17 +2061,31 @@ const (
 	// exitProofRefresh: idle carrying re-probes this long
 	// after the last proof, before it expires.
 	exitProofRefresh = 60 * time.Second
-	// exitProbeTargetBudget: one probe connect to one
-	// target. Each target — and so each address family —
-	// gets its own fresh budget: under the old single
-	// shared 12s budget a v4 attempt that silently timed
-	// out (no route installed, or a route with no return
-	// path; the netstack dial looks the same) consumed
-	// everything and the v6 attempt never ran, and one
-	// dropped anycast target read as a dead exit.
-	exitProbeTargetBudget = 6 * time.Second
-	exitBackoffMin        = 30 * time.Second
-	exitBackoffMax        = 5 * time.Minute
+	// exitProbeTargetBudget: the whole probe, all targets
+	// racing in parallel under one budget, first landed
+	// connect wins. Sequential attempts (real device
+	// 2026-12-25) took 18s to reach a verdict — three
+	// 6s timeouts in a row — while the peer path was
+	// still being established after a backend restart,
+	// and each target's 6s was stricter than the 12s
+	// floor a real exit dial gets: a path that lands
+	// real dials in 8s read as dead to the probe. Racing
+	// every target under a 10s budget reaches the same
+	// verdict in at most 10s, and one dropped anycast
+	// target or family can neither starve nor veto the
+	// others.
+	exitProbeTargetBudget = 10 * time.Second
+	// Probe retry cadence: a probe is a handful of SYNs,
+	// so re-testing a dead exit every 10-60s costs
+	// nothing measurable, while the old 30s-doubling-to-
+	// 5m backoff left a recovered exit unproven (and
+	// MATCH on proxy routing) for minutes after the
+	// path came back (real device 2026-12-25: probe
+	// timeouts at 08:08/08:09, next retry pushed past
+	// the user's next settings change, exit read
+	// "not effective" the whole time).
+	exitBackoffMin = 10 * time.Second
+	exitBackoffMax = 60 * time.Second
 	// exitProbeHardTimeout: a probe whose dial ignores its
 	// context (netstack black-hole, real device 2026-12-25:
 	// probe failed, backoff elapsed, then no probe result
@@ -2031,7 +2093,15 @@ const (
 	// for the life of the backend. Past this bound the
 	// gate records the probe as failed and re-arms; the
 	// hung goroutine's late result is ignored by generation.
-	exitProbeHardTimeout = 45 * time.Second
+	exitProbeHardTimeout = 25 * time.Second
+	// exitProbeMinInterval rate-limits refresh probes
+	// while carrying: a short dial-failure streak used
+	// to re-probe on every gate tick after the previous
+	// probe landed (real device 2026-12-25: landed
+	// probes 2s apart), burning exit connects for no
+	// new information. Carrying continues on the fresh
+	// proof meanwhile.
+	exitProbeMinInterval = 15 * time.Second
 )
 
 // exitGate is the carrying state machine. Pure decision
@@ -2041,13 +2111,17 @@ type exitGate struct {
 	carrying       bool
 	probing        bool
 	probeStartedAt time.Time
-	probeGen       int
-	backoff        time.Duration
-	nextProbeAt    time.Time
-	lastProbeOKAt  time.Time
-	lastProbeFail  time.Time
-	probeOKCount   int64
-	probeFailCnt   int64
+	// lastProbeStartAt is when the most recent probe
+	// began, for the refresh rate limit; probeStartedAt
+	// alone cannot serve once that probe has finished.
+	lastProbeStartAt time.Time
+	probeGen         int
+	backoff          time.Duration
+	nextProbeAt      time.Time
+	lastProbeOKAt    time.Time
+	lastProbeFail    time.Time
+	probeOKCount     int64
+	probeFailCnt     int64
 	// streakBackoffFor is the last-dial-fail time the
 	// current backoff was entered for, so one failure
 	// episode enters backoff once — the streak stays >= 5
@@ -2131,7 +2205,19 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 	rxFresh := !g.lastRxGrowthAt.IsZero() && now.Sub(g.lastRxGrowthAt) <= exitProofFresh
 	if streak >= 5 && !rxFresh && !lastDialFail.Equal(g.streakBackoffFor) {
 		g.streakBackoffFor = lastDialFail
-		g.enterBackoff(now)
+		// Fall back and schedule the retry probe, but do
+		// not raise the backoff level: the level is the
+		// probe-failure ladder, and dial failures already
+		// being counted here must not also inflate it.
+		// Real device 2026-12-25: the first logged probe
+		// failure already carried a 2m retry because
+		// unlogged streak entries had doubled the level
+		// twice before it, delaying recovery proof by
+		// minutes. An already-scheduled retry is kept.
+		g.carrying = false
+		if now.After(g.nextProbeAt) {
+			g.nextProbeAt = now.Add(exitBackoffMin)
+		}
 		return false, false
 	}
 	if freshProof && (streak < 5 || rxFresh) {
@@ -2149,7 +2235,8 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 		// blocked thing), but it does rate-limit the next
 		// refresh so probes cannot loop.
 		refresh := (now.Sub(proofAt) > exitProofRefresh || streak >= 3) &&
-			!g.probing && !now.Before(g.nextProbeAt)
+			!g.probing && !now.Before(g.nextProbeAt) &&
+			(g.lastProbeStartAt.IsZero() || now.Sub(g.lastProbeStartAt) >= exitProbeMinInterval)
 		if refresh {
 			g.backoff = 0
 			g.nextProbeAt = time.Time{}
@@ -2174,6 +2261,7 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 func (g *exitGate) beginProbe(now time.Time) {
 	g.probing = true
 	g.probeStartedAt = now
+	g.lastProbeStartAt = now
 	g.probeGen++
 }
 
@@ -2282,12 +2370,12 @@ type exitProbeTarget struct {
 	dst    netip.AddrPort
 }
 
-// exitProbeTargets orders the probe v4-first with two
-// distinct anycast operators, so one dropped target cannot
-// read as a dead exit, then one v6 target. A v6 failure
+// exitProbeTargets lists three v4 anycast operators plus
+// one v6 target, all raced in parallel. One dropped
+// target cannot read as a dead exit, and a v6 failure
 // never decides alone: an exit device with no IPv6 default
-// route (measured 2026-12-17) still carries v4, and a landed
-// v4 connect ends the probe before v6 is even tried. A
+// route (measured 2026-12-17) still carries v4, and the
+// first landed connect of either family is proof. A
 // family with no local address is skipped, not failed.
 func exitProbeTargets(v4, v6 netip.Addr) []exitProbeTarget {
 	var targets []exitProbeTarget
@@ -2295,6 +2383,7 @@ func exitProbeTargets(v4, v6 netip.Addr) []exitProbeTarget {
 		targets = append(targets,
 			exitProbeTarget{"v4", v4, netip.MustParseAddrPort("1.1.1.1:443")},
 			exitProbeTarget{"v4", v4, netip.MustParseAddrPort("8.8.8.8:443")},
+			exitProbeTarget{"v4", v4, netip.MustParseAddrPort("9.9.9.9:443")},
 		)
 	}
 	if v6.IsValid() {
@@ -2329,25 +2418,59 @@ func (r exitProbeResult) summary() string {
 	return strings.Join(parts, ",")
 }
 
-// runExitProbeAttempts tries targets in order, each under
-// its own fresh budget, and stops at the first landed
-// connect. A failed attempt never eats the next target's
-// budget, so a silently timing-out family cannot starve
-// the other family or the second anycast target.
+// runExitProbeAttempts races every target in parallel
+// under one shared budget and returns at the first landed
+// connect, cancelling the rest. Sequential attempts took
+// up to three budgets to reach a verdict while the peer
+// path was still being established after a backend
+// restart (real device 2026-12-25), and a silently
+// timing-out first target delayed proof from a healthy
+// second one by its whole budget. Attempts that already
+// failed before the winner landed stay in the summary;
+// cancelled losers are not failures and are not recorded.
 func runExitProbeAttempts(targets []exitProbeTarget, budget time.Duration, dial func(context.Context, exitProbeTarget) error) exitProbeResult {
 	var result exitProbeResult
-	for _, target := range targets {
-		ctx, cancel := context.WithTimeout(context.Background(), budget)
-		err := dial(ctx, target)
-		cancel()
-		if err == nil {
-			result.attempts = append(result.attempts, exitProbeAttempt{target.family, "ok"})
+	if len(targets) == 0 {
+		return result
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
+	defer cancel()
+	type outcome struct {
+		index int
+		err   error
+	}
+	// Buffered so a dial that ignores its context (the
+	// hung-probe shape) never blocks its goroutine on
+	// send after the probe has already returned.
+	outcomes := make(chan outcome, len(targets))
+	for i, target := range targets {
+		go func() {
+			outcomes <- outcome{i, dial(ctx, target)}
+		}()
+	}
+	recorded := make([]*exitProbeAttempt, len(targets))
+	record := func(index int, err error) {
+		recorded[index] = &exitProbeAttempt{targets[index].family, classifyExitProbeError(err)}
+	}
+	flush := func() {
+		for _, attempt := range recorded {
+			if attempt != nil {
+				result.attempts = append(result.attempts, *attempt)
+			}
+		}
+	}
+	for range targets {
+		out := <-outcomes
+		if out.err == nil {
+			record(out.index, nil)
 			result.ok = true
-			result.family = target.family
+			result.family = targets[out.index].family
+			flush()
 			return result
 		}
-		result.attempts = append(result.attempts, exitProbeAttempt{target.family, classifyExitProbeError(err)})
+		record(out.index, out.err)
 	}
+	flush()
 	return result
 }
 

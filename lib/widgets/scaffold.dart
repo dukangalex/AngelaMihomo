@@ -21,9 +21,8 @@ import 'text.dart';
 
 typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
 
-typedef AppBarSearchStateBuilder = AppBarSearchState? Function(
-  AppBarSearchState? state,
-);
+typedef AppBarSearchStateBuilder =
+    AppBarSearchState? Function(AppBarSearchState? state);
 
 class CommonScaffold extends StatefulWidget {
   final AppBar? appBar;
@@ -383,7 +382,7 @@ class CommonScaffoldState extends State<CommonScaffold> {
             BorderSide(color: rim.withValues(alpha: dark ? 0.28 : 0.34)),
           ),
           shape: const WidgetStatePropertyAll(CircleBorder()),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          tapTargetSize: MaterialTapTargetSize.padded,
         ),
       ),
       child: child,

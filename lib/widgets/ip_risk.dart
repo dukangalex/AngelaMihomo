@@ -5,6 +5,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'dialog.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 const _riskGradient = [Colors.green, Color(0xFFC57F0A), Colors.red];
 
@@ -171,15 +172,27 @@ class IpRiskScore extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(appLocalizations.ipRiskScore, style: muted),
-                    InkResponse(
-                      radius: 14,
+                    Semantics(
+                      button: true,
+                      label: appLocalizations.ipRiskScore,
                       onTap: () => showIpRiskNote(risk),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Icon(
-                          Icons.error_outline_rounded,
-                          size: 13,
-                          color: context.colorScheme.onSurfaceVariant,
+                      child: ExcludeSemantics(
+                        child: ExpandedHitArea(
+                          minWidth: 48,
+                          child: InkResponse(
+                            radius: 14,
+                            onTap: () => showIpRiskNote(risk),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Icon(
+                                Icons.error_outline_rounded,
+                                size: 13,
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

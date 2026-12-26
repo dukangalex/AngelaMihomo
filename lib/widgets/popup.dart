@@ -257,8 +257,6 @@ class _CascadeMenuState extends State<_CascadeMenu> {
             Flexible(
               child: EmojiText(
                 item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: context.textTheme.bodyMedium?.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -675,10 +673,10 @@ class CommonPopupMenu extends StatelessWidget {
         ? colorScheme.primary
         : colorScheme.onSurfaceVariant;
     final trailing = item.trailing;
+    // Full wrap instead of one-line ellipsis: a menu
+    // label the user cannot read whole is not a label.
     final label = EmojiText(
       item.label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       style: context.textTheme.bodyMedium?.copyWith(
         color: color,
         fontSize: fontSize,
@@ -692,81 +690,101 @@ class CommonPopupMenu extends StatelessWidget {
           return box.localToGlobal(Offset.zero) & box.size;
         }
 
-        return InkWell(
-          customBorder: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(StarRailRadius.navItem),
-          ),
-          onHover: onSubmenu == null || !hoverSubmenu
-              ? null
-              : (hovering) {
-                  if (!hovering) return;
-                  onSubmenu(submenu ? item : null, submenu ? rectOf() : null);
-                },
-          hoverColor: highlight,
-          highlightColor: colorScheme.primary.withValues(
-            alpha: isLight ? 0.10 : 0.16,
-          ),
-          splashColor: highlight,
+        return Semantics(
+          button: true,
+          enabled: !disabled,
+          selected: active ? true : null,
+          label: item.label,
           onTap: submenu
               ? () => onSubmenu?.call(active ? null : item, rectOf())
               : onPressed != null
               ? () => _select(context, onPressed)
               : null,
-          child: Container(
-            constraints: BoxConstraints(minWidth: minWidth),
-            decoration: active
-                ? ShapeDecoration(
-                    color: highlight,
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(StarRailRadius.navItem),
-                    ),
-                  )
-                : null,
-            padding: EdgeInsets.only(
-              left: 14,
-              right: submenu || trailing != null ? 10 : 22,
-              top: minItemVerticalPadding,
-              bottom: minItemVerticalPadding,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.max,
-              children: [
-                if (item.icon != null) ...[
-                  Icon(item.icon, size: fontSize + 5, color: iconColor),
-                  const SizedBox(width: 14),
-                ],
-                if (submenu)
-                  Expanded(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (trailing != null) ...[
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 140),
-                            child: label,
+          child: ExcludeSemantics(
+            child: InkWell(
+              customBorder: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(StarRailRadius.navItem),
+              ),
+              onHover: onSubmenu == null || !hoverSubmenu
+                  ? null
+                  : (hovering) {
+                      if (!hovering) return;
+                      onSubmenu(
+                        submenu ? item : null,
+                        submenu ? rectOf() : null,
+                      );
+                    },
+              hoverColor: highlight,
+              highlightColor: colorScheme.primary.withValues(
+                alpha: isLight ? 0.10 : 0.16,
+              ),
+              splashColor: highlight,
+              onTap: submenu
+                  ? () => onSubmenu?.call(active ? null : item, rectOf())
+                  : onPressed != null
+                  ? () => _select(context, onPressed)
+                  : null,
+              child: Container(
+                constraints: BoxConstraints(minWidth: minWidth, minHeight: 48),
+                decoration: active
+                    ? ShapeDecoration(
+                        color: highlight,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(
+                            StarRailRadius.navItem,
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(child: trailing),
-                        ] else
-                          Flexible(child: label),
-                      ],
-                    ),
-                  )
-                else if (trailing != null) ...[
-                  Expanded(child: label),
-                  const SizedBox(width: 16),
-                  trailing,
-                ] else
-                  Flexible(child: label),
-                if (submenu) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: fontSize + 5,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ],
+                        ),
+                      )
+                    : null,
+                padding: EdgeInsets.only(
+                  left: 14,
+                  right: submenu || trailing != null ? 10 : 22,
+                  top: minItemVerticalPadding,
+                  bottom: minItemVerticalPadding,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.max,
+                  children: [
+                    if (item.icon != null) ...[
+                      Icon(item.icon, size: fontSize + 5, color: iconColor),
+                      const SizedBox(width: 14),
+                    ],
+                    if (submenu)
+                      Expanded(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (trailing != null) ...[
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 140,
+                                ),
+                                child: label,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(child: trailing),
+                            ] else
+                              Flexible(child: label),
+                          ],
+                        ),
+                      )
+                    else if (trailing != null) ...[
+                      Expanded(child: label),
+                      const SizedBox(width: 16),
+                      trailing,
+                    ] else
+                      Flexible(child: label),
+                    if (submenu) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: fontSize + 5,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         );

@@ -40,7 +40,18 @@ Widget privacyMaskedWidget(Widget widget) {
       verticalDirection: widget.verticalDirection,
       textBaseline: widget.textBaseline,
       spacing: widget.spacing,
-      children: [for (final child in children) privacyMaskedWidget(child)],
+      // Title rows are label + value with no flex of their
+      // own; in a narrow seat the value must wrap instead
+      // of overflowing the row (full-page harness,
+      // applicationSetting ru at 360). Text leaves get a
+      // loose Flexible; icons/spacers keep natural size.
+      children: [
+        for (final child in children)
+          if (child is Text || child is EmojiText || child is MaskedText)
+            Flexible(child: privacyMaskedWidget(child))
+          else
+            privacyMaskedWidget(child),
+      ],
     ),
     Column(:final children) => Column(
       key: widget.key,

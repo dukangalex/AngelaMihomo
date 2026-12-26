@@ -51,6 +51,7 @@ import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 // TextDirection is hidden from intl: the layout uses
@@ -2364,6 +2365,23 @@ class _BlockPainter extends CustomPainter {
           shell.rect,
           strength: 0.65,
         );
+        // Cabin specular rim, subordinate (combined31).
+        canvas.drawRRect(
+          rrect.deflate(0.75),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.4, 1],
+              colors: [
+                Colors.white.withValues(alpha: 0.20),
+                Colors.white.withValues(alpha: 0.05),
+                Colors.white.withValues(alpha: 0.02),
+              ],
+            ).createShader(shell.rect),
+        );
       } else {
         _paintSurface(canvas, shell.asPiece());
       }
@@ -2499,11 +2517,52 @@ class _BlockPainter extends CustomPainter {
           ).createShader(rect),
       );
     }
-    // Representative-colour edition: matte, borderless —
-    // no outline stroke and no rim highlight line; the
-    // module reads by its same-hue shade step against
-    // the background, the crown/foot gradient and the
-    // lightness step alone.
+    // Liquid-glass specular rim (combined31, sample
+    // ruling superseding the matte borderless pass):
+    // a mirror highlight along the top edge fading
+    // down the sides to a dim foot, plus the
+    // top-left refraction shoulder. One static
+    // stroke in the painter — the six tiles wear it
+    // quieter and never blur; only the start card
+    // (and the bottom bar) carry a backdrop filter.
+    final rimStrength = piece.tier == _BlockTier.sub ? 0.55 : 1.0;
+    final topAlpha =
+        (palette.brightness == Brightness.dark ? 0.40 : 0.52) * rimStrength;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.35, 1],
+          colors: [
+            Colors.white.withValues(alpha: topAlpha),
+            Colors.white.withValues(alpha: topAlpha * 0.22),
+            Colors.white.withValues(alpha: topAlpha * 0.10),
+          ],
+        ).createShader(rect),
+    );
+    canvas.save();
+    canvas.clipPath(path);
+    final spot = Rect.fromLTWH(
+      rect.left + rect.width * 0.04,
+      rect.top - rect.height * 0.28,
+      rect.width * 0.52,
+      rect.height * 0.55,
+    );
+    canvas.drawOval(
+      spot,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.15 * rimStrength),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(spot),
+    );
+    canvas.restore();
   }
 
   @override
@@ -2645,7 +2704,12 @@ class _BlockSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     // T605 v6: plumper switch — knob = height - 6 (desktop
     // 58x34 -> knob 28; phone 54x32 -> knob 26, sample spec).
+    // Liquid thumb (combined31): the knob elongates into
+    // a capsule longer than it is tall, wearing the
+    // specular rim; the track's outer size and the tap
+    // seat are unchanged, only the thumb's form.
     final knob = height - 6;
+    final thumbWidth = liquidThumbWidth(width, height);
     return Container(
       width: width,
       height: height,
@@ -2655,23 +2719,216 @@ class _BlockSwitch extends StatelessWidget {
       ),
       child: AnimatedAlign(
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-        duration: context.motionDuration(const Duration(milliseconds: 180)),
-        curve: AppCurves.standard,
+        duration: context.motionDuration(const Duration(milliseconds: 220)),
+        curve: AppCurves.springBack,
         child: Padding(
           padding: const EdgeInsets.all(3),
-          child: Container(
-            width: knob,
+          child: SizedBox(
+            key: const Key('block-switch-thumb'),
+            width: thumbWidth,
             height: knob,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              // No knob shadow: lightness separates knob
-              // from track (design ruling).
-              color: on ? palette.switchThumb : const Color(0xFFFFFFFF),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(knob / 2),
+                    // No knob shadow: lightness separates
+                    // knob from track (design ruling).
+                    color: on ? palette.switchThumb : const Color(0xFFFFFFFF),
+                  ),
+                ),
+                LiquidSpecularEdge(radius: knob / 2, strength: 0.7),
+              ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// The home mode capsule as a liquid lens
+/// (combined31): one accent lens slides between the
+/// three segments on the house spring, stretching
+/// along its travel (liquidTravelStretch) and
+/// wearing the specular rim. The segments' seats,
+/// labels, semantics and tap/long-press contract are
+/// exactly the static capsule's; reduced motion
+/// snaps the lens with no travel.
+class _ModeLensCapsule extends StatefulWidget {
+  final List<String> labels;
+  final int selectedIndex;
+  final double height;
+  final double inset;
+  final double radius;
+  final Color accent;
+  final TextStyle Function(bool selected) labelStyle;
+  final double labelPadding;
+  final String? hint;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onLongPress;
+
+  const _ModeLensCapsule({
+    required this.labels,
+    required this.selectedIndex,
+    required this.height,
+    required this.inset,
+    required this.radius,
+    required this.accent,
+    required this.labelStyle,
+    required this.labelPadding,
+    required this.hint,
+    required this.onSelect,
+    required this.onLongPress,
+  });
+
+  @override
+  State<_ModeLensCapsule> createState() => _ModeLensCapsuleState();
+}
+
+class _ModeLensCapsuleState extends State<_ModeLensCapsule>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _slide = AnimationController.unbounded(
+    vsync: this,
+    value: widget.selectedIndex.toDouble(),
+  );
+
+  @override
+  void didUpdateWidget(_ModeLensCapsule oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      if (context.reducedMotion) {
+        _slide.value = widget.selectedIndex.toDouble();
+      } else {
+        _slide.animateWith(
+          SpringSimulation(
+            AppSprings.resolve(context, AppSprings.springSheet),
+            _slide.value,
+            widget.selectedIndex.toDouble(),
+            _slide.velocity,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height,
+      // 2026-12-16 (user ruling): no capsule track of
+      // its own — the lens sits directly on the card
+      // face; the inset keeps the geometry unchanged.
+      child: Padding(
+        padding: EdgeInsets.all(widget.inset),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final segW = constraints.maxWidth / widget.labels.length;
+            return AnimatedBuilder(
+              animation: _slide,
+              builder: (context, _) {
+                final position = _slide.value;
+                final stretch = liquidTravelStretch(_slide.velocity);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: segW * position,
+                      top: 0,
+                      bottom: 0,
+                      width: segW,
+                      child: Transform.scale(
+                        key: const Key('mode-lens'),
+                        scaleX: stretch.scaleX,
+                        scaleY: stretch.scaleY,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                // 2026-12-12 (user ruling): the
+                                // selected segment wears the
+                                // constellation's accent, solid,
+                                // in both brightnesses.
+                                color: widget.accent,
+                                borderRadius: BorderRadius.circular(
+                                  widget.radius,
+                                ),
+                              ),
+                            ),
+                            LiquidSpecularEdge(
+                              radius: widget.radius,
+                              strength: 0.85,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < widget.labels.length; i++)
+                          Expanded(
+                            child: _segmentTap(
+                              i,
+                              near: (position - i).abs() < 0.5,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _segmentTap(int i, {required bool near}) {
+    // Combined31 a11y contract on the liquid lens:
+    // mutually-exclusive button semantics with an
+    // activation action, a 48dp hit area that does
+    // not move the painted seat, and a shrink floor
+    // (ShrinkWrapText) instead of unbounded FittedBox
+    // scaling — the lens form is glass, the contract
+    // is the static capsule's.
+    final result = Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      excludeSemantics: true,
+      label: widget.labels[i],
+      selected: i == widget.selectedIndex,
+      onTap: () => widget.onSelect(i),
+      onLongPress: widget.onLongPress,
+      child: ExpandedHitArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.onSelect(i),
+          onLongPress: widget.onLongPress,
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: widget.labelPadding),
+              child: ShrinkWrapText(
+                widget.labels[i],
+                textAlign: TextAlign.center,
+                style: widget.labelStyle(near),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final hint = widget.hint;
+    if (hint == null) return result;
+    return GestureHintTooltip(message: hint, child: result);
   }
 }
 
@@ -3866,11 +4123,47 @@ class BlockHomePanel extends StatelessWidget {
               data.fontScale.clamp(0.90, 1.25) * homeDensityTypeFactor(density),
           halo: data.customBackgroundActive,
         );
+        // Liquid-glass blur budget (combined31): the
+        // start card is the homepage's ONE backdrop
+        // filter (the bottom bar is the app's other).
+        // The hub shell containing the hero piece is
+        // the start card; the six tiles and every
+        // other module wear the specular rim only.
+        _ShellLayout? startShell;
+        for (final shell in layout.shells) {
+          if (shell.cabin) continue;
+          final hero = layout.pieces
+              .where((piece) => piece.piece == BlockPiece.hero)
+              .firstOrNull;
+          if (hero != null && shell.rect.contains(hero.rect.center)) {
+            if (startShell == null ||
+                shell.rect.width * shell.rect.height >
+                    startShell.rect.width * startShell.rect.height) {
+              startShell = shell;
+            }
+          }
+        }
         return SizedBox(
           width: constraints.maxWidth,
           height: layout.size.height * scale,
           child: Stack(
             children: [
+              if (startShell != null)
+                Positioned.fromRect(
+                  rect: seat(startShell.rect),
+                  child: RepaintBoundary(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        startShell.radius * scale,
+                      ),
+                      child: BackdropFilter(
+                        key: const Key('start-card-glass-blur'),
+                        filter: xiheGlassFilter(sigma: 14),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: surplusLeft,
                 width: panelWidth,
@@ -3932,16 +4225,37 @@ class BlockHomePanel extends StatelessWidget {
                 ),
               for (final piece in layout.pieces)
                 if (_wholePieceTap(piece.piece) != null)
-                  for (final overlayRect in _overlayRects(piece))
+                  for (final (rectIndex, overlayRect) in _overlayRects(
+                    piece,
+                  ).indexed)
                     Positioned.fromRect(
                       rect: seat(overlayRect),
                       child: _pieceHint(
                         piece.piece,
-                        GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onTap: _wholePieceTap(piece.piece),
-                          onLongPress: _wholePieceLongPress(piece.piece),
-                        ),
+                        // One semantics node per piece (first
+                        // overlay rect); split rects are the
+                        // same control, not duplicates.
+                        rectIndex == 0
+                            ? Semantics(
+                                button: true,
+                                label: _pieceSemanticsLabel(piece.piece),
+                                onTap: _wholePieceTap(piece.piece),
+                                onLongPress: _wholePieceLongPress(piece.piece),
+                                child: ExcludeSemantics(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.translucent,
+                                    onTap: _wholePieceTap(piece.piece),
+                                    onLongPress: _wholePieceLongPress(
+                                      piece.piece,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : GestureDetector(
+                                behavior: HitTestBehavior.translucent,
+                                onTap: _wholePieceTap(piece.piece),
+                                onLongPress: _wholePieceLongPress(piece.piece),
+                              ),
                       ),
                     ),
             ],
@@ -3998,6 +4312,19 @@ class BlockHomePanel extends StatelessWidget {
     BlockPiece.nodeLine ||
     BlockPiece.zodiac ||
     BlockPiece.subscription => null,
+  };
+
+  String _pieceSemanticsLabel(BlockPiece piece) => switch (piece) {
+    BlockPiece.hero => '${data.statusLabel} ${data.statusValue}',
+    BlockPiece.toolbox => data.toolboxLabel,
+    BlockPiece.unlock => data.unlockLabel,
+    BlockPiece.group => '${data.groupLabel} ${data.groupName}',
+    BlockPiece.intranet => data.intranetLabel,
+    BlockPiece.connections => data.connectionsLabel,
+    BlockPiece.todayTraffic => data.todayTrafficLabel,
+    BlockPiece.trend => data.trendLabel,
+    BlockPiece.memory => data.memoryLabel,
+    _ => '',
   };
 
   /// Desktop hover hint for the pieces whose long-press
@@ -4214,6 +4541,12 @@ class _PieceContent extends StatelessWidget {
     );
   }
 
+  /// A11y exception (combined31): whole-piece scale-down
+  /// against text-scaler inflation only; every inner text
+  /// seat already shrinks to its own floor via [_fit] /
+  /// ShrinkWrapText, and this net is a no-op at design
+  /// scale. Allowlisted in the source-audit test.
+  ///
   /// T530 safety net: the piece's content composed at its
   /// natural size in a box of the piece's own design width
   /// (height left to the content), then scaled DOWN as one
@@ -4236,11 +4569,19 @@ class _PieceContent extends StatelessWidget {
   /// control's detector is hit before this ancestor,
   /// and the gesture arena awards the tap to the
   /// first recognizer in hit order.
-  Widget _bodyTap(Widget child, VoidCallback? onTap) {
-    return GestureDetector(
+  Widget _bodyTap(Widget child, VoidCallback? onTap, {String? label}) {
+    final detector = GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: onTap,
       child: child,
+    );
+    if (label == null || label.isEmpty) return detector;
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      explicitChildNodes: true,
+      child: detector,
     );
   }
 
@@ -4265,11 +4606,15 @@ class _PieceContent extends StatelessWidget {
       label: semanticsLabel,
       selected: semanticsSelected,
       toggled: semanticsToggled,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: child,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: ExpandedHitArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: child,
+        ),
       ),
     );
     if (hint == null) return result;
@@ -4695,6 +5040,7 @@ class _PieceContent extends StatelessWidget {
           ),
         ),
         data.onTunSettings,
+        label: label,
       );
     }
     // Pair seat: label + switch
@@ -4731,6 +5077,7 @@ class _PieceContent extends StatelessWidget {
         ),
       ),
       data.onTunSettings,
+      label: label,
     );
   }
 
@@ -4774,6 +5121,7 @@ class _PieceContent extends StatelessWidget {
           ),
         ),
         data.onSysProxySettings,
+        label: data.sysProxyLabel,
       );
     }
     // Pair seat: label + switch
@@ -4807,6 +5155,7 @@ class _PieceContent extends StatelessWidget {
         ),
       ),
       data.onSysProxySettings,
+      label: data.sysProxyLabel,
     );
   }
 
@@ -5045,6 +5394,7 @@ class _PieceContent extends StatelessWidget {
           ),
         ),
         data.onMode,
+        label: data.modeLabel,
       );
     }
     // Foot row of the start card (2026-12-25 sample):
@@ -5060,74 +5410,36 @@ class _PieceContent extends StatelessWidget {
     // beside it (T532 item 6 same-level ruling):
     // 17.5 in the compact seat, 19 in the tall one.
     final segFont = desktop ? 34.0 : (tall ? 19.0 : 17.5);
-    final capsule = Container(
+    // Liquid lens (combined31): the selected segment
+    // is a glass lens that slides between segments,
+    // stretching along its travel and springing back
+    // as it lands. Geometry, colours and the tap /
+    // long-press contract are the static capsule's,
+    // unchanged — only the form moves.
+    final capsule = _ModeLensCapsule(
+      labels: seg,
+      selectedIndex: data.modeIndex,
       height: u(segH),
-      // 2026-12-16 (user ruling): no capsule track of
-      // its own — the selected segment's capsule sits
-      // directly on the card face. The 4-unit inset
-      // stays so the geometry is unchanged.
-      padding: EdgeInsets.all(u(4)),
-      child: Row(
-        children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: _controlTap(
-                Container(
-                  decoration: BoxDecoration(
-                    // 2026-12-12 (user ruling): the selected
-                    // segment wears the constellation's
-                    // accent (palette.valueColor is the
-                    // zodiac accent slot, theme-resolved),
-                    // solid, in both brightnesses.
-                    color: i == data.modeIndex
-                        ? palette.valueColor
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(
-                      u(HomeRadius.segmented),
-                    ),
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: u(6)),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          seg[i],
-                          maxLines: 1,
-                          softWrap: false,
-                          style: ink.style(
-                            segFont,
-                            // On-accent ink by luminance, so the
-                            // label stays readable on every
-                            // constellation's accent, light or
-                            // dark.
-                            i == data.modeIndex
-                                ? (palette.valueColor.computeLuminance() > 0.55
-                                      ? const Color(0xFF14202E)
-                                      : const Color(0xFFFFFFFF))
-                                : ink.aux,
-                            weight: i == data.modeIndex
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                onTap: () => data.onModeSelect != null
-                    ? data.onModeSelect!(i)
-                    : data.onMode(),
-                onLongPress: data.onMode,
-                hint: data.modeLongPressHint.isEmpty
-                    ? null
-                    : data.modeLongPressHint,
-                semanticsLabel: seg[i],
-                semanticsSelected: i == data.modeIndex,
-              ),
-            ),
-        ],
+      inset: u(4),
+      radius: u(HomeRadius.segmented),
+      accent: palette.valueColor,
+      labelStyle: (selected) => ink.style(
+        segFont,
+        // On-accent ink by luminance, so the label
+        // stays readable on every constellation's
+        // accent, light or dark.
+        selected
+            ? (palette.valueColor.computeLuminance() > 0.55
+                  ? const Color(0xFF14202E)
+                  : const Color(0xFFFFFFFF))
+            : ink.aux,
+        weight: selected ? FontWeight.w700 : FontWeight.w600,
       ),
+      labelPadding: u(6),
+      hint: data.modeLongPressHint.isEmpty ? null : data.modeLongPressHint,
+      onSelect: (i) =>
+          data.onModeSelect != null ? data.onModeSelect!(i) : data.onMode(),
+      onLongPress: data.onMode,
     );
     return _bodyTap(
       _net(
@@ -5138,6 +5450,7 @@ class _PieceContent extends StatelessWidget {
         alignment: Alignment.center,
       ),
       data.onMode,
+      label: data.modeLabel,
     );
   }
 
@@ -5294,7 +5607,6 @@ class _PieceContent extends StatelessWidget {
         valueListenable: PrivacyMask.enabled,
         builder: (_, _, _) => Text(
           PrivacyMask.mask(text),
-          maxLines: 2,
           textAlign: TextAlign.center,
           style: ink
               .style(16, ink.title, weight: FontWeight.w700)
@@ -6057,6 +6369,7 @@ class _PieceContent extends StatelessWidget {
           alignment: Alignment.centerRight,
         ),
         data.onNodeInfo,
+        label: PrivacyMask.mask('${data.speedTestLabel} ${data.nodeName}'),
       );
     }
     return _bodyTap(
@@ -6098,6 +6411,7 @@ class _PieceContent extends StatelessWidget {
         ),
       ),
       data.onNodeInfo,
+      label: PrivacyMask.mask('${data.speedTestLabel} ${data.nodeName}'),
     );
   }
 }
@@ -6177,13 +6491,16 @@ extension _PieceContentBlocks on _PieceContent {
       button: true,
       selected: selected,
       label: zodiacGuardianSignName(id, Localizations.localeOf(context)),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => data.onZodiacTap(id),
-        child: SizedBox(
-          width: u(cellD),
-          height: u(cellD),
-          child: Center(child: disc),
+      onTap: () => data.onZodiacTap(id),
+      child: ExpandedHitArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => data.onZodiacTap(id),
+          child: SizedBox(
+            width: u(cellD),
+            height: u(cellD),
+            child: Center(child: disc),
+          ),
         ),
       ),
     );
@@ -6685,34 +7002,27 @@ extension _PieceContentBlocks on _PieceContent {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // The label row scales down as one unit when a
-        // long locale label (or enlarged text scale)
-        // outgrows the info column — full display,
-        // never an overflow (the fixed label text alone
-        // overflowed the phone seat by 11px).
+        // Long locale label wraps/shrinks to its floor
+        // in the info column — full display, never an
+        // overflow, never unbounded scale-down.
         SizedBox(
           width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  data.zodiacLabel,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: ink.style(
-                    m(11),
-                    ink.aux,
-                    weight: FontWeight.w600,
-                    letterSpacing: u(m(2)),
-                  ),
+          child: Wrap(
+            spacing: u(m(8)),
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ShrinkWrapText(
+                data.zodiacLabel,
+                style: ink.style(
+                  m(11),
+                  ink.aux,
+                  weight: FontWeight.w600,
+                  letterSpacing: u(m(2)),
                 ),
-                SizedBox(width: u(m(8))),
-                _fit('· $glaze', m(11.5), ink.aux, weight: FontWeight.w500),
-              ],
-            ),
+                minFontSize: math.min(ink.fs(m(11)), 12.5 * ink.scale),
+              ),
+              _fit('· $glaze', m(11.5), ink.aux, weight: FontWeight.w500),
+            ],
           ),
         ),
         SizedBox(height: u(m(4))),
@@ -6857,6 +7167,7 @@ extension _PieceContentBlocks on _PieceContent {
         button: true,
         selected: selected,
         label: zodiacGuardianSignName(id, locale),
+        onTap: () => data.onZodiacTap(id),
         child: GestureDetector(
           key: ValueKey('t605-zodiac-disc-$id'),
           behavior: HitTestBehavior.opaque,
@@ -7245,9 +7556,16 @@ extension _PieceContentBlocks on _PieceContent {
     return Stack(
       children: [
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: Semantics(
+            button: true,
+            label: PrivacyMask.mask(data.subscriptionName),
             onTap: data.onLowerCentre,
+            child: ExcludeSemantics(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: data.onLowerCentre,
+              ),
+            ),
           ),
         ),
         if (hasUsage)
@@ -7256,9 +7574,16 @@ extension _PieceContentBlocks on _PieceContent {
             right: 0,
             bottom: 0,
             height: u(desktop ? 190 : 104),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label: PrivacyMask.mask(data.subscriptionLabel),
               onTap: data.onLowerSelect,
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: data.onLowerSelect,
+                ),
+              ),
             ),
           ),
         if (desktop)
@@ -7267,9 +7592,16 @@ extension _PieceContentBlocks on _PieceContent {
             right: 0,
             top: u(84 + nameH),
             height: u(58),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label: data.speedTestLabel,
               onTap: data.onSpeedTest,
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: data.onSpeedTest,
+                ),
+              ),
             ),
           ),
         Positioned.fill(
@@ -7299,8 +7631,10 @@ extension _PieceContentBlocks on _PieceContent {
             left: u(18),
             right: u(18),
             bottom: u(2),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: A11yTapTarget(
+              label: data.speedTestLabel,
+              expandHitArea: true,
+              minWidth: 0,
               onTap: data.onSpeedTest,
               child: SizedBox(width: u(size.width - 36), height: u(26)),
             ),
@@ -7326,8 +7660,10 @@ extension _PieceContentBlocks on _PieceContent {
     // block at its left end before the merge); phone
     // diameter from the body-metrics token.
     final d = desktop ? 72.0 : HomeBodyMetrics.roundButtonPhoneRefresh;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return A11yTapTarget(
+      label: appLocalizations.update,
+      enabled: data.wheelEnabled,
+      expandHitArea: true,
       onTap: data.onWheelTap,
       child: Container(
         width: u(d),

@@ -24,6 +24,16 @@
 //  * desktop width reflows to four columns, still one
 //    screen, still no scrolling.
 //
+// Combined31 (2026-12-25) breathing rework: fixed-
+// geometry centred content block, reserved two-line
+// summary slot, painted-size fonts, 10dp grid gap,
+// columns from a ~300dp max tile width, tile height
+// clamped [96, 124] (short bodies scroll at 96, tall
+// ones centre the capped grid). The bench also pins
+// equal tile size, chip/title/summary edge alignment
+// and painted font bounds across all seven locales
+// and several widths.
+//
 // Captures go to <systemTemp>/t533_toolbox/*.png.
 
 import 'dart:io';
@@ -247,6 +257,87 @@ void _assertTileTextsFit(WidgetTester tester) {
   }
 }
 
+/// Combined31 geometry: every tile the same size, the
+/// grid gap uniform, and inside each tile the chip,
+/// title and summary on shared edges — chip inset by
+/// [padH], title [titleGap] after the chip and centred
+/// on it, summary starting on the chip's edge
+/// [summaryGap] below it. Painted font sizes (design
+/// size x the bench's 1.4 scaler) stay inside the drawn
+/// geometry: title at most [titlePainted], summary
+/// between the 12.5 legibility floor and
+/// [summaryPainted]. LTR only; the fa case asserts
+/// equal size and text fit instead.
+void _assertEqualAndAligned(
+  WidgetTester tester, {
+  required int columns,
+  required double padH,
+  required double titleGap,
+  required double summaryGap,
+  required double titlePainted,
+  required double summaryPainted,
+}) {
+  final tiles = tester.widgetList(_tiles()).toList();
+  final rects = [for (final t in tiles) tester.getRect(find.byWidget(t))];
+  for (final rect in rects) {
+    expect(rect.width, closeTo(rects.first.width, 0.6), reason: 'equal width');
+    expect(
+      rect.height,
+      closeTo(rects.first.height, 0.6),
+      reason: 'equal height',
+    );
+  }
+  // Uniform 10dp grid gap, both axes.
+  expect(rects[1].left - rects[0].right, closeTo(10, 0.6));
+  expect(rects[columns].top - rects[0].bottom, closeTo(10, 0.6));
+  final entries = orderedToolboxEntries(const []);
+  for (var i = 0; i < tiles.length; i++) {
+    final chip = tester.getRect(
+      find.byKey(Key('toolboxChip-${entries[i].id}')),
+    );
+    final texts = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byWidget(tiles[i]),
+            matching: find.byType(Text),
+          ),
+        )
+        .toList();
+    final title = tester.getRect(find.byWidget(texts[0]));
+    final summary = tester.getRect(find.byWidget(texts[1]));
+    expect(chip.left - rects[i].left, closeTo(padH, 0.6), reason: 'tile $i');
+    expect(title.left - chip.right, closeTo(titleGap, 0.6), reason: 'tile $i');
+    expect(
+      title.center.dy,
+      closeTo(chip.center.dy, 1.0),
+      reason: 'tile $i title centred on chip',
+    );
+    expect(summary.left, closeTo(chip.left, 0.6), reason: 'tile $i summary');
+    expect(
+      summary.top - chip.bottom,
+      closeTo(summaryGap, 0.6),
+      reason: 'tile $i summary gap',
+    );
+    // Header sits at the same offset in every tile of
+    // its row (centred block, reserved summary slot).
+    expect(
+      chip.top - rects[i].top,
+      closeTo(
+        tester.getRect(find.byKey(Key('toolboxChip-${entries[0].id}'))).top -
+            rects[0].top,
+        0.6,
+      ),
+      reason: 'tile $i header offset',
+    );
+    final titleSize = texts[0].style!.fontSize! * 1.4;
+    final summarySize = texts[1].style!.fontSize! * 1.4;
+    expect(titleSize, lessThanOrEqualTo(titlePainted + 0.1));
+    expect(titleSize, greaterThanOrEqualTo(12.4));
+    expect(summarySize, lessThanOrEqualTo(summaryPainted + 0.1));
+    expect(summarySize, greaterThanOrEqualTo(12.4));
+  }
+}
+
 void _assertOneScreen(WidgetTester tester) {
   final grid = find.byType(GridView);
   expect(grid, findsOneWidget);
@@ -334,6 +425,15 @@ void main() {
         }
       }
       _assertTileTextsFit(tester);
+      _assertEqualAndAligned(
+        tester,
+        columns: 2,
+        padH: 12,
+        titleGap: 10,
+        summaryGap: 7,
+        titlePainted: 16,
+        summaryPainted: 13.5,
+      );
       // A drag moves nothing: the page does not scroll.
       final before = tester.getTopLeft(find.byWidget(tiles.first));
       await tester.drag(find.byType(GridView), const Offset(0, -240));
@@ -345,30 +445,119 @@ void main() {
 
   testWidgets('one screen, en (long-word locale)', (tester) async {
     await _loadFonts(tester);
-    await _pumpPage(
+    final key = await _pumpPage(
       tester,
       brightness: Brightness.dark,
       locale: const Locale('en'),
     );
+    await _saveShot(tester, key, 'phone-en-dark');
     _assertOneScreen(tester);
     _assertTileTextsFit(tester);
+    _assertEqualAndAligned(
+      tester,
+      columns: 2,
+      padH: 12,
+      titleGap: 10,
+      summaryGap: 7,
+      titlePainted: 16,
+      summaryPainted: 13.5,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  // Short body (real device 2026-12-25, summary second
-  // line clipped): below the minimum tile height the grid
-  // scrolls at that height instead of clipping text.
-  testWidgets('short body scrolls at min tile height, no clip', (tester) async {
+  // All seven locales at the normal phone size: one
+  // screen, every summary whole inside its slot.
+  for (final locale in AppLocalizations.delegate.supportedLocales) {
+    testWidgets('one screen, locale $locale', (tester) async {
+      await _loadFonts(tester);
+      await _pumpPage(tester, brightness: Brightness.dark, locale: locale);
+      _assertOneScreen(tester);
+      _assertTileTextsFit(tester);
+      final sizes = [
+        for (final t in tester.widgetList(_tiles()))
+          tester.getSize(find.byWidget(t)),
+      ];
+      for (final size in sizes) {
+        expect(size.width, closeTo(sizes.first.width, 0.6));
+        expect(size.height, closeTo(sizes.first.height, 0.6));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  // Width adaptation: a small window gains a third
+  // column, a laptop width five; tiles stay equal,
+  // capped at 124dp tall, one screen throughout.
+  testWidgets('small window reflows to three columns', (tester) async {
     await _loadFonts(tester);
     await _pumpPage(
       tester,
       brightness: Brightness.dark,
+      logical: const Size(800, 1000),
+    );
+    _assertOneScreen(tester);
+    _assertTileTextsFit(tester);
+    final tiles = tester.widgetList(_tiles()).toList();
+    final tops = [
+      for (final t in tiles.take(3)) tester.getTopLeft(find.byWidget(t)).dy,
+    ];
+    expect(tops.toSet().length, 1, reason: 'three tiles share the first row');
+    expect(
+      tester.getTopLeft(find.byWidget(tiles[3])).dy,
+      greaterThan(tops.first),
+    );
+    expect(tester.getSize(find.byWidget(tiles.first)).height, 124);
+    _assertEqualAndAligned(
+      tester,
+      columns: 3,
+      padH: 16,
+      titleGap: 11,
+      summaryGap: 9,
+      titlePainted: 17,
+      summaryPainted: 14,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('laptop width reflows to five columns, en', (tester) async {
+    await _loadFonts(tester);
+    await _pumpPage(
+      tester,
+      brightness: Brightness.dark,
+      logical: const Size(1280, 800),
+      locale: const Locale('en'),
+    );
+    _assertOneScreen(tester);
+    _assertTileTextsFit(tester);
+    final tiles = tester.widgetList(_tiles()).toList();
+    final tops = [
+      for (final t in tiles.take(5)) tester.getTopLeft(find.byWidget(t)).dy,
+    ];
+    expect(tops.toSet().length, 1, reason: 'five tiles share the first row');
+    expect(
+      tester.getTopLeft(find.byWidget(tiles[5])).dy,
+      greaterThan(tops.first),
+    );
+    expect(tester.getSize(find.byWidget(tiles.first)).height, 124);
+    expect(tester.takeException(), isNull);
+  });
+
+  // Short body: below the 96dp breathing tile the grid
+  // scrolls at that height instead of squeezing or
+  // clipping text (combined31; combined30 scrolled at
+  // a compact 74dp).
+  testWidgets('short body scrolls at min tile height, no clip', (tester) async {
+    await _loadFonts(tester);
+    final key = await _pumpPage(
+      tester,
+      brightness: Brightness.dark,
       logical: const Size(360, 640),
     );
+    await _saveShot(tester, key, 'phone-short-dark');
     final grid = tester.widget<GridView>(find.byType(GridView));
     expect(grid.physics, isA<ClampingScrollPhysics>());
     for (final tile in tester.widgetList(_tiles())) {
-      expect(tester.getSize(find.byWidget(tile)).height, 74);
+      expect(tester.getSize(find.byWidget(tile)).height, 96);
       for (final text in tester.widgetList<Text>(
         find.descendant(of: find.byWidget(tile), matching: find.byType(Text)),
       )) {
@@ -390,7 +579,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop width reflows to four columns, still one screen', (
+  testWidgets('desktop width reflows to six columns, still one screen', (
     tester,
   ) async {
     await _loadFonts(tester);
@@ -401,15 +590,26 @@ void main() {
     );
     await _saveShot(tester, key, 'desktop-light');
     _assertOneScreen(tester);
-    // Four columns: the first four tiles share one row.
+    // Six columns at the ~300dp tile-width target: the
+    // first six tiles share one row, height capped.
     final tiles = tester.widgetList(_tiles()).toList();
     final tops = [
-      for (final t in tiles.take(4)) tester.getTopLeft(find.byWidget(t)).dy,
+      for (final t in tiles.take(6)) tester.getTopLeft(find.byWidget(t)).dy,
     ];
-    expect(tops.toSet().length, 1, reason: 'four tiles share the first row');
-    final fifth = tester.getTopLeft(find.byWidget(tiles[4])).dy;
-    expect(fifth, greaterThan(tops.first), reason: 'the fifth tile wraps');
+    expect(tops.toSet().length, 1, reason: 'six tiles share the first row');
+    final seventh = tester.getTopLeft(find.byWidget(tiles[6])).dy;
+    expect(seventh, greaterThan(tops.first), reason: 'the seventh wraps');
+    expect(tester.getSize(find.byWidget(tiles.first)).height, 124);
     _assertTileTextsFit(tester);
+    _assertEqualAndAligned(
+      tester,
+      columns: 6,
+      padH: 16,
+      titleGap: 11,
+      summaryGap: 9,
+      titlePainted: 17,
+      summaryPainted: 14,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -444,12 +644,13 @@ void main() {
     final (bytesG, wG) = await _shotBytes(tester, key);
     final (bytesR, wR) = _redRender!;
     final rect = _redTileRect!;
-    // Sample the first tile's lower-left interior: clear
-    // of the glyph chip, the title and the summary.
+    // Sample the first tile's right interior: clear of
+    // the glyph chip, the title and the summary (the
+    // centred content block leaves the right side bare).
     final samples = <double>[];
     for (var dx = 14.0; dx <= 60; dx += 6) {
-      final x = rect.left + dx;
-      final y = rect.bottom - 10;
+      final x = rect.right - dx;
+      final y = rect.center.dy;
       final pxR = _px(bytesR, wR, x, y);
       final pxG = _px(bytesG, wG, x, y);
       samples.add(

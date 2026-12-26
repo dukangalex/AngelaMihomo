@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/editor.dart';
@@ -28,6 +29,7 @@ import 'package:code_forge/code_forge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 const _optionIcons = {
   '极简国内外分流模式': Icons.looks_one_outlined,
@@ -43,6 +45,44 @@ const _optionIcons = {
   '优先国内DNS加速': Icons.dns_outlined,
   '优先连接IPv6节点': Icons.looks_6_outlined,
 };
+
+/// Display name for a built-in script option key.
+///
+/// The stored/script key itself is a Chinese string and
+/// never changes (saved options, managed.js matching);
+/// only the painted label localizes. Unknown (user
+/// script) keys display as-is.
+String scriptOptionDisplayName(String key, [AppLocalizations? l10n]) {
+  final s = l10n ?? appLocalizations;
+  return switch (key) {
+    '手动选择' => s.scriptOptManualSelect,
+    '自动选择' => s.scriptOptAutoSelect,
+    '负载均衡' => s.scriptOptLoadBalance,
+    '故障转移' => s.scriptOptFailover,
+    '远控工具' => s.scriptOptRemoteTools,
+    '学术科研' => s.scriptOptAcademic,
+    '极简模式' => s.scriptOptMinimalMode,
+    '生成地区自动选择组' => s.scriptOptRegionAutoGroups,
+    '隐藏地区手动选择组' => s.scriptOptHideRegionManualGroups,
+    '生成倍率组' => s.scriptOptMultiplierGroups,
+    '生成家宽节点组' => s.scriptOptResidentialGroups,
+    '分流组添加所有节点' => s.scriptOptAddAllNodes,
+    '过滤低倍率节点' => s.scriptOptFilterLowMultiplier,
+    '过滤高倍率节点' => s.scriptOptFilterHighMultiplier,
+    '过滤非地区节点' => s.scriptOptFilterNonRegion,
+    managedQuicBlockOption => s.scriptOptBlockForeignQuic,
+    managedQuicAllowDirectOption => s.scriptOptAllowDirectQuic,
+    '屏蔽WebRTC' => s.scriptOptBlockWebRtc,
+    '强制TUN' => s.scriptOptForceTun,
+    '代理IPV4优先' => s.scriptOptProxyIpv4First,
+    '代理IPV6优先' => s.scriptOptProxyIpv6First,
+    '极简国内外分流模式' => s.scriptOptMinimalCnGlobal,
+    '生成高低倍率组' => s.scriptOptHighLowMultiplierGroups,
+    '优先国内DNS加速' => s.scriptOptPreferCnDns,
+    '优先连接IPv6节点' => s.scriptOptPreferIpv6Nodes,
+    _ => key,
+  };
+}
 
 bool _isValidIconUrl(String? url) {
   if (url == null || url.isEmpty) return false;
@@ -235,11 +275,13 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         children: [
           Icon(icon, size: 12, color: context.colorScheme.primary),
           const SizedBox(width: 3),
-          Text(
-            label,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: context.colorScheme.primary,
-              height: 1.1,
+          Flexible(
+            child: Text(
+              label,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: context.colorScheme.primary,
+                height: 1.1,
+              ),
             ),
           ),
         ],
@@ -434,44 +476,47 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                   ],
                 ),
               ),
-              CommonPopupBox(
-                targetBuilder: (open) => IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+              ExpandedHitArea(
+                child: CommonPopupBox(
+                  targetBuilder: (open) => IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    onPressed: () async {
+                      _managedMenuOpen.value = true;
+                      await open();
+                      if (!mounted) return;
+                      _managedMenuOpen.value = false;
+                    },
+                    tooltip: appLocalizations.more,
+                    icon: ValueListenableBuilder<bool>(
+                      valueListenable: _managedMenuOpen,
+                      builder: (_, isOpen, _) =>
+                          ShortcutGridIcon(isOpen: isOpen),
+                    ),
                   ),
-                  onPressed: () async {
-                    _managedMenuOpen.value = true;
-                    await open();
-                    if (!mounted) return;
-                    _managedMenuOpen.value = false;
-                  },
-                  tooltip: appLocalizations.more,
-                  icon: ValueListenableBuilder<bool>(
-                    valueListenable: _managedMenuOpen,
-                    builder: (_, isOpen, _) => ShortcutGridIcon(isOpen: isOpen),
+                  popup: CommonPopupMenu(
+                    items: [
+                      PopupMenuItemData(
+                        icon: Icons.visibility_outlined,
+                        label: appLocalizations.view,
+                        onPressed: _handleViewManaged,
+                      ),
+                      PopupMenuItemData(
+                        icon: Icons.tune,
+                        label: appLocalizations.custom,
+                        onPressed: () => showManagedOptions(context),
+                      ),
+                      PopupMenuItemData(
+                        icon: Icons.file_copy_outlined,
+                        label: appLocalizations.exportFile,
+                        onPressed: _handleExportManaged,
+                      ),
+                    ],
                   ),
-                ),
-                popup: CommonPopupMenu(
-                  items: [
-                    PopupMenuItemData(
-                      icon: Icons.visibility_outlined,
-                      label: appLocalizations.view,
-                      onPressed: _handleViewManaged,
-                    ),
-                    PopupMenuItemData(
-                      icon: Icons.tune,
-                      label: appLocalizations.custom,
-                      onPressed: () => showManagedOptions(context),
-                    ),
-                    PopupMenuItemData(
-                      icon: Icons.file_copy_outlined,
-                      label: appLocalizations.exportFile,
-                      onPressed: _handleExportManaged,
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -576,31 +621,35 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                             ],
                           ),
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
+                        ExpandedHitArea(
+                          child: IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            onPressed: () => _handleDelScript(script),
+                            tooltip: appLocalizations.delete,
+                            icon: const Icon(Icons.delete_outline, size: 20),
                           ),
-                          onPressed: () => _handleDelScript(script),
-                          tooltip: appLocalizations.delete,
-                          icon: const Icon(Icons.delete_outline, size: 20),
                         ),
                         CommonPopupBox(
                           targetBuilder: (open) {
-                            return IconButton(
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 40,
-                                minHeight: 40,
+                            return ExpandedHitArea(
+                              child: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 40,
+                                  minHeight: 40,
+                                ),
+                                onPressed: () {
+                                  open();
+                                },
+                                tooltip: appLocalizations.more,
+                                icon: const Icon(Icons.more_vert, size: 20),
                               ),
-                              onPressed: () {
-                                open();
-                              },
-                              tooltip: appLocalizations.more,
-                              icon: const Icon(Icons.more_vert, size: 20),
                             );
                           },
                           popup: CommonPopupMenu(
@@ -936,51 +985,74 @@ class _ScriptSettingsSheet extends ConsumerWidget {
       type: type,
       body: profiles.isEmpty
           ? NullStatus(label: appLocalizations.nullProfileDesc)
-          : ScrollEdgeRise(
-              builder: (_, rise) => ListView.builder(
-                padding: EdgeInsets.fromLTRB(
-                  12,
-                  16 + rise,
-                  12,
-                  16 + MediaQuery.paddingOf(context).bottom,
-                ),
-                itemCount: profiles.length,
-                itemBuilder: (_, index) {
-                  final profile = profiles[index];
-                  final label = profile.label ?? profile.id;
-                  final value = _valueOf(profile, props);
-                  final subtitle = Text(
-                    _labelOf(value, props),
-                    // T492: the picker subtitle gets two lines.
-                    maxLines: 2,
-                  );
-                  return Container(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: CommonCard(
-                      elevated: false,
-                      type: CommonCardType.filled,
-                      child: profile.bundle != null
-                          ? ListItem(
-                              title: EmojiText(label),
-                              subtitle: subtitle,
-                            )
-                          : ListItem<String>.options(
-                              title: EmojiText(label),
-                              subtitle: subtitle,
-                              trailing: const Icon(Icons.expand_more),
-                              delegate: OptionsDelegate(
-                                title: label,
-                                options: options,
-                                value: value,
-                                textBuilder: (value) => _labelOf(value, props),
-                                onChanged: (value) =>
-                                    _handleChanged(ref, profile, value),
-                              ),
-                            ),
+          : Column(
+              children: [
+                // Permission statement (Alma mechanism
+                // 3, combined31): what an assigned
+                // script can and cannot do, stated
+                // where the assignment happens — the
+                // sandbox facts (config in/out only,
+                // no network/file globals) in plain
+                // words, with the default-off truth.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Text(
+                    appLocalizations.scriptPermissionDesc,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                      height: 1.45,
                     ),
-                  );
-                },
-              ),
+                  ),
+                ),
+                Expanded(
+                  child: ScrollEdgeRise(
+                    builder: (_, rise) => ListView.builder(
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        16 + rise,
+                        12,
+                        16 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      itemCount: profiles.length,
+                      itemBuilder: (_, index) {
+                        final profile = profiles[index];
+                        final label = profile.label ?? profile.id;
+                        final value = _valueOf(profile, props);
+                        // Subtitle wraps whole (combined31
+                        // a11y): no line cap that could clip
+                        // a long translated option name.
+                        final subtitle = Text(_labelOf(value, props));
+                        return Container(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: CommonCard(
+                            elevated: false,
+                            type: CommonCardType.filled,
+                            child: profile.bundle != null
+                                ? ListItem(
+                                    title: EmojiText(label),
+                                    subtitle: subtitle,
+                                  )
+                                : ListItem<String>.options(
+                                    title: EmojiText(label),
+                                    subtitle: subtitle,
+                                    trailing: const Icon(Icons.expand_more),
+                                    delegate: OptionsDelegate(
+                                      title: label,
+                                      options: options,
+                                      value: value,
+                                      textBuilder: (value) =>
+                                          _labelOf(value, props),
+                                      onChanged: (value) =>
+                                          _handleChanged(ref, profile, value),
+                                    ),
+                                  ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
       title: appLocalizations.useGlobalScriptOverride,
     );
@@ -1410,7 +1482,7 @@ class _ScriptOptionTile extends StatelessWidget {
           leading: _isValidIconUrl(iconUrl)
               ? CommonTargetIcon(src: iconUrl!, size: 24)
               : Icon(_optionIcons[label] ?? Icons.alt_route),
-          title: EmojiText(label),
+          title: EmojiText(scriptOptionDisplayName(label)),
           trailing: Switch(value: value, onChanged: onChanged),
         ),
       ),

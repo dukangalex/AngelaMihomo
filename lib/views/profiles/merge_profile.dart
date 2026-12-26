@@ -432,21 +432,31 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
           horizontalTitleGap: 4,
           leading: GestureHintTooltip(
             message: appLocalizations.gestureHintDragSort,
-            child: ReorderableDragStartListener(
-              index: index,
-              child: SizedBox.square(
-                dimension: 32,
-                child: Icon(
-                  Icons.drag_indicator,
-                  size: 20,
-                  color: context.colorScheme.onSurfaceVariant,
+            child: Semantics(
+              button: true,
+              label: appLocalizations.sort,
+              onTap: null,
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 48,
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: Icon(
+                        Icons.drag_indicator,
+                        size: 20,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
           // T492: member names and their status line show in
           // full (two lines).
-          title: EmojiText(label, maxLines: 2),
+          title: EmojiText(label),
           subtitle: Text(
             url != null
                 ? appLocalizations.bundlePendingImport
@@ -455,7 +465,6 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
                 : prefix.isEmpty
                 ? appLocalizations.noNodePrefix
                 : appLocalizations.nodePrefixValue(prefix),
-            maxLines: 2,
             style: failure != null ? TextStyle(color: error) : null,
           ),
           trailing: IconButton(
@@ -528,8 +537,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
       leading: const Icon(Icons.add_circle_outline),
       title: EmojiText(
         profile.label ?? profile.id,
-        // T492: candidate profile names get two lines in full.
-        maxLines: 2,
+        // T492: candidate profile names get full wrap, no cap.
       ),
       onTap: () {
         if (_reachedLimit()) return;

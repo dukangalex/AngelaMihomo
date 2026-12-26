@@ -137,7 +137,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
             ),
           ),
           Switch(
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
             value: allowLan,
             onChanged: (value) => ref
                 .read(patchClashConfigProvider.notifier)
@@ -153,13 +153,15 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
     required String tooltip,
     required VoidCallback onPressed,
   }) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-      icon: Icon(icon, size: 15, color: context.colorScheme.onSurfaceVariant),
-      tooltip: tooltip,
-      onPressed: onPressed,
+    return ExpandedHitArea(
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        icon: Icon(icon, size: 15, color: context.colorScheme.onSurfaceVariant),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/views/tools.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 /// The settings hover panel's content, shared by the
 /// two navigation shells that raise it: the
@@ -26,47 +27,55 @@ class NavFlyoutPanel extends StatelessWidget {
   Widget _buildItem(BuildContext context, ToolsShortcut shortcut) {
     final colorScheme = context.colorScheme;
     final subtitle = shortcut.subtitle;
-    return InkWell(
-      borderRadius: BorderRadius.circular(StarRailRadius.navItem),
+    return Semantics(
+      button: true,
+      label: subtitle == null ? shortcut.title : '${shortcut.title}, $subtitle',
       onTap: () => onOpen(shortcut),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: StarRailSpace.panelInset,
-          vertical: StarRailSpace.panelItemPadV,
-        ),
-        child: Row(
-          children: [
-            IconTheme(
-              data: IconThemeData(
-                color: colorScheme.onSurfaceVariant,
-                size: 24,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(StarRailRadius.navItem),
+            onTap: () => onOpen(shortcut),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StarRailSpace.panelInset,
+                vertical: StarRailSpace.panelItemPadV,
               ),
-              child: shortcut.icon,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    shortcut.title,
-                    maxLines: 2,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface,
+                  IconTheme(
+                    data: IconThemeData(
+                      color: colorScheme.onSurfaceVariant,
+                      size: 24,
+                    ),
+                    child: shortcut.icon,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          shortcut.title,
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

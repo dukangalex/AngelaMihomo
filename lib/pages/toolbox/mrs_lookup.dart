@@ -339,84 +339,100 @@ class _MatchList extends ConsumerWidget {
                 endIndent: 16,
                 color: colorScheme.outlineVariant.withValues(alpha: 0.4),
               ),
-            InkWell(
-              focusColor: toolFocusColor(context),
+            Semantics(
+              button: true,
+              label: '${match.kind.toUpperCase()},${match.name}',
               onTap: () => switch (tapAction) {
                 MrsTapAction.viewRules => _viewRules(context, match),
                 MrsTapAction.copyUrl => _copyUrl(context, match),
               },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 0,
+                  child: InkWell(
+                    focusColor: toolFocusColor(context),
+                    onTap: () => switch (tapAction) {
+                      MrsTapAction.viewRules => _viewRules(context, match),
+                      MrsTapAction.copyUrl => _copyUrl(context, match),
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            '${match.kind.toUpperCase()},${match.name}',
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${match.kind.toUpperCase()},${match.name}',
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                // T492: the bundle path gets two lines
+                                // in full; the meta line does the same.
+                                Text(
+                                  'path-in-bundle: "${match.file}"',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  [
+                                    appLocalizations.mrsRules(match.count),
+                                    if (match.kind == 'geoip')
+                                      appLocalizations.mrsVia(match.via),
+                                  ].join(' · '),
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          // T492: the bundle path gets two lines
-                          // in full; the meta line does the same.
-                          Text(
-                            'path-in-bundle: "${match.file}"',
-                            maxLines: 2,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                          if (match.referenced)
+                            Container(
+                              margin: const EdgeInsetsDirectional.only(
+                                start: 8,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.primary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                appLocalizations.mrsReferenced,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.primary,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            [
-                              appLocalizations.mrsRules(match.count),
-                              if (match.kind == 'geoip')
-                                appLocalizations.mrsVia(match.via),
-                            ].join(' · '),
-                            maxLines: 2,
-                            style: textTheme.labelSmall?.copyWith(
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 8),
+                            child: Icon(
+                              switch (tapAction) {
+                                MrsTapAction.viewRules =>
+                                  Icons.chevron_right_rounded,
+                                MrsTapAction.copyUrl => Icons.link_rounded,
+                              },
+                              size: 18,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (match.referenced)
-                      Container(
-                        margin: const EdgeInsetsDirectional.only(start: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          appLocalizations.mrsReferenced,
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 8),
-                      child: Icon(
-                        switch (tapAction) {
-                          MrsTapAction.viewRules => Icons.chevron_right_rounded,
-                          MrsTapAction.copyUrl => Icons.link_rounded,
-                        },
-                        size: 18,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -34,7 +34,7 @@ func TestRuntimeConfigKeepsProfileShape(t *testing.T) {
 	profile := `# comment
 mixed-port: 7890
 proxies:
-  - {name: "🇭🇰 HK", type: ss, server: a.com, port: 1, cipher: aes-128-gcm, password: x}
+  - {name: "🇭🇰 HK", type: ss, server: a.com, port: 1, cipher: aes-128-gcm, password: "***"}
 proxy-groups:
   - name: G
     type: select
@@ -50,7 +50,7 @@ proxies:
     server: a.com
     port: 1
     cipher: aes-128-gcm
-    password: x
+    password: "***"
 proxy-groups:
   - name: G
     type: select
@@ -71,7 +71,7 @@ func TestRuntimeConfigAppendsPatchedFields(t *testing.T) {
     server: a.com
     port: 1
     cipher: aes-128-gcm
-    password: x
+    password: "***"
 mode: global
 rules:
   - MATCH,DIRECT
@@ -135,7 +135,7 @@ proxies:
     server: a.com
     port: 1
     cipher: aes-128-gcm
-    password: "0123"
+    password: "***"
 rules:
   - MATCH,DIRECT
 `

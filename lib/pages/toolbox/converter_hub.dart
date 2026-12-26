@@ -196,7 +196,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                 for (final profile in profiles)
                   ListTile(
                     title: Text(profile.label ?? profile.id),
-                    subtitle: Text(profile.url, maxLines: 2),
+                    subtitle: Text(profile.url),
                     onTap: () => Navigator.of(dialogContext).pop(profile),
                   ),
               ],

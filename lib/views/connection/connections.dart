@@ -481,7 +481,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       return IconButton.styleFrom(
         minimumSize: compact ? const Size.square(40) : null,
         padding: compact ? const EdgeInsets.all(8) : null,
-        tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+        tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
         backgroundColor: highlighted
             ? context.colorScheme.secondaryContainer
             : null,
@@ -546,14 +546,14 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         // First of the two filter rows (user 2026-12-20:
         // two rows are enough): active/closed/all and UDP
         // always share this one row. Long locales and large
-        // counts scale the whole row down a touch instead of
-        // wrapping UDP onto a row of its own or truncating a
-        // label — every chip stays complete and reachable.
+        // counts scroll the row horizontally at full size
+        // instead of scaling chips below the touch floor
+        // or truncating a label — every chip stays
+        // complete and reachable.
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 3),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
@@ -594,12 +594,24 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   }
 
   Widget _buildBlockButton(String id) {
-    return InkResponse(
-      radius: 12,
+    return Semantics(
+      button: true,
+      label: appLocalizations.blockConnection,
       onTap: () => _handleBlockConnection(id),
-      child: SizedBox.square(
-        dimension: 40,
-        child: Icon(Icons.block, color: context.colorScheme.onSurfaceVariant),
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          child: InkResponse(
+            radius: 12,
+            onTap: () => _handleBlockConnection(id),
+            child: SizedBox.square(
+              dimension: 40,
+              child: Icon(
+                Icons.block,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

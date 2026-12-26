@@ -1,6 +1,7 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'a11y.dart';
 import 'card.dart';
 import 'text.dart';
 
@@ -80,18 +81,27 @@ class TitleSettingButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkResponse(
-          radius: 16,
-          highlightShape: BoxShape.circle,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(7),
-            child: Icon(
-              Icons.settings_outlined,
-              size: 18,
-              color: context.colorScheme.onSurfaceVariant,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: ExpandedHitArea(
+            child: Material(
+              color: Colors.transparent,
+              child: InkResponse(
+                radius: 16,
+                highlightShape: BoxShape.circle,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(7),
+                  child: Icon(
+                    Icons.settings_outlined,
+                    size: 18,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -121,18 +131,23 @@ class GuideInfoButton extends StatelessWidget {
       child: Semantics(
         button: true,
         label: tooltip,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            AppHaptics.press();
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: Icon(
-              Icons.info_outline_rounded,
-              size: 17,
-              color: context.colorScheme.primary.withValues(alpha: 0.75),
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: ExpandedHitArea(
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                AppHaptics.press();
+                onTap();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  size: 17,
+                  color: context.colorScheme.primary.withValues(alpha: 0.75),
+                ),
+              ),
             ),
           ),
         ),

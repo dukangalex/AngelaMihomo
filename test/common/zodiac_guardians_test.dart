@@ -119,6 +119,10 @@ void main() {
         zodiacDateRangeLabel('leo', const Locale('ko')),
         '7월 23일 - 8월 22일',
       );
+      expect(
+        zodiacDateRangeLabel('sagittarius', const Locale('fa')),
+        '22/11 - 21/12',
+      );
       expect(zodiacDateRangeLabel('unknown', const Locale('en')), '');
     });
   });

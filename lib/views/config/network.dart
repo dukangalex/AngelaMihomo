@@ -607,22 +607,36 @@ class BypassDomainItem extends StatelessWidget {
           Text(appLocalizations.bypassDomain),
           Tooltip(
             message: appLocalizations.bypassDomain,
-            child: Material(
-              color: Colors.transparent,
-              child: InkResponse(
-                radius: 16,
-                highlightShape: BoxShape.circle,
-                onTap: () => showInfoGuide(
-                  context,
-                  appLocalizations.bypassDomain,
-                  appLocalizations.bypassDomainGuideBody,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Icon(
-                    Icons.info_outline,
-                    size: 18,
-                    color: context.colorScheme.onSurfaceVariant,
+            child: Semantics(
+              button: true,
+              label: appLocalizations.bypassDomain,
+              onTap: () => showInfoGuide(
+                context,
+                appLocalizations.bypassDomain,
+                appLocalizations.bypassDomainGuideBody,
+              ),
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 48,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkResponse(
+                      radius: 16,
+                      highlightShape: BoxShape.circle,
+                      onTap: () => showInfoGuide(
+                        context,
+                        appLocalizations.bypassDomain,
+                        appLocalizations.bypassDomainGuideBody,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -788,18 +802,28 @@ class BypassPrivateRouteItem extends ConsumerWidget {
           Text(appLocalizations.bypassPrivateRoute),
           Tooltip(
             message: appLocalizations.edit,
-            child: Material(
-              color: Colors.transparent,
-              child: InkResponse(
-                radius: 16,
-                highlightShape: BoxShape.circle,
-                onTap: () => _showEditPage(context, ref),
-                child: Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Icon(
-                    Icons.settings_outlined,
-                    size: 18,
-                    color: context.colorScheme.onSurfaceVariant,
+            child: Semantics(
+              button: true,
+              label: appLocalizations.edit,
+              onTap: () => _showEditPage(context, ref),
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 48,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkResponse(
+                      radius: 16,
+                      highlightShape: BoxShape.circle,
+                      onTap: () => _showEditPage(context, ref),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(
+                          Icons.settings_outlined,
+                          size: 18,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

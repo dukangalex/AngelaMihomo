@@ -5,6 +5,7 @@ import 'package:angelamihomo/widgets/text.dart'
     show collapseRepeatedLeadingFlag, stripLeadingFlagSegment;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 /// Keeps [PrivacyMask]'s literal registry fed from live state
 /// (subscription labels, group and node names, exit city/IP)
@@ -63,37 +64,52 @@ class PrivacyMaskScope extends ConsumerWidget {
               children: [
                 Material(
                   color: colorScheme.errorContainer,
-                  child: InkWell(
+                  child: Semantics(
+                    button: true,
+                    label: appLocalizations.privacyModeOnBanner,
                     onTap: () {
                       AppHaptics.toggle();
                       PrivacyMask.enabled.value = false;
                     },
-                    child: SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.visibility_off_outlined,
-                              size: 18,
-                              color: colorScheme.onErrorContainer,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                appLocalizations.privacyModeOnBanner,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: colorScheme.onErrorContainer,
-                                      fontWeight: FontWeight.w600,
+                    child: ExcludeSemantics(
+                      child: ExpandedHitArea(
+                        minWidth: 0,
+                        child: InkWell(
+                          onTap: () {
+                            AppHaptics.toggle();
+                            PrivacyMask.enabled.value = false;
+                          },
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.visibility_off_outlined,
+                                    size: 18,
+                                    color: colorScheme.onErrorContainer,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      appLocalizations.privacyModeOnBanner,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onErrorContainer,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -148,6 +164,7 @@ class PrivacyTitleToggle extends StatelessWidget {
       onSecondaryTap: () => _enter(context),
       child: Semantics(
         hint: appLocalizations.privacyModeTitleHint,
+        onLongPress: () => _enter(context),
         child: child,
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:angelamihomo/common/liquid_glass.dart';
 import 'package:angelamihomo/common/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -119,6 +120,29 @@ class StartSquaresPainter extends CustomPainter {
         RRect.fromRectAndRadius(rect, corner),
         Paint()..color = colors[i],
       );
+      // Liquid specular (combined31): a mirror
+      // highlight across each square's top shoulder,
+      // clipped to the square — form only, the
+      // mark's colours are untouched.
+      canvas.save();
+      canvas.clipRRect(RRect.fromRectAndRadius(rect, corner));
+      final sheen = Rect.fromLTWH(
+        rect.left - cell * 0.2,
+        rect.top - cell * 0.55,
+        cell * 1.1,
+        cell * 0.8,
+      );
+      canvas.drawOval(
+        sheen,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.28),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ).createShader(sheen),
+      );
+      canvas.restore();
     }
   }
 
@@ -211,6 +235,33 @@ class _PowerButtonWellState extends State<PowerButtonWell>
     duration: const Duration(milliseconds: 450),
   );
 
+  // Liquid press (combined31): 0 at rest, 1 fully
+  // flattened under the finger; release springs
+  // back past rest (easeOutBack overshoot) before
+  // settling. Fed by a translucent Listener so the
+  // hero's own tap / long-press layer above keeps
+  // the gesture exactly as before.
+  late final AnimationController _press = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 110),
+    reverseDuration: const Duration(milliseconds: 320),
+  );
+  bool _pressed = false;
+
+  void _setPressed(bool pressed) {
+    if (_pressed == pressed) return;
+    _pressed = pressed;
+    if (context.reducedMotion) {
+      _press.value = 0;
+      return;
+    }
+    if (pressed) {
+      _press.animateTo(1, curve: Curves.easeOut);
+    } else {
+      _press.animateBack(0, curve: Curves.easeOutBack);
+    }
+  }
+
   // Weak-network flash, the tray icon's cadence:
   // alternate own-colours / white every 600ms while
   // connected on the weak tier.
@@ -269,6 +320,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
   void dispose() {
     _loop.dispose();
     _shake.dispose();
+    _press.dispose();
     _flashTimer?.cancel();
     super.dispose();
   }
@@ -331,7 +383,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
   Widget build(BuildContext context) {
     final reduced = context.reducedMotion;
     return AnimatedBuilder(
-      animation: Listenable.merge([_loop, _shake]),
+      animation: Listenable.merge([_loop, _shake, _press]),
       builder: (context, _) {
         final state = widget.state;
         final failed = state == PowerButtonState.failed;
@@ -348,19 +400,31 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   widget.diameter *
                   0.07;
         final (colors, lifts) = _markFace(reduced ? 0 : _loop.value, reduced);
-        return Transform.translate(
-          offset: Offset(shakeX, 0),
-          child: SizedBox.square(
-            dimension: widget.diameter,
-            child: CustomPaint(
-              size: Size.square(widget.diameter),
-              painter: StartSquaresPainter(
-                colors: colors,
-                lifts: lifts,
-                glow: glowAlpha > 0
-                    ? (failed ? const Color(0xFFE5484D) : widget.accent)
-                          .withValues(alpha: glowAlpha)
-                    : null,
+        final squash = liquidPressSquash(_press.value);
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _setPressed(true),
+          onPointerUp: (_) => _setPressed(false),
+          onPointerCancel: (_) => _setPressed(false),
+          child: Transform.translate(
+            offset: Offset(shakeX, 0),
+            child: Transform.scale(
+              key: const Key('power-press-squash'),
+              scaleX: squash.scaleX,
+              scaleY: squash.scaleY,
+              child: SizedBox.square(
+                dimension: widget.diameter,
+                child: CustomPaint(
+                  size: Size.square(widget.diameter),
+                  painter: StartSquaresPainter(
+                    colors: colors,
+                    lifts: lifts,
+                    glow: glowAlpha > 0
+                        ? (failed ? const Color(0xFFE5484D) : widget.accent)
+                              .withValues(alpha: glowAlpha)
+                        : null,
+                  ),
+                ),
               ),
             ),
           ),

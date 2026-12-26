@@ -1215,6 +1215,16 @@ class AppLocalizations {
     );
   }
 
+  /// `A script runs only for profiles you assign it to (none by default). It can read and rewrite that profile's whole configuration, including node credentials, but has no network or file access. Only assign scripts you trust.`
+  String get scriptPermissionDesc {
+    return Intl.message(
+      'A script runs only for profiles you assign it to (none by default). It can read and rewrite that profile\'s whole configuration, including node credentials, but has no network or file access. Only assign scripts you trust.',
+      name: 'scriptPermissionDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Traffic Usage`
   String get trafficUsage {
     return Intl.message(
@@ -3855,10 +3865,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Control core via online port`
+  /// `Off by default. When on, listens on 127.0.0.1 only and requires the secret below; other devices cannot connect.`
   String get externalControllerDesc {
     return Intl.message(
-      'Control core via online port',
+      'Off by default. When on, listens on 127.0.0.1 only and requires the secret below; other devices cannot connect.',
       name: 'externalControllerDesc',
       desc: '',
       args: [],
@@ -20263,46 +20273,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Chain Traffic Translation`
-  String get guideChainMediatorTitle {
-    return Intl.message(
-      'Chain Traffic Translation',
-      name: 'guideChainMediatorTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.`
-  String get guideChainMediatorBody {
-    return Intl.message(
-      'What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.',
-      name: 'guideChainMediatorBody',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Translation {form}`
-  String chainMediatorForm(Object form) {
-    return Intl.message(
-      'Translation $form',
-      name: 'chainMediatorForm',
-      desc: '',
-      args: [form],
-    );
-  }
-
-  /// `Native UDP`
-  String get chainMediatorNativeUdp {
-    return Intl.message(
-      'Native UDP',
-      name: 'chainMediatorNativeUdp',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `A leftover system proxy from an abnormal exit was cleared`
   String get systemProxyRecovered {
     return Intl.message(
@@ -20426,6 +20396,321 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Block connection`
+  String get blockConnection {
+    return Intl.message(
+      'Block connection',
+      name: 'blockConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Toggle sidebar`
+  String get sidebarToggle {
+    return Intl.message(
+      'Toggle sidebar',
+      name: 'sidebarToggle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin window on top`
+  String get windowPin {
+    return Intl.message(
+      'Pin window on top',
+      name: 'windowPin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimize window`
+  String get windowMinimize {
+    return Intl.message(
+      'Minimize window',
+      name: 'windowMinimize',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Maximize window`
+  String get windowMaximize {
+    return Intl.message(
+      'Maximize window',
+      name: 'windowMaximize',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore window`
+  String get windowRestore {
+    return Intl.message(
+      'Restore window',
+      name: 'windowRestore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual select`
+  String get scriptOptManualSelect {
+    return Intl.message(
+      'Manual select',
+      name: 'scriptOptManualSelect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto select`
+  String get scriptOptAutoSelect {
+    return Intl.message(
+      'Auto select',
+      name: 'scriptOptAutoSelect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load balance`
+  String get scriptOptLoadBalance {
+    return Intl.message(
+      'Load balance',
+      name: 'scriptOptLoadBalance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failover`
+  String get scriptOptFailover {
+    return Intl.message(
+      'Failover',
+      name: 'scriptOptFailover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remote-control tools`
+  String get scriptOptRemoteTools {
+    return Intl.message(
+      'Remote-control tools',
+      name: 'scriptOptRemoteTools',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Academic and research`
+  String get scriptOptAcademic {
+    return Intl.message(
+      'Academic and research',
+      name: 'scriptOptAcademic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimal mode`
+  String get scriptOptMinimalMode {
+    return Intl.message(
+      'Minimal mode',
+      name: 'scriptOptMinimalMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Generate region auto-select groups`
+  String get scriptOptRegionAutoGroups {
+    return Intl.message(
+      'Generate region auto-select groups',
+      name: 'scriptOptRegionAutoGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide region manual-select groups`
+  String get scriptOptHideRegionManualGroups {
+    return Intl.message(
+      'Hide region manual-select groups',
+      name: 'scriptOptHideRegionManualGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Generate multiplier groups`
+  String get scriptOptMultiplierGroups {
+    return Intl.message(
+      'Generate multiplier groups',
+      name: 'scriptOptMultiplierGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Generate residential-node groups`
+  String get scriptOptResidentialGroups {
+    return Intl.message(
+      'Generate residential-node groups',
+      name: 'scriptOptResidentialGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add all nodes to routing groups`
+  String get scriptOptAddAllNodes {
+    return Intl.message(
+      'Add all nodes to routing groups',
+      name: 'scriptOptAddAllNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter low-multiplier nodes`
+  String get scriptOptFilterLowMultiplier {
+    return Intl.message(
+      'Filter low-multiplier nodes',
+      name: 'scriptOptFilterLowMultiplier',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter high-multiplier nodes`
+  String get scriptOptFilterHighMultiplier {
+    return Intl.message(
+      'Filter high-multiplier nodes',
+      name: 'scriptOptFilterHighMultiplier',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filter non-region nodes`
+  String get scriptOptFilterNonRegion {
+    return Intl.message(
+      'Filter non-region nodes',
+      name: 'scriptOptFilterNonRegion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block foreign QUIC`
+  String get scriptOptBlockForeignQuic {
+    return Intl.message(
+      'Block foreign QUIC',
+      name: 'scriptOptBlockForeignQuic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow direct QUIC`
+  String get scriptOptAllowDirectQuic {
+    return Intl.message(
+      'Allow direct QUIC',
+      name: 'scriptOptAllowDirectQuic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block WebRTC`
+  String get scriptOptBlockWebRtc {
+    return Intl.message(
+      'Block WebRTC',
+      name: 'scriptOptBlockWebRtc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Force TUN`
+  String get scriptOptForceTun {
+    return Intl.message(
+      'Force TUN',
+      name: 'scriptOptForceTun',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy prefers IPv4`
+  String get scriptOptProxyIpv4First {
+    return Intl.message(
+      'Proxy prefers IPv4',
+      name: 'scriptOptProxyIpv4First',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy prefers IPv6`
+  String get scriptOptProxyIpv6First {
+    return Intl.message(
+      'Proxy prefers IPv6',
+      name: 'scriptOptProxyIpv6First',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimal domestic/global routing`
+  String get scriptOptMinimalCnGlobal {
+    return Intl.message(
+      'Minimal domestic/global routing',
+      name: 'scriptOptMinimalCnGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Generate high/low multiplier groups`
+  String get scriptOptHighLowMultiplierGroups {
+    return Intl.message(
+      'Generate high/low multiplier groups',
+      name: 'scriptOptHighLowMultiplierGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prefer domestic DNS acceleration`
+  String get scriptOptPreferCnDns {
+    return Intl.message(
+      'Prefer domestic DNS acceleration',
+      name: 'scriptOptPreferCnDns',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prefer IPv6 nodes`
+  String get scriptOptPreferIpv6Nodes {
+    return Intl.message(
+      'Prefer IPv6 nodes',
+      name: 'scriptOptPreferIpv6Nodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resize tile`
+  String get resizeTile {
+    return Intl.message('Resize tile', name: 'resizeTile', desc: '', args: []);
   }
 }
 

@@ -414,17 +414,12 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     }
     Widget oneLine(Widget child, TextStyle? style) {
       final masked = privacyMaskedWidget(child);
-      final styled = style == null
+      // Full wrap at natural size: the old unbounded
+      // FittedBox could shrink a long subtitle below any
+      // readable floor with no lower bound.
+      return style == null
           ? masked
           : DefaultTextStyle.merge(style: style, child: masked);
-      // FittedBox hands the child unbounded width, so Text
-      // lays out on one line at natural size, then scales
-      // down to the row width instead of wrapping.
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: styled,
-      );
     }
 
     final titleRow = Row(

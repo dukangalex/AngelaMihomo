@@ -241,8 +241,7 @@ class _VerdictCard extends StatelessWidget {
                           : last.name == 'DIRECT'
                           ? appLocalizations.direct
                           : last.name,
-                      // T492: two lines in full.
-                      maxLines: 2,
+                      // T492: full wrap, no cap.
                       style: textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -606,8 +605,7 @@ class _RulesList extends StatelessWidget {
                   children: [
                     EmojiText(
                       _stepText(step),
-                      // T492: two lines in full.
-                      maxLines: 2,
+                      // T492: full wrap, no cap.
                       style: context.textTheme.bodySmall?.copyWith(
                         color: step.matched ? colorScheme.primary : null,
                         fontWeight: step.matched ? FontWeight.w600 : null,

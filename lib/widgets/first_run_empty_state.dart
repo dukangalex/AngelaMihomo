@@ -20,6 +20,7 @@ import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:angelamihomo/common/motion.dart';
 
 import 'lucian_tokens.dart';
+import 'a11y.dart';
 
 class FirstRunEmptyState extends StatefulWidget {
   final String title;
@@ -155,53 +156,69 @@ class _FirstRunEmptyStateState extends State<FirstRunEmptyState>
             ],
             if (widget.ctaLabel != null && widget.onCta != null) ...[
               const SizedBox(height: 16),
-              GestureDetector(
-                onTapDown: (_) => _press.animateTo(
-                  0.94,
-                  duration: const Duration(milliseconds: 100),
-                  curve: lucianEase,
-                ),
-                onTapUp: (_) {
-                  _press.animateTo(
-                    1,
-                    duration: const Duration(milliseconds: 450),
-                    curve: const Cubic(0.34, 1.7, 0.5, 1),
-                  );
-                  widget.onCta!();
-                },
-                onTapCancel: () => _press.animateTo(
-                  1,
-                  duration: const Duration(milliseconds: 450),
-                  curve: const Cubic(0.34, 1.7, 0.5, 1),
-                ),
-                child: AnimatedBuilder(
-                  animation: _press,
-                  builder: (context, child) =>
-                      Transform.scale(scale: _press.value, child: child),
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(
-                        StarRailRadius.pill,
+              Semantics(
+                button: true,
+                label: widget.ctaLabel,
+                onTap: widget.onCta,
+                child: ExcludeSemantics(
+                  child: ExpandedHitArea(
+                    minWidth: 0,
+                    child: GestureDetector(
+                      onTapDown: (_) => _press.animateTo(
+                        0.94,
+                        duration: const Duration(milliseconds: 100),
+                        curve: lucianEase,
                       ),
-                      boxShadow: StarRailShadow.ctaGlow(colorScheme.primary),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add, size: 15, color: colorScheme.onPrimary),
-                        const SizedBox(width: 7),
-                        Text(
-                          widget.ctaLabel!,
-                          style: TextStyle(
-                            color: colorScheme.onPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                      onTapUp: (_) {
+                        _press.animateTo(
+                          1,
+                          duration: const Duration(milliseconds: 450),
+                          curve: const Cubic(0.34, 1.7, 0.5, 1),
+                        );
+                        widget.onCta!();
+                      },
+                      onTapCancel: () => _press.animateTo(
+                        1,
+                        duration: const Duration(milliseconds: 450),
+                        curve: const Cubic(0.34, 1.7, 0.5, 1),
+                      ),
+                      child: AnimatedBuilder(
+                        animation: _press,
+                        builder: (context, child) =>
+                            Transform.scale(scale: _press.value, child: child),
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary,
+                            borderRadius: BorderRadius.circular(
+                              StarRailRadius.pill,
+                            ),
+                            boxShadow: StarRailShadow.ctaGlow(
+                              colorScheme.primary,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.add,
+                                size: 15,
+                                color: colorScheme.onPrimary,
+                              ),
+                              const SizedBox(width: 7),
+                              Text(
+                                widget.ctaLabel!,
+                                style: TextStyle(
+                                  color: colorScheme.onPrimary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

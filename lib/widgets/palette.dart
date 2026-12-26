@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:angelamihomo/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 @immutable
@@ -161,61 +162,74 @@ class _PaletteState extends State<Palette> {
     return ValueListenableBuilder(
       valueListenable: widget.controller,
       builder: (_, _, _) {
-        return GestureDetector(
-          dragStartBehavior: DragStartBehavior.down,
-          onVerticalDragDown: (DragDownDetails details) =>
-              onStart(details.globalPosition),
-          onVerticalDragUpdate: (DragUpdateDetails details) =>
-              onUpdate(details.globalPosition),
-          onHorizontalDragUpdate: (DragUpdateDetails details) =>
-              onUpdate(details.globalPosition),
-          onVerticalDragEnd: (DragEndDetails details) => onEnd(),
-          onHorizontalDragEnd: (DragEndDetails details) => onEnd(),
-          onTapUp: (TapUpDetails details) => onEnd(),
-          child: SizedBox(
-            key: renderBoxKey,
-            child: Focus(
-              focusNode: _focusNode,
-              child: MouseRegion(
-                cursor: WidgetStateMouseCursor.clickable,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _ShadePainter(
-                          colorHue: colorHue,
+        return Semantics(
+          slider: true,
+          label: appLocalizations.themeColor,
+          value: '${colorHue.round()}°',
+          onIncrease: () {
+            colorHue = (colorHue + 10) % 360;
+            _handleChange();
+          },
+          onDecrease: () {
+            colorHue = (colorHue + 350) % 360;
+            _handleChange();
+          },
+          child: GestureDetector(
+            dragStartBehavior: DragStartBehavior.down,
+            onVerticalDragDown: (DragDownDetails details) =>
+                onStart(details.globalPosition),
+            onVerticalDragUpdate: (DragUpdateDetails details) =>
+                onUpdate(details.globalPosition),
+            onHorizontalDragUpdate: (DragUpdateDetails details) =>
+                onUpdate(details.globalPosition),
+            onVerticalDragEnd: (DragEndDetails details) => onEnd(),
+            onHorizontalDragEnd: (DragEndDetails details) => onEnd(),
+            onTapUp: (TapUpDetails details) => onEnd(),
+            child: SizedBox(
+              key: renderBoxKey,
+              child: Focus(
+                focusNode: _focusNode,
+                child: MouseRegion(
+                  cursor: WidgetStateMouseCursor.clickable,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _ShadePainter(
+                            colorHue: colorHue,
+                            colorSaturation: colorSaturation,
+                            colorValue: colorValue,
+                            thickness: _thickness,
+                            padding: _padding,
+                            trackBorderRadius: _radius,
+                          ),
+                        ),
+                      ),
+                      CustomPaint(
+                        painter: _ShadeThumbPainter(
                           colorSaturation: colorSaturation,
                           colorValue: colorValue,
                           thickness: _thickness,
                           padding: _padding,
-                          trackBorderRadius: _radius,
                         ),
                       ),
-                    ),
-                    CustomPaint(
-                      painter: _ShadeThumbPainter(
-                        colorSaturation: colorSaturation,
-                        colorValue: colorValue,
-                        thickness: _thickness,
-                        padding: _padding,
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _TrackPainter(
+                            thickness: _thickness,
+                            ticks: 360,
+                          ),
+                        ),
                       ),
-                    ),
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _TrackPainter(
+                      CustomPaint(
+                        painter: _TrackThumbPainter(
+                          colorHue: colorHue,
                           thickness: _thickness,
-                          ticks: 360,
                         ),
                       ),
-                    ),
-                    CustomPaint(
-                      painter: _TrackThumbPainter(
-                        colorHue: colorHue,
-                        thickness: _thickness,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

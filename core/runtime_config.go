@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"net/url"
+	"strings"
 
 	"github.com/metacubex/mihomo/config"
 	yamlv3 "go.yaml.in/yaml/v3"
@@ -221,4 +223,75 @@ func normalizeYamlNode(node *yamlv3.Node) {
 	for _, child := range node.Content {
 		normalizeYamlNode(child)
 	}
+}
+
+// Sensitive mapping keys whose values are credentials in a
+// runtime config (c31 audit): the preview is a shareable
+// surface (screenshot/copy), yet only Tailscale keys were
+// masked — node passwords, UUIDs, WireGuard keys, the
+// external-controller secret, inbound authentication and
+// provider URLs (subscription tokens live in the path/query)
+// all showed in clear. Mask at the YAML node level so flow
+// style, quoting and nesting cannot dodge it. Structure,
+// names, servers and ports stay: the preview must remain
+// diagnosable on the user's own device.
+var runtimePreviewSecretKeys = map[string]bool{
+	"password": true, "uuid": true, "secret": true,
+	"private-key": true, "pre-shared-key": true, "psk": true,
+	"auth-key": true, "token": true, "cookie": true,
+	"short-id": true, "userkey": true, "obfs-password": true,
+	"age-secret-key": true, "authentication": true,
+	"authorization": true, "x-api-key": true,
+}
+
+func redactRuntimePreviewNode(node *yamlv3.Node) {
+	if node == nil {
+		return
+	}
+	if node.Kind == yamlv3.MappingNode {
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := strings.ToLower(node.Content[i].Value)
+			value := node.Content[i+1]
+			switch {
+			case runtimePreviewSecretKeys[key]:
+				maskYamlValue(value)
+				continue
+			case key == "url" && value.Kind == yamlv3.ScalarNode:
+				if parsed, err := url.Parse(value.Value); err == nil && parsed.Host != "" {
+					value.Value = parsed.Scheme + "://" + parsed.Host + "/***"
+					value.Tag = "!!str"
+					value.Style = 0
+				}
+				continue
+			case key == "headers" && value.Kind == yamlv3.MappingNode:
+				for j := 0; j+1 < len(value.Content); j += 2 {
+					maskYamlValue(value.Content[j+1])
+				}
+				continue
+			}
+			redactRuntimePreviewNode(value)
+		}
+		return
+	}
+	for _, child := range node.Content {
+		redactRuntimePreviewNode(child)
+	}
+}
+
+func maskYamlValue(node *yamlv3.Node) {
+	if node.Kind == yamlv3.SequenceNode {
+		for _, child := range node.Content {
+			maskYamlValue(child)
+		}
+		return
+	}
+	if node.Kind == yamlv3.MappingNode {
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			maskYamlValue(node.Content[i+1])
+		}
+		return
+	}
+	node.Value = "***"
+	node.Tag = "!!str"
+	node.Style = yamlv3.DoubleQuotedStyle
 }

@@ -407,7 +407,6 @@ class _Overview extends StatelessWidget {
               Text(
                 '${appLocalizations.proxyTraffic} ${_bytes(result.proxyTotal)}  ·  '
                 '${appLocalizations.direct} ${_bytes(math.max(result.total - result.proxyTotal, 0))}',
-                maxLines: 2,
                 style: muted,
               ),
             ],
@@ -449,8 +448,7 @@ class _Legend extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            // T492: two lines in full.
-            maxLines: 2,
+            // T492: full wrap, no cap.
             textAlign: TextAlign.end,
             style: context.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
@@ -571,7 +569,6 @@ class _RuleCard extends StatelessWidget {
               payload.isEmpty ? type : payload,
               // T492: rule payloads and their hit line get two
               // lines in full.
-              maxLines: 2,
               textAlign: TextAlign.center,
               style: context.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
@@ -586,7 +583,6 @@ class _RuleCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${appLocalizations.hitCount(rule.hits)} · ${_bytes(rule.total)}',
-              maxLines: 2,
               textAlign: TextAlign.center,
               style: muted,
             ),
@@ -669,27 +665,33 @@ class _TrendChartState extends State<_TrendChart> {
         ),
         const SizedBox(height: 6),
         LayoutBuilder(
-          builder: (_, constraints) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (details) =>
-                _pick(details.localPosition, constraints.maxWidth),
-            onHorizontalDragUpdate: (details) =>
-                _pick(details.localPosition, constraints.maxWidth),
-            child: SizedBox(
-              height: 128,
-              width: constraints.maxWidth,
-              child: CustomPaint(
-                painter: _TrendPainter(
-                  series: series,
-                  selected: selected,
-                  upColor: globalState.theme.darken3PrimaryContainer,
-                  downColor: globalState.theme.darken2SecondaryContainer,
-                  trackColor: colorScheme.onSurface.withValues(alpha: 0.05),
-                  labelStyle: muted ?? const TextStyle(fontSize: 12.5),
-                  labels: [
-                    for (final (index, point) in series.indexed)
-                      _showLabel(index) ? _axisLabel(point) : '',
-                  ],
+          builder: (_, constraints) => Semantics(
+            label: appLocalizations.trafficTrend,
+            value: point == null
+                ? null
+                : '${_title(point)} ↑ ${_bytes(point.up)} ↓ ${_bytes(point.down)}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) =>
+                  _pick(details.localPosition, constraints.maxWidth),
+              onHorizontalDragUpdate: (details) =>
+                  _pick(details.localPosition, constraints.maxWidth),
+              child: SizedBox(
+                height: 128,
+                width: constraints.maxWidth,
+                child: CustomPaint(
+                  painter: _TrendPainter(
+                    series: series,
+                    selected: selected,
+                    upColor: globalState.theme.darken3PrimaryContainer,
+                    downColor: globalState.theme.darken2SecondaryContainer,
+                    trackColor: colorScheme.onSurface.withValues(alpha: 0.05),
+                    labelStyle: muted ?? const TextStyle(fontSize: 12.5),
+                    labels: [
+                      for (final (index, point) in series.indexed)
+                        _showLabel(index) ? _axisLabel(point) : '',
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -830,64 +832,75 @@ class _RankRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final primary = colorScheme.primary;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return Semantics(
+      button: true,
+      label: name,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Row(
-          children: [
-            SizedBox.square(dimension: 38, child: Center(child: leading)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: EmojiText(
-                          name,
-                          // T492: two lines in full.
-                          maxLines: 2,
-                          style: context.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                  SizedBox.square(dimension: 38, child: Center(child: leading)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: EmojiText(
+                                name,
+                                // T492: full wrap, no cap.
+                                style: context.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              _bytes(total),
+                              style: context.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: Container(
+                            height: 4,
+                            alignment: Alignment.centerLeft,
+                            color: primary.withValues(alpha: 0.12),
+                            child: FractionallySizedBox(
+                              widthFactor: ratio.clamp(0.0, 1.0),
+                              heightFactor: 1,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: primary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        _bytes(total),
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: Container(
-                      height: 4,
-                      alignment: Alignment.centerLeft,
-                      color: primary.withValues(alpha: 0.12),
-                      child: FractionallySizedBox(
-                        widthFactor: ratio.clamp(0.0, 1.0),
-                        heightFactor: 1,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: primary,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

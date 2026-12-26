@@ -133,16 +133,18 @@ class _FcmStatusState extends State<FcmStatus> {
                       ),
                     ),
                   ),
-                  SizedBox.square(
-                    dimension: 28,
-                    child: IconButton(
-                      tooltip: appLocalizations.coreInfo,
-                      padding: EdgeInsets.zero,
-                      onPressed: () => _showFcmInfoDialog(context),
-                      icon: Icon(
-                        size: 16.ap,
-                        Icons.info_outline,
-                        color: context.colorScheme.onSurfaceVariant,
+                  ExpandedHitArea(
+                    child: SizedBox.square(
+                      dimension: 28,
+                      child: IconButton(
+                        tooltip: appLocalizations.coreInfo,
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _showFcmInfoDialog(context),
+                        icon: Icon(
+                          size: 16.ap,
+                          Icons.info_outline,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),

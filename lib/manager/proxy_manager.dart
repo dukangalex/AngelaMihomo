@@ -23,6 +23,23 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
   static const _markerKey = 'system_proxy_owned';
   var _firstRun = true;
 
+  /// Serializes OS proxy mutations (c31 audit): rapid
+  /// start/stop/port flips used to interleave awaits, so a
+  /// slow start could land after a later stop and leave the
+  /// system proxy pointing at a dead core. Every update now
+  /// runs strictly in arrival order; failures are logged,
+  /// never swallowed, and never break the chain.
+  Future<void> _tail = Future.value();
+
+  void _enqueue(ProxyState proxyState) {
+    _tail = _tail.then((_) => _updateProxy(proxyState)).catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      commonPrint.error('System proxy update failed: $error');
+    });
+  }
+
   Future<void> _updateProxy(ProxyState proxyState) async {
     final prefs = await preferences.sharedPreferencesCompleter.future;
     final owned = prefs?.getBool(_markerKey) ?? false;
@@ -57,7 +74,7 @@ class _ProxyManagerState extends ConsumerState<ProxyManager> {
     super.initState();
     ref.listenManual(proxyStateProvider, (prev, next) {
       if (prev != next) {
-        _updateProxy(next);
+        _enqueue(next);
       }
     }, fireImmediately: true);
   }

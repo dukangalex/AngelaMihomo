@@ -1239,89 +1239,94 @@ class TailscaleExitNodeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = appLocalizations;
-    return InkWell(
+    return Semantics(
+      button: true,
+      enabled: !pending,
+      label: PrivacyMask.mask('${l10n.tailscaleExitNode}, $exitValue'),
       onTap: pending ? null : onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: StarRailSpace.md,
-          vertical: 12,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    l10n.tailscaleExitNode,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+      child: InkWell(
+        onTap: pending ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: StarRailSpace.md,
+            vertical: 12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      l10n.tailscaleExitNode,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-                GuideInfoButton(
-                  tooltip: l10n.tailscaleGuideTitle,
-                  onTap: onInfo,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: pending
-                      ? const Align(
-                          alignment: Alignment.centerRight,
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                  GuideInfoButton(
+                    tooltip: l10n.tailscaleGuideTitle,
+                    onTap: onInfo,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: pending
+                        ? const Align(
+                            alignment: Alignment.centerRight,
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : MaskedText(
+                            exitValue,
+                            whole: exitValueSensitive,
+                            // Full-display audit: device
+                            // names wrap, never ellipsise.
+                            textAlign: TextAlign.end,
+                            style: Theme.of(context).textTheme.bodyMedium,
                           ),
-                        )
-                      : MaskedText(
-                          exitValue,
-                          whole: exitValueSensitive,
-                          // Full-display audit: device
-                          // names wrap, never ellipsise.
-                          maxLines: 2,
-                          textAlign: TextAlign.end,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              MaskedText(
+                description,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: 14,
+                  color: alarming
+                      ? tailscalePhaseColor(context, TailscalePhase.needsLogin)
+                      : zodiacSubtitleColor(
+                          Theme.of(context).colorScheme,
+                          context.zodiac?.variant,
                         ),
+                  height: 1.35,
                 ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              if (showGrantAction) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.tonalIcon(
+                    onPressed: () {
+                      AppHaptics.press();
+                      onGrantAction();
+                    },
+                    icon: const Icon(Icons.copy_outlined, size: 16),
+                    label: Text(l10n.tailscaleExitGrantGuideAction),
+                  ),
                 ),
               ],
-            ),
-            const SizedBox(height: 4),
-            MaskedText(
-              description,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontSize: 14,
-                color: alarming
-                    ? tailscalePhaseColor(context, TailscalePhase.needsLogin)
-                    : zodiacSubtitleColor(
-                        Theme.of(context).colorScheme,
-                        context.zodiac?.variant,
-                      ),
-                height: 1.35,
-              ),
-            ),
-            if (showGrantAction) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.tonalIcon(
-                  onPressed: () {
-                    AppHaptics.press();
-                    onGrantAction();
-                  },
-                  icon: const Icon(Icons.copy_outlined, size: 16),
-                  label: Text(l10n.tailscaleExitGrantGuideAction),
-                ),
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );

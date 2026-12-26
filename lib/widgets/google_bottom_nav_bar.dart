@@ -6,6 +6,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'a11y.dart';
 
 Color navBarBodyColor(ColorScheme colorScheme) {
   if (colorScheme.brightness == Brightness.light) {
@@ -206,7 +207,10 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
     final navColor =
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
 
-    const itemTextStyle = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500);
+    const itemTextStyle = TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w500,
+    );
 
     final count = widget.navigationItems.length;
     final localizedLabels = [
@@ -456,39 +460,46 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
                             }
 
                             return Expanded(
-                              child: Center(
-                                child: Transform.scale(
-                                  scale: itemScale,
-                                  alignment: Alignment.center,
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconTheme(
-                                        data: IconThemeData(
-                                          color: itemColor,
-                                          size: 22,
-                                        ),
-                                        child: item.icon,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 2,
-                                        ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            localizedLabels[index],
-                                            style: itemTextStyle.copyWith(
+                              child: Semantics(
+                                button: true,
+                                inMutuallyExclusiveGroup: true,
+                                selected: index == widget.selectedIndex,
+                                label: localizedLabels[index],
+                                onTap: () => widget.onTabChange(index),
+                                child: ExcludeSemantics(
+                                  child: Center(
+                                    child: Transform.scale(
+                                      scale: itemScale,
+                                      alignment: Alignment.center,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconTheme(
+                                            data: IconThemeData(
                                               color: itemColor,
-                                              fontWeight: itemWeight,
+                                              size: 22,
                                             ),
-                                            maxLines: 1,
-                                            softWrap: false,
+                                            child: item.icon,
                                           ),
-                                        ),
+                                          const SizedBox(height: 2),
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 2,
+                                            ),
+                                            child: ShrinkWrapText(
+                                              localizedLabels[index],
+                                              textAlign: TextAlign.center,
+                                              maxLines: 1,
+                                              hardMinFontSize: 10,
+                                              style: itemTextStyle.copyWith(
+                                                color: itemColor,
+                                                fontWeight: itemWeight,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),

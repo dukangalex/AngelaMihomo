@@ -328,8 +328,7 @@ class _ServerCard extends StatelessWidget {
           Expanded(
             child: Text(
               server,
-              // T492: the server address gets two lines in full.
-              maxLines: 2,
+              // T492: the server address gets full wrap, no cap.
               style: context.textTheme.bodyMedium,
             ),
           ),

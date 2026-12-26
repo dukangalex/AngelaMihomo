@@ -704,10 +704,9 @@ class DashboardTitlePlate extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: EmojiText(title, maxLines: 1, softWrap: false),
+              child: ShrinkWrapText(
+                title,
+                builder: (style, wrapped) => EmojiText(title, style: style),
               ),
             ),
             if (showPre) ...[const SizedBox(width: 8), const _PreviewMark()],

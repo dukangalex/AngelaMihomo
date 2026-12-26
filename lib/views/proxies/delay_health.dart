@@ -129,29 +129,45 @@ class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
 
   Widget _groupChip(Group group, bool selected) {
     final colorScheme = context.colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(99),
+    return Semantics(
+      button: true,
+      label: PrivacyMask.mask(group.name),
       onTap: () {
         AppHaptics.selection();
         setState(() => _selectedGroup = group.name);
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? colorScheme.primaryContainer
-              : colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Text(
-          PrivacyMask.mask(group.name),
-          maxLines: 1,
-          style: context.textTheme.labelLarge?.copyWith(
-            color: selected
-                ? colorScheme.onPrimaryContainer
-                : colorScheme.onSurfaceVariant,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            height: 1.15,
+      selected: selected,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(99),
+            onTap: () {
+              AppHaptics.selection();
+              setState(() => _selectedGroup = group.name);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: selected
+                    ? colorScheme.primaryContainer
+                    : colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.55,
+                      ),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                PrivacyMask.mask(group.name),
+                maxLines: 1,
+                style: context.textTheme.labelLarge?.copyWith(
+                  color: selected
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSurfaceVariant,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  height: 1.15,
+                ),
+              ),
+            ),
           ),
         ),
       ),

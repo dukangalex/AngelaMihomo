@@ -1126,9 +1126,24 @@ class AppController {
       // bytes always differ; the updated stamp is the honest
       // changed signal (it moves only on a plaintext change).
       final changed = newProfile.lastUpdateDate != profile.lastUpdateDate;
-      _ref
-          .read(profilesProvider.notifier)
-          .setProfile(newProfile.copyWith(isUpdating: false));
+      // c31 audit (subscription update race): the download
+      // started from a snapshot; writing it back wholesale
+      // clobbered every edit made while it ran (label,
+      // script/managed switches, override rules, chain-side
+      // group switches, selections). Merge the download's
+      // own fields onto the latest stored profile instead.
+      final latest =
+          _ref.read(profilesProvider).getProfile(profile.id) ?? newProfile;
+      final merged = latest.copyWith(
+        label: latest.label ?? newProfile.label,
+        lastUpdateDate: newProfile.lastUpdateDate,
+        lastCheckedDate: newProfile.lastCheckedDate,
+        subscriptionInfo: newProfile.subscriptionInfo,
+        providerSubscriptions: newProfile.providerSubscriptions,
+        converterRevision: newProfile.converterRevision,
+        isUpdating: false,
+      );
+      _ref.read(profilesProvider.notifier).setProfile(merged);
       if (profile.id != _ref.read(currentProfileIdProvider)) return changed;
       if (modified != null && modified == await profile.profileLastModified) {
         return changed;

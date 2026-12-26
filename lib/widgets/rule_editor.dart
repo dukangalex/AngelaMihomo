@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'sliding_segmented.dart';
 import 'text.dart';
+import 'a11y.dart';
 
 /// Shared rule editor (Bettbox form, user video 2026-12-23;
 /// one-page sheet, user screenshots 2026-12-24): category
@@ -438,35 +439,41 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
       button: true,
       selected: selected,
       label: label,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Container(
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: selected
-                ? scheme.secondaryContainer
-                : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            border: selected
-                ? Border.all(color: scheme.primary, width: 1.2)
-                : null,
-          ),
-          // widthFactor keeps the pill at its intrinsic
-          // width inside the Wrap (a plain centred
-          // Container would stretch to the full row).
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: context.textTheme.bodyMedium?.copyWith(
-                fontSize: 14.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            onTap: onTap,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
                 color: selected
-                    ? scheme.onSecondaryContainer
-                    : scheme.onSurfaceVariant,
+                    ? scheme.secondaryContainer
+                    : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(20),
+                border: selected
+                    ? Border.all(color: scheme.primary, width: 1.2)
+                    : null,
+              ),
+              // widthFactor keeps the pill at its intrinsic
+              // width inside the Wrap (a plain centred
+              // Container would stretch to the full row).
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    fontSize: 14.5,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: selected
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
           ),

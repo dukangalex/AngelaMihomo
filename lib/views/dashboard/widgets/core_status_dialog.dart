@@ -169,30 +169,11 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         const SizedBox(height: 2),
         Padding(
           padding: const EdgeInsets.only(left: 13),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: context.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                if (isTight) ...[
-                  const SizedBox(width: 4),
-                  Text(
-                    '($percent)',
-                    style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.outline,
-                      fontSize: StarRailType.microLabelSize,
-                    ),
-                  ),
-                ],
-              ],
+          child: ShrinkWrapText(
+            isTight ? '$value ($percent)' : value,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
             ),
           ),
         ),

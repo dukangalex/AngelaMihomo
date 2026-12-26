@@ -1,19 +1,60 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/utils/platform_check.dart';
 
+/// Local control channel (single-instance CLI: exit /
+/// restart / show). c31 audit: it used to accept commands
+/// from any local process that found the socket/port — no
+/// authentication at all. The server now mints a random
+/// per-run token into a private token file in the app data
+/// directory; the CLI half of this same binary reads it and
+/// presents it with every command, so the user-facing flow
+/// (relaunching with a flag) is unchanged while other local
+/// processes cannot drive the app.
 class ExternalControl {
   static ServerSocket? _server;
   static TransportType? _transportType;
+  static String? _token;
+
+  static String _mintToken() {
+    final random = Random.secure();
+    return List.generate(
+      32,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+  }
+
+  static Future<void> _writeTokenFile() async {
+    _token = _mintToken();
+    final path = await appPath.controlTokenFilePath;
+    await File(path).writeAsString(_token!, flush: true);
+    if (!Platform.isWindows) {
+      try {
+        await Process.run('chmod', ['600', path]);
+      } catch (_) {}
+    }
+  }
+
+  static Future<String?> _readTokenFile() async {
+    try {
+      final path = await appPath.controlTokenFilePath;
+      final token = (await File(path).readAsString()).trim();
+      return token.isEmpty ? null : token;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<void> start() async {
     if (!system.isDesktop || _server != null || appPath.isPortable) return;
 
     _transportType = await PlatformChecker.getRecommendedTransport();
+    await _writeTokenFile();
 
     if (_transportType == TransportType.unixSocket) {
       try {
@@ -80,10 +121,22 @@ class ExternalControl {
         await File(portFilePath).delete();
       } catch (_) {}
     }
+    _token = null;
+    try {
+      final tokenPath = await appPath.controlTokenFilePath;
+      if (await File(tokenPath).exists()) {
+        await File(tokenPath).delete();
+      }
+    } catch (_) {}
   }
 
   static Future<void> sendCommand(String command) async {
     if (!system.isDesktop) return;
+    final token = await _readTokenFile();
+    if (token == null) {
+      throw StateError('Angela Mihomo is not running');
+    }
+    command = '$token $command';
 
     // Prefer Unix Domain Socket when the socket file exists.
     final socketPath = await appPath.controlSocketPath;
@@ -162,8 +215,13 @@ class ExternalControl {
         resetMessages.any((m) => osError.message.contains(m));
   }
 
-  static void _handleCommand(String command) {
-    switch (command.trim()) {
+  static void _handleCommand(String line) {
+    final command = authorizedControlCommand(line, _token);
+    if (command == null) {
+      commonPrint.warn('ExternalControl rejected unauthenticated command');
+      return;
+    }
+    switch (command) {
       case 'exit':
         globalState.appController.handleExit();
       case 'restart':
@@ -171,7 +229,7 @@ class ExternalControl {
       case 'show':
         window?.show();
       default:
-        commonPrint.warn('ExternalControl unknown command: $command');
+        commonPrint.warn('ExternalControl unknown command');
     }
   }
 }
