@@ -3120,6 +3120,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo 資料"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("復原快照遺留"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("其他資料"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("圖示快取"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("日誌"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("訂閱檔案"),

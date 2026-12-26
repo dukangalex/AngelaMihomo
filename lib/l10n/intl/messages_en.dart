@@ -4073,6 +4073,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo data"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("Recovery snapshots"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("Other data"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Icon cache"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Logs"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Profiles"),

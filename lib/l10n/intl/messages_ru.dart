@@ -4296,6 +4296,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Остановка"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo-данные"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("Снимки восстановления"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("Другие данные"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Кэш значков"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Журналы"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Профили"),

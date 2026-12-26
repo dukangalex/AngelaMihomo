@@ -518,6 +518,15 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
                 );
               }
             },
+            onVerticalDragCancel: () {
+              // c34: a cancelled drag must not leave the sheet
+              // translated off-screen behind its barrier.
+              if (_dismissController.value > 0) {
+                _settleDismiss(dismissTravel);
+              } else if (expandTravel > 0) {
+                _controller.value >= 0.4 ? _expand() : _collapse();
+              }
+            },
             onVerticalDragEnd: (details) {
               final vy = details.velocity.pixelsPerSecond.dy;
               if (_dismissController.value > 0) {

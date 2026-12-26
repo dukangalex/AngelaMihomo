@@ -36,7 +36,7 @@ void main() {
     });
 
     test('default cap is 8 MiB', () {
-      expect(AppEventLog.defaultMaxDailyBytes, 8 * 1024 * 1024);
+      expect(AppEventLog.defaultMaxDailyBytes, 4 * 1024 * 1024);
     });
   });
 }

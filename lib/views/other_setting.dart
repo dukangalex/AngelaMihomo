@@ -981,6 +981,8 @@ class StorageUsageItem extends StatelessWidget {
     'iconCache' => appLocalizations.storageCatIconCache,
     'temp' => appLocalizations.storageCatTemp,
     'geo' => appLocalizations.storageCatGeo,
+    'snapshots' => appLocalizations.storageCatSnapshots,
+    'other' => appLocalizations.storageCatOther,
     _ => key,
   };
 

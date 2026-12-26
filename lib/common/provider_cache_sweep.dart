@@ -71,7 +71,7 @@ Future<int> sweepStaleProviderCache(
 /// their update interval). If the protected and fresh files
 /// alone exceed the cap, the cap yields — it is a ceiling on
 /// the disposable tail, not a reason to delete live data.
-const defaultProviderCacheCapBytes = 100 * 1024 * 1024;
+const defaultProviderCacheCapBytes = 50 * 1024 * 1024;
 const defaultProviderCacheMinAge = Duration(hours: 24);
 
 Future<int> enforceProviderCacheCap(
