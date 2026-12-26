@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "گره فعلی در دسترس نیست",
   "currentNodeUnknown": "وضعیت گره نامشخص است",
   "groupNodeCount": "{count} گره",
-  "directRulesRetargeted": "{count} قانون اتصال مستقیم از طریق پروکسی هدایت شد",
+  "directRulesRetargeted": "{count} قانون که ترافیک خارجی را مستقیم می‌فرستاد اصلاح شد — اکنون از طریق پروکسی",
   "addProfile": "افزودن پروفایل",
   "customUrl": "آدرس URL سفارشی",
   "sync": "همگام‌سازی",
@@ -2403,5 +2403,9 @@
   "scriptOptHighLowMultiplierGroups": "ساخت گروه‌های ضریب بالا/پایین",
   "scriptOptPreferCnDns": "ترجیح شتاب DNS داخلی",
   "scriptOptPreferIpv6Nodes": "ترجیح گره‌های IPv6",
-  "resizeTile": "تغییر اندازه کاشی"
+  "resizeTile": "تغییر اندازه کاشی",
+  "enhanceCatConnection": "اتصال و ترافیک",
+  "enhanceCatBackground": "پس‌زمینه و نگهداری",
+  "enhanceCatEngine": "موتور و عملکرد",
+  "enhanceCatSystem": "سیستم و اعلان‌ها"
 }

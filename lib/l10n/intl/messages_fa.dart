@@ -58,7 +58,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "آیا از حذف ${label} اطمینان دارید؟";
 
   static String m17(count) =>
-      "${count} قانون اتصال مستقیم از طریق پروکسی هدایت شد";
+      "${count} قانون که ترافیک خارجی را مستقیم می‌فرستاد اصلاح شد — اکنون از طریق پروکسی";
 
   static String m18(reason) => "Fake-IP · ${reason}: IP واقعی برگردانده می‌شود";
 
@@ -1589,6 +1589,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "بهینه‌سازی تجربه برنامه‌های UDP و P2P",
+    ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage(
+      "پس‌زمینه و نگهداری",
+    ),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage(
+      "اتصال و ترافیک",
+    ),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage("موتور و عملکرد"),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage(
+      "سیستم و اعلان‌ها",
     ),
     "entries": MessageLookupByLibrary.simpleMessage("مورد"),
     "exclude": MessageLookupByLibrary.simpleMessage("پنهان‌سازی از پس‌زمینه"),
@@ -4099,15 +4109,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("توقف"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("در حال توقف..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("داده geo"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("نسخه‌های بازیابی"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("داده‌های دیگر"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("کش نمادها"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("لاگ‌ها"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("داده‌های دیگر"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("پروفایل‌ها"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage(
       "فایل‌های ارائه‌دهنده",
     ),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("اسکریپت‌ها"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage(
+      "نسخه‌های بازیابی",
+    ),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("فایل‌های موقت"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("در حال پاک‌سازی…"),

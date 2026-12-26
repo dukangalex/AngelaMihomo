@@ -58,7 +58,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "Delete current ${label}?";
 
-  static String m17(count) => "${count} direct rules rerouted to proxy";
+  static String m17(count) =>
+      "Fixed ${count} rules that sent foreign traffic direct — now via proxy";
 
   static String m18(reason) => "Fake-IP · ${reason}: will return the real IP";
 
@@ -1591,6 +1592,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "Optimize UDP/P2P application experience",
+    ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage(
+      "Background & keep-alive",
+    ),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage(
+      "Connection & traffic",
+    ),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage(
+      "Engine & performance",
+    ),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage(
+      "System & notifications",
     ),
     "entries": MessageLookupByLibrary.simpleMessage(" entries"),
     "exclude": MessageLookupByLibrary.simpleMessage("Hide from Recents"),
@@ -4073,15 +4086,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo data"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("Recovery snapshots"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("Other data"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Icon cache"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Logs"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("Other data"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Profiles"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage(
       "Provider files",
     ),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("Scripts"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage(
+      "Recovery snapshots",
+    ),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("Temp files"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("Clearing…"),

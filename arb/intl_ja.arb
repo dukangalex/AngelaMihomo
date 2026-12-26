@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "現在のノードは利用不可",
   "currentNodeUnknown": "ノードの状態は不明",
   "groupNodeCount": "{count} ノード",
-  "directRulesRetargeted": "直接接続ルール {count} 件をプロキシ経由に変更しました",
+  "directRulesRetargeted": "国外トラフィックを直接接続させていたルール {count} 件を修正し、プロキシ経由にしました",
   "addProfile": "プロファイル追加",
   "customUrl": "カスタムURL",
   "sync": "同期",
@@ -2403,5 +2403,9 @@
   "scriptOptHighLowMultiplierGroups": "高低倍率グループを生成",
   "scriptOptPreferCnDns": "国内DNS高速化を優先",
   "scriptOptPreferIpv6Nodes": "IPv6ノードを優先",
-  "resizeTile": "タイルのサイズ変更"
+  "resizeTile": "タイルのサイズ変更",
+  "enhanceCatConnection": "接続とトラフィック",
+  "enhanceCatBackground": "バックグラウンドと維持",
+  "enhanceCatEngine": "エンジンと性能",
+  "enhanceCatSystem": "システムと通知"
 }

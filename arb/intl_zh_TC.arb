@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "當前節點不可用",
   "currentNodeUnknown": "節點狀態未知",
   "groupNodeCount": "{count} 個節點",
-  "directRulesRetargeted": "已將 {count} 條直連規則改走代理",
+  "directRulesRetargeted": "已修正 {count} 條會讓國外流量直連的規則，改走代理",
   "addProfile": "新增配置",
   "customUrl": "自訂 URL",
   "sync": "同步",
@@ -2403,5 +2403,9 @@
   "scriptOptHighLowMultiplierGroups": "產生高低倍率組",
   "scriptOptPreferCnDns": "優先國內 DNS 加速",
   "scriptOptPreferIpv6Nodes": "優先連線 IPv6 節點",
-  "resizeTile": "調整模組大小"
+  "resizeTile": "調整模組大小",
+  "enhanceCatConnection": "連接與流量",
+  "enhanceCatBackground": "後台與保活",
+  "enhanceCatEngine": "引擎與效能",
+  "enhanceCatSystem": "系統與通知"
 }

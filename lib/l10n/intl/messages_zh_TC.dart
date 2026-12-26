@@ -56,7 +56,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "確定刪除目前的 ${label} 嗎？";
 
-  static String m17(count) => "已將 ${count} 條直連規則改走代理";
+  static String m17(count) => "已修正 ${count} 條會讓國外流量直連的規則，改走代理";
 
   static String m18(reason) => "Fake-IP · ${reason}：將返回真實 IP";
 
@@ -1273,6 +1273,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "優化 UDP/P2P 應用體驗",
     ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage("後台與保活"),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage("連接與流量"),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage("引擎與效能"),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage("系統與通知"),
     "entries": MessageLookupByLibrary.simpleMessage("個項目"),
     "exclude": MessageLookupByLibrary.simpleMessage("背景隱藏"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("排除國內"),
@@ -3120,13 +3124,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo 資料"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("復原快照遺留"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("其他資料"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("圖示快取"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("日誌"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("其他資料"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("訂閱檔案"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage("訂閱資源檔案"),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("腳本"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("復原快照遺留"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("暫存檔案"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("清理中…"),

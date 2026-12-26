@@ -85,6 +85,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
       pageCount: 2,
     );
     pageChain.registerPager(PageLabel.profiles, _slideChainAdapter);
+    // combined37: stored retarget counts are only trustworthy
+    // for profiles that were once current; backfill all in
+    // the background so identical profiles agree.
+    unawaited(globalState.appController.backfillDirectRulesCounts());
   }
 
   void _toggleExpanded(String id) {

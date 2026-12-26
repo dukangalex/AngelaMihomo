@@ -57,7 +57,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "선택한 ${label} 항목을 삭제하시겠습니까?";
 
-  static String m17(count) => "직접 연결 규칙 ${count}개를 프록시로 전환했습니다";
+  static String m17(count) =>
+      "해외 트래픽을 직접 연결하던 규칙 ${count}개를 수정해 프록시를 거치도록 했습니다";
 
   static String m18(reason) => "Fake-IP · ${reason}: 실제 IP를 반환합니다";
 
@@ -1395,6 +1396,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "UDP / P2P 앱의 네트워크 환경 최적화",
     ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage("백그라운드 및 유지"),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage("연결 및 트래픽"),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage("엔진 및 성능"),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage("시스템 및 알림"),
     "entries": MessageLookupByLibrary.simpleMessage("개 항목"),
     "exclude": MessageLookupByLibrary.simpleMessage("최근 앱 목록에서 숨기기"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("중국 트래픽 제외"),
@@ -3468,13 +3473,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("정지"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("정지 중..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo 데이터"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("복구 스냅샷"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("기타 데이터"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("아이콘 캐시"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("로그"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("기타 데이터"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("프로필"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage("프로바이더 파일"),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("스크립트"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("복구 스냅샷"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("임시 파일"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("지우는 중…"),

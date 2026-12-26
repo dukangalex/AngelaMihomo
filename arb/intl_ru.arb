@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "Текущий узел недоступен",
   "currentNodeUnknown": "Статус узла неизвестен",
   "groupNodeCount": "Узлов: {count}",
-  "directRulesRetargeted": "Правил прямого подключения перенаправлено через прокси: {count}",
+  "directRulesRetargeted": "Исправлено правил, отправлявших зарубежный трафик напрямую: {count} — теперь через прокси",
   "addProfile": "Добавить профиль",
   "customUrl": "Пользовательский URL",
   "sync": "Синхронизировать",
@@ -2403,5 +2403,9 @@
   "scriptOptHighLowMultiplierGroups": "Создавать группы высокого/низкого множителя",
   "scriptOptPreferCnDns": "Предпочитать ускорение отечественного DNS",
   "scriptOptPreferIpv6Nodes": "Предпочитать узлы IPv6",
-  "resizeTile": "Изменить размер плитки"
+  "resizeTile": "Изменить размер плитки",
+  "enhanceCatConnection": "Подключение и трафик",
+  "enhanceCatBackground": "Фон и удержание",
+  "enhanceCatEngine": "Движок и производительность",
+  "enhanceCatSystem": "Система и уведомления"
 }

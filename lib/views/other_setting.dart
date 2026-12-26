@@ -929,32 +929,58 @@ class _OtherSettingViewState extends State<OtherSettingView>
 
   @override
   Widget build(BuildContext context) {
-    List<Widget> items = [
-      const SmartAutoStopSection(),
-      if (system.isAndroid) const DozeSuspendItem(),
-      if (system.isAndroid) const QuickResponseItem(),
-      if (system.isAndroid) const StoreFixItem(),
-      const LoopbackProtectionItem(),
-      const DisableQuicSection(),
-      const AllowDirectQuicSection(),
-      const RustEngineSection(),
-      const StorageUsageItem(),
-      if (system.isAndroid) const HighPriorityNotificationItem(),
-      if (system.isAndroid) const NetworkSpeedNotificationItem(),
-      if (!system.isAndroid) const TraySection(),
-      if (system.isWindows) const HighPriorityItem(),
-      if (system.isWindows) const NetworkFixItem(),
-      if (system.isDesktop) const CloseConnectionsItem(),
-      if (_showBatteryOptimization)
-        BatteryOptimizationItem(onRequest: _requestBatteryOptimization),
-    ];
+    // combined37: categorized layout — the same items,
+    // grouped by what they affect, each category its own
+    // titled section with equal spacing. Layout only:
+    // no item, switch or behaviour changes. Empty
+    // categories (platform-gated items) are omitted.
+    final categories = <(String, List<Widget>)>[
+      (
+        appLocalizations.enhanceCatConnection,
+        [
+          const DisableQuicSection(),
+          const AllowDirectQuicSection(),
+          const LoopbackProtectionItem(),
+          if (system.isDesktop) const CloseConnectionsItem(),
+          if (system.isWindows) const NetworkFixItem(),
+        ],
+      ),
+      (
+        appLocalizations.enhanceCatBackground,
+        [
+          const SmartAutoStopSection(),
+          if (system.isAndroid) const DozeSuspendItem(),
+          if (system.isAndroid) const QuickResponseItem(),
+          if (system.isAndroid) const StoreFixItem(),
+          if (system.isAndroid) const HighPriorityNotificationItem(),
+          if (_showBatteryOptimization)
+            BatteryOptimizationItem(onRequest: _requestBatteryOptimization),
+        ],
+      ),
+      (
+        appLocalizations.enhanceCatEngine,
+        [
+          const RustEngineSection(),
+          if (system.isWindows) const HighPriorityItem(),
+        ],
+      ),
+      (
+        appLocalizations.enhanceCatSystem,
+        [
+          if (!system.isAndroid) const TraySection(),
+          if (system.isAndroid) const NetworkSpeedNotificationItem(),
+          const StorageUsageItem(),
+        ],
+      ),
+    ].where((category) => category.$2.isNotEmpty).toList();
 
-    if (items.isEmpty) {
+    if (categories.isEmpty) {
       return Center(child: Text(appLocalizations.noSettingsAvailable));
     }
 
     return generateListView([
-      ...generateSection(items: items),
+      for (final (title, items) in categories)
+        ...generateSection(title: title, items: items),
       const SystemExplicitSection(),
     ]);
   }

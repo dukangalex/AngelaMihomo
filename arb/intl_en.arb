@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "Current node unavailable",
   "currentNodeUnknown": "Node status unknown",
   "groupNodeCount": "{count} nodes",
-  "directRulesRetargeted": "{count} direct rules rerouted to proxy",
+  "directRulesRetargeted": "Fixed {count} rules that sent foreign traffic direct — now via proxy",
   "addProfile": "Add Profile",
   "customUrl": "Custom URL",
   "sync": "Sync",
@@ -2403,5 +2403,9 @@
   "scriptOptHighLowMultiplierGroups": "Generate high/low multiplier groups",
   "scriptOptPreferCnDns": "Prefer domestic DNS acceleration",
   "scriptOptPreferIpv6Nodes": "Prefer IPv6 nodes",
-  "resizeTile": "Resize tile"
+  "resizeTile": "Resize tile",
+  "enhanceCatConnection": "Connection & traffic",
+  "enhanceCatBackground": "Background & keep-alive",
+  "enhanceCatEngine": "Engine & performance",
+  "enhanceCatSystem": "System & notifications"
 }
