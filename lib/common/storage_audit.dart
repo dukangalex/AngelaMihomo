@@ -15,8 +15,9 @@ import 'path.dart';
 /// the directory total. Logs live in event_logs (the old
 /// audit read a nonexistent logs/ and always showed 0).
 ///
-/// Caps: icon caches 32MiB, site icons 16MiB, event logs
-/// 24MiB total, provider cache 50MiB (provider sweep),
+/// Caps (combined35): icon cache 16MiB, site icons 8MiB,
+/// event logs 16MiB total, provider cache 32MiB shared
+/// (provider sweep),
 /// runtime/event daily caps in their stores. Retired
 /// backup snapshots (.backup-recovery.retired-*) are
 /// committed redundant copies and are swept at startup;
@@ -30,9 +31,9 @@ class StorageCategory {
   const StorageCategory(this.key, this.bytes);
 }
 
-const int iconCacheCapBytes = 32 * 1024 * 1024;
-const int siteIconCapBytes = 16 * 1024 * 1024;
-const int eventLogCapBytes = 24 * 1024 * 1024;
+const int iconCacheCapBytes = 16 * 1024 * 1024;
+const int siteIconCapBytes = 8 * 1024 * 1024;
+const int eventLogCapBytes = 16 * 1024 * 1024;
 
 Future<int> _dirBytes(Directory dir) async {
   var total = 0;
@@ -214,9 +215,11 @@ Future<void> _deleteEntry(FileSystemEntity e) async {
 Future<void> pruneStorageCaches() async {
   final home = await appPath.homeDirPath;
   final temp = await appPath.tempPath;
+  // resized_icons is a legacy double-store: nothing writes it
+  // any more (icons render from icon_raw_cache with ResizeImage).
+  await _deleteEntry(Directory(p.join(temp, 'resized_icons')));
   await _pruneDirsToCap([
     Directory(p.join(temp, 'icon_raw_cache')),
-    Directory(p.join(temp, 'resized_icons')),
   ], iconCacheCapBytes);
   await _pruneDirsToCap([
     Directory(p.join(home, 'site_icons')),
@@ -247,19 +250,73 @@ Future<void> pruneStorageCaches() async {
       if (name.startsWith('.backup-recovery.retired-')) {
         await _deleteEntry(e);
       } else if (name.startsWith('home_background_') && e is File) {
-        // Keep the newest copy (the live background); older
-        // orphans from re-picks go after a day.
+        // Keep only the newest copy (the live background);
+        // re-pick orphans are full-size photos.
         try {
           final m = (await e.stat()).modified;
-          if (m.isBefore(dayAgo) &&
-              newestBackground != null &&
-              m.isBefore(newestBackground)) {
+          if (newestBackground != null && m.isBefore(newestBackground)) {
+            await _deleteEntry(e);
+          }
+        } on Object {
+          continue;
+        }
+      } else if (e is File &&
+          (name == 'GeoIP.dat' ||
+              name.endsWith('.old-source') ||
+              (name.startsWith('config.json.bak-')))) {
+        // combined35 legacy duplicates: GeoIP.dat is only read
+        // in geodata-mode, which the managed config keeps off
+        // (the core re-downloads it if ever enabled);
+        // *.old-source and dated config backups are superseded
+        // copies. config.json.bak (the live fallback) stays.
+        await _deleteEntry(e);
+      } else if ((name.startsWith('.backup-snapshot-') ||
+              name.startsWith('.profile-restore-')) &&
+          e is Directory) {
+        // Orphaned import transactions: the live journal is
+        // .backup-recovery; a snapshot/restore dir older than
+        // a day belongs to a killed import and only duplicates
+        // profiles/scripts.
+        try {
+          if ((await e.stat()).modified.isBefore(dayAgo)) {
+            await _deleteEntry(e);
+          }
+        } on Object {
+          continue;
+        }
+      } else if (e is File &&
+          name.startsWith('config.json.') &&
+          name.endsWith('.tmp')) {
+        try {
+          if ((await e.stat()).modified.isBefore(dayAgo)) {
             await _deleteEntry(e);
           }
         } on Object {
           continue;
         }
       }
+    }
+
+    // Relay hand-off files (scripted config / plaintext
+    // profile materializations) live for one core call; an
+    // hour-old one is crash residue.
+    try {
+      final hourAgo = DateTime.now().subtract(const Duration(hours: 1));
+      await for (final e in Directory(
+        p.join(home, 'relay'),
+      ).list(followLinks: false)) {
+        if (e is File) {
+          try {
+            if ((await e.stat()).modified.isBefore(hourAgo)) {
+              await e.delete();
+            }
+          } on Object {
+            continue;
+          }
+        }
+      }
+    } on Object {
+      // Best-effort.
     }
   } on Object {
     // Best-effort.
@@ -273,10 +330,12 @@ Future<void> pruneStorageCaches() async {
         try {
           final name = p.basename(e.path).toLowerCase();
           final modified = (await e.stat()).modified;
-          // A downloaded update package is dead weight once
-          // a day old (installed or abandoned).
+          // A downloaded update package is dead weight an
+          // hour after download (installed or abandoned);
+          // it is the single largest temp file (~75MB).
+          final hourAgo = DateTime.now().subtract(const Duration(hours: 1));
           if (modified.isBefore(cutoff) ||
-              (name.endsWith('.apk') && modified.isBefore(dayAgo))) {
+              (name.endsWith('.apk') && modified.isBefore(hourAgo))) {
             await e.delete();
           }
         } on Object {
