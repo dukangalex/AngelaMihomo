@@ -484,7 +484,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
                       _lanUrl,
                       style: context.textTheme.titleSmall?.copyWith(
                         color: context.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

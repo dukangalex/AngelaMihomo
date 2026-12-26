@@ -205,7 +205,7 @@ class IpRiskScore extends StatelessWidget {
                     Text(
                       '$score',
                       style: context.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: _tone(context, color),
                       ),
                     ),
@@ -226,7 +226,7 @@ class IpRiskScore extends StatelessWidget {
                 risk.level.label,
                 style: context.textTheme.labelSmall?.copyWith(
                   color: _tone(context, color),
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -285,7 +285,7 @@ class IpRiskChecks extends StatelessWidget {
             _checkLabel(check.name),
             style: context.textTheme.labelSmall?.copyWith(
               color: color,
-              fontWeight: hit == true ? FontWeight.bold : null,
+              fontWeight: hit == true ? FontWeight.w600 : null,
             ),
           ),
         ],
@@ -310,7 +310,7 @@ class IpRiskChecks extends StatelessWidget {
             appLocalizations.ipRiskHomeBroadband,
             style: context.textTheme.labelSmall?.copyWith(
               color: color,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

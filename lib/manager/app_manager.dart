@@ -658,7 +658,7 @@ class AppSidebarContainer extends ConsumerWidget {
 
   TextStyle? _brandTextStyle(BuildContext context) {
     return context.textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w600,
       fontSize: 17,
       letterSpacing: 0.3,
     );

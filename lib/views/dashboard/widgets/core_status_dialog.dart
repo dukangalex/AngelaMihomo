@@ -97,7 +97,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         '[ $title ]',
         style: context.textTheme.labelMedium?.copyWith(
           color: context.colorScheme.primary,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
       ),
@@ -323,7 +323,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   // T492: metric labels and values show in full.
                   value,
                   style: context.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -364,7 +364,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         Text(
           item.value,
           style: context.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
           ),
         );
     return Container(

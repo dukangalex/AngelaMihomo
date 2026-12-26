@@ -16,13 +16,13 @@ class Navigation {
     return [
       NavigationItem(
         keep: false,
-        icon: const Icon(Icons.home),
+        icon: const Icon(Icons.home_rounded),
         label: PageLabel.dashboard,
         builder: (_) =>
             DashboardView(key: const GlobalObjectKey(PageLabel.dashboard)),
       ),
       NavigationItem(
-        icon: const Icon(Icons.explore),
+        icon: const Icon(Icons.explore_rounded),
         label: PageLabel.proxies,
         builder: (_) => ProviderScope(
           overrides: [queryProvider.overrideWith(() => Query())],
@@ -33,7 +33,7 @@ class Navigation {
             : [],
       ),
       NavigationItem(
-        icon: const Icon(Icons.folder_shared),
+        icon: const Icon(Icons.folder_shared_rounded),
         label: PageLabel.profiles,
         builder: (_) =>
             ProfilesView(key: const GlobalObjectKey(PageLabel.profiles)),
@@ -55,7 +55,7 @@ class Navigation {
         ],
       ),
       NavigationItem(
-        icon: const Icon(Icons.storage),
+        icon: const Icon(Icons.storage_rounded),
         label: PageLabel.resources,
         description: 'resourcesDesc',
         builder: (_) =>
@@ -63,7 +63,7 @@ class Navigation {
         modes: [NavigationItemMode.more],
       ),
       NavigationItem(
-        icon: const Icon(Icons.terminal_outlined),
+        icon: const Icon(Icons.terminal_rounded),
         label: PageLabel.script,
         description: 'scriptDesc',
         builder: (_) =>
@@ -78,7 +78,7 @@ class Navigation {
       // top-bar robot icon (this item's adb icon) and the hub
       // data cabin's logs row were its second entries.
       NavigationItem(
-        icon: Icon(Icons.construction),
+        icon: Icon(Icons.construction_rounded),
         label: PageLabel.tools,
         builder: (_) => ToolsView(key: const GlobalObjectKey(PageLabel.tools)),
         modes: [NavigationItemMode.desktop, NavigationItemMode.mobile],

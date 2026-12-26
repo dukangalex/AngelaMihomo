@@ -472,7 +472,7 @@ abstract final class StarRailType {
   static const labelSm = TextStyle(
     fontSize: 12.5,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0.65, // 0.05em at 13px
+    letterSpacing: 0.2,
   );
 
   /// The dense micro-label size (T549 E2, raised in the

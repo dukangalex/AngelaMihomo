@@ -357,7 +357,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
         Text(
           value,
           style: context.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             fontFeatures: const [FontFeature.tabularFigures()],
             color: color,
           ),
@@ -514,7 +514,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                               'WARP',
                               style: context.textTheme.labelSmall?.copyWith(
                                 fontSize: StarRailType.microLabelSize,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: mediaUnlockOrange,
                               ),
                             ),
@@ -579,7 +579,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                     statusText,
                     style: context.textTheme.labelSmall?.copyWith(
                       color: color,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -922,7 +922,7 @@ class _PinnedSettingsView extends ConsumerWidget {
               labelBuilder(item),
               style: context.textTheme.labelMedium?.copyWith(
                 color: context.colorScheme.primary,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w600,
               ),
             ),
           );
@@ -1276,7 +1276,7 @@ class _MediaBatchSheetState extends ConsumerState<_MediaBatchSheet> {
                               mediaStatusText(status, item.platform),
                               style: context.textTheme.labelSmall?.copyWith(
                                 color: color,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],

@@ -233,7 +233,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                             value,
                             whole: true,
                             style: context.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                     ],
@@ -243,7 +243,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                         value,
                         whole: true,
                         style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       )),
           ),
@@ -400,7 +400,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
 
   Widget _buildRiskIpTile(String ip) {
     final valueStyle = context.textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w600,
     );
     return _buildStatTile(
       icon: Icons.location_on_rounded,
@@ -821,7 +821,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                     countryText,
                     whole: true,
                     style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

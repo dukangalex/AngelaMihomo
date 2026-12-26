@@ -1190,9 +1190,9 @@ _PanelLayout _phoneLayout(
   // pixels, scaled to the 411-wide phone design);
   // stepped up 2026-12-16 （厚实、圆润、悬浮） to
   // 38/29/25 with the HomeRadius family.
-  const r = 38.0;
-  const rInner = 29.0;
-  const rBlock = 25.0;
+  const r = 26.0;
+  const rInner = 18.0;
+  const rBlock = 20.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   // T623: inter-module air 8 -> 11 (funded by the

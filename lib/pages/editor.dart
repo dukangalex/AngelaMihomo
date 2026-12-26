@@ -1260,7 +1260,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                         ? colorScheme.onPrimaryContainer
                         : colorScheme.onSurfaceVariant,
                     fontWeight: isSelected
-                        ? FontWeight.bold
+                        ? FontWeight.w600
                         : FontWeight.normal,
                   ),
                 ),

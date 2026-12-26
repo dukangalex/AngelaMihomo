@@ -922,7 +922,7 @@ class _CountdownWidgetState extends State<_CountdownWidget>
                   '$currentSecond',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: primaryColor,
                   ),
                 ),

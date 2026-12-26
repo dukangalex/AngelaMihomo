@@ -3276,7 +3276,7 @@ class _HistoryItem extends StatelessWidget {
       record.time,
     ).showFull.substring(5, 16);
     final valueStyle = context.textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w600,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Padding(
