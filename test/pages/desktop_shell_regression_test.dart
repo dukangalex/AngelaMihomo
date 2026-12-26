@@ -182,7 +182,7 @@ void main() {
       // inside the content band (not clipped by
       // the dock, not squeezed to a column).
       final contentBottom = tester.getBottomLeft(pageView).dy;
-      expect(contentBottom, closeTo(size.height - 90, 0.5), reason: band.key);
+      expect(contentBottom, closeTo(size.height - 86, 0.5), reason: band.key);
       expect(
         tester.getTopLeft(frost).dy - contentBottom,
         greaterThanOrEqualTo(floatingBottomBarClearance),

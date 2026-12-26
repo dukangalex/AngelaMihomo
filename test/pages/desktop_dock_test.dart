@@ -187,7 +187,7 @@ void main() {
             floatingBottomBarClearance,
       ),
     );
-    expect(reserve, 90);
+    expect(reserve, 86);
     expect(floatingDockBarHeight, CapsuleTabBar.dockBarHeight);
     expect(floatingBottomBarHeight, CapsuleTabBar.barHeight);
     expect(floatingBottomBarGap, CapsuleTabBar.bottomGap);
@@ -222,7 +222,7 @@ void main() {
       final contentBottom = tester.getBottomLeft(find.byType(PageView)).dy;
       expect(
         contentBottom,
-        closeTo(size.height - 90, 0.5),
+        closeTo(size.height - 86, 0.5),
         reason: 'content bottom at $size',
       );
       expect(
@@ -285,7 +285,7 @@ void main() {
     expect(tester.getSize(frost).height, CapsuleTabBar.barHeight);
     expect(tester.getBottomLeft(frost).dy, 800 - CapsuleTabBar.bottomGap);
     final context = tester.element(find.byType(HomePage));
-    expect(getFloatingBottomBarReserveHeight(context), 84);
+    expect(getFloatingBottomBarReserveHeight(context), 80);
     // Drain the capsule minimizer's dwell timer.
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();

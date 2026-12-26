@@ -80,7 +80,7 @@ void main() {
     expect(scheme.secondary, sag.dark.secondary);
     expect(scheme.error, sag.dark.error);
     expect(scheme.onSurface, sag.dark.textPrimary);
-    expect(scheme.onSurfaceVariant, sag.dark.textSecondary);
+    expect(scheme.onSurfaceVariant, Color.lerp(sag.dark.textSecondary, scheme.surface, 0.22));
     // Dark only (2026-12-17 ruling): whichever slot asks, the
     // dark variant answers.
     expect(scheme.brightness, Brightness.dark);

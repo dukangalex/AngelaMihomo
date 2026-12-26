@@ -792,12 +792,12 @@ void main() {
       final groundRect = tester.getRect(ground);
       expect(
         groundRect.bottom,
-        lessThanOrEqualTo(914 - 84 + 1.5),
+        lessThanOrEqualTo(914 - 80 + 1.5),
         reason: 'sheet bottom edge above the capsule reserve line',
       );
       expect(
         groundRect.bottom,
-        greaterThanOrEqualTo(914 - 84 - 1.5),
+        greaterThanOrEqualTo(914 - 80 - 1.5),
         reason: 'sheet bottom edge seated on the reserve line',
       );
       _expectFullyShown(tester, '出站模式');

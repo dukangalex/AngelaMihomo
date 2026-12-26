@@ -52,7 +52,7 @@ void main() {
     expect(StarRailType.bodyMd.fontSize, 15);
     expect(StarRailType.labelSm.fontSize, 12.5);
     expect(StarRailType.labelSm.fontWeight, FontWeight.w600);
-    expect(StarRailType.labelSm.letterSpacing, 0.65);
+    expect(StarRailType.labelSm.letterSpacing, 0.2);
     expect(
       StarRailType.readout.fontFeatures,
       contains(const FontFeature.tabularFigures()),

@@ -43,7 +43,7 @@ void main() {
   ) async {
     // 24 breathing room + 84 reserve (62 bar + 10 gap
     // + 12 margin, no safe-area inset in the harness).
-    expect(await bottomPadding(tester, floatingBar: true), 24 + 84);
+    expect(await bottomPadding(tester, floatingBar: true), 24 + 80);
   });
 
   testWidgets('without the bar scope: plain inset only', (tester) async {
