@@ -4099,6 +4099,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("توقف"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("در حال توقف..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("داده geo"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("نسخه‌های بازیابی"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("داده‌های دیگر"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("کش نمادها"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("لاگ‌ها"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("پروفایل‌ها"),

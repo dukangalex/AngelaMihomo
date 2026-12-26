@@ -74,8 +74,7 @@ void main() {
       return file;
     }
 
-    test('evicts least recently modified first until under the cap',
-        () async {
+    test('evicts least recently modified first until under the cap', () async {
       final oldest = await sized(
         p.join('profile-a', 'rules', 'oldest'),
         600,
@@ -126,11 +125,11 @@ void main() {
       expect(await dead.exists(), isFalse);
     });
 
-    test('files touched within a day are never evicted', () async {
+    test('files touched within an hour are never evicted', () async {
       final fresh = await sized(
         p.join('profile-a', 'rules', 'fresh'),
         5000,
-        now.subtract(const Duration(hours: 2)),
+        now.subtract(const Duration(minutes: 30)),
       );
       final deleted = await enforceProviderCacheCap(
         root,
@@ -156,7 +155,8 @@ void main() {
 
   group('referencedProviderCachePathsIn (T472)', () {
     test('derives md5 cache paths for http providers only', () {
-      const yaml = 'proxy-providers:\n'
+      const yaml =
+          'proxy-providers:\n'
           '  airport:\n'
           '    type: http\n'
           '    url: "https://example.com/sub"\n'
@@ -175,11 +175,103 @@ void main() {
       // The md5 names are the core's own derivation
       // (providerFilePath): md5 of the provider URL.
       expect(paths, {
-        p.join('/data/profiles/providers', '42', 'proxies',
-            '3dd403f32a12bab6123243ae838133fb'),
-        p.join('/data/profiles/providers', '42', 'rules',
-            'a14446282dba250d073427778acf560b'),
+        p.join(
+          '/data/profiles/providers',
+          '42',
+          'proxies',
+          '3dd403f32a12bab6123243ae838133fb',
+        ),
+        // combined35: rule sets are shared across profiles.
+        p.join(
+          '/data/profiles/providers',
+          'shared',
+          'rules',
+          'a14446282dba250d073427778acf560b',
+        ),
       });
+    });
+
+    test(
+      'migration folds per-profile rules into shared, newest wins',
+      () async {
+        final root = await Directory.systemTemp.createTemp('provider_mig');
+        addTearDown(() => root.delete(recursive: true));
+        final now = DateTime(2026, 12, 1, 12, 0);
+        Future<File> write(String rel, String body, DateTime m) async {
+          final f = File(p.join(root.path, rel));
+          await f.parent.create(recursive: true);
+          await f.writeAsString(body);
+          await f.setLastModified(m);
+          return f;
+        }
+
+        await write(
+          p.join('a', 'rules', 'same'),
+          'old',
+          now.subtract(const Duration(days: 2)),
+        );
+        await write(
+          p.join('b', 'rules', 'same'),
+          'new',
+          now.subtract(const Duration(days: 1)),
+        );
+        await write(p.join('a', 'rules', 'only-a'), 'x', now);
+        final proxy = await write(p.join('a', 'proxies', 'keep'), 'p', now);
+
+        final folded = await migrateProviderRulesToShared(root);
+
+        expect(folded, 3);
+        final shared = File(p.join(root.path, 'shared', 'rules', 'same'));
+        expect(await shared.readAsString(), 'new');
+        expect(
+          await File(p.join(root.path, 'shared', 'rules', 'only-a')).exists(),
+          isTrue,
+        );
+        expect(
+          await Directory(p.join(root.path, 'a', 'rules')).exists(),
+          isFalse,
+        );
+        expect(await proxy.exists(), isTrue);
+        // Idempotent.
+        expect(await migrateProviderRulesToShared(root), 0);
+      },
+    );
+
+    test('GC collects unreferenced past a week, keeps referenced', () async {
+      final root = await Directory.systemTemp.createTemp('provider_gc');
+      addTearDown(() => root.delete(recursive: true));
+      final now = DateTime(2026, 12, 1, 12, 0);
+      Future<File> write(String rel, DateTime m) async {
+        final f = File(p.join(root.path, rel));
+        await f.parent.create(recursive: true);
+        await f.writeAsString('x');
+        await f.setLastModified(m);
+        return f;
+      }
+
+      final dead = await write(
+        p.join('shared', 'rules', 'dead'),
+        now.subtract(const Duration(days: 8)),
+      );
+      final young = await write(
+        p.join('shared', 'rules', 'young'),
+        now.subtract(const Duration(days: 1)),
+      );
+      final live = await write(
+        p.join('shared', 'rules', 'live'),
+        now.subtract(const Duration(days: 90)),
+      );
+
+      final deleted = await collectUnreferencedProviderCache(
+        root,
+        referencedPaths: {live.path},
+        now: now,
+      );
+
+      expect(deleted, 1);
+      expect(await dead.exists(), isFalse);
+      expect(await young.exists(), isTrue);
+      expect(await live.exists(), isTrue);
     });
 
     test('unparseable or provider-less yaml yields an empty set', () {
@@ -202,4 +294,3 @@ void main() {
     });
   });
 }
-

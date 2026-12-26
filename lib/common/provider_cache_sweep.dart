@@ -6,8 +6,23 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import 'converter/converter_rule_urls.g.dart';
 import 'path.dart';
 import 'profile_file.dart';
+
+/// combined35: rule sets live in one shared store,
+/// `profiles/providers/shared/rules/<md5 of URL>`, for every
+/// profile (core patchProviderPaths). The per-profile copies
+/// multiplied public rule sets by profile count × dated geo
+/// generations — the dominant term in the 516MB data audit.
+/// Proxy providers stay per-profile (subscription nodes).
+const sharedProvidersDirName = 'shared';
+
+/// Unreferenced provider files older than this are collected.
+/// A week covers profile switching and one geo generation
+/// rollover; anything collected re-downloads or re-seeds from
+/// BundleMRS.7z on next use, so no capability is lost.
+const defaultUnreferencedProviderMaxAge = Duration(days: 7);
 
 /// T465: stale provider-cache sweep.
 ///
@@ -71,8 +86,8 @@ Future<int> sweepStaleProviderCache(
 /// their update interval). If the protected and fresh files
 /// alone exceed the cap, the cap yields — it is a ceiling on
 /// the disposable tail, not a reason to delete live data.
-const defaultProviderCacheCapBytes = 100 * 1024 * 1024;
-const defaultProviderCacheMinAge = Duration(hours: 24);
+const defaultProviderCacheCapBytes = 32 * 1024 * 1024;
+const defaultProviderCacheMinAge = Duration(hours: 1);
 
 Future<int> enforceProviderCacheCap(
   Directory providersRoot, {
@@ -152,7 +167,7 @@ Set<String> referencedProviderCachePathsIn({
       paths.add(
         p.join(
           providersRoot,
-          profileId,
+          kind == 'rules' ? sharedProvidersDirName : profileId,
           kind,
           md5.convert(utf8.encode(url)).toString(),
         ),
@@ -188,13 +203,144 @@ Future<Set<String>> referencedProviderCachePaths(String profileId) async {
   }
 }
 
+/// combined35 migration: fold every per-profile `rules/`
+/// directory into the shared store, keeping the newest copy
+/// of each URL-hash file and deleting the duplicates. Runs
+/// at startup; idempotent once migrated (no per-profile
+/// rules dirs remain). Files a running core holds open are
+/// skipped and retried next start.
+Future<int> migrateProviderRulesToShared(Directory providersRoot) async {
+  if (!await providersRoot.exists()) return 0;
+  final sharedRules = Directory(
+    p.join(providersRoot.path, sharedProvidersDirName, 'rules'),
+  );
+  var folded = 0;
+  try {
+    await for (final entry in providersRoot.list(followLinks: false)) {
+      if (entry is! Directory) continue;
+      if (p.basename(entry.path) == sharedProvidersDirName) continue;
+      final rulesDir = Directory(p.join(entry.path, 'rules'));
+      if (!await rulesDir.exists()) continue;
+      await sharedRules.create(recursive: true);
+      await for (final file in rulesDir.list(followLinks: false)) {
+        if (file is! File) continue;
+        try {
+          final dest = File(p.join(sharedRules.path, p.basename(file.path)));
+          var keepSource = true;
+          if (await dest.exists()) {
+            final srcStat = await file.stat();
+            final dstStat = await dest.stat();
+            keepSource = srcStat.modified.isAfter(dstStat.modified);
+            if (keepSource) await dest.delete();
+          }
+          if (keepSource) {
+            try {
+              await file.rename(dest.path);
+            } on FileSystemException {
+              await file.copy(dest.path);
+              await file.delete();
+            }
+          } else {
+            await file.delete();
+          }
+          folded++;
+        } catch (_) {
+          // Held open or vanished: next start retries.
+        }
+      }
+      try {
+        if (await rulesDir.list().isEmpty) await rulesDir.delete();
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return folded;
+}
+
+/// Delete provider files no live profile references once they
+/// are older than [maxAge] (in-flight writes are far younger).
+/// Referenced files are never touched, however old: a
+/// bundle-seeded set's mtime does not move while it stays
+/// valid, and age alone must not evict the live set.
+Future<int> collectUnreferencedProviderCache(
+  Directory providersRoot, {
+  required Set<String> referencedPaths,
+  Duration maxAge = defaultUnreferencedProviderMaxAge,
+  DateTime? now,
+}) async {
+  if (!await providersRoot.exists()) return 0;
+  final cutoff = (now ?? DateTime.now()).subtract(maxAge);
+  var deleted = 0;
+  try {
+    await for (final entity in providersRoot.list(
+      recursive: true,
+      followLinks: false,
+    )) {
+      if (entity is! File) continue;
+      if (referencedPaths.contains(entity.path)) continue;
+      try {
+        if ((await entity.stat()).modified.isBefore(cutoff)) {
+          await entity.delete();
+          deleted++;
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return deleted;
+}
+
+/// Every provider cache path any live profile references,
+/// plus the managed script's rule sets (injected at setup,
+/// absent from profile YAML) and the converter's rule URLs.
+/// The managed URLs are read from the on-disk script so the
+/// set tracks the dated geo generation actually in use.
+Future<Set<String>> referencedAllProviderCachePaths() async {
+  final profiles = await appPath.profilesPath;
+  final root = p.join(profiles, 'providers');
+  final paths = <String>{};
+  try {
+    await for (final entry in Directory(profiles).list(followLinks: false)) {
+      if (entry is! File || !entry.path.endsWith('.yaml')) continue;
+      final id = p.basenameWithoutExtension(entry.path);
+      paths.addAll(await referencedProviderCachePaths(id));
+    }
+  } catch (_) {}
+  void addRuleUrl(String url) {
+    paths.add(
+      p.join(
+        root,
+        sharedProvidersDirName,
+        'rules',
+        md5.convert(utf8.encode(url)).toString(),
+      ),
+    );
+  }
+
+  for (final url in kConverterRuleUrls.values) {
+    addRuleUrl(url);
+  }
+  try {
+    final home = await appPath.homeDirPath;
+    final script = File(p.join(home, 'scripts', 'managed.js'));
+    if (await script.exists()) {
+      final text = await script.readAsString();
+      for (final match in RegExp(
+        r'''https?://[^\s'"]+\.mrs''',
+      ).allMatches(text)) {
+        addRuleUrl(match.group(0)!);
+      }
+    }
+  } catch (_) {}
+  return paths;
+}
+
 var _appDataSweepDone = false;
 
 /// Once-per-process opportunistic sweep of the app data directory's
 /// provider cache, fired from core startup. Fire-and-forget by design:
-/// housekeeping must never block or break startup. Runs the T465 age
-/// sweep first, then the T472 size cap with the current profile's
-/// referenced files protected.
+/// housekeeping must never block or break startup. combined35 order:
+/// fold per-profile rule copies into the shared store, collect
+/// files no live profile references (past a week), then enforce
+/// the size cap with every referenced file protected.
 void sweepStaleProviderCacheInAppData({String? currentProfileId}) {
   if (_appDataSweepDone) return;
   _appDataSweepDone = true;
@@ -202,11 +348,10 @@ void sweepStaleProviderCacheInAppData({String? currentProfileId}) {
     try {
       final profiles = await appPath.profilesPath;
       final root = Directory(p.join(profiles, 'providers'));
-      await sweepStaleProviderCache(root);
-      final protectedPaths = currentProfileId == null
-          ? const <String>{}
-          : await referencedProviderCachePaths(currentProfileId);
-      await enforceProviderCacheCap(root, protectedPaths: protectedPaths);
+      await migrateProviderRulesToShared(root);
+      final referenced = await referencedAllProviderCachePaths();
+      await collectUnreferencedProviderCache(root, referencedPaths: referenced);
+      await enforceProviderCacheCap(root, protectedPaths: referenced);
     } catch (_) {}
   }());
 }

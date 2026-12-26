@@ -2367,6 +2367,8 @@
   "storageCatIconCache": "Icon cache",
   "storageCatTemp": "Temp files",
   "storageCatGeo": "Geo data",
+  "storageCatSnapshots": "Recovery snapshots",
+  "storageCatOther": "Other data",
   "clearCache": "Clear cache",
   "storageCleared": "Freed {size}",
   "storageClearing": "Clearing…",

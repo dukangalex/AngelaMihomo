@@ -349,6 +349,12 @@ class ApplicationState extends ConsumerState<Application>
     // Storage caps (2026-12-22): icon cache LRU cap + stale
     // temp sweep, background best-effort.
     unawaited(pruneStorageCaches());
+    // combined35: provider shared-store migration + GC must
+    // run on every platform at app start; the Android VPN
+    // start path alone never fires on desktop.
+    sweepStaleProviderCacheInAppData(
+      currentProfileId: globalState.config.currentProfileId,
+    );
     if (system.isAndroid) {
       app.initShortcuts();
     }

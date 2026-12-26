@@ -77,7 +77,63 @@ func (c *CacheFile) Close() error {
 	return c.DB.Close()
 }
 
+// compactCacheFileThreshold bounds cache.db growth: bbolt
+// never returns freed pages to the filesystem, so a fake-ip
+// store that once held many domains keeps its peak size
+// forever (combined35 storage audit). Past the threshold the
+// live buckets are copied to a fresh file at startup, before
+// the singleton opens; every bucket is preserved verbatim.
+const compactCacheFileThreshold = 32 << 20
+
+func compactCacheFile(path string) {
+	info, err := os.Stat(path)
+	if err != nil || info.Size() <= compactCacheFileThreshold {
+		return
+	}
+	src, err := bbolt.Open(path, fileMode, &bbolt.Options{Timeout: time.Second, ReadOnly: true})
+	if err != nil {
+		return
+	}
+	tmpPath := path + ".compact.tmp"
+	_ = os.Remove(tmpPath)
+	dst, err := bbolt.Open(tmpPath, fileMode, &bbolt.Options{Timeout: time.Second})
+	if err != nil {
+		_ = src.Close()
+		return
+	}
+	err = src.View(func(tx *bbolt.Tx) error {
+		return tx.ForEach(func(name []byte, bucket *bbolt.Bucket) error {
+			return dst.Update(func(dtx *bbolt.Tx) error {
+				nb, err := dtx.CreateBucketIfNotExists(name)
+				if err != nil {
+					return err
+				}
+				return bucket.ForEach(func(k, v []byte) error {
+					if v == nil {
+						return nil
+					}
+					return nb.Put(k, v)
+				})
+			})
+		})
+	})
+	_ = src.Close()
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(tmpPath)
+		return
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		_ = os.Remove(tmpPath)
+		return
+	}
+	log.Infoln("[CacheFile] compacted cache file from %d bytes", info.Size())
+}
+
 func initCache() {
+	compactCacheFile(C.Path.Cache())
 	options := bbolt.Options{Timeout: time.Second, NoStatistics: true}
 	db, err := bbolt.Open(C.Path.Cache(), fileMode, &options)
 	switch err {
