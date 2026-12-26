@@ -185,8 +185,13 @@ class A11yTapTarget extends StatelessWidget {
   }
 }
 
-/// Text that shrinks to fit one line down to a floor, then
-/// wraps in full instead of shrinking further or clipping.
+/// Text that shrinks to fit its seat down to a floor, then
+/// toward a hard floor, instead of shrinking without bound
+/// or clipping. The default seat is one line (the fixed
+/// seats this replaces FittedBox in); a caller whose seat
+/// can grow opts into wrapping with [maxLines] > 1, and
+/// then the text wraps whole at the floor before stepping
+/// down toward the hard floor.
 ///
 /// This replaces unbounded `FittedBox(scaleDown)` text
 /// seats: the painted size never drops below
@@ -252,11 +257,13 @@ class ShrinkWrapText extends StatelessWidget {
               size = fitted;
             } else {
               // At the floor the line still does not fit:
-              // wrap whole at the floor size.
+              // step down toward the hard floor until it
+              // fits the seat's line cap (one line unless
+              // the caller opted into wrapping).
               size = floor;
-              wrapped = true;
-              final cap = maxLines;
-              if (cap != null) {
+              final cap = maxLines ?? 1;
+              wrapped = cap > 1;
+              {
                 final hardFloor = math.min(
                   floor,
                   hardMinFontSize ?? floor * 0.8,
@@ -292,7 +299,7 @@ class ShrinkWrapText extends StatelessWidget {
           style: resolved,
           textAlign: textAlign,
           softWrap: true,
-          maxLines: maxLines,
+          maxLines: maxLines ?? 1,
         );
       },
     );

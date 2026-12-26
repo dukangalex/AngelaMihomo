@@ -558,7 +558,7 @@ class _GroupHeader extends ConsumerWidget {
                           group.name,
                           style: textTheme.titleMedium,
                           builder: (style, wrapped) => TooltipText(
-                            text: EmojiText(group.name, style: style),
+                            text: EmojiText(group.name, style: style, maxLines: 1),
                           ),
                         ),
                       ),
@@ -609,6 +609,7 @@ class _GroupHeader extends ConsumerWidget {
                                     ? stripLeadingFlagSegment(selectedProxyName)
                                     : selectedProxyName,
                                 style: style,
+                                maxLines: 1,
                               ),
                             ),
                           ),

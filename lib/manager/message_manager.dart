@@ -109,13 +109,17 @@ class MessageManagerState extends State<MessageManager> {
   };
 
   /// Re-sort in place into attention order (front =
-  /// last = most urgent). Call inside setState.
+  /// last = most urgent). Inside one tier the newest
+  /// notice is the front, exactly as the stack behaved
+  /// before the attention queue (only a more urgent
+  /// tier jumps the line), hence the negated arrival
+  /// order. Call inside setState.
   void _resortByAttention() {
     final sorted = sortByAttention<_ToastEntry>(
       _entries,
       tierOf: _tierOf,
       hasActionOf: (e) => e.message.onAction != null,
-      arrivalOrderOf: (e) => e.seq,
+      arrivalOrderOf: (e) => -e.seq,
     );
     _entries
       ..clear()

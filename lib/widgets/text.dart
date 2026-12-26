@@ -31,27 +31,33 @@ Widget privacyMaskedWidget(Widget widget) {
         selectionColor: widget.selectionColor,
       ),
     ),
-    Row(:final children) => Row(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      spacing: widget.spacing,
-      // Title rows are label + value with no flex of their
-      // own; in a narrow seat the value must wrap instead
-      // of overflowing the row (full-page harness,
-      // applicationSetting ru at 360). Text leaves get a
-      // loose Flexible; icons/spacers keep natural size.
-      children: [
-        for (final child in children)
-          if (child is Text || child is EmojiText || child is MaskedText)
-            Flexible(child: privacyMaskedWidget(child))
-          else
-            privacyMaskedWidget(child),
-      ],
+    Row(:final children) => LayoutBuilder(
+      builder: (context, constraints) => Row(
+        key: widget.key,
+        mainAxisAlignment: widget.mainAxisAlignment,
+        mainAxisSize: widget.mainAxisSize,
+        crossAxisAlignment: widget.crossAxisAlignment,
+        textDirection: widget.textDirection,
+        verticalDirection: widget.verticalDirection,
+        textBaseline: widget.textBaseline,
+        spacing: widget.spacing,
+        // Title rows are label + value with no flex of their
+        // own; in a narrow seat the value must wrap instead
+        // of overflowing the row (full-page harness,
+        // applicationSetting ru at 360). Text leaves get a
+        // loose Flexible; icons/spacers keep natural size.
+        // Under an unbounded width (a row nested in a
+        // Flexible) flex children are illegal, so the leaves
+        // keep natural size there.
+        children: [
+          for (final child in children)
+            if (constraints.maxWidth.isFinite &&
+                (child is Text || child is EmojiText || child is MaskedText))
+              Flexible(child: privacyMaskedWidget(child))
+            else
+              privacyMaskedWidget(child),
+        ],
+      ),
     ),
     Column(:final children) => Column(
       key: widget.key,

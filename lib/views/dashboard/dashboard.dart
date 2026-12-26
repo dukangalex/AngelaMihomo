@@ -706,7 +706,7 @@ class DashboardTitlePlate extends StatelessWidget {
             Expanded(
               child: ShrinkWrapText(
                 title,
-                builder: (style, wrapped) => EmojiText(title, style: style),
+                builder: (style, wrapped) => EmojiText(title, style: style, maxLines: 1),
               ),
             ),
             if (showPre) ...[const SizedBox(width: 8), const _PreviewMark()],

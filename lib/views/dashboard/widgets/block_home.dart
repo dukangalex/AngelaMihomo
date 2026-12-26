@@ -4357,6 +4357,14 @@ class BlockHomePanel extends StatelessWidget {
 /// The global switch-word probe for scope-less surfaces:
 /// the loaded instance's word, or null when no instance
 /// was ever loaded (the getter asserts in that case).
+String _loadedUpdateLabel() {
+  try {
+    return appLocalizations.update;
+  } catch (_) {
+    return '';
+  }
+}
+
 String? _loadedSwitchWord(bool on) {
   try {
     return on ? appLocalizations.homeSwitchOn : appLocalizations.homeSwitchOff;
@@ -7002,26 +7010,37 @@ extension _PieceContentBlocks on _PieceContent {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Long locale label wraps/shrinks to its floor
-        // in the info column — full display, never an
-        // overflow, never unbounded scale-down.
+        // Long locale label shrinks to its floor in
+        // the info column on one line — full display,
+        // never an overflow, never unbounded
+        // scale-down, and never a second line pushing
+        // the date capsule toward the card rim at a
+        // large text scale (T608).
         SizedBox(
           width: double.infinity,
-          child: Wrap(
-            spacing: u(m(8)),
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Row(
             children: [
-              ShrinkWrapText(
-                data.zodiacLabel,
-                style: ink.style(
-                  m(11),
-                  ink.aux,
-                  weight: FontWeight.w600,
-                  letterSpacing: u(m(2)),
+              Flexible(
+                child: ShrinkWrapText(
+                  data.zodiacLabel,
+                  style: ink.style(
+                    m(11),
+                    ink.aux,
+                    weight: FontWeight.w600,
+                    letterSpacing: u(m(2)),
+                  ),
+                  minFontSize: math.min(ink.fs(m(11)), 12.5 * ink.scale),
                 ),
-                minFontSize: math.min(ink.fs(m(11)), 12.5 * ink.scale),
               ),
-              _fit('· $glaze', m(11.5), ink.aux, weight: FontWeight.w500),
+              SizedBox(width: u(m(8))),
+              Flexible(
+                child: _fit(
+                  '· $glaze',
+                  m(11.5),
+                  ink.aux,
+                  weight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
         ),
@@ -7661,7 +7680,10 @@ extension _PieceContentBlocks on _PieceContent {
     // diameter from the body-metrics token.
     final d = desktop ? 72.0 : HomeBodyMetrics.roundButtonPhoneRefresh;
     return A11yTapTarget(
-      label: appLocalizations.update,
+      // Scope-less fixtures never load the delegate;
+      // production always has it (same guard as
+      // _loadedSwitchWord).
+      label: _loadedUpdateLabel(),
       enabled: data.wheelEnabled,
       expandHitArea: true,
       onTap: data.onWheelTap,

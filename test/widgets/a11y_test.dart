@@ -90,7 +90,11 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             width: 90,
-            child: ShrinkWrapText(text, style: TextStyle(fontSize: 16)),
+            child: ShrinkWrapText(
+              text,
+              style: TextStyle(fontSize: 16),
+              maxLines: 4,
+            ),
           ),
         ),
       ),

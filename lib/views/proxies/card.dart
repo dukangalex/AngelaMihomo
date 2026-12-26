@@ -315,6 +315,7 @@ class ProxyCard extends StatelessWidget {
             text: EmojiText(
               collapseRepeatedLeadingFlag(proxy.name),
               style: style,
+              maxLines: 2,
             ),
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/views/dashboard/widgets/profile_info.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 import 'package:angelamihomo/widgets/list.dart';
 import 'package:angelamihomo/widgets/sliding_segmented.dart';
 import 'package:material_ui/material_ui.dart';
@@ -279,7 +280,9 @@ void main() {
       for (final text in tester.widgetList<Text>(find.byType(Text))) {
         expect(text.overflow, isNot(TextOverflow.ellipsis));
       }
-      expect(find.byType(FittedBox), findsWidgets);
+      // Combined31: shrink-to-floor seat, no unbounded
+      // FittedBox scaling.
+      expect(find.byType(ShrinkWrapText), findsWidgets);
     });
 
     testWidgets('phone panel: 系统代理/switch gap floor and '

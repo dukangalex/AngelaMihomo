@@ -3058,33 +3058,32 @@ class _OutboundProxyCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Flexible (loose): under a large text
-                            // scaler or a wide-glyph font the name
-                            // seat yields instead of overflowing
-                            // the fixed-height chip.
-                            Flexible(
-                              child: Padding(
-                                padding: EdgeInsets.only(
-                                  right: isSelected ? 12 : 0,
-                                ),
-                                child: EmojiText(
-                                  proxy.name,
-                                  // T492: full wrap, no cap.
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: isSelected
-                                        ? colorScheme.primary
-                                        : colorScheme.onSurface,
-                                    fontSize: StarRailType.labelMd.fontSize,
-                                    // Tight leading so two name lines
-                                    // plus the caption fit the 64px
-                                    // seat on every platform's font
-                                    // metrics (default body leading
-                                    // overflowed by up to 39px).
-                                    height: 1.2,
-                                  ),
+                            // The card grows past its 64 floor
+                            // (minHeight), so the name wraps at
+                            // natural size; a Flexible here would
+                            // demand a bounded height the growing
+                            // card does not provide.
+                            Padding(
+                              padding: EdgeInsets.only(
+                                right: isSelected ? 12 : 0,
+                              ),
+                              child: EmojiText(
+                                proxy.name,
+                                // T492: full wrap, no cap.
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurface,
+                                  fontSize: StarRailType.labelMd.fontSize,
+                                  // Tight leading so two name lines
+                                  // plus the caption fit the 64px
+                                  // seat on every platform's font
+                                  // metrics (default body leading
+                                  // overflowed by up to 39px).
+                                  height: 1.2,
                                 ),
                               ),
                             ),

@@ -968,7 +968,7 @@ class _ProfileItemState extends State<ProfileItem> {
                   name,
                   style: nameStyle,
                   builder: (style, wrapped) =>
-                      TooltipText(text: EmojiText(name, style: style)),
+                      TooltipText(text: EmojiText(name, style: style, maxLines: 1)),
                 ),
               ),
               for (final badge in badges) ...[const SizedBox(width: 8), badge],
@@ -984,7 +984,7 @@ class _ProfileItemState extends State<ProfileItem> {
                     subtitleText,
                     style: subtitleStyle,
                     builder: (style, wrapped) =>
-                        TooltipText(text: Text(subtitleText, style: style)),
+                        TooltipText(text: Text(subtitleText, style: style, maxLines: 1)),
                   ),
                 ),
               ],
@@ -2123,7 +2123,7 @@ class _ProfileItemState extends State<ProfileItem> {
                               name,
                               style: nameStyle,
                               builder: (style, wrapped) => TooltipText(
-                                text: EmojiText(name, style: style),
+                                text: EmojiText(name, style: style, maxLines: 1),
                               ),
                             ),
                           ),

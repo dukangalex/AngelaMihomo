@@ -47,8 +47,8 @@ void main() {
     final idx = src.indexOf('appLocalizations.noUsageData');
     expect(idx, greaterThan(0));
     final window = src.substring(idx > 600 ? idx - 600 : 0, idx);
-    expect(window, contains('FittedBox'));
-    expect(window, contains('BoxFit.scaleDown'));
+    expect(window, contains('ShrinkWrapText'));
+    expect(window, contains('ShrinkWrapText'));
   });
 
   group('backup password minimum length', () {
