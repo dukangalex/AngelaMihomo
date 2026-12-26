@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'path.dart';
+import 'provider_cache_sweep.dart';
 
 /// Storage composition audit + caps (user rulings 2026-12-22
 /// and 2026-12-26: 753MB total, data 555MB — the audit must
@@ -367,7 +368,11 @@ Future<void> clearIconCaches() async {
 /// and recovery-snapshot leftovers (the user tapped clear
 /// in the storage dialog where their size is shown).
 /// Profiles/scripts/geo/config stay.
-Future<void> clearTempCaches() async {
+Future<void> clearTempCaches({String? currentProfileId}) async {
+  // combined36: the clear action must also fold/collect/cap
+  // the provider cache — it is the largest data-side term and
+  // the button previously never touched it.
+  await sweepStaleProviderCacheInAppData(currentProfileId: currentProfileId);
   final temp = await appPath.tempPath;
   final home = await appPath.homeDirPath;
   final cutoff = DateTime.now().subtract(const Duration(hours: 1));

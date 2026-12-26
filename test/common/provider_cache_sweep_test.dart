@@ -237,42 +237,53 @@ void main() {
       },
     );
 
-    test('GC collects unreferenced past a week, keeps referenced', () async {
-      final root = await Directory.systemTemp.createTemp('provider_gc');
-      addTearDown(() => root.delete(recursive: true));
-      final now = DateTime(2026, 12, 1, 12, 0);
-      Future<File> write(String rel, DateTime m) async {
-        final f = File(p.join(root.path, rel));
-        await f.parent.create(recursive: true);
-        await f.writeAsString('x');
-        await f.setLastModified(m);
-        return f;
-      }
+    test(
+      'GC collects unreferenced past the in-flight guard, keeps referenced',
+      () async {
+        final root = await Directory.systemTemp.createTemp('provider_gc');
+        addTearDown(() => root.delete(recursive: true));
+        final now = DateTime(2026, 12, 1, 12, 0);
+        Future<File> write(String rel, DateTime m) async {
+          final f = File(p.join(root.path, rel));
+          await f.parent.create(recursive: true);
+          await f.writeAsString('x');
+          await f.setLastModified(m);
+          return f;
+        }
 
-      final dead = await write(
-        p.join('shared', 'rules', 'dead'),
-        now.subtract(const Duration(days: 8)),
-      );
-      final young = await write(
-        p.join('shared', 'rules', 'young'),
-        now.subtract(const Duration(days: 1)),
-      );
-      final live = await write(
-        p.join('shared', 'rules', 'live'),
-        now.subtract(const Duration(days: 90)),
-      );
+        final dead = await write(
+          p.join('shared', 'rules', 'dead'),
+          now.subtract(const Duration(days: 8)),
+        );
+        final young = await write(
+          p.join('shared', 'rules', 'young'),
+          now.subtract(const Duration(days: 1)),
+        );
+        final inFlight = await write(
+          p.join('shared', 'rules', 'inflight'),
+          now.subtract(const Duration(minutes: 30)),
+        );
+        final live = await write(
+          p.join('shared', 'rules', 'live'),
+          now.subtract(const Duration(days: 90)),
+        );
 
-      final deleted = await collectUnreferencedProviderCache(
-        root,
-        referencedPaths: {live.path},
-        now: now,
-      );
+        final deleted = await collectUnreferencedProviderCache(
+          root,
+          referencedPaths: {live.path},
+          now: now,
+        );
 
-      expect(deleted, 1);
-      expect(await dead.exists(), isFalse);
-      expect(await young.exists(), isTrue);
-      expect(await live.exists(), isTrue);
-    });
+        // combined36: a day-old unreferenced generation is
+        // collected too (no 7-day grace); only the in-flight
+        // guard and referenced files survive.
+        expect(deleted, 2);
+        expect(await dead.exists(), isFalse);
+        expect(await young.exists(), isFalse);
+        expect(await inFlight.exists(), isTrue);
+        expect(await live.exists(), isTrue);
+      },
+    );
 
     test('unparseable or provider-less yaml yields an empty set', () {
       expect(
@@ -292,5 +303,64 @@ void main() {
         isEmpty,
       );
     });
+    test(
+      'phone stock shape: profiles x generations fold+collect+cap',
+      () async {
+        final root = await Directory.systemTemp.createTemp('provider_stock');
+        addTearDown(() => root.delete(recursive: true));
+        final now = DateTime(2026, 12, 26, 12, 0);
+        Future<File> write(String rel, int bytes, DateTime m) async {
+          final f = File(p.join(root.path, rel));
+          await f.parent.create(recursive: true);
+          await f.writeAsBytes(List.filled(bytes, 1));
+          await f.setLastModified(m);
+          return f;
+        }
+
+        // 4 profiles, each holding 3 geo generations of the same
+        // 2 rule sets (per-profile copies, pre-shared-store).
+        for (final profile in ['p1', 'p2', 'p3', 'p4']) {
+          for (final gen in ['gen-old', 'gen-mid', 'gen-live']) {
+            for (final set in ['cn', 'ads']) {
+              await write(
+                p.join(profile, 'rules', '$gen-$set'),
+                1000,
+                now.subtract(const Duration(days: 2)),
+              );
+            }
+          }
+          await write(
+            p.join(profile, 'proxies', 'sub'),
+            500,
+            now.subtract(const Duration(days: 2)),
+          );
+        }
+        await migrateProviderRulesToShared(root);
+        // Only the live generation is referenced now.
+        final referenced = {
+          for (final set in ['cn', 'ads'])
+            p.join(root.path, 'shared', 'rules', 'gen-live-$set'),
+          for (final profile in ['p1', 'p2', 'p3', 'p4'])
+            p.join(root.path, profile, 'proxies', 'sub'),
+        };
+        await collectUnreferencedProviderCache(
+          root,
+          referencedPaths: referenced,
+          now: now,
+        );
+        var total = 0;
+        var files = 0;
+        await for (final e in root.list(recursive: true)) {
+          if (e is File) {
+            total += await e.length();
+            files++;
+          }
+        }
+        // 24 rule copies (24k) + 4 proxy caches (2k) collapse to
+        // 2 shared live sets + 4 proxy caches.
+        expect(files, 6);
+        expect(total, 2 * 1000 + 4 * 500);
+      },
+    );
   });
 }

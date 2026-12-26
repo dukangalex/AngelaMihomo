@@ -602,7 +602,7 @@ class EditProfileViewState extends State<EditProfileView> {
                 return items[index];
               },
               separatorBuilder: (_, _) {
-                return const SizedBox(height: 14);
+                return const SizedBox(height: 12);
               },
               itemCount: items.length,
             ),

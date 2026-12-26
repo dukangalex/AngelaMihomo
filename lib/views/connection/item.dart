@@ -98,9 +98,8 @@ class TrackerInfoItem extends ConsumerWidget {
         : '';
     if (showSpeed) {
       final upSpeed = TrafficValue(value: trackerInfo.uploadSpeed).toString();
-      final downSpeed = TrafficValue(
-        value: trackerInfo.downloadSpeed,
-      ).toString();
+      final downSpeed = TrafficValue(value: trackerInfo.downloadSpeed)
+          .toString();
       return '$progress$upSpeed/s↑ $downSpeed/s↓';
     }
     final up = TrafficValue(value: trackerInfo.upload).toString();
@@ -126,15 +125,12 @@ class TrackerInfoItem extends ConsumerWidget {
               // Full-display audit: the row height is fixed
               // by the list extent, so the full host is a
               // long-press away instead of a silent cut.
-              child: TooltipText(
-                text: Text(
-                  trackerInfo.desc,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodyLarge?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
+              child: ShrinkWrapText(
+                trackerInfo.desc,
+                style: context.textTheme.bodyLarge?.copyWith(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
                 ),
               ),
             ),
@@ -150,12 +146,10 @@ class TrackerInfoItem extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
+        ShrinkWrapText(
           _getSourceText(trackerInfo),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: context.textTheme.bodyMedium?.copyWith(
-            fontSize: 14,
+            fontSize: 12.5,
             color: context.colorScheme.onSurfaceVariant,
             // T315: the live speed figures in this line tick every
             // second; tabular figures keep the row from jittering.

@@ -19,10 +19,15 @@ import 'profile_file.dart';
 const sharedProvidersDirName = 'shared';
 
 /// Unreferenced provider files older than this are collected.
-/// A week covers profile switching and one geo generation
-/// rollover; anything collected re-downloads or re-seeds from
-/// BundleMRS.7z on next use, so no capability is lost.
-const defaultUnreferencedProviderMaxAge = Duration(days: 7);
+/// combined36: the grace is only an in-flight-write guard (1h).
+/// The old 7-day grace kept every superseded geo generation on
+/// disk for a week after each rollover and, combined with a
+/// protection set spanning every profile, left the phone at
+/// 475MB data after combined35. A file no live profile, the
+/// managed script or the converter references is pure cache:
+/// it re-downloads or re-seeds from BundleMRS.7z on next use,
+/// so collecting it immediately loses no capability.
+const defaultUnreferencedProviderMaxAge = Duration(hours: 1);
 
 /// T465: stale provider-cache sweep.
 ///
@@ -293,7 +298,9 @@ Future<int> collectUnreferencedProviderCache(
 /// absent from profile YAML) and the converter's rule URLs.
 /// The managed URLs are read from the on-disk script so the
 /// set tracks the dated geo generation actually in use.
-Future<Set<String>> referencedAllProviderCachePaths() async {
+Future<Set<String>> referencedAllProviderCachePaths({
+  String? onlyProfileId,
+}) async {
   final profiles = await appPath.profilesPath;
   final root = p.join(profiles, 'providers');
   final paths = <String>{};
@@ -301,6 +308,7 @@ Future<Set<String>> referencedAllProviderCachePaths() async {
     await for (final entry in Directory(profiles).list(followLinks: false)) {
       if (entry is! File || !entry.path.endsWith('.yaml')) continue;
       final id = p.basenameWithoutExtension(entry.path);
+      if (onlyProfileId != null && id != onlyProfileId) continue;
       paths.addAll(await referencedProviderCachePaths(id));
     }
   } catch (_) {}
@@ -333,25 +341,44 @@ Future<Set<String>> referencedAllProviderCachePaths() async {
   return paths;
 }
 
-var _appDataSweepDone = false;
+Future<void>? _appDataSweepRunning;
 
-/// Once-per-process opportunistic sweep of the app data directory's
-/// provider cache, fired from core startup. Fire-and-forget by design:
-/// housekeeping must never block or break startup. combined35 order:
-/// fold per-profile rule copies into the shared store, collect
-/// files no live profile references (past a week), then enforce
-/// the size cap with every referenced file protected.
-void sweepStaleProviderCacheInAppData({String? currentProfileId}) {
-  if (_appDataSweepDone) return;
-  _appDataSweepDone = true;
-  unawaited(() async {
+/// Sweep of the app data directory's provider cache, fired at
+/// app start and awaited by the storage page's clear action.
+/// Re-runnable (combined36: the once-per-process guard meant a
+/// sweep cut short by backgrounding never retried, and the
+/// storage clear button never ran it at all — the phone stayed
+/// at 475MB data). Concurrent calls share one run.
+/// Order: fold per-profile rule copies into the shared store,
+/// collect files no live profile references, then enforce the
+/// size cap protecting only the current profile plus the
+/// managed/converter sets — other profiles' caches are LRU
+/// evictable over the cap and re-download on switch, instead
+/// of every profile's stale geo generation counting as live.
+Future<void> sweepStaleProviderCacheInAppData({String? currentProfileId}) {
+  return _appDataSweepRunning ??= () async {
     try {
       final profiles = await appPath.profilesPath;
       final root = Directory(p.join(profiles, 'providers'));
       await migrateProviderRulesToShared(root);
       final referenced = await referencedAllProviderCachePaths();
-      await collectUnreferencedProviderCache(root, referencedPaths: referenced);
-      await enforceProviderCacheCap(root, protectedPaths: referenced);
-    } catch (_) {}
-  }());
+      // An empty reference set means profile parsing failed
+      // wholesale; collecting then could evict the live set
+      // (it would re-download, but offline that is a real
+      // loss), so GC waits for a readable reference set.
+      if (referenced.isNotEmpty) {
+        await collectUnreferencedProviderCache(
+          root,
+          referencedPaths: referenced,
+        );
+      }
+      final protectedPaths = await referencedAllProviderCachePaths(
+        onlyProfileId: currentProfileId,
+      );
+      await enforceProviderCacheCap(root, protectedPaths: protectedPaths);
+    } catch (_) {
+    } finally {
+      _appDataSweepRunning = null;
+    }
+  }();
 }

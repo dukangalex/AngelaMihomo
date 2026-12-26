@@ -102,7 +102,7 @@ void main() {
     expect(StarRailSpace.sm, 8);
     expect(StarRailSpace.smMd, 12);
     expect(StarRailSpace.md, 16);
-    expect(StarRailSpace.pageMargin, 20);
+    expect(StarRailSpace.pageMargin, 16); // combined36 Bettbox page margin
     expect(StarRailSpace.lg, 24);
     expect(StarRailSpace.xl, 32);
     expect(StarRailSpace.groupInset, 16);
