@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144">
+<title>China</title>
+<!-- Authentic flag artwork: flag-icons by Panayiotis Lipiridis, MIT License (see assets/route_svg/FLAG_ICONS_LICENSE.txt). Cropped to a rounded 4:3 board; details unaltered. -->
+<defs><clipPath id="board"><rect x="2" y="19.5" width="140" height="105" rx="14"/></clipPath></defs>
+<g clip-path="url(#board)"><g transform="translate(2 19.5) scale(0.21875)"><defs>
+    <path id="cn-a" fill="#ff0" d="M-.6.8 0-1 .6.8-1-.3h2z" />
+  </defs>
+  <path fill="#ee1c25" d="M0 0h640v480H0z" />
+  <g transform="matrix(71.9991 0 0 72 120 120)"><path fill="#ff0" d="M-.6.8 0-1 .6.8-1-.3h2z" />
+  </g><g transform="rotate(239 133.7 -44)scale(23.99992 23.99978)"><path fill="#ff0" d="M-.6.8 0-1 .6.8-1-.3h2z" />
+  </g><g transform="rotate(-98.1 185.6 -77)scale(24 23.9997)"><path fill="#ff0" d="M-.6.8 0-1 .6.8-1-.3h2z" />
+  </g><g transform="rotate(-74 255.4 -107)scale(23.99998 23.99972)"><path fill="#ff0" d="M-.6.8 0-1 .6.8-1-.3h2z" />
+  </g><g transform="rotate(-51.3 344.8 -141.8)scale(23.99989 23.99982)"><path fill="#ff0" d="M-.6.8 0-1 .6.8-1-.3h2z" />
+  </g></g></g>
+<rect x="2.75" y="20.25" width="138.5" height="103.5" rx="13.25" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="1.5"/>
+</svg>

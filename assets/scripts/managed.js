@@ -2330,7 +2330,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
       ...selectBaseOption,
       name: '直连',
       proxies: [...directProxies.map((p) => p.name)],
-      icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/China.svg',
+      icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/CN.svg',
       hidden: true,
     };
     const globalGroup = {
@@ -2418,7 +2418,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     ...selectBaseOption,
     name: '直连',
     proxies: [...directProxies.map((p) => p.name)],
-    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/China.svg',
+    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/CN.svg',
     hidden: hideManualSelectGroupEnabled,
   };
 

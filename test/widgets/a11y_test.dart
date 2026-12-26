@@ -93,7 +93,7 @@ void main() {
             child: ShrinkWrapText(
               text,
               style: TextStyle(fontSize: 16),
-              maxLines: 4,
+              maxLines: 8,
             ),
           ),
         ),
