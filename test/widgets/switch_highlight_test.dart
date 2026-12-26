@@ -48,12 +48,7 @@ void main() {
     // give selected a pale reversal face by design (DESIGN 4.4).
     expect(onTrack, variant.selected.firstColor);
     expect(onTrack!.a, 1.0);
-    expect(
-      onThumb,
-      variant.selected.isGradient
-          ? variant.selected.stops!.last
-          : variant.secondary,
-    );
+    expect(onThumb, const Color(0xFFF6F1FA));
     // On and off must be unmistakably different on both parts.
     expect(onTrack, isNot(offTrack));
     expect(onThumb, isNot(offThumb));
@@ -148,7 +143,7 @@ void main() {
     ).dark.toColorScheme(Brightness.dark);
     final theme = zodiacSwitchTheme(scheme, null);
     expect(resolve(theme, false, {WidgetState.selected}), scheme.primary);
-    expect(resolve(theme, true, {WidgetState.selected}), scheme.onPrimary);
+    expect(resolve(theme, true, {WidgetState.selected}), const Color(0xFFF6F1FA));
   });
 
   group('DNS settings page toggle regression', () {

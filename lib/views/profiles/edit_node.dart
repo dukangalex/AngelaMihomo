@@ -40,20 +40,34 @@ class _Pick extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    return Material(
-      color: selected
-          ? scheme.primary.withValues(alpha: 0.14)
-          : scheme.surfaceContainerHigh,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          child: EmojiText(
-            label,
-            style: context.textTheme.labelLarge?.copyWith(
-              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      selected: selected,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: Material(
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.14)
+                : scheme.surfaceContainerHigh,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                child: EmojiText(
+                  label,
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -556,11 +570,7 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
           // the full list is a long-press away (the tile itself
           // also opens the editor).
           subtitle: TooltipText(
-            text: EmojiText(
-              _nodes.map((item) => item.name).join(', '),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+            text: EmojiText(_nodes.map((item) => item.name).join(', ')),
           ),
           trailing: const Icon(Icons.edit_outlined),
           onTap: _handleAdd,
@@ -763,21 +773,36 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
             ..._buildProfile(profile, groups),
           ],
           if (hasManaged) ...[
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
+            Semantics(
+              button: true,
+              label: appLocalizations.managedMode,
               onTap: managed
                   ? null
                   : () => setState(() => _managedExpanded = !_managedExpanded),
-              child: ListHeader(
-                title: appLocalizations.managedMode,
-                padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
-                actions: [
-                  if (!managed)
-                    Icon(
-                      expanded ? Icons.expand_less : Icons.expand_more,
-                      color: context.colorScheme.onSurfaceVariant,
+              selected: expanded,
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 0,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: managed
+                        ? null
+                        : () => setState(
+                            () => _managedExpanded = !_managedExpanded,
+                          ),
+                    child: ListHeader(
+                      title: appLocalizations.managedMode,
+                      padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+                      actions: [
+                        if (!managed)
+                          Icon(
+                            expanded ? Icons.expand_less : Icons.expand_more,
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                      ],
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
             if (expanded) ..._buildManaged(managed),

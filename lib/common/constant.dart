@@ -78,8 +78,8 @@ const maxLaptopWidth = 840;
 /// larger faces make it 68, and both float 10 above
 /// the screen edge (or the safe-area inset when that
 /// is larger).
-const floatingBottomBarHeight = 62.0;
-const floatingDockBarHeight = 68.0;
+const floatingBottomBarHeight = 58.0;
+const floatingDockBarHeight = 64.0;
 const floatingBottomBarGap = 10.0;
 
 /// Breathing room between the bar's top edge and the

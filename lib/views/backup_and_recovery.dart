@@ -864,6 +864,7 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
                     prefixIcon: const Icon(Icons.password),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
+                      tooltip: appLocalizations.password,
                       icon: Icon(
                         obscure ? Icons.visibility : Icons.visibility_off,
                       ),

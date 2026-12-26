@@ -7,6 +7,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/views/fcm_status.dart';
+import 'package:angelamihomo/views/profiles/override_profile.dart';
 import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -192,7 +193,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF2F80ED),
       title: appLocalizations.speedTest,
       description: appLocalizations.toolSpeedTestDesc,
-      shortDescription: appLocalizations.toolSpeedTestDesc,
+      shortDescription: appLocalizations.toolSpeedTestDescShort,
       open: (context) => push(context, const SpeedTestPage()),
     ),
     _ToolItem(
@@ -230,6 +231,37 @@ List<_ToolItem> _buildTools() {
       description: appLocalizations.dnsQueryDesc,
       shortDescription: appLocalizations.dnsQueryDescShort,
       open: (context) => push(context, const DnsQueryPage()),
+    ),
+    // User 2026-12-23 (「圈里的搞丢了」): add-rule and
+    // rule-matching belong in the toolbox beside DNS query
+    // and MRS lookup. Both reuse the existing surfaces —
+    // the current profile's override page (its one-page
+    // rule editor) and route trace (its rule-matching
+    // section) — no second implementation.
+    _ToolItem(
+      id: 'addRule',
+      icon: Icons.rule_rounded,
+      color: const Color(0xFF00897B),
+      title: appLocalizations.addRule,
+      description: appLocalizations.toolAddRuleDesc,
+      shortDescription: appLocalizations.toolAddRuleDescShort,
+      open: (context) {
+        final profileId = globalState.config.currentProfileId;
+        if (profileId == null || profileId.isEmpty) {
+          globalState.showNotifier(appLocalizations.nullProfileDesc);
+          return;
+        }
+        push(context, OverrideProfileView(profileId: profileId));
+      },
+    ),
+    _ToolItem(
+      id: 'ruleMatch',
+      icon: Icons.alt_route_rounded,
+      color: const Color(0xFF6A1B9A),
+      title: appLocalizations.routeTraceRules,
+      description: appLocalizations.toolRuleMatchDesc,
+      shortDescription: appLocalizations.toolRuleMatchDescShort,
+      open: (context) => push(context, const RouteTracePage()),
     ),
     _ToolItem(
       id: 'natTest',
@@ -394,56 +426,93 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
   /// summary. The full description is not lost: it
   /// already rides as the intro inside each tool's own
   /// page.
-  Widget _tile(ToolboxEntry entry) {
+  Widget _tile(ToolboxEntry entry, double tileHeight) {
     final colorScheme = Theme.of(context).colorScheme;
+    // Breathing layout (combined31, user 2026-12-25:
+    // the combined30 compact tile read squeezed). The
+    // content is one fixed-geometry block — header row
+    // plus a reserved two-line summary slot — centred
+    // in the tile, so every tile's chip, title and
+    // summary sit on the same edges and baselines
+    // whatever the summary's line count, and any extra
+    // tile height becomes even top/bottom air instead
+    // of a dead band under top-crammed text. Font sizes
+    // are PAINTED sizes: the design size divides out
+    // the ambient text scaler (capped at the app's 1.4
+    // clamp), so at a large font scale the tile text
+    // stays the size the geometry was drawn for instead
+    // of ballooning into the padding; the shrink floors
+    // in _TileTitle/_TileSummary still guard long
+    // locales. Two densities: regular (the 96dp phone
+    // tile) and comfortable (tiles 112dp and up, wide
+    // screens), same structure, roomier numbers.
+    final comfortable = tileHeight >= 112;
+    final scaler = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
+    final padH = comfortable ? 16.0 : 12.0;
+    final chip = comfortable ? 38.0 : 34.0;
+    final titlePainted = comfortable ? 17.0 : 16.0;
+    final summaryPainted = comfortable ? 14.0 : 13.5;
+    final summaryLineHeight = comfortable ? 1.4 : 1.32;
+    // Reserved two-line slot: one- and two-line
+    // summaries occupy the same box, so headers never
+    // shift between neighbouring tiles.
+    final summarySlot = comfortable ? 41.0 : 37.0;
     return CommonCard(
       type: CommonCardType.filled,
       onPressed: () => entry.open(context),
-      // Small-print sweep: vertical padding/icon/gap
-      // give back 10dp so the 14pt summary (12.5 floor)
-      // still fits two lines at the 1.4 text clamp.
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: ShapeDecoration(
-                  color: entry.color.withValues(alpha: 0.15),
-                  shape: RoundedSuperellipseBorder(
-                    borderRadius: BorderRadius.circular(12),
+      padding: EdgeInsets.symmetric(horizontal: padH),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  key: Key('toolboxChip-${entry.id}'),
+                  width: chip,
+                  height: chip,
+                  decoration: ShapeDecoration(
+                    color: entry.color.withValues(alpha: 0.15),
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(
+                        comfortable ? 12 : 11,
+                      ),
+                    ),
+                  ),
+                  child: Center(child: _glyph(entry, comfortable ? 23 : 21)),
+                ),
+                SizedBox(width: comfortable ? 11 : 10),
+                Expanded(
+                  child: _TileTitle(
+                    value: entry.title,
+                    style: TextStyle(
+                      fontSize: titlePainted / scaler,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                child: Center(child: _glyph(entry)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _TileTitle(
-                  value: entry.title,
+              ],
+            ),
+            SizedBox(height: comfortable ? 9 : 7),
+            SizedBox(
+              height: summarySlot,
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: _TileSummary(
+                  value: entry.shortDescription,
                   style: TextStyle(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.onSurface,
+                    fontSize: summaryPainted / scaler,
+                    height: summaryLineHeight,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Expanded(
-            child: _TileSummary(
-              value: entry.shortDescription,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.3,
-                color: colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -452,54 +521,94 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
   /// the edit rows carry (T526): INFO's globe wears the
   /// connection badge, traffic stats take the palette
   /// treatment.
-  Widget _glyph(ToolboxEntry entry) {
+  Widget _glyph(ToolboxEntry entry, double size) {
     return switch (entry.id) {
-      'providersInfo' => LayeredConnectionIcon(color: entry.color),
+      'providersInfo' => LayeredConnectionIcon(color: entry.color, size: size),
       'trafficStats' => LayeredIcon(
         icon: entry.icon,
         color: entry.color,
+        size: size,
         style: LayeredIconStyle.palette,
       ),
-      _ => LayeredIcon(icon: entry.icon, color: entry.color),
+      _ => LayeredIcon(icon: entry.icon, color: entry.color, size: size),
     };
   }
 
   /// The normal state's fixed small-module grid (T533,
   /// user ruling 2026-12-05): the whole inventory on
-  /// one screen, never scrolling. The column count
-  /// follows the width (2 on phones, 3 on small
-  /// windows, 4 on desktop widths) and each tile's
-  /// height is whatever share of the body height its
-  /// row leaves it, so the fit holds at any size; the
-  /// tile texts shrink to their slots (never truncate,
-  /// never overflow) when the share runs short.
+  /// one screen at a normal size. Combined31
+  /// (2026-12-25) reworks the geometry for breathing
+  /// room: the column count follows a target tile
+  /// width (2 on phones, more as the window widens, so
+  /// wide screens gain columns instead of cavernous
+  /// tiles), tiles are all one size, and the height is
+  /// the row share clamped to [96, 124] — a shorter
+  /// body scrolls at the 96dp breathing tile instead
+  /// of squeezing text, a taller one caps the tile and
+  /// leaves the surplus as page air below the grid
+  /// rather than dead space inside tiles.
   Widget _grid(List<ToolboxEntry> entries) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width >= 1150 ? 4 : (width >= 720 ? 3 : 2);
-        final rows = (entries.length / columns).ceil();
-        const hPad = 12.0;
+        const hPad = 14.0;
+        const gap = 10.0;
+        // Columns from a ~300dp maximum tile width:
+        // 411dp phone -> 2, 720 -> 3, 1024 -> 4,
+        // 1280 -> 5, 1600 -> 6.
+        var columns = ((width - hPad * 2 + gap) / 310).ceil().clamp(2, 6);
         // Floating frosted top bar overlays the body:
         // the grid's first row must start below it,
         // not under the pill where taps die.
-        final topPad = 12.0 + floatingTopBarReserve(context);
-        // Tighter gap/bottom pad since the floating top
-        // bar reserve joined the budget: the tile share
-        // must still fit two summary lines at the 1.4
-        // text clamp in the long-word locale.
+        final topReserve = 8.0 + floatingTopBarReserve(context);
         const bottomPad = 12.0;
-        const gap = 8.0;
+        const minTileHeight = 96.0;
+        const maxTileHeight = 124.0;
+        int rowsFor(int cols) => (entries.length / cols).ceil();
+        double shareFor(int cols) =>
+            ((constraints.maxHeight -
+                        topReserve -
+                        bottomPad -
+                        (rowsFor(cols) - 1) * gap) /
+                    rowsFor(cols))
+                .floorToDouble();
+        // A short-but-wide body (landscape, split
+        // screen) gains columns while tiles stay wide
+        // enough for a two-line summary, rather than
+        // scrolling at a column count the width outgrew.
+        while (shareFor(columns) < minTileHeight && columns < 6) {
+          final nextWidth = (width - hPad * 2 - columns * gap) / (columns + 1);
+          if (nextWidth < 180) break;
+          columns++;
+        }
+        final rows = rowsFor(columns);
         // Floor to whole dp: the exact quotient can sum
         // back to a hair over the viewport (1e-13 scroll
         // extent), breaking the one-screen guarantee.
-        final tileHeight =
-            ((constraints.maxHeight - topPad - bottomPad - (rows - 1) * gap) /
-                    rows)
-                .floorToDouble();
+        final share = shareFor(columns);
+        final scrolls = share < minTileHeight;
+        final tileHeight = scrolls
+            ? minTileHeight
+            : math.min(share, maxTileHeight);
+        // The capped grid stays under the title like
+        // every other page; surplus height falls to the
+        // bottom pad instead of detaching the grid from
+        // the top bar into the middle of the window.
+        final contentHeight =
+            rows * tileHeight + (rows - 1) * gap + topReserve + bottomPad;
+        final surplus = scrolls
+            ? 0.0
+            : math.max(0.0, constraints.maxHeight - contentHeight);
         return GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(hPad, topPad, hPad, bottomPad),
+          physics: scrolls
+              ? const ClampingScrollPhysics()
+              : const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            hPad,
+            topReserve,
+            hPad,
+            bottomPad + surplus,
+          ),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: gap,
@@ -507,7 +616,7 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
             mainAxisExtent: tileHeight,
           ),
           itemCount: entries.length,
-          itemBuilder: (_, index) => _tile(entries[index]),
+          itemBuilder: (_, index) => _tile(entries[index], tileHeight),
         );
       },
     );
@@ -673,11 +782,19 @@ class _TileTitle extends StatelessWidget {
             guard++;
           }
         }
-        return Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.clip,
-          style: style.copyWith(fontSize: size),
+        // Shrink-to-floor seat (allowlisted): assistive
+        // tech always gets the full text.
+        return Semantics(
+          container: true,
+          label: value,
+          child: ExcludeSemantics(
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.clip,
+              style: style.copyWith(fontSize: size),
+            ),
+          ),
         );
       },
     );
@@ -726,32 +843,28 @@ class _TileSummary extends StatelessWidget {
           }
 
           var guard = 0;
-          while (!fits(size) && size > floor && guard < 8) {
-            // Wrapped height falls roughly linearly with
-            // the font size; step by the height ratio,
-            // re-measured each round.
-            final painter = TextPainter(
-              text: TextSpan(
-                text: value,
-                style: effective.copyWith(fontSize: size),
-              ),
-              textDirection: direction,
-              textScaler: scaler,
-            )..layout(maxWidth: constraints.maxWidth);
-            final lineHeight =
-                painter.height /
-                painter.computeLineMetrics().length.clamp(1, 99);
-            final allowed = lineHeight * 2;
-            final ratio = allowed / painter.height;
-            size = math.max(floor, size * math.min(ratio, 0.92) * 0.98);
+          while (!fits(size) && size > floor && guard < 12) {
+            // Step down until the wrapped text fits the
+            // SLOT (the old ratio aimed at two-line height
+            // regardless of slot, so a short slot clipped
+            // the second line at the floor).
+            size = math.max(floor, size * 0.94);
             guard++;
           }
         }
-        return Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.clip,
-          style: style.copyWith(fontSize: size),
+        // Shrink-to-floor seat (allowlisted): assistive
+        // tech always gets the full text.
+        return Semantics(
+          container: true,
+          label: value,
+          child: ExcludeSemantics(
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.clip,
+              style: style.copyWith(fontSize: size),
+            ),
+          ),
         );
       },
     );

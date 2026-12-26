@@ -14,6 +14,7 @@ import 'effect.dart';
 import 'float_layout.dart';
 import 'list.dart';
 import 'scaffold.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 class OptionsDialog<T> extends StatelessWidget {
   final String title;
@@ -79,60 +80,78 @@ class OptionItem extends StatelessWidget {
           borderRadius: BorderRadius.all(Radius.circular(20)),
         ),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          focusColor: colorScheme.primary.withValues(alpha: 0.18),
+        child: Semantics(
+          button: true,
+          label: text,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  size: 21,
-                  color: selected
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          selected: selected,
+          child: ExcludeSemantics(
+            child: ExpandedHitArea(
+              minWidth: 0,
+              child: InkWell(
+                focusColor: colorScheme.primary.withValues(alpha: 0.18),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  child: Row(
                     children: [
-                      if (selected)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: EmojiText(
-                            text,
-                            style: context.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSecondaryContainer,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                      else
-                        EmojiText(
-                          text,
-                          style: context.textTheme.bodyMedium,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
+                      Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.circle_outlined,
+                        size: 21,
+                        color: selected
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant.withValues(
+                                alpha: 0.6,
+                              ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (selected)
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: EmojiText(
+                                  text,
+                                  style: context.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSecondaryContainer,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              )
+                            else
+                              EmojiText(
+                                text,
+                                style: context.textTheme.bodyMedium,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 1,
+                              ),
+                            if (subtitle case final subtitle?)
+                              // T454 (user, 2026-11-30): option
+                              // descriptions must be fully visible —
+                              // no line cap, no silent ellipsis
+                              // truncation (全显且有用). The hosting
+                              // dialog/sheet scrolls when content
+                              // grows, so full wrap is safe.
+                              Text(
+                                subtitle,
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
                         ),
-                      if (subtitle case final subtitle?)
-                        // T454 (user, 2026-11-30): option
-                        // descriptions must be fully visible —
-                        // no line cap, no silent ellipsis
-                        // truncation (全显且有用). The hosting
-                        // dialog/sheet scrolls when content
-                        // grows, so full wrap is safe.
-                        Text(
-                          subtitle,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),

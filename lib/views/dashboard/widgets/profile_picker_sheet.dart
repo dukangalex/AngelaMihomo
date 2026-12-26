@@ -95,7 +95,7 @@ void showProfilePickerSheet(BuildContext context) {
                       child: Text(
                         appLocalizations.profile,
                         style: dialogContext.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -282,7 +282,7 @@ class ProfilePickerList extends StatelessWidget {
                               softWrap: true,
                               style: context.textTheme.titleSmall?.copyWith(
                                 fontWeight: selected
-                                    ? FontWeight.w800
+                                    ? FontWeight.w600
                                     : FontWeight.w600,
                                 color: colorScheme.onSurface,
                               ),
@@ -306,7 +306,7 @@ class ProfilePickerList extends StatelessWidget {
                             appLocalizations.inUse,
                             style: context.textTheme.labelMedium?.copyWith(
                               color: colorScheme.primary,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),

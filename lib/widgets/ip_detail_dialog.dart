@@ -233,7 +233,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                             value,
                             whole: true,
                             style: context.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                     ],
@@ -243,7 +243,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                         value,
                         whole: true,
                         style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       )),
           ),
@@ -258,13 +258,15 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
     required String tooltip,
     required VoidCallback onPressed,
   }) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-      icon: Icon(icon, size: 15, color: context.colorScheme.onSurfaceVariant),
-      tooltip: tooltip,
-      onPressed: onPressed,
+    return ExpandedHitArea(
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        icon: Icon(icon, size: 15, color: context.colorScheme.onSurfaceVariant),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
     );
   }
 
@@ -398,7 +400,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
 
   Widget _buildRiskIpTile(String ip) {
     final valueStyle = context.textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w600,
     );
     return _buildStatTile(
       icon: Icons.location_on_rounded,
@@ -427,34 +429,47 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
               ),
               onSubmitted: _submitIp,
             )
-          : GestureDetector(
-              behavior: HitTestBehavior.opaque,
+          : Semantics(
+              button: true,
+              label: appLocalizations.edit,
               onTap: () {
                 _ipController.text = ip;
                 setState(() => _editing = true);
               },
-              child: Row(
-                children: [
-                  Flexible(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: PrivacyMask.enabled,
-                      builder: (_, _, _) => Text(
-                        // T492: the public IP is a readout — full
-                        // display, wrapping when long (IPv6).
-                        // Privacy mode masks it like every
-                        // other IP surface.
-                        PrivacyMask.mask(ip),
-                        style: valueStyle,
-                      ),
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 0,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _ipController.text = ip;
+                      setState(() => _editing = true);
+                    },
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: PrivacyMask.enabled,
+                            builder: (_, _, _) => Text(
+                              // T492: the public IP is a readout — full
+                              // display, wrapping when long (IPv6).
+                              // Privacy mode masks it like every
+                              // other IP surface.
+                              PrivacyMask.mask(ip),
+                              style: valueStyle,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 13,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.edit_outlined,
-                    size: 13,
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ],
+                ),
               ),
             ),
       action: _editing
@@ -806,7 +821,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                     countryText,
                     whole: true,
                     style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

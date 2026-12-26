@@ -204,21 +204,21 @@ void main() {
   test('T605 tokens carry the sealed v6 sample numbers', () {
     // 2026-12-16 （厚实、圆润、悬浮）: radii stepped
     // up one rung from the sealed sample numbers.
-    expect(HomeRadius.panelLarge, 44);
-    expect(HomeRadius.innerLarge, 33);
-    expect(HomeRadius.blockLarge, 42);
-    expect(HomeRadius.seamLarge, 19);
-    expect(HomeRadius.panelPhone, 44);
-    expect(HomeRadius.innerPhone, 29);
-    expect(HomeRadius.blockPhone, 36);
-    expect(HomeRadius.seamPhone, 17);
+    expect(HomeRadius.panelLarge, 28);
+    expect(HomeRadius.innerLarge, 20);
+    expect(HomeRadius.blockLarge, 24);
+    expect(HomeRadius.seamLarge, 14);
+    expect(HomeRadius.panelPhone, 26);
+    expect(HomeRadius.innerPhone, 18);
+    expect(HomeRadius.blockPhone, 22);
+    expect(HomeRadius.seamPhone, 13);
     expect(HomeRadius.segmented, 999);
-    expect(HomeBodyMetrics.switchWidthLarge, 58);
-    expect(HomeBodyMetrics.switchHeightLarge, 34);
-    expect(HomeBodyMetrics.switchKnobLarge, 28);
-    expect(HomeBodyMetrics.switchWidthPhone, 44);
-    expect(HomeBodyMetrics.switchHeightPhone, 26);
-    expect(HomeBodyMetrics.switchKnobPhone, 20);
+    expect(HomeBodyMetrics.switchWidthLarge, 50);
+    expect(HomeBodyMetrics.switchHeightLarge, 29);
+    expect(HomeBodyMetrics.switchKnobLarge, 23);
+    expect(HomeBodyMetrics.switchWidthPhone, 46);
+    expect(HomeBodyMetrics.switchHeightPhone, 27);
+    expect(HomeBodyMetrics.switchKnobPhone, 21);
     // The switch knob is height - 6 of padding at both tiers.
     expect(
       HomeBodyMetrics.switchHeightPhone - HomeBodyMetrics.switchKnobPhone,

@@ -354,18 +354,28 @@ class AllowLanItem extends ConsumerWidget {
           Text(appLocalizations.allowLan),
           Tooltip(
             message: appLocalizations.userAuth,
-            child: Material(
-              color: Colors.transparent,
-              child: InkResponse(
-                radius: 16,
-                highlightShape: BoxShape.circle,
-                onTap: _showUserAuthDialog,
-                child: Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Icon(
-                    Icons.settings_outlined,
-                    size: 18,
-                    color: context.colorScheme.onSurfaceVariant,
+            child: Semantics(
+              button: true,
+              label: appLocalizations.userAuth,
+              onTap: _showUserAuthDialog,
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(
+                  minWidth: 48,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkResponse(
+                      radius: 16,
+                      highlightShape: BoxShape.circle,
+                      onTap: _showUserAuthDialog,
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(
+                          Icons.settings_outlined,
+                          size: 18,
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -600,6 +610,11 @@ class _SecretDialogState extends ConsumerState<_SecretDialog> {
 
   Future<void> _handleSave() async {
     if (_formKey.currentState?.validate() == false) return;
+    // c31 audit: an empty secret must never save — the
+    // control API would bind unauthenticated. Keep the
+    // dialog open so the user sets a real secret (or
+    // cancels); the core also refuses to bind empty.
+    if (_controller.text.trim().isEmpty) return;
     ref
         .read(patchClashConfigProvider.notifier)
         .updateState((state) => state.copyWith(secret: _controller.text));

@@ -362,65 +362,79 @@ class _ConnectionProcessIconState extends State<ConnectionProcessIcon> {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
     final cacheSize = (38 * devicePixelRatio).ceil();
 
-    return RepaintBoundary(
-      child: GestureDetector(
-        onTap: () {
-          if (widget.process.isEmpty) return;
-          widget.onClick?.call(widget.process);
-        },
-        child: Container(
-          width: 38,
-          height: 38,
-          alignment: Alignment.center,
-          child: FutureBuilder<Uint8List?>(
-            initialData: _iconCache[_cacheKey],
-            future: _iconFuture,
-            builder: (context, snapshot) {
-              final iconBytes = snapshot.data;
-              if (iconBytes == null) {
-                // T647 M1: error/no-icon gets the fallback glyph
-                // on every platform, not a blank 38x38 hole.
-                if (snapshot.hasError ||
-                    snapshot.connectionState == ConnectionState.done) {
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: context.colorScheme.onSurfaceVariant.opacity10,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: SizedBox(
-                      width: 38,
-                      height: 38,
-                      child: Icon(
-                        _fallbackIcon,
-                        size: 22,
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  );
-                }
-                return const SizedBox(width: 38, height: 38);
-              }
-              if (system.isDesktop) {
-                return Image.memory(
-                  iconBytes,
-                  width: 38,
-                  height: 38,
-                  filterQuality: FilterQuality.medium,
-                  gaplessPlayback: true,
-                );
-              }
-              return Image(
-                image: ResizeImage(
-                  MemoryImage(iconBytes),
-                  width: cacheSize,
-                  height: cacheSize,
-                  allowUpscaling: false,
-                ),
+    return Semantics(
+      button: true,
+      label: PrivacyMask.mask(widget.process),
+      onTap: widget.process.isEmpty
+          ? null
+          : () => widget.onClick?.call(widget.process),
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 48,
+          child: RepaintBoundary(
+            child: GestureDetector(
+              // No process, no tap affordance: a dead click
+              // reads as a broken button (2026-12-25 audit).
+              onTap: widget.process.isEmpty
+                  ? null
+                  : () => widget.onClick?.call(widget.process),
+              child: Container(
                 width: 38,
                 height: 38,
-                gaplessPlayback: true,
-              );
-            },
+                alignment: Alignment.center,
+                child: FutureBuilder<Uint8List?>(
+                  initialData: _iconCache[_cacheKey],
+                  future: _iconFuture,
+                  builder: (context, snapshot) {
+                    final iconBytes = snapshot.data;
+                    if (iconBytes == null) {
+                      // T647 M1: error/no-icon gets the fallback glyph
+                      // on every platform, not a blank 38x38 hole.
+                      if (snapshot.hasError ||
+                          snapshot.connectionState == ConnectionState.done) {
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            color:
+                                context.colorScheme.onSurfaceVariant.opacity10,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: SizedBox(
+                            width: 38,
+                            height: 38,
+                            child: Icon(
+                              _fallbackIcon,
+                              size: 22,
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        );
+                      }
+                      return const SizedBox(width: 38, height: 38);
+                    }
+                    if (system.isDesktop) {
+                      return Image.memory(
+                        iconBytes,
+                        width: 38,
+                        height: 38,
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                      );
+                    }
+                    return Image(
+                      image: ResizeImage(
+                        MemoryImage(iconBytes),
+                        width: cacheSize,
+                        height: cacheSize,
+                        allowUpscaling: false,
+                      ),
+                      width: 38,
+                      height: 38,
+                      gaplessPlayback: true,
+                    );
+                  },
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -605,7 +619,6 @@ class TrackerInfoDetailView extends ConsumerWidget {
     );
   }
 
-
   /// Connection-detail toolbox row, restored on the user's
   /// ruling (2026-12-23) after T377 deleted it: add-rule,
   /// rule matching (route trace), DNS lookup and MRS lookup,
@@ -698,39 +711,57 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 Material(
                   color: context.colorScheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(6),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () {
-                      showIpDetailDialog(context, ip, followRiskSetting: false);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            icon,
-                            size: 14,
-                            color: context.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            // Privacy mode: the detail's IP
-                            // rows mask like every other
-                            // address surface.
-                            child: MaskedText(
+                  child: Semantics(
+                    button: true,
+                    label: PrivacyMask.mask('$title $ip'),
+                    onTap: () => showIpDetailDialog(
+                      context,
+                      ip,
+                      followRiskSetting: false,
+                    ),
+                    child: ExcludeSemantics(
+                      child: ExpandedHitArea(
+                        minWidth: 0,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () {
+                            showIpDetailDialog(
+                              context,
                               ip,
-                              style: context.textTheme.bodyMedium?.copyWith(
-                                color: context.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                              followRiskSetting: false,
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  icon,
+                                  size: 14,
+                                  color: context.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  // Privacy mode: the detail's IP
+                                  // rows mask like every other
+                                  // address surface.
+                                  child: MaskedText(
+                                    ip,
+                                    style: context.textTheme.bodyMedium
+                                        ?.copyWith(
+                                          color: context.colorScheme.primary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -766,6 +797,7 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: IconButton(
+                    tooltip: appLocalizations.copy,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     icon: Icon(Icons.content_copy, size: 18),

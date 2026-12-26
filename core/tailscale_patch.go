@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/netip"
 	"regexp"
 	"strings"
 
@@ -314,6 +315,19 @@ func intranetRulesFor(target string) []string {
 // forms (built-in or system-explicit LAN-direct) are removed
 // first so no earlier direct rule can shadow the outbound.
 func ensureIntranetRules(rules []string, target string) []string {
+	// The old blanket tailscale process direct rule bypasses
+	// proxy routing for exit-node forwarding; strip it
+	// wherever it came from. The narrow underlay rules in
+	// wanted replace it.
+	{
+		kept := rules[:0]
+		for _, rule := range rules {
+			if !isBlanketTailscaleProcessRule(rule) {
+				kept = append(kept, rule)
+			}
+		}
+		rules = kept
+	}
 	if target != "DIRECT" {
 		direct := make(map[string]bool, len(intranetDirectRules))
 		for _, rule := range intranetDirectRules {
@@ -505,7 +519,19 @@ func retargetExitInternalPaths(raw *config.RawConfig, selector, fallback string)
 	rewriteServer := func(server string) string {
 		hash := strings.LastIndex(server, "#")
 		if hash < 0 {
-			return server
+			// Unpinned nameserver: without a proxy pin it
+			// dials direct, so DNS answers geolocate to the
+			// local egress while traffic rides the exit —
+			// and a fake-ip-range or foreign answer can be
+			// forwarded as a destination. Align it to the
+			// evidence-gated selector like the pinned
+			// default-path servers. System/DHCP/tailscale
+			// transports and LAN resolver addresses stay
+			// direct by construction.
+			if dnsServerStaysDirect(server) {
+				return server
+			}
+			return server + "#" + selector
 		}
 		parts := strings.Split(server[hash+1:], "&")
 		for i, part := range parts {
@@ -522,6 +548,9 @@ func retargetExitInternalPaths(raw *config.RawConfig, selector, fallback string)
 	}
 	rewriteList(raw.DNS.NameServer)
 	rewriteList(raw.DNS.Fallback)
+	// DirectNameServer serves direct-class destinations and
+	// ProxyServerNameserver/DefaultNameserver are bootstrap:
+	// all three stay exactly as configured.
 	if raw.DNS.NameServerPolicy != nil {
 		for pair := raw.DNS.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
 			switch value := pair.Value.(type) {
@@ -548,4 +577,35 @@ func retargetExitInternalPaths(raw *config.RawConfig, selector, fallback string)
 	if defaultPath[strings.TrimSpace(raw.NTP.DialerProxy)] {
 		raw.NTP.DialerProxy = selector
 	}
+}
+
+// dnsServerStaysDirect reports nameserver forms that must
+// not be pinned to the exit selector: system/DHCP/tailscale
+// transports, and literal LAN/loopback/link-local resolver
+// addresses (the router's DNS is a LAN destination).
+func dnsServerStaysDirect(server string) bool {
+	value := strings.TrimSpace(strings.ToLower(server))
+	if value == "system" || strings.HasPrefix(value, "dhcp://") || strings.HasPrefix(value, "tailscale://") {
+		return true
+	}
+	host := value
+	if i := strings.Index(host, "://"); i >= 0 {
+		host = host[i+3:]
+	}
+	if i := strings.IndexAny(host, "/?"); i >= 0 {
+		host = host[:i]
+	}
+	if strings.HasPrefix(host, "[") {
+		if i := strings.Index(host, "]"); i >= 0 {
+			host = host[1:i]
+		}
+	} else if i := strings.LastIndex(host, ":"); i >= 0 {
+		host = host[:i]
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	return addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast()
 }

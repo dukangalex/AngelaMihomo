@@ -24,7 +24,6 @@ enum ProxiesGuideSection {
   privacyMode,
   coexistence,
   chainDiagnosis,
-  chainMediator,
 }
 
 /// The ⓘ button placed beside a settings item.
@@ -149,10 +148,6 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
         '${l10n.diagnosisAdviceFailed}\n\n${l10n.diagnosisAdviceUnknown}'
             '\n\n${l10n.guideRuleTargetsBody}',
       ),
-      ProxiesGuideSection.chainMediator => (
-        l10n.guideChainMediatorTitle,
-        l10n.guideChainMediatorBody,
-      ),
     };
   }
 
@@ -181,7 +176,7 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
                       Text(
                         _sectionText(section).$1,
                         style: context.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 8),

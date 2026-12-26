@@ -1303,25 +1303,25 @@ func handleGetCoreStatus(fn func(value string)) {
 			// bytes actually reachable (vs HeapInuse spans),
 			// NextGC the heap target the collector aims at, and
 			// the permille keeps GCCPUFraction exact over JSON.
-			"heap-alloc":      m.HeapAlloc,
-			"heap-idle":       m.HeapIdle,
-			"heap-released":   m.HeapReleased,
-			"stack-inuse":     m.StackInuse,
-			"next-gc":         m.NextGC,
-			"num-gc":          m.NumGC,
-			"gc-cpu-permille": int(m.GCCPUFraction * 1000),
-			"rules":           len(tunnel.Rules()),
-			"proxies":         len(proxyNames),
-			"proxy-groups":    proxyGroupsCount,
-			"rule-providers":  ruleProvidersCount,
-			"proxy-providers": proxyProvidersCount,
+			"heap-alloc":             m.HeapAlloc,
+			"heap-idle":              m.HeapIdle,
+			"heap-released":          m.HeapReleased,
+			"stack-inuse":            m.StackInuse,
+			"next-gc":                m.NextGC,
+			"num-gc":                 m.NumGC,
+			"gc-cpu-permille":        int(m.GCCPUFraction * 1000),
+			"rules":                  len(tunnel.Rules()),
+			"proxies":                len(proxyNames),
+			"proxy-groups":           proxyGroupsCount,
+			"rule-providers":         ruleProvidersCount,
+			"proxy-providers":        proxyProvidersCount,
 			"rule-provider-entries":  ruleProviderEntries,
 			"proxy-provider-proxies": proxyProviderProxies,
 			"connections":            connectionCount,
 			"log-history":            logHistoryCount,
 			"request-history":        requestHistoryCount,
-			"geodata-use":     geodataUse,
-			"version":         constant.Version,
+			"geodata-use":            geodataUse,
+			"version":                constant.Version,
 		}
 		bytes, _ := json.Marshal(status)
 		fn(string(bytes))
@@ -1525,6 +1525,7 @@ func handleGetRuntimeConfig(params *SetupParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	redactRuntimePreviewNode(root)
 	out, err := marshalYamlNode(root)
 	if err != nil {
 		return "", err

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/netip"
 	"os"
 	"runtime/debug"
 	"strings"
@@ -374,10 +375,34 @@ func updateConfig(params *UpdateParams) error {
 		log.Infoln("[APP] updateConfig called before setupConfig")
 		return nil
 	}
+	// c31 audit (partial failure): every field below used to
+	// mutate live state before updateListeners ran, so a
+	// listener failure (TUN above all) left the core running
+	// a half-applied mix the UI had already rolled back.
+	// Snapshot first; on failure restore the snapshot,
+	// re-apply the globals and the listeners, and only then
+	// report the original error.
+	prevGeneral := *currentConfig.General
+	prevTun := prevGeneral.Tun
+	prevTun.RouteAddress = append([]netip.Prefix(nil), prevTun.RouteAddress...)
+	prevTun.RouteExcludeAddress = append([]netip.Prefix(nil), prevTun.RouteExcludeAddress...)
+	prevTun.RouteExcludeAddressSet = append([]string(nil), prevTun.RouteExcludeAddressSet...)
+	prevTun.DNSHijack = append([]string(nil), prevTun.DNSHijack...)
+	prevGeneral.Tun = prevTun
+	prevController := currentConfig.Controller.ExternalController
+	prevDisableIPv6 := resolver.DisableIPv6
+
 	general := currentConfig.General
 	wasDebug := general.LogLevel == log.DEBUG
 	if params.MixedPort != nil {
 		general.MixedPort = *params.MixedPort
+	}
+	if params.AllowLan != nil {
+		// c31 audit: allow-lan was declared covered by this
+		// channel and sent by Dart, but never applied here —
+		// the switch flipped and the listeners kept the old
+		// bind until a full setup.
+		general.AllowLan = *params.AllowLan
 	}
 	if params.Sniffing != nil {
 		general.Sniffing = *params.Sniffing
@@ -412,14 +437,23 @@ func updateConfig(params *UpdateParams) error {
 		resolver.DisableIPv6 = !general.IPv6
 	}
 	if params.ExternalController != nil {
-		currentConfig.Controller.ExternalController = *params.ExternalController
+		addr := *params.ExternalController
+		// c31 audit: the control API never binds without a
+		// secret, and allow-lan widens it only with one —
+		// same rule the setup path applies in Dart.
+		if addr != "" && currentConfig.Controller.Secret == "" {
+			addr = ""
+		} else if addr != "" && general.AllowLan {
+			addr = strings.Replace(addr, "127.0.0.1", "0.0.0.0", 1)
+		}
+		currentConfig.Controller.ExternalController = addr
 	}
 
 	isDebug := general.LogLevel == log.DEBUG
 	needRecreateServer := params.ExternalController != nil ||
 		(params.LogLevel != nil && isDebug != wasDebug)
 
-	if needRecreateServer {
+	recreateServer := func() {
 		route.ReCreateServer(&route.Config{
 			Addr:           currentConfig.Controller.ExternalController,
 			TLSAddr:        currentConfig.Controller.ExternalControllerTLS,
@@ -432,22 +466,31 @@ func updateConfig(params *UpdateParams) error {
 			ClientAuthCert: currentConfig.TLS.ClientAuthCert,
 			EchKey:         currentConfig.TLS.EchKey,
 			DohServer:      currentConfig.Controller.ExternalDohServer,
-			IsDebug:        isDebug,
+			IsDebug:        currentConfig.General.LogLevel == log.DEBUG,
 			Cors: route.Cors{
 				AllowOrigins:        currentConfig.Controller.Cors.AllowOrigins,
 				AllowPrivateNetwork: currentConfig.Controller.Cors.AllowPrivateNetwork,
 			},
 		})
 	}
+	if needRecreateServer {
+		recreateServer()
+	}
 
 	if params.Tun != nil {
 		general.Tun.Enable = params.Tun.Enable
-		general.Tun.AutoRoute = *params.Tun.AutoRoute
+		if params.Tun.AutoRoute != nil {
+			general.Tun.AutoRoute = *params.Tun.AutoRoute
+		}
 		if params.Tun.AutoRedirect != nil {
 			general.Tun.AutoRedirect = *params.Tun.AutoRedirect
 		}
-		general.Tun.Device = *params.Tun.Device
-		general.Tun.RouteAddress = *params.Tun.RouteAddress
+		if params.Tun.Device != nil {
+			general.Tun.Device = *params.Tun.Device
+		}
+		if params.Tun.RouteAddress != nil {
+			general.Tun.RouteAddress = *params.Tun.RouteAddress
+		}
 		if params.Tun.RouteExcludeAddress != nil {
 			general.Tun.RouteExcludeAddress = *params.Tun.RouteExcludeAddress
 			syncTunRouteExcludeSet(&general.Tun)
@@ -458,15 +501,42 @@ func updateConfig(params *UpdateParams) error {
 		if params.Tun.DNSMode != nil {
 			general.Tun.DNSMode = *params.Tun.DNSMode
 		}
-		general.Tun.DNSHijack = *params.Tun.DNSHijack
-		general.Tun.Stack = *params.Tun.Stack
-		general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
+		if params.Tun.DNSHijack != nil {
+			general.Tun.DNSHijack = *params.Tun.DNSHijack
+		}
+		if params.Tun.Stack != nil {
+			general.Tun.Stack = *params.Tun.Stack
+		}
+		if params.Tun.DisableICMPForwarding != nil {
+			general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
+		}
 	}
 
 	// T630 C7: propagate listener failures (TUN above all) so the
 	// Dart side throws and rolls the TUN state back instead of
 	// persisting is_tun_running=true for a TUN that never started.
-	return updateListeners()
+	if err := updateListeners(); err != nil {
+		*currentConfig.General = prevGeneral
+		currentConfig.Controller.ExternalController = prevController
+		tunnel.SetSniffing(prevGeneral.Sniffing)
+		tunnel.SetFindProcessMode(prevGeneral.FindProcessMode)
+		dialer.SetTcpConcurrent(prevGeneral.TCPConcurrent)
+		dialer.DefaultInterface.Store(prevGeneral.Interface)
+		adapter.UnifiedDelay.Store(prevGeneral.UnifiedDelay)
+		tunnel.SetMode(prevGeneral.Mode)
+		log.SetLevel(prevGeneral.LogLevel)
+		resolver.DisableIPv6 = prevDisableIPv6
+		if needRecreateServer {
+			recreateServer()
+		}
+		if rollbackErr := updateListeners(); rollbackErr != nil {
+			log.Errorln("[APP] updateConfig rollback failed: %v (original: %v)", rollbackErr, err)
+		} else {
+			log.Warnln("[APP] updateConfig failed (%v); previous configuration restored", err)
+		}
+		return err
+	}
+	return nil
 }
 
 func syncTunRouteExcludeSet(tun *LC.Tun) {
@@ -1066,6 +1136,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	}
 	cancelDelayBatches()
 
+	prevTestURL := constant.DefaultTestURL
 	constant.DefaultTestURL = params.TestURL
 
 	prepareStart := time.Now()
@@ -1087,6 +1158,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// happened in prepareSetup; a failure past ApplyConfig
 	// rolls back to this instead of leaving partial state.
 	prevConfig, prevRawConfig := currentConfig, currentRawConfig
+	prevExternalProviders := externalProviders
 	currentConfig = prepared.cfg
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
 	// The cached external-provider map describes the previous
@@ -1108,8 +1180,11 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// resident copy is the same object currentRawConfig holds,
 	// so this adds no extra retention (same as the skip path).
 	maybeRunRustRuleShadow(currentRawConfig, currentConfig)
-	closeIdleOutbounds(oldProxies, oldProviders)
-	closeStaleStatefulOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
+	// c31 audit (rollback residue): the previous
+	// configuration's outbounds are closed only after the
+	// candidate's listeners are up (below). Closing them
+	// here left a rollback re-applying a configuration
+	// whose proxies were already closed.
 	resetGroupShapes()
 	resetDelayState()
 	selectedMap := params.SelectedMap
@@ -1134,6 +1209,8 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		if prevConfig != nil && prevConfig != prepared.cfg {
 			currentConfig = prevConfig
 			currentRawConfig = prevRawConfig
+			externalProviders = prevExternalProviders
+			constant.DefaultTestURL = prevTestURL
 			hub.ApplyConfig(currentConfig)
 			resetGroupShapes()
 			resetDelayState()
@@ -1150,6 +1227,8 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		// the retry.
 		return "", prepared.report, true, false, err
 	}
+	closeIdleOutbounds(oldProxies, oldProviders)
+	closeStaleStatefulOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	tryUnloadGeoData()
 	debug.FreeOSMemory()
 	schedulePermissionSync()

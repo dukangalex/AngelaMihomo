@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
   <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
-  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35"><img src="https://img.shields.io/badge/Mihomo%20%E5%86%85%E6%A0%B8-v1.19.35-blueviolet?style=flat-square" alt="Mihomo 内核 v1.19.35" /></a>
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36"><img src="https://img.shields.io/badge/Mihomo%20%E5%86%85%E6%A0%B8-v1.19.36-blueviolet?style=flat-square" alt="Mihomo 内核 v1.19.36" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-发布频道-blue?style=flat-square&logo=telegram" alt="Telegram 频道" /></a>
@@ -38,7 +38,7 @@
 - **十二星座主题**：星辰大海主题家族现保留十二星座一个系列，十二套主题共用一套设计语言，只保留深色版，无浅色变体；默认射手座 · 靛夜飞箭；首页数值与 VPN、系统代理开关的颜色随当前主题变化。
 - **数据自有化**：GEO 规则、城市库、ASN、图标、规则包、内置脚本与面板资源全部由本项目自有仓库分发，源头只取官方发布，每份带 SHA-256 清单与 Ed25519 签名，App 安装前验签，GEO 数据每日同步、其余每日自动检查更新，与 App 发版脱钩。
 - **隐私本地优先**：出口 IP 的国家、地区、ASN 与运营商全部由本地数据库查询得出，零外发；无广告、无统计收集；更新检查只指向本项目仓库。
-- **工具箱**：14 个工具（网速测试、路由追踪、IP 全能查、MRS 速查、DNS 查询、NAT 检测、本地 Ping、iPerf3 工具、Age 加解密、流量统计、INFO、FCM、在线面板、订阅转换）收进一屏两列网格，可拖拽排序。
+- **工具箱**：16 个工具（网速测试、路由追踪、IP 全能查、MRS 速查、DNS 查询、添加规则、规则匹配、NAT 检测、本地 Ping、iPerf3 工具、Age 加解密、流量统计、INFO、FCM、在线面板、订阅转换）收进一屏两列网格，可拖拽排序。
 - **页面导航**：每个页面、任何位置起手都能横划切页；次级页面支持整页宽滑返回（带未保存确认的编辑页除外，仍按其确认流程退出）。
 - **测速与延迟**：开启服务后自动执行一次全局测速，只测不选，不改动节点选择；打开代理页或从其他应用切回时自动刷新延迟，页面停留期间每分钟续刷。
 - **失败明示**：操作失败时提示写明具体原因与解决办法，例如链式引用失效会指明是哪一端失效、该去哪里重新选择。
@@ -58,9 +58,9 @@
 
 截图与演示图均为示例数据，不代表真实订阅或真实出口。
 
-### chain.36 正式版要点
+### chain.36 试用版要点
 
-chain.36 为正式发布版，下载以 Releases 页面置顶的正式版为准。这一版的现行口径：
+chain.36 目前为试用版（内核已同步 Mihomo v1.19.36），先出试用包验收，正式版待验收通过后再发布；下载以 Releases 页面置顶版本为准。这一版的现行口径：
 
 - **Tailscale 组网**：内置组网入口（基于官方 Tailscale 1.106.7 自有化维护），不用另装 Tailscale 应用即可加入自己的设备网络。默认关、每次启动保持关，手动开启才启用；连接直连优先，直连约 800ms 未落地自动经代理竞速回落。操作就是开关加粘贴 auth key 或浏览器登录，规则与设备名自动生成；每一项设置都有指引，点 ⓘ 直达对应章节，出口授权写法可直接复制。密钥只存本机，不进订阅导出，日志脱敏。
 - **Rust 规则匹配全平台默认替代**：Android、Windows、macOS、Linux 与 lite 包一致，规则首命中判定默认由 Rust 引擎承担。每次配置应用后先与 Go 引擎做差分探针，探针零不一致才启用 Rust 热决策；任一守卫触发或探针不一致，整集回退 Go 引擎并在日志明示原因，绝不部分或近似判定。细则见 [docs/rust-rule-shadow.md](docs/rust-rule-shadow.md)。
@@ -71,7 +71,8 @@ chain.36 为正式发布版，下载以 Releases 页面置顶的正式版为准�
 - **代理页只留列表（行为变更）**：代理页取消标签样式，手机与桌面统一为列表样式；旧配置中的标签样式设置自动迁移为列表，排序、布局、卡片大小与图标样式等其余设置保留。
 - **添加规则一页全显**：添加规则时类别行、子类型、说明、内容、目标、标志与确认在同一页全部显示，一页内完成，不必分步查找。
 - 🔴 **不支持：Cloudflare 自建类前置 + WireGuard/IPv6 落地**。Cloudflare 自建类入口（Workers/Pages 类）不转发 UDP，WireGuard/IPv6 落地的握手过不去，流量翻译层也补不了；链式页会以红字明示「不支持」并停止自动重试，这不是已解决的组合。请换机场/原生 UDP 入口作前置，或让 Cloudflare 前置配 TCP 落地；机场 ws 入口不在此列，仍自动走 WARP 中转。
-- **健康度与进阶设置**：节点历史健康度（健康分、可用率、中位延迟，只存本机）、按健康度排序，以及进阶设置集中收纳，每项带说明。
+- **健康度与进阶设置**：节点历史健康度（健康分、可用率、中位延迟，只存本机）、按健康度排序，以及进阶设置集中收纳，每项带说明。健康度记录默认关，在健康页开启记录后才开始积累数据。
+- **小字下限的例外**：正文字号下限 12.5；为保证长名与日期全显不截断，首页收缩文字（星座日期、订阅到期、组名/节点名）可继续缩小到约 7.5–8 设计单位并换行——全显优先于下限，这是明示例外，不是截断。
 - **GEO 每日同步**：GEO 数据跟上官方每日节奏，经自有数据仓签名分发，App 内资源页显示世代与校验状态。
 - **本地转换全形式**：单节点链接、订阅、YAML 片段、sing-box 节点数组、base64 包裹与 WireGuard `.conf` 文件导入都走同一本地转换；订阅里的信息节点（流量、到期等公告行）只作信息展示，不落入任何代理组。
 - **QUIC 开关**：「放行直连 QUIC」开关默认开，国外 QUIC 流量可直连；关掉后恢复拦截。局域网与私有地址的 QUIC 不拦截。
@@ -89,7 +90,7 @@ chain.36 为正式发布版，下载以 Releases 页面置顶的正式版为准�
 | 组件 | 版本口径 |
 | --- | --- |
 | 应用 | 见 Releases 置顶正式版 |
-| Mihomo 内核 | v1.19.35（与 `core/CORE_VERSION` 同步） |
+| Mihomo 内核 | v1.19.36（与 `core/CORE_VERSION` 同步） |
 | Tailscale 组网 | 官方 1.106.7 自有化维护 |
 | GEO 数据 | 自有仓每日世代，App 内资源页显示当前世代与校验状态 |
 

@@ -2,6 +2,8 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 
+import 'a11y.dart';
+
 /// One segment of a [SlidingSegmentedControl].
 class SlidingSegment {
   final IconData? icon;
@@ -117,20 +119,51 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                     top: 0,
                     bottom: 0,
                     width: segW,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: pill,
-                        borderRadius: BorderRadius.circular(HomeRadius.segmented),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: dark ? 0.35 : 0.14,
-                            ),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
+                    // Liquid-glass travel (combined31):
+                    // the selected lens stretches along
+                    // its slide and compresses across it,
+                    // springing back to shape as it lands.
+                    // Transform only — the segments' tap
+                    // seats never move.
+                    child: Builder(
+                      builder: (context) {
+                        final stretch = liquidTravelStretch(_slide.velocity);
+                        return Transform.scale(
+                          key: const Key('segment-lens'),
+                          scaleX: stretch.scaleX,
+                          scaleY: stretch.scaleY,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: pill,
+                                  borderRadius: BorderRadius.circular(
+                                    HomeRadius.segmented,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: dark ? 0.35 : 0.14,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Mirror highlight on the
+                              // lens rim (form only; the
+                              // pill colour stays the
+                              // theme's).
+                              LiquidSpecularEdge(
+                                radius: HomeRadius.segmented,
+                                strength: 0.8,
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ),
                   Row(
@@ -148,32 +181,32 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                             selected: i == widget.selectedIndex,
                             label: widget.segments[i].label,
                             onTap: () => widget.onChanged(i),
-                            child: ExcludeSemantics(
-                              // Material transparency lifts
-                              // the ink above the track/pill
-                              // decoration, so every tap —
-                              // including re-tapping the
-                              // already-selected segment —
-                              // shows its ripple instead of
-                              // painting it under the track.
-                              child: Material(
-                                type: MaterialType.transparency,
-                                child: InkWell(
-                                  onTap: () => widget.onChanged(i),
-                                  borderRadius: BorderRadius.circular(
-                                    HomeRadius.segmented,
-                                  ),
-                                  child: Center(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                      ),
-                                      // Long labels (fa/ru)
-                                      // shrink elastically to
-                                      // their segment instead
-                                      // of overflowing it.
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
+                            child: ExpandedHitArea(
+                              minWidth: 0,
+                              child: ExcludeSemantics(
+                                // Material transparency lifts
+                                // the ink above the track/pill
+                                // decoration, so every tap —
+                                // including re-tapping the
+                                // already-selected segment —
+                                // shows its ripple instead of
+                                // painting it under the track.
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: InkWell(
+                                    onTap: () => widget.onChanged(i),
+                                    borderRadius: BorderRadius.circular(
+                                      HomeRadius.segmented,
+                                    ),
+                                    child: Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                        ),
+                                        // Long labels (fa/ru)
+                                        // shrink elastically to
+                                        // their segment instead
+                                        // of overflowing it.
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
@@ -189,20 +222,20 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                                               ),
                                               const SizedBox(width: 5),
                                             ],
-                                            Text(
-                                              widget.segments[i].label,
-                                              maxLines: 1,
-                                              softWrap: false,
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight:
-                                                    (position - i).abs() < 0.5
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500,
-                                                color:
-                                                    (position - i).abs() < 0.5
-                                                    ? ink
-                                                    : idle,
+                                            Flexible(
+                                              child: ShrinkWrapText(
+                                                widget.segments[i].label,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight:
+                                                      (position - i).abs() < 0.5
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w500,
+                                                  color:
+                                                      (position - i).abs() < 0.5
+                                                      ? ink
+                                                      : idle,
+                                                ),
                                               ),
                                             ),
                                           ],

@@ -167,22 +167,70 @@ var intranetDirectRules = []string{
 	"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
 }
 
+// tailscaleProcessNames are the external Tailscale client's
+// process names on every platform.
+var tailscaleProcessNames = []string{
+	"tailscaled", "tailscaled.exe", "tailscale-ipn",
+	"tailscale-ipn.exe", "tailscale", "tailscale.exe",
+	"com.tailscale.ipn",
+}
+
 // tailscaleProcessDirectRules keeps an external Tailscale
-// client's own underlay traffic (DERP, peer UDP, control)
-// off the proxy (2026-12-23 SSH root fix). TUN captures it
-// by destination (public IPs), the proxy egress changes its
-// source, direct peer paths never form, and tailnet
-// sessions ride a relay that drops when the proxy node
-// switches. The overlay's underlay is infrastructure, like
-// the core's own dials: always direct, every platform name.
-var tailscaleProcessDirectRules = []string{
-	"PROCESS-NAME,tailscaled,DIRECT",
-	"PROCESS-NAME,tailscaled.exe,DIRECT",
-	"PROCESS-NAME,tailscale-ipn,DIRECT",
-	"PROCESS-NAME,tailscale-ipn.exe,DIRECT",
-	"PROCESS-NAME,tailscale,DIRECT",
-	"PROCESS-NAME,tailscale.exe,DIRECT",
-	"PROCESS-NAME,com.tailscale.ipn,DIRECT",
+// client's own underlay off the proxy WITHOUT exempting the
+// traffic it forwards as an exit node. The blanket
+// PROCESS-NAME,DIRECT form (2026-12-23 SSH fix) also matched
+// exit-node forwarding: on the desktop exit, tailscaled
+// re-dials forwarded destinations from the physical NIC, the
+// blanket rule sent them straight out, and the phone riding
+// the exit saw direct-egress behaviour — foreign sites reset,
+// fake-ip destinations timed out, China sites fine — while
+// the desktop's own traffic through TUN/mixed was healthy
+// (real device 2026-12-25). Process alone cannot tell
+// underlay from forwarding; destination can:
+//   - control plane / DERP / log upload: *.tailscale.com
+//     (and *.ts.net, already intranet) stays direct, so no
+//     loop through the proxy the overlay may be fronting;
+//   - WireGuard peer UDP on the listen port and STUN stay
+//     direct, so direct peer paths still form;
+//   - everything else tailscaled dials is forwarded exit
+//     traffic and falls through to the normal rules —
+//     foreign via proxy, China direct — exactly like local
+//     traffic. A peer endpoint on a remapped UDP port falls
+//     through too and the path degrades to DERP relay rather
+//     than breaking forwarding.
+var tailscaleProcessDirectRules = buildTailscaleProcessDirectRules()
+
+func buildTailscaleProcessDirectRules() []string {
+	var rules []string
+	for _, name := range tailscaleProcessNames {
+		rules = append(rules,
+			"AND,((PROCESS-NAME,"+name+"),(DOMAIN-SUFFIX,tailscale.com)),DIRECT",
+			"AND,((PROCESS-NAME,"+name+"),(NETWORK,UDP),(DST-PORT,41641)),DIRECT",
+			"AND,((PROCESS-NAME,"+name+"),(NETWORK,UDP),(DST-PORT,3478)),DIRECT",
+		)
+	}
+	return rules
+}
+
+// isBlanketTailscaleProcessRule reports the old blanket
+// PROCESS-NAME,<tailscale>,DIRECT shape. It must never
+// survive into the assembled rules (profile-authored or
+// leftover generated): it re-creates the forwarding bypass
+// above no matter where it sits.
+func isBlanketTailscaleProcessRule(rule string) bool {
+	parsed := parseRule(rule)
+	if !parsed.hasTarget || !strings.EqualFold(strings.TrimSpace(parsed.target), "DIRECT") {
+		return false
+	}
+	if !strings.EqualFold(strings.TrimSpace(parsed.action), "PROCESS-NAME") {
+		return false
+	}
+	for _, name := range tailscaleProcessNames {
+		if strings.EqualFold(strings.TrimSpace(parsed.content), name) {
+			return true
+		}
+	}
+	return false
 }
 
 var intranetPrefixes = []netip.Prefix{
@@ -624,6 +672,15 @@ func explicitRuleCategory(rule string) string {
 	case "AND":
 		if len(parts) < 3 {
 			return ""
+		}
+		// Narrow tailscale underlay rules (process +
+		// destination) are the intranet-process category, so
+		// generated additions replace any older blanket form.
+		lowerRule := strings.ToLower(rule)
+		for _, name := range tailscaleProcessNames {
+			if strings.Contains(lowerRule, "(process-name,"+name+")") {
+				return "intranet-process"
+			}
 		}
 		compact := strings.ToUpper(strings.Join(strings.Fields(rule), ""))
 		last := strings.LastIndex(compact, "),")
@@ -4558,6 +4615,37 @@ func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
 	return path.Clean(filepath.ToSlash(strings.TrimSpace(seeded))) == expected
 }
 
+// isNarrowTailscaleUnderlayRule reports the generated
+// process+destination underlay shape: a tailscale process
+// conjunct plus a control/DERP domain or WireGuard/STUN
+// port conjunct. Anything broader (process alone, process +
+// arbitrary destination) is not exempt.
+func isNarrowTailscaleUnderlayRule(content string) bool {
+	conjuncts := logicConjuncts(content)
+	process, destination := false, false
+	for _, conjunct := range conjuncts {
+		action := strings.ToUpper(strings.TrimSpace(conjunct.action))
+		value := strings.ToLower(strings.TrimSpace(conjunct.content))
+		switch action {
+		case "PROCESS-NAME":
+			for _, name := range tailscaleProcessNames {
+				if value == name {
+					process = true
+				}
+			}
+		case "DOMAIN-SUFFIX":
+			if value == "tailscale.com" || value == "ts.net" {
+				destination = true
+			}
+		case "DST-PORT":
+			if value == "41641" || value == "3478" {
+				destination = true
+			}
+		}
+	}
+	return process && destination
+}
+
 // isDirectExceptionRule classifies a rule as belonging to a
 // standing direct exception. The exception taxonomy has exactly
 // three classes: China traffic, private/LAN traffic, and the user's
@@ -4600,14 +4688,15 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 		}
 		return false
 	case "PROCESS-NAME":
-		switch lower {
-		case "tailscaled", "tailscaled.exe", "tailscale-ipn",
-			"tailscale-ipn.exe", "tailscale", "tailscale.exe",
-			"com.tailscale.ipn":
-			return true
-		}
+		// A blanket tailscale process direct rule is NOT an
+		// exception: it also exempts exit-node forwarding
+		// (see tailscaleProcessDirectRules). Only the narrow
+		// process+destination AND form below is.
 		return false
 	case "AND":
+		if isNarrowTailscaleUnderlayRule(content) {
+			return true
+		}
 		// Only a conjunction narrows to the exception class. NOT
 		// inverts it (NOT GEOIP,CN is exactly the non-China set)
 		// and OR broadens past it, so neither is exempt (C9).

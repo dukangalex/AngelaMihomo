@@ -225,7 +225,7 @@ class _KindBench {
 // inside the subscription chain card, after the
 // subscription, on every kind.
 const _benches = <_KindBench>[
-  _KindBench(HomeLayoutKind.stack, Size(411, 752), [], 'VPN'),
+  _KindBench(HomeLayoutKind.stack, Size(411, 756), [], 'VPN'),
   _KindBench(
     HomeLayoutKind.duo,
     Size(764, 536),
@@ -331,9 +331,9 @@ void main() {
           // the theme card closing the page.
           final labels = <String>[
             '已连接',
-            '规则',
             bench.tunLabel,
             '系统代理',
+            '规则',
             'Mango Network(1)',
             '节点选择',
             '当前节点',

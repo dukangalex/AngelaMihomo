@@ -348,16 +348,13 @@ class _LinkTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+            // Plain wrap: this tile sits in an IntrinsicHeight
+            // row, which cannot query a LayoutBuilder-based
+            // shrink seat (full-page harness, about zh_CN).
+            Text(
+              title,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],

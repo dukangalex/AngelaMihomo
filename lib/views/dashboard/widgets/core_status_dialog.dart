@@ -97,7 +97,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         '[ $title ]',
         style: context.textTheme.labelMedium?.copyWith(
           color: context.colorScheme.primary,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
       ),
@@ -169,30 +169,11 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         const SizedBox(height: 2),
         Padding(
           padding: const EdgeInsets.only(left: 13),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  value,
-                  style: context.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                if (isTight) ...[
-                  const SizedBox(width: 4),
-                  Text(
-                    '($percent)',
-                    style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.outline,
-                      fontSize: StarRailType.microLabelSize,
-                    ),
-                  ),
-                ],
-              ],
+          child: ShrinkWrapText(
+            isTight ? '$value ($percent)' : value,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
             ),
           ),
         ),
@@ -342,7 +323,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   // T492: metric labels and values show in full.
                   value,
                   style: context.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -383,7 +364,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
         Text(
           item.value,
           style: context.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
           ),
         );
     return Container(

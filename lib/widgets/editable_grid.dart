@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:defer_pointer/defer_pointer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'builder.dart';
 import 'card.dart';
 import 'grid.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 typedef EditableGridWrapper = Widget Function(Widget child);
 
@@ -395,10 +397,18 @@ class _EditTileState<T extends Object> extends State<_EditTile<T>> {
               ),
             ),
           )
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
+        : Semantics(
+            button: onResize != null,
+            label: onResize == null
+                ? null
+                : AppLocalizations.maybeOf(context)?.resizeTile ??
+                      'Resize tile',
             onTap: onResize,
-            child: content,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onResize,
+              child: content,
+            ),
           );
     final decorated = Stack(
       clipBehavior: Clip.none,
@@ -422,15 +432,25 @@ class _EditTileState<T extends Object> extends State<_EditTile<T>> {
             top: -8,
             start: -8,
             child: DeferPointer(
-              child: GestureDetector(
+              child: Semantics(
+                button: true,
+                label: AppLocalizations.maybeOf(context)?.delete ?? 'Delete',
                 onTap: onDelete,
-                child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: _badge(
-                    context,
-                    Icons.close_rounded,
-                    colorScheme.error,
-                    colorScheme.onError,
+                child: ExcludeSemantics(
+                  child: ExpandedHitArea(
+                    minWidth: 48,
+                    child: GestureDetector(
+                      onTap: onDelete,
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
+                        child: _badge(
+                          context,
+                          Icons.close_rounded,
+                          colorScheme.error,
+                          colorScheme.onError,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

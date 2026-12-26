@@ -83,7 +83,7 @@
   (Windows installer is currently unsigned. Click "More info" → "Run anyway" on SmartScreen.)
 - 每个安装包都在本页附有 SHA-256 校验值，请核对后安装。
 
-内核：Mihomo v1.19.35。完整资产共 20 件（18 个安装包，含 Android lite 精简版 1 件，另加 sha256sums.txt 校验清单与其签名），见本页 Assets 列表。
+内核：Mihomo v1.19.36。完整资产共 20 件（18 个安装包，含 Android lite 精简版 1 件，另加 sha256sums.txt 校验清单与其签名），见本页 Assets 列表。
 
 ---
 ### ⬇️ Download / 下载链接

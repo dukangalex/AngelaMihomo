@@ -972,9 +972,11 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
+            // Full-size controls scroll horizontally when
+            // narrow instead of scaling below touch floor.
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              reverse: true,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 6,
@@ -1225,31 +1227,44 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return Container(
-      width: 28,
-      height: 24,
-      decoration: BoxDecoration(
-        color: isSelected
-            ? colorScheme.primaryContainer
-            : colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isSelected
-              ? colorScheme.primary.withAlpha(120)
-              : colorScheme.outlineVariant.withAlpha(60),
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: onPressed,
-        child: Center(
-          child: Text(
-            text,
-            style: context.textTheme.labelSmall?.copyWith(
+    return Semantics(
+      button: true,
+      label: text,
+      onTap: onPressed,
+      selected: isSelected,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 48,
+          child: Container(
+            width: 28,
+            height: 24,
+            decoration: BoxDecoration(
               color: isSelected
-                  ? colorScheme.onPrimaryContainer
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: isSelected
+                    ? colorScheme.primary.withAlpha(120)
+                    : colorScheme.outlineVariant.withAlpha(60),
+              ),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: onPressed,
+              child: Center(
+                child: Text(
+                  text,
+                  style: context.textTheme.labelSmall?.copyWith(
+                    color: isSelected
+                        ? colorScheme.onPrimaryContainer
+                        : colorScheme.onSurfaceVariant,
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -1262,15 +1277,17 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
     VoidCallback? onPressed,
     String? tooltip,
   }) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      onPressed: onPressed,
-      tooltip: tooltip,
-      style: const ButtonStyle(
-        padding: WidgetStatePropertyAll(EdgeInsets.all(6)),
-        minimumSize: WidgetStatePropertyAll(Size(28, 28)),
+    return ExpandedHitArea(
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        onPressed: onPressed,
+        tooltip: tooltip,
+        style: const ButtonStyle(
+          padding: WidgetStatePropertyAll(EdgeInsets.all(6)),
+          minimumSize: WidgetStatePropertyAll(Size(28, 28)),
+        ),
+        icon: Icon(icon, size: 18),
       ),
-      icon: Icon(icon, size: 18),
     );
   }
 }

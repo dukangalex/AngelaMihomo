@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
   <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
-  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.35-blueviolet?style=flat-square" alt="Mihomo core v1.19.35" /></a>
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.36-blueviolet?style=flat-square" alt="Mihomo core v1.19.36" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram" alt="Telegram channel" /></a>
@@ -29,6 +29,8 @@
 * **محافظت صریح سیستمی در برابر نشت: مسدودسازی WebRTC، اتصال مستقیم به DNSهای عمومی چین، مسدودسازی تبلیغات و قواعد صریح دیگر، یکپارچه با سیاست زنجیره و فعال از ابتدا.**
 * **شناسهٔ بستهٔ مستقل: شناسهٔ اندروید `app.angelamihomo` است و در کنار سایر کلاینت‌ها نصب می‌شود. در chain.26 شناسه تغییر کرده است؛ کاربران نسخه‌های قدیمی باید یک‌بار پیکربندی را در برنامهٔ قدیمی خروجی گرفته و در برنامهٔ جدید وارد کنند.**
 * **هم‌ترازی هسته و داده: هستهٔ همراه، انتشارهای رسمی Mihomo را دنبال می‌کند. همهٔ داده‌های زمان اجرا از مخزن دادهٔ خود پروژه [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) توزیع می‌شود — فقط از منابع رسمی، هر فایل همراه با فهرست هش و امضا، و برنامه آن‌ها را روزانه به‌روزرسانی می‌کند.**
+
+- **chain.36 (نسخه آزمایشی، هسته Mihomo v1.19.36)**: Tailscale داخلی (به‌طور پیش‌فرض خاموش)، تطبیق قوانین با Rust به‌صورت پیش‌فرض در همه پلتفرم‌ها، دوازده تم تیره صورت‌های فلکی، نوار پایین دسکتاپ، افزودن قانون در یک صفحه، سلامت گره‌ها (ثبت باید دستی فعال شود). انتشار رسمی پس از پذیرش نسخه آزمایشی است.
 
 ## دریافت
 

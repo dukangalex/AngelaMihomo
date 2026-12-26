@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'lucian_tokens.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 class IconSweepProgress extends StatefulWidget {
   /// Transfer fraction 0..1; null renders the untouched icon with a
@@ -123,78 +124,94 @@ class _IconSweepProgressState extends State<IconSweepProgress>
               child: Transform.scale(scale: scale, child: child),
             );
           },
-          child: GestureDetector(
+          child: Semantics(
+            button: true,
+            label: '$percent%',
             onTap: widget.onTap,
-            child: SizedBox(
-              width: widget.size,
-              height: widget.size,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(radius),
-                    child: widget.icon,
-                  ),
-                  // The sweeping veil: everything not yet revealed
-                  // stays under rgba(12,10,24,.55).
-                  AnimatedOpacity(
-                    duration: const Duration(milliseconds: 500),
-                    opacity: widget.done ? 0 : 1,
-                    child: CustomPaint(
-                      painter: _VeilPainter(progress: progress, radius: radius),
-                    ),
-                  ),
-                  // Centre badge: pause ⇄ play cross-fade, a spinner
-                  // before the first numbers, gone when done.
-                  Center(
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 400),
-                      opacity: widget.done ? 0 : 1,
-                      child: AnimatedScale(
-                        duration: const Duration(milliseconds: 450),
-                        curve: lucianSpring,
-                        scale: widget.done ? 0.4 : 1,
-                        child: Container(
-                          width: widget.size * 0.44,
-                          height: widget.size * 0.44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(
-                              0xFF0C0A18,
-                            ).withValues(alpha: 0.5),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              width: 3,
+            child: ExcludeSemantics(
+              child: ExpandedHitArea(
+                minWidth: 0,
+                child: GestureDetector(
+                  onTap: widget.onTap,
+                  child: SizedBox(
+                    width: widget.size,
+                    height: widget.size,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(radius),
+                          child: widget.icon,
+                        ),
+                        // The sweeping veil: everything not yet revealed
+                        // stays under rgba(12,10,24,.55).
+                        AnimatedOpacity(
+                          duration: const Duration(milliseconds: 500),
+                          opacity: widget.done ? 0 : 1,
+                          child: CustomPaint(
+                            painter: _VeilPainter(
+                              progress: progress,
+                              radius: radius,
                             ),
                           ),
-                          child: widget.progress == null
-                              ? AnimatedBuilder(
-                                  animation: _spin,
-                                  builder: (context, _) => Transform.rotate(
-                                    angle: _spin.value * 2 * math.pi,
-                                    child: const Icon(
-                                      Icons.downloading,
-                                      color: Colors.white,
-                                      size: 22,
-                                    ),
-                                  ),
-                                )
-                              : AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: Icon(
-                                    widget.paused
-                                        ? Icons.play_arrow
-                                        : Icons.pause,
-                                    key: ValueKey(widget.paused),
-                                    color: Colors.white,
-                                    size: 26,
+                        ),
+                        // Centre badge: pause ⇄ play cross-fade, a spinner
+                        // before the first numbers, gone when done.
+                        Center(
+                          child: AnimatedOpacity(
+                            duration: const Duration(milliseconds: 400),
+                            opacity: widget.done ? 0 : 1,
+                            child: AnimatedScale(
+                              duration: const Duration(milliseconds: 450),
+                              curve: lucianSpring,
+                              scale: widget.done ? 0.4 : 1,
+                              child: Container(
+                                width: widget.size * 0.44,
+                                height: widget.size * 0.44,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(
+                                    0xFF0C0A18,
+                                  ).withValues(alpha: 0.5),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                    width: 3,
                                   ),
                                 ),
+                                child: widget.progress == null
+                                    ? AnimatedBuilder(
+                                        animation: _spin,
+                                        builder: (context, _) =>
+                                            Transform.rotate(
+                                              angle: _spin.value * 2 * math.pi,
+                                              child: const Icon(
+                                                Icons.downloading,
+                                                color: Colors.white,
+                                                size: 22,
+                                              ),
+                                            ),
+                                      )
+                                    : AnimatedSwitcher(
+                                        duration: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        child: Icon(
+                                          widget.paused
+                                              ? Icons.play_arrow
+                                              : Icons.pause,
+                                          key: ValueKey(widget.paused),
+                                          color: Colors.white,
+                                          size: 26,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -222,7 +239,7 @@ class _IconSweepProgressState extends State<IconSweepProgress>
                 widget.done ? '100' : '$percent',
                 style: const TextStyle(
                   fontSize: 30,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -1.2,
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
@@ -231,7 +248,7 @@ class _IconSweepProgressState extends State<IconSweepProgress>
                 '%',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),

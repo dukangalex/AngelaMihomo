@@ -315,6 +315,14 @@ const _monthAbbrRu = [
   'дек',
 ];
 
+// Persian has no standard Gregorian month abbreviations,
+// and the full names ('21 مارس - 19 آوریل') clip the date
+// capsule at phone widths even at the shrink floor
+// (zodiac_date_fulltext_audit_test, fa phone cases), so fa
+// uses the numeric day/month form; the dates stay the same
+// Gregorian span every other locale shows. fa previously
+// fell through to the English abbreviations.
+
 /// One date of a sign's span in [locale]'s convention, hand-rolled so
 /// the plate never depends on intl date-symbol data being loaded.
 String _zodiacDate(int month, int day, Locale locale) {
@@ -326,6 +334,8 @@ String _zodiacDate(int month, int day, Locale locale) {
       return '$month월 $day일';
     case 'ru':
       return '$day ${_monthAbbrRu[month - 1]}';
+    case 'fa':
+      return '$day/$month';
     default:
       return '${_monthAbbrEn[month - 1]} $day';
   }
@@ -375,12 +385,30 @@ typedef GuardianInkBox = ({
 /// square asset box, so no viewBox whitespace is seated.
 const double kWatermarkSideMargin = 16.0;
 
+/// The watermark's side margin at [screenWidth]: the
+/// phone's 16, stepping to 40 on wide desktop
+/// windows (overflow-feel pass, 2026-12-25) so the
+/// figure's ink — which touches its slot edge by
+/// construction — never reads as cropped by the
+/// window rim.
+double watermarkSideMarginFor(double screenWidth) =>
+    screenWidth > 1024 ? 40.0 : kWatermarkSideMargin;
+
 /// The guardian figure's INK width: a third of the
 /// screen width (T623 round 2, user ruling
 /// 2026-12-10: 「水印再放大点，占屏1/3，放右侧」 —
 /// supersedes the T532 quarter; the T536 measure
-/// stands: the drawing itself, not its asset box).
-double watermarkInkWidth(double screenWidth) => screenWidth / 3;
+/// stands: the drawing itself, not its asset box),
+/// capped at 460 on wide desktop windows
+/// (overflow-feel pass, 2026-12-25): at 1920 the
+/// uncapped third stood 640 wide and ~580 tall,
+/// swamping the right cards and reading as cropped
+/// at the rim; the cap keeps the whole figure
+/// inside one screen at the right with air around
+/// it. Phone and tablet widths are untouched
+/// (the cap only binds above 1380).
+double watermarkInkWidth(double screenWidth) =>
+    screenWidth / 3 > 460 ? 460.0 : screenWidth / 3;
 
 /// The figure slot height for [guardian] at [screenWidth]:
 /// the ink width is pinned at [watermarkInkWidth] and the
@@ -583,7 +611,11 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
               right: 0,
               bottom: getFloatingBottomBarReserveHeight(context),
               child: Padding(
-                padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+                padding: EdgeInsets.only(
+                  right: watermarkSideMarginFor(
+                    MediaQuery.sizeOf(context).width,
+                  ),
+                ),
                 child: ZodiacGuardianWatermark(
                   themeId: active.guardian.themeId,
                 ),

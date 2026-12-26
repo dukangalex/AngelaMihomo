@@ -385,9 +385,7 @@ class AppController {
     unawaited(() async {
       List<String>? staleIds;
       try {
-        staleIds = (await clashCore.getConnections())
-            .map((c) => c.id)
-            .toList();
+        staleIds = (await clashCore.getConnections()).map((c) => c.id).toList();
       } catch (e) {
         commonPrint.debug('drain snapshot ignored: $e');
       }
@@ -589,12 +587,22 @@ class AppController {
           }
           await globalState.handleStart([updateRunTime, updateTraffic]);
           if (res.data == true) {
+            // Serialize with apply/restart through the
+            // lifecycle lock; a TUN failure must surface,
+            // not warn-only (2026-12-25 audit P1-3).
             Future.microtask(() async {
-              try {
-                await _updateClashConfig();
-              } catch (e) {
-                commonPrint.warn('FastStart desktop TUN update failed: $e');
-              }
+              await _coreLifecycleLock.synchronized(() async {
+                try {
+                  final ok = await _updateClashConfig();
+                  if (!ok) throw StateError('tun update refused');
+                } catch (e) {
+                  commonPrint.warn('FastStart desktop TUN update failed: $e');
+                  globalState.showNotifier(
+                    appLocalizations.tunStartFailed,
+                    kind: ToastKind.error,
+                  );
+                }
+              });
               _backgroundLoad();
             });
           } else {
@@ -612,18 +620,25 @@ class AppController {
       await globalState.handleStart([updateRunTime, updateTraffic]);
 
       Future.microtask(() async {
-        try {
-          final res = await _requestAdmin(true);
-          if (res.needRestart) {
-            await _restartCoreWithFeedback();
-            return;
+        await _coreLifecycleLock.synchronized(() async {
+          try {
+            final res = await _requestAdmin(true);
+            if (res.needRestart) {
+              await _restartCoreWithFeedback();
+              return;
+            }
+            if (res.data == true) {
+              final ok = await _updateClashConfig();
+              if (!ok) throw StateError('tun update refused');
+            }
+          } catch (e) {
+            commonPrint.error('FastStart update config failed: $e');
+            globalState.showNotifier(
+              appLocalizations.tunStartFailed,
+              kind: ToastKind.error,
+            );
           }
-          if (res.data == true) {
-            await _updateClashConfig();
-          }
-        } catch (e) {
-          commonPrint.error('FastStart update config failed: $e');
-        }
+        });
         _backgroundLoad();
       });
 
@@ -1111,9 +1126,24 @@ class AppController {
       // bytes always differ; the updated stamp is the honest
       // changed signal (it moves only on a plaintext change).
       final changed = newProfile.lastUpdateDate != profile.lastUpdateDate;
-      _ref
-          .read(profilesProvider.notifier)
-          .setProfile(newProfile.copyWith(isUpdating: false));
+      // c31 audit (subscription update race): the download
+      // started from a snapshot; writing it back wholesale
+      // clobbered every edit made while it ran (label,
+      // script/managed switches, override rules, chain-side
+      // group switches, selections). Merge the download's
+      // own fields onto the latest stored profile instead.
+      final latest =
+          _ref.read(profilesProvider).getProfile(profile.id) ?? newProfile;
+      final merged = latest.copyWith(
+        label: latest.label ?? newProfile.label,
+        lastUpdateDate: newProfile.lastUpdateDate,
+        lastCheckedDate: newProfile.lastCheckedDate,
+        subscriptionInfo: newProfile.subscriptionInfo,
+        providerSubscriptions: newProfile.providerSubscriptions,
+        converterRevision: newProfile.converterRevision,
+        isUpdating: false,
+      );
+      _ref.read(profilesProvider.notifier).setProfile(merged);
       if (profile.id != _ref.read(currentProfileIdProvider)) return changed;
       if (modified != null && modified == await profile.profileLastModified) {
         return changed;
@@ -1689,11 +1719,12 @@ class AppController {
     setProfile(profile.copyWith(currentGroupName: groupName));
   }
 
-  Future<void> updateClashConfig() {
+  Future<bool> updateClashConfig() {
     return _coreLifecycleLock.synchronized(() async {
-      await safeRun(() async {
-        await _updateClashConfig();
+      final ok = await safeRun<bool>(() async {
+        return _updateClashConfig();
       }, needLoading: true);
+      return ok ?? false;
     });
   }
 
@@ -1707,8 +1738,8 @@ class AppController {
     return res.data ?? _ref.read(realTunEnableProvider);
   }
 
-  Future<void> _updateClashConfig() async {
-    await _withAndroidVpnRebuild(
+  Future<bool> _updateClashConfig() async {
+    return _withAndroidVpnRebuild(
       _updateClashConfigStopped,
       accepted: (value) => value,
     );
@@ -4026,7 +4057,16 @@ class AppController {
   }
 
   void updateStart() {
-    updateStatus(!_ref.read(runTimeProvider.notifier).isStart);
+    unawaited(toggleStart());
+  }
+
+  /// Decide direction when the toggle runs, not when
+  /// tapped: two fast taps used to read the same
+  /// state and both go one way (2026-12-25 P1-4).
+  Future<bool> toggleStart() {
+    return _coreLifecycleLock.synchronized(
+      () => _updateStatus(!_ref.read(runTimeProvider.notifier).isStart),
+    );
   }
 
   void updateCurrentSelectedMap(String groupName, String proxyName) {
@@ -4132,10 +4172,21 @@ class AppController {
     if (mode == Mode.global) {
       updateCurrentGroupName(GroupName.GLOBAL.name);
     }
-    if (system.isLinux && globalState.backgroundMode.value) {
-      unawaited(updateClashConfig());
-    } else {
-      updateClashConfigDebounce();
+    if (!SystemExplicitStore.instance.value.anyEnabled) {
+      // Non-explicit path: push now and roll the UI
+      // mode back if the core refuses, instead of a
+      // debounced fire-and-forget that left UI and
+      // kernel disagreeing (2026-12-25 audit P1-2).
+      // The explicit path already applied above; a
+      // second push only produced misleading toasts.
+      final ok = await updateClashConfig();
+      if (!ok && _ref.read(patchClashConfigProvider).mode == mode) {
+        _ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((state) => state.copyWith(mode: oldMode));
+        commonPrint.warn('Mode switch to $mode failed; rolled back');
+        return;
+      }
     }
     updateGroupsDebounce();
     addCheckIpNumDebounce();
@@ -4314,94 +4365,112 @@ class AppController {
     }
 
     return Isolate.run<List<int>>(() async {
-      // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
-      final tempDir = Directory.systemTemp;
-      final tempZipPath = join(
-        tempDir.path,
-        'angelamihomo_backup_${DateTime.now().millisecondsSinceEpoch}.zip',
-      );
-      final encoder = ZipFileEncoder(
-        password: password.isEmpty ? null : password,
-      );
-      encoder.create(tempZipPath);
-
-      // Add marker file
-      final markerData = json.encode({
-        'app': 'AngelaMihomo',
-        'version': '2.0',
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
-      });
-      final markerBytes = utf8.encode(markerData);
-      final tempMarkerFile = File(
-        join(
+      // Plaintext temp files (config/profile carry node
+      // credentials) must not survive a failed backup:
+      // every temp path registers here and the finally
+      // below deletes whatever is left (2026-12-25
+      // audit P1-5). Names carry microseconds so two
+      // backups in the same millisecond cannot collide.
+      final tempFiles = <File>[];
+      try {
+        // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
+        final tempDir = Directory.systemTemp;
+        final tempZipPath = join(
           tempDir.path,
-          'angelamihomo_marker_${DateTime.now().millisecondsSinceEpoch}.tmp',
-        ),
-      );
-      await tempMarkerFile.writeAsBytes(markerBytes);
-      await encoder.addFile(tempMarkerFile, '.angelamihomo_marker');
-      await tempMarkerFile.delete();
+          'angelamihomo_backup_${DateTime.now().microsecondsSinceEpoch}.zip',
+        );
+        tempFiles.add(File(tempZipPath));
+        final encoder = ZipFileEncoder(
+          password: password.isEmpty ? null : password,
+        );
+        encoder.create(tempZipPath);
 
-      // Add config file
-      final configStr = json.encode(configJson);
-      final tempConfigFile = File(
-        join(
-          tempDir.path,
-          'angelamihomo_config_${DateTime.now().millisecondsSinceEpoch}.tmp',
-        ),
-      );
-      await tempConfigFile.writeAsString(configStr);
-      await encoder.addFile(tempConfigFile, 'config.json');
-      await tempConfigFile.delete();
+        // Add marker file
+        final markerData = json.encode({
+          'app': 'AngelaMihomo',
+          'version': '2.0',
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+        final markerBytes = utf8.encode(markerData);
+        final tempMarkerFile = File(
+          join(
+            tempDir.path,
+            'angelamihomo_marker_${DateTime.now().microsecondsSinceEpoch}.tmp',
+          ),
+        );
+        tempFiles.add(tempMarkerFile);
+        await tempMarkerFile.writeAsBytes(markerBytes);
+        await encoder.addFile(tempMarkerFile, '.angelamihomo_marker');
+        await tempMarkerFile.delete();
 
-      // Add profiles (valid subscriptions only, decrypted above)
-      final profilesDir = Directory(profilesPath);
-      if (await profilesDir.exists()) {
-        for (final (relativePath, content) in profileEntries) {
-          final tempProfileFile = File(
-            join(
-              tempDir.path,
-              'angelamihomo_profile_${DateTime.now().microsecondsSinceEpoch}.tmp',
-            ),
-          );
-          await tempProfileFile.writeAsString(content);
-          await encoder.addFile(tempProfileFile, relativePath);
-          await tempProfileFile.delete();
-        }
+        // Add config file
+        final configStr = json.encode(configJson);
+        final tempConfigFile = File(
+          join(
+            tempDir.path,
+            'angelamihomo_config_${DateTime.now().microsecondsSinceEpoch}.tmp',
+          ),
+        );
+        tempFiles.add(tempConfigFile);
+        await tempConfigFile.writeAsString(configStr);
+        await encoder.addFile(tempConfigFile, 'config.json');
+        await tempConfigFile.delete();
 
-        // Add every profile's Providers, not only the current
-        // one: other profiles' provider caches are part of
-        // their restored state too.
-        for (final profileId in validProfileIds) {
-          final providersDir = Directory(
-            join(profilesPath, 'providers', profileId),
-          );
+        // Add profiles (valid subscriptions only, decrypted above)
+        final profilesDir = Directory(profilesPath);
+        if (await profilesDir.exists()) {
+          for (final (relativePath, content) in profileEntries) {
+            final tempProfileFile = File(
+              join(
+                tempDir.path,
+                'angelamihomo_profile_${DateTime.now().microsecondsSinceEpoch}.tmp',
+              ),
+            );
+            tempFiles.add(tempProfileFile);
+            await tempProfileFile.writeAsString(content);
+            await encoder.addFile(tempProfileFile, relativePath);
+            await tempProfileFile.delete();
+          }
 
-          if (await providersDir.exists()) {
-            final providerFiles = await providersDir
-                .list(recursive: true)
-                .toList();
+          // Add every profile's Providers, not only the current
+          // one: other profiles' provider caches are part of
+          // their restored state too.
+          for (final profileId in validProfileIds) {
+            final providersDir = Directory(
+              join(profilesPath, 'providers', profileId),
+            );
 
-            for (final providerFile in providerFiles) {
-              if (providerFile is File) {
-                final relativePath = relative(
-                  providerFile.path,
-                  from: homeDirPath,
-                ).replaceAll('\\', '/');
-                await encoder.addFile(providerFile, relativePath);
+            if (await providersDir.exists()) {
+              final providerFiles = await providersDir
+                  .list(recursive: true)
+                  .toList();
+
+              for (final providerFile in providerFiles) {
+                if (providerFile is File) {
+                  final relativePath = relative(
+                    providerFile.path,
+                    from: homeDirPath,
+                  ).replaceAll('\\', '/');
+                  await encoder.addFile(providerFile, relativePath);
+                }
               }
             }
           }
         }
+
+        encoder.close();
+
+        // Read the zip file and return bytes
+        final zipFile = File(tempZipPath);
+        final bytes = await zipFile.readAsBytes();
+        return bytes;
+      } finally {
+        for (final f in tempFiles) {
+          try {
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
       }
-
-      encoder.close();
-
-      // Read the zip file and return bytes
-      final zipFile = File(tempZipPath);
-      final bytes = await zipFile.readAsBytes();
-      await zipFile.delete();
-      return bytes;
     });
   }
 

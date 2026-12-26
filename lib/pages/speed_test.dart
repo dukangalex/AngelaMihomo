@@ -957,7 +957,7 @@ class _SpeedGauge extends StatelessWidget {
     final labelStyle = (context.textTheme.labelLarge ?? const TextStyle())
         .copyWith(
           fontSize: size / 20,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: colorScheme.outline.withValues(alpha: 0.75),
         );
 
@@ -1018,53 +1018,74 @@ class _SpeedGauge extends StatelessWidget {
                       ),
                       Material(
                         type: MaterialType.transparency,
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
+                        child: Semantics(
+                          button: true,
+                          label: appLocalizations.speedTestMultiThread,
                           onTap: onMultiThreadChanged == null
                               ? null
                               : () => onMultiThreadChanged(!multiThread),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 200),
-                                  child: multiThread
-                                      ? CustomPaint(
-                                          key: ValueKey((isUpload, true)),
-                                          size: Size(
-                                            iconSize * 30 / 24,
-                                            iconSize,
-                                          ),
-                                          painter: _MultiArrowCapsulePainter(
-                                            color: color,
-                                            up: isUpload,
-                                          ),
-                                        )
-                                      : Icon(
-                                          isUpload
-                                              ? Icons.arrow_circle_up_outlined
-                                              : Icons
-                                                    .arrow_circle_down_outlined,
-                                          key: ValueKey((isUpload, false)),
-                                          size: iconSize,
-                                          color: color,
+                          selected: multiThread,
+                          child: ExcludeSemantics(
+                            child: ExpandedHitArea(
+                              minWidth: 0,
+                              child: InkWell(
+                                customBorder: const StadiumBorder(),
+                                onTap: onMultiThreadChanged == null
+                                    ? null
+                                    : () => onMultiThreadChanged(!multiThread),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedSwitcher(
+                                        duration: const Duration(
+                                          milliseconds: 200,
                                         ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  formatSpeedUnit(shownBps),
-                                  style: context.textTheme.titleMedium
-                                      ?.copyWith(
-                                        fontSize: size / 19,
-                                        color: colorScheme.onSurfaceVariant,
+                                        child: multiThread
+                                            ? CustomPaint(
+                                                key: ValueKey((isUpload, true)),
+                                                size: Size(
+                                                  iconSize * 30 / 24,
+                                                  iconSize,
+                                                ),
+                                                painter:
+                                                    _MultiArrowCapsulePainter(
+                                                      color: color,
+                                                      up: isUpload,
+                                                    ),
+                                              )
+                                            : Icon(
+                                                isUpload
+                                                    ? Icons
+                                                          .arrow_circle_up_outlined
+                                                    : Icons
+                                                          .arrow_circle_down_outlined,
+                                                key: ValueKey((
+                                                  isUpload,
+                                                  false,
+                                                )),
+                                                size: iconSize,
+                                                color: color,
+                                              ),
                                       ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        formatSpeedUnit(shownBps),
+                                        style: context.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontSize: size / 19,
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -1504,28 +1525,28 @@ class _SpeedTile extends StatelessWidget {
                     fontSize: StarRailType.microLabelSize * scale,
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text.rich(
+                ShrinkWrapText(
+                  unit.isEmpty ? value : '$value $unit',
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize:
+                        (context.textTheme.titleSmall?.fontSize ?? 14) * scale,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  builder: (style, wrapped) => Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(
-                          text: value,
-                          style: context.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize:
-                                (context.textTheme.titleSmall?.fontSize ?? 14) *
-                                scale,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
+                        TextSpan(text: value, style: style),
                         if (unit.isNotEmpty)
                           TextSpan(
                             text: ' $unit',
                             style: context.textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
-                              fontSize: StarRailType.microLabelSize * scale,
+                              fontSize:
+                                  (style.fontSize ?? 14) *
+                                  StarRailType.microLabelSize /
+                                  (context.textTheme.titleSmall?.fontSize ??
+                                      14),
                             ),
                           ),
                       ],
@@ -2626,74 +2647,87 @@ class _QuickOutboundCard extends StatelessWidget {
                   ),
                 ),
               ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
+              child: Semantics(
+                button: true,
+                label: title,
                 onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? colorScheme.primary.withValues(alpha: 0.15)
-                              : colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(
-                            StarRailRadius.navItem,
-                          ),
-                        ),
-                        child: Icon(
-                          icon,
-                          size: 19,
-                          color: isSelected
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant,
-                        ),
+                selected: isSelected,
+                child: ExcludeSemantics(
+                  child: ExpandedHitArea(
+                    minWidth: 0,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(
+                        StarRailRadius.groupedCard,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      onTap: onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Row(
                           children: [
-                            Padding(
-                              padding: EdgeInsets.only(
-                                right: isSelected ? 12 : 0,
-                              ),
-                              child: EmojiText(
-                                title,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? colorScheme.primary
-                                      : colorScheme.onSurface,
-                                  fontSize: StarRailType.bodyMd.fontSize,
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? colorScheme.primary.withValues(
+                                        alpha: 0.15,
+                                      )
+                                    : colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(
+                                  StarRailRadius.navItem,
                                 ),
-                                // T492: picker names and their sub
-                                // line get two lines in full.
-                                maxLines: 2,
+                              ),
+                              child: Icon(
+                                icon,
+                                size: 19,
+                                color: isSelected
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            EmojiText(
-                              subtitle,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: colorScheme.outline,
-                                fontSize: StarRailType.microLabelSize,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      right: isSelected ? 12 : 0,
+                                    ),
+                                    child: EmojiText(
+                                      title,
+                                      style: textTheme.bodyMedium?.copyWith(
+                                        fontWeight: isSelected
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: isSelected
+                                            ? colorScheme.primary
+                                            : colorScheme.onSurface,
+                                        fontSize: StarRailType.bodyMd.fontSize,
+                                      ),
+                                      // T492: picker names and their sub
+                                      // line get full wrap, no cap.
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  EmojiText(
+                                    subtitle,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.outline,
+                                      fontSize: StarRailType.microLabelSize,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              maxLines: 2,
                             ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -2753,7 +2787,7 @@ class _OutboundGroupCard extends ConsumerWidget {
         return Stack(
           children: [
             Container(
-              height: 64,
+              constraints: const BoxConstraints(minHeight: 64),
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
@@ -2770,86 +2804,100 @@ class _OutboundGroupCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
+              child: Semantics(
+                button: true,
+                label: PrivacyMask.mask(group.name),
                 onTap: onToggle,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: icon.isNotEmpty
-                            ? CommonTargetIcon(src: icon, size: 18)
-                            : Icon(
-                                Icons.hub_outlined,
-                                size: 17,
-                                color: colorScheme.primary,
-                              ),
+                selected: isSelected,
+                child: ExcludeSemantics(
+                  child: ExpandedHitArea(
+                    minWidth: 0,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(
+                        StarRailRadius.groupedCard,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      onTap: onToggle,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
                           children: [
-                            EmojiText(
-                              // T492: group and active node names
-                              // show in full here too.
-                              group.name,
-                              style: textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colorScheme.onSurface,
-                                fontSize: StarRailType.bodyMd.fontSize,
+                            Container(
+                              width: 32,
+                              height: 32,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: icon.isNotEmpty
+                                  ? CommonTargetIcon(src: icon, size: 18)
+                                  : Icon(
+                                      Icons.hub_outlined,
+                                      size: 17,
+                                      color: colorScheme.primary,
+                                    ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  EmojiText(
+                                    // T492: group and active node names
+                                    // show in full here too.
+                                    group.name,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.onSurface,
+                                      fontSize: StarRailType.bodyMd.fontSize,
+                                    ),
+                                  ),
+                                  if (activeProxyName.isNotEmpty) ...[
+                                    const SizedBox(height: 1),
+                                    EmojiText(
+                                      activeProxyName,
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: colorScheme.outline,
+                                        fontSize: StarRailType.microLabelSize,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                            if (activeProxyName.isNotEmpty) ...[
-                              const SizedBox(height: 1),
-                              EmojiText(
-                                activeProxyName,
-                                maxLines: 2,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: colorScheme.outline,
-                                  fontSize: StarRailType.microLabelSize,
+                            if (onPick case final onPick?)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 4,
+                                ),
+                                child: FilledButton.tonal(
+                                  onPressed: onPick,
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    minimumSize: const Size(0, 30),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    tapTargetSize: MaterialTapTargetSize.padded,
+                                    textStyle: textTheme.labelMedium,
+                                  ),
+                                  child: Text(appLocalizations.mediaBatchGroup),
                                 ),
                               ),
-                            ],
+                            AnimatedRotation(
+                              turns: isExpanded ? 0.5 : 0,
+                              duration: const Duration(milliseconds: 200),
+                              child: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 20,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      if (onPick case final onPick?)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 4),
-                          child: FilledButton.tonal(
-                            onPressed: onPick,
-                            style: FilledButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              minimumSize: const Size(0, 30),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              textStyle: textTheme.labelMedium,
-                            ),
-                            child: Text(appLocalizations.mediaBatchGroup),
-                          ),
-                        ),
-                      AnimatedRotation(
-                        turns: isExpanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -2970,8 +3018,8 @@ class _OutboundProxyCard extends StatelessWidget {
               // sweep raised the caption to the 12.5 floor
               // and the comment below already claimed this
               // growth, but the proxy card itself stayed 56
-              // and overflowed (two-line name + caption).
-              height: 64,
+              // and overflowed (full-wrap name + caption).
+              constraints: const BoxConstraints(minHeight: 64),
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer
@@ -2988,77 +3036,90 @@ class _OutboundProxyCard extends StatelessWidget {
                   ),
                 ),
               ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
+              child: Semantics(
+                button: true,
+                label: PrivacyMask.mask(proxy.name),
                 onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 7,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Flexible (loose): under a large text
-                      // scaler or a wide-glyph font the name
-                      // seat yields instead of overflowing
-                      // the fixed-height chip.
-                      Flexible(
-                        child: Padding(
-                          padding: EdgeInsets.only(right: isSelected ? 12 : 0),
-                          child: EmojiText(
-                            proxy.name,
-                            // T492: two lines in full.
-                            maxLines: 2,
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurface,
-                              fontSize: StarRailType.labelMd.fontSize,
-                              // Tight leading so two name lines
-                              // plus the caption fit the 64px
-                              // seat on every platform's font
-                              // metrics (default body leading
-                              // overflowed by up to 39px).
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
+                selected: isSelected,
+                child: ExcludeSemantics(
+                  child: ExpandedHitArea(
+                    minWidth: 0,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(
+                        StarRailRadius.groupedCard,
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: EmojiText(
-                              proxy.type,
-                              // Protocol type is one short word;
-                              // one line keeps the caption row
-                              // a single seat height.
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: colorScheme.outline,
-                                // Small-print sweep: the caption
-                                // rides the micro-label floor; the
-                                // chip grew to 64px to hold it.
-                                fontSize: StarRailType.microLabelSize,
-                                height: 1.2,
+                      onTap: onTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // The card grows past its 64 floor
+                            // (minHeight), so the name wraps at
+                            // natural size; a Flexible here would
+                            // demand a bounded height the growing
+                            // card does not provide.
+                            Padding(
+                              padding: EdgeInsets.only(
+                                right: isSelected ? 12 : 0,
+                              ),
+                              child: EmojiText(
+                                proxy.name,
+                                // T492: full wrap, no cap.
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurface,
+                                  fontSize: StarRailType.labelMd.fontSize,
+                                  // Tight leading so two name lines
+                                  // plus the caption fit the 64px
+                                  // seat on every platform's font
+                                  // metrics (default body leading
+                                  // overflowed by up to 39px).
+                                  height: 1.2,
+                                ),
                               ),
                             ),
-                          ),
-                          ProxyDelayText(
-                            proxy: proxy,
-                            testUrl: testUrl,
-                            enableTest: false,
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: EmojiText(
+                                    proxy.type,
+                                    // Protocol type is one short word;
+                                    // one line keeps the caption row
+                                    // a single seat height.
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.outline,
+                                      // Small-print sweep: the caption
+                                      // rides the micro-label floor; the
+                                      // chip grew to 64px to hold it.
+                                      fontSize: StarRailType.microLabelSize,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
+                                ProxyDelayText(
+                                  proxy: proxy,
+                                  testUrl: testUrl,
+                                  enableTest: false,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -3215,7 +3276,7 @@ class _HistoryItem extends StatelessWidget {
       record.time,
     ).showFull.substring(5, 16);
     final valueStyle = context.textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.bold,
+      fontWeight: FontWeight.w600,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Padding(
@@ -3226,75 +3287,82 @@ class _HistoryItem extends StatelessWidget {
         color: contentFillFor(context),
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        child: Semantics(
+          button: true,
+          label: outbound,
           onTap: onTap,
-          focusColor: toolFocusColor(context),
-          child: AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: AppCurves.standard,
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+          child: ExcludeSemantics(
+            child: ExpandedHitArea(
+              minWidth: 0,
+              child: InkWell(
+                onTap: onTap,
+                focusColor: toolFocusColor(context),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: AppCurves.standard,
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
                           children: [
-                            Text(
-                              '$time · ${_providerName(result.provider)} · ${result.protocolLabel}',
-                              style: context.textTheme.labelSmall?.copyWith(
-                                color: colorScheme.outline,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '$time · ${_providerName(result.provider)} · ${result.protocolLabel}',
+                                    style: context.textTheme.labelSmall
+                                        ?.copyWith(color: colorScheme.outline),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  EmojiText(
+                                    outbound,
+                                    // T492: history outbound names get
+                                    // full wrap, no cap.
+                                    style: context.textTheme.bodySmall
+                                        ?.copyWith(fontWeight: FontWeight.w500),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            EmojiText(
-                              outbound,
-                              // T492: history outbound names get
-                              // two lines in full.
-                              maxLines: 2,
-                              style: context.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w500,
-                              ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '↓ ${formatSpeedValue(result.download)} ${formatSpeedUnit(result.download)}',
+                                  style: valueStyle?.copyWith(
+                                    color: colorScheme.primary,
+                                  ),
+                                ),
+                                Text(
+                                  result.upload >= 0
+                                      ? '↑ ${formatSpeedValue(result.upload)} ${formatSpeedUnit(result.upload)}'
+                                      : '↑ —',
+                                  style: context.textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.tertiary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '↓ ${formatSpeedValue(result.download)} ${formatSpeedUnit(result.download)}',
-                            style: valueStyle?.copyWith(
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                          Text(
-                            result.upload >= 0
-                                ? '↑ ${formatSpeedValue(result.upload)} ${formatSpeedUnit(result.upload)}'
-                                : '↑ —',
-                            style: context.textTheme.labelSmall?.copyWith(
-                              color: colorScheme.tertiary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
+                        if (expanded) ...[
+                          const SizedBox(height: 8),
+                          Divider(height: 1, color: colorScheme.outlineVariant),
+                          const SizedBox(height: 8),
+                          _HistoryDetails(record: record),
                         ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  if (expanded) ...[
-                    const SizedBox(height: 8),
-                    Divider(height: 1, color: colorScheme.outlineVariant),
-                    const SizedBox(height: 8),
-                    _HistoryDetails(record: record),
-                  ],
-                ],
+                ),
               ),
             ),
           ),

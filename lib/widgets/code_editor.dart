@@ -6,6 +6,7 @@ import 'package:code_forge/code_forge.dart'
     show CodeForgeController, CodeForgeSuggestionDetails;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 class CaretPopupLayout extends SingleChildLayoutDelegate {
   final Rect caretRect;
@@ -192,53 +193,64 @@ class _EditorCompletionPopupState extends State<EditorCompletionPopup> {
     final detail = suggestion.detail;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: _suggestionItemGap / 2),
-      child: InkWell(
-        canRequestFocus: false,
-        customBorder: _suggestionItemShape,
-        splashColor: Colors.transparent,
+      child: Semantics(
+        button: true,
+        label: suggestion.label,
         onTap: () => widget.details.onAccept(index),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(
-            horizontal: _suggestionItemPadding,
-          ),
-          decoration: ShapeDecoration(
-            color: selected ? colorScheme.secondaryContainer : null,
-            shape: _suggestionItemShape,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: math.min(labelWidth, rowWidth),
-                child: Text(
-                  suggestion.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: widget.textStyle.copyWith(
-                    color: selected
-                        ? colorScheme.onSecondaryContainer
-                        : colorScheme.onSurface,
-                  ),
+        selected: selected,
+        child: ExcludeSemantics(
+          child: ExpandedHitArea(
+            minWidth: 0,
+            child: InkWell(
+              canRequestFocus: false,
+              customBorder: _suggestionItemShape,
+              splashColor: Colors.transparent,
+              onTap: () => widget.details.onAccept(index),
+              child: Ink(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _suggestionItemPadding,
+                ),
+                decoration: ShapeDecoration(
+                  color: selected ? colorScheme.secondaryContainer : null,
+                  shape: _suggestionItemShape,
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: math.min(labelWidth, rowWidth),
+                      child: Text(
+                        suggestion.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: widget.textStyle.copyWith(
+                          color: selected
+                              ? colorScheme.onSecondaryContainer
+                              : colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    if (detail != null &&
+                        detail.isNotEmpty &&
+                        rowWidth - labelWidth > _suggestionDetailGap) ...[
+                      const SizedBox(width: _suggestionDetailGap),
+                      Expanded(
+                        child: Text(
+                          detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: _detailStyle.copyWith(
+                            color: selected
+                                ? colorScheme.onSecondaryContainer
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (detail != null &&
-                  detail.isNotEmpty &&
-                  rowWidth - labelWidth > _suggestionDetailGap) ...[
-                const SizedBox(width: _suggestionDetailGap),
-                Expanded(
-                  child: Text(
-                    detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: _detailStyle.copyWith(
-                      color: selected
-                          ? colorScheme.onSecondaryContainer
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

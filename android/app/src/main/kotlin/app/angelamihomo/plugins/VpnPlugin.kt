@@ -457,10 +457,13 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             val request = requestSerial.incrementAndGet()
             startReply = StartReply(request, done)
             onUpdateNetwork()
-            when (options?.enable) {
-                true -> teardownScope.launch(Dispatchers.Main) { handleStartVpn(request) }
-                false -> handleStartService()
-                null -> completeStart(request, false)
+            when {
+                options == null -> completeStart(request, false)
+                // Proxy-only still establishes a VpnService (for
+                // setHttpProxy), so it needs the same consent.
+                options!!.enable || options!!.proxyOnly ->
+                    teardownScope.launch(Dispatchers.Main) { handleStartVpn(request) }
+                else -> handleStartService()
             }
         },
     )
@@ -809,7 +812,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         scope.launch {
             try {
                 if (startRequest != requestSerial.get()) return@launch
-                if (options?.enable == true) {
+                if (options?.enable == true || options?.proxyOnly == true) {
                     val prepareIntent = try {
                         android.net.VpnService.prepare(AngelaMihomoApplication.getAppContext())
                     } catch (e: Exception) {
@@ -948,7 +951,9 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         // called onDestroy; a timeout/failure deliberately stays fail-closed.
         if (!currentOptions.enable && !vpnTeardownComplete) return false
         val service = coreService ?: return false
-        if (currentOptions.enable) vpnTeardownComplete = false
+        // A proxy-only run is a real VpnService too: the next
+        // start must wait for its teardown just like a TUN run.
+        if (currentOptions.enable || currentOptions.proxyOnly) vpnTeardownComplete = false
         resumeCore()
         var fd: Int? = 0
         try {
@@ -958,7 +963,13 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             android.util.Log.e("VpnPlugin", "First start attempt failed: ${e.message}")
         }
 
-        if (fd == null || (currentOptions.enable && fd <= 0)) {
+        // Proxy-only success returns 0 (the service keeps the
+        // established descriptor; no fd is handed to the core),
+        // failure returns -1 and must retry/fail like TUN.
+        fun startFailed(fd: Int?) =
+            fd == null || (currentOptions.enable && fd <= 0) ||
+                (currentOptions.proxyOnly && fd < 0)
+        if (startFailed(fd)) {
             if (retry && current(epoch)) {
                 android.util.Log.w("VpnPlugin", "VPN establish failed, retrying...")
                 delay(300)
@@ -971,7 +982,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
         }
 
-        if (fd == null || (currentOptions.enable && fd <= 0)) {
+        if (startFailed(fd)) {
             android.util.Log.e("VpnPlugin", "VPN start failed after all attempts")
             if (!current(epoch)) return false
             cleanupFailedStart(epoch, service, notifyOnFailure)
@@ -1197,7 +1208,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             val intent = Intent(
                 AngelaMihomoApplication.getAppContext(),
-                if (options?.enable == true) AngelaMihomoVpnService::class.java else AngelaMihomoService::class.java
+                if (options?.enable == true || options?.proxyOnly == true)
+                    AngelaMihomoVpnService::class.java else AngelaMihomoService::class.java
             )
             connectionTicket = bindSerial.incrementAndGet()
             val nextConnection = makeConnection(connectionTicket)

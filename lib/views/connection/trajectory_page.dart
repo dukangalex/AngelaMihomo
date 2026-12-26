@@ -39,7 +39,7 @@ class TrajectoryPage extends ConsumerStatefulWidget {
 
 /// T374: single-line width of [text] at [style] under the
 /// ambient text scaler — the summary band's measured basis
-/// for its one-line / two-line decision.
+/// for its one-line / full-wrap decision.
 double _bandTextWidth(BuildContext context, String text, TextStyle? style) {
   final painter = TextPainter(
     text: TextSpan(text: text, style: style),
@@ -323,58 +323,70 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
         final summary = log == null
             ? appLocalizations.nullTip(appLocalizations.logs)
             : '[${log.logLevel.label}] ${log.payload}';
-        return InkWell(
+        return Semantics(
+          button: true,
+          label: appLocalizations.logs,
           onTap: () => _tabController.animateTo(1),
-          child: SizedBox(
-            height: 44,
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: TrajectoryRailPainter.gutterWidth,
-                  child: CustomPaint(
-                    painter: TrajectoryRailPainter(
-                      lineColor: tokens.glowLine.withValues(alpha: 0.35),
-                      nodeColor: tokens.secondary,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(
-                    left: TrajectoryRailPainter.gutterWidth,
-                    right: 16,
-                  ),
-                  child: Row(
+          child: ExcludeSemantics(
+            child: ExpandedHitArea(
+              minWidth: 0,
+              child: InkWell(
+                onTap: () => _tabController.animateTo(1),
+                child: SizedBox(
+                  height: 44,
+                  child: Stack(
                     children: [
-                      Text(
-                        timeText,
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: tokens.textSecondary,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: TrajectoryRailPainter.gutterWidth,
+                        child: CustomPaint(
+                          painter: TrajectoryRailPainter(
+                            lineColor: tokens.glowLine.withValues(alpha: 0.35),
+                            nodeColor: tokens.secondary,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        // Privacy mode: the latest-log line
-                        // masks like the logs tab rows.
-                        child: MaskedText(
-                          summary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.bodyMedium,
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: TrajectoryRailPainter.gutterWidth,
+                          right: 16,
                         ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: tokens.textSecondary,
+                        child: Row(
+                          children: [
+                            Text(
+                              timeText,
+                              style: context.textTheme.bodyMedium?.copyWith(
+                                color: tokens.textSecondary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              // Privacy mode: the latest-log line
+                              // masks like the logs tab rows.
+                              child: MaskedText(
+                                summary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.bodyMedium,
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: tokens.textSecondary,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         );
@@ -681,25 +693,6 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
     ),
   );
 
-  String? _mediatorText(
-    ChainPathGroup group,
-    Map<String, String> typeByName,
-    Map<String, String> nowByGroup,
-  ) {
-    final form = chainMediatorFormOf(
-      group.path,
-      typeByName: typeByName,
-      nowByGroup: nowByGroup,
-    );
-    if (form == null) return null;
-    final label = switch (form) {
-      ChainMediatorForm.nativeUdp => appLocalizations.chainMediatorNativeUdp,
-      ChainMediatorForm.xudp => 'XUDP',
-      ChainMediatorForm.uot => 'UoT',
-    };
-    return appLocalizations.chainMediatorForm(label);
-  }
-
   Widget _groupCard(
     BuildContext context,
     ChainPathGroup group,
@@ -707,7 +700,6 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
     Map<String, String> typeByName = const {},
     Map<String, String> nowByGroup = const {},
   }) {
-    final mediatorText = _mediatorText(group, typeByName, nowByGroup);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: CommonCard(
@@ -737,8 +729,6 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
                 '  \u00b7  ${_clockText(group.latestStart)}',
                 style: secondaryStyle,
               ),
-              if (mediatorText != null)
-                Text(mediatorText, style: secondaryStyle),
               if (group.targets.isNotEmpty)
                 MaskedText(
                   group.targets.join('  \u00b7  '),

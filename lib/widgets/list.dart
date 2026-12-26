@@ -414,17 +414,12 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     }
     Widget oneLine(Widget child, TextStyle? style) {
       final masked = privacyMaskedWidget(child);
-      final styled = style == null
+      // Full wrap at natural size: the old unbounded
+      // FittedBox could shrink a long subtitle below any
+      // readable floor with no lower bound.
+      return style == null
           ? masked
           : DefaultTextStyle.merge(style: style, child: masked);
-      // FittedBox hands the child unbounded width, so Text
-      // lays out on one line at natural size, then scales
-      // down to the row width instead of wrapping.
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: styled,
-      );
     }
 
     final titleRow = Row(
@@ -473,15 +468,27 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         titleRow,
         if (subtitle != null) ...[
           const SizedBox(height: 2),
-          // Long explanatory copy wraps at normal size;
+          // Settings layout ruling 2026-12-24: the
+          // explanatory subtitle never occupies the
+          // leading identifier slot — it indents to the
+          // title's left edge (icon 22 + title gap),
+          // so the icon column stays clean down the
+          // page. Rows without a leading keep the full
+          // width. Long copy wraps at normal size;
           // one-line shrink made it unreadable (2026-12-23).
-          if (subtitleWrap)
-            DefaultTextStyle.merge(
-              style: effectiveSubtitleStyle,
-              child: privacyMaskedWidget(subtitle!),
-            )
-          else
-            oneLine(subtitle!, effectiveSubtitleStyle),
+          Padding(
+            padding: EdgeInsets.only(
+              left: effectiveLeading != null
+                  ? 22 + (horizontalTitleGap ?? 14)
+                  : 0,
+            ),
+            child: subtitleWrap
+                ? DefaultTextStyle.merge(
+                    style: effectiveSubtitleStyle,
+                    child: privacyMaskedWidget(subtitle!),
+                  )
+                : oneLine(subtitle!, effectiveSubtitleStyle),
+          ),
         ],
       ],
     );

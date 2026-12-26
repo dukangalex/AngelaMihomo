@@ -407,14 +407,17 @@ class _GlobalDelayTestStatusBar extends StatelessWidget {
                 ),
               ),
               if (!running)
-                IconButton(
-                  onPressed: state.dismiss,
-                  icon: const Icon(Icons.close, size: 16),
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
+                ExpandedHitArea(
+                  child: IconButton(
+                    tooltip: appLocalizations.close,
+                    onPressed: state.dismiss,
+                    icon: const Icon(Icons.close, size: 16),
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
                   ),
                 ),
             ],

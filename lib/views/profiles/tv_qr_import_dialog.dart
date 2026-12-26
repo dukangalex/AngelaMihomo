@@ -484,7 +484,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
                       _lanUrl,
                       style: context.textTheme.titleSmall?.copyWith(
                         color: context.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -942,7 +942,7 @@ const I18N = {
     errReadFile: '❌ 读取文件失败',
     errPushFailed: '❌ 推送失败：',
     errCannotConnect: '❌ 推送失败，无法连接到电视：',
-    langToggle: 'English'
+    langToggle: '繁體中文'
   },
   en: {
     title: 'Angela Mihomo Profile Push',
@@ -964,7 +964,7 @@ const I18N = {
     errReadFile: '❌ Failed to read file',
     errPushFailed: '❌ Push failed: ',
     errCannotConnect: '❌ Push failed, unable to connect to TV: ',
-    langToggle: '中文'
+    langToggle: 'فارسی'
   },
   zh_TW: {
     title: 'Angela Mihomo 設定推送',
@@ -1008,7 +1008,7 @@ const I18N = {
     errReadFile: '❌ خواندن فایل ناموفق بود',
     errPushFailed: '❌ ارسال ناموفق بود: ',
     errCannotConnect: '❌ ارسال ناموفق بود، اتصال به تلویزیون ممکن نیست: ',
-    langToggle: '中文'
+    langToggle: '日本語'
   },
   ja: {
     title: 'Angela Mihomo 設定プッシュ',
@@ -1030,7 +1030,7 @@ const I18N = {
     errReadFile: '❌ ファイルの読み込みに失敗しました',
     errPushFailed: '❌ プッシュ失敗：',
     errCannotConnect: '❌ プッシュ失敗、TVに接続できません：',
-    langToggle: '中文'
+    langToggle: '한국어'
   },
   ko: {
     title: 'Angela Mihomo 설정 푸시',
@@ -1052,7 +1052,7 @@ const I18N = {
     errReadFile: '❌ 파일 읽기에 실패했습니다',
     errPushFailed: '❌ 푸시 실패: ',
     errCannotConnect: '❌ 푸시 실패, TV에 연결할 수 없습니다: ',
-    langToggle: '中文'
+    langToggle: 'Русский'
   },
   ru: {
     title: 'Отправка конфигурации Angela Mihomo',

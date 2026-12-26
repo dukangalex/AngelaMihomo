@@ -706,8 +706,7 @@ class _LiveCard extends StatelessWidget {
                       state == null
                           ? appLocalizations.localPingReady
                           : _subtitle(state),
-                      // T492: two lines in full.
-                      maxLines: 2,
+                      // T492: full wrap, no cap.
                       style: textTheme.labelMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

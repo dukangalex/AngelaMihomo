@@ -38,8 +38,7 @@ bool patchChangeNeedsSetup(
   Map<String, dynamic> prev,
   Map<String, dynamic> next,
 ) {
-  final keys = {...prev.keys, ...next.keys}
-    ..removeAll(updateParamsCoveredKeys);
+  final keys = {...prev.keys, ...next.keys}..removeAll(updateParamsCoveredKeys);
   for (final key in keys) {
     if (jsonEncode(prev[key]) != jsonEncode(next[key])) return true;
   }
@@ -113,4 +112,40 @@ bool delayTestHasTargets(Iterable<({String name, String type})> members) {
     return true;
   }
   return false;
+}
+
+/// Effective external-controller bind address (c31 audit).
+/// The controller is a full core-control API: it must never
+/// listen without a secret. A legacy/restored state with the
+/// switch open but no secret therefore binds nothing (the
+/// settings page shows the empty secret and lets the user
+/// set one; toggling the switch on generates one). With a
+/// secret, allow-lan widens the bind to the LAN exactly as
+/// before; otherwise it stays loopback-only.
+String effectiveExternalController({
+  required bool open,
+  required bool allowLan,
+  required String? secret,
+}) {
+  if (!open || secret == null || secret.isEmpty) return '';
+  return allowLan ? '0.0.0.0:9090' : '127.0.0.1:9090';
+}
+
+/// Pure ExternalControl command gate, unit-tested: returns
+/// the command to execute, or null when the line carries
+/// no/wrong token.
+String? authorizedControlCommand(String line, String? token) {
+  if (token == null || token.isEmpty) return null;
+  final trimmed = line.trim();
+  final split = trimmed.indexOf(' ');
+  if (split <= 0) return null;
+  final presented = trimmed.substring(0, split);
+  if (presented.length != token.length) return null;
+  var diff = 0;
+  for (var i = 0; i < token.length; i++) {
+    diff |= presented.codeUnitAt(i) ^ token.codeUnitAt(i);
+  }
+  if (diff != 0) return null;
+  final command = trimmed.substring(split + 1).trim();
+  return command.isEmpty ? null : command;
 }

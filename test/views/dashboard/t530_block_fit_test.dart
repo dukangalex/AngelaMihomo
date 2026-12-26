@@ -298,17 +298,19 @@ void main() {
     // at the bottom; the stack stands 752 tall.
     // Combined24: side margin 12 -> 8, cards 395
     // wide, cabin at 20/371, tiles 126.33 wide.
-    'hero': Rect.fromLTWH(8, 0, 395, 64),
-    'tun': Rect.fromLTWH(20, 100, 148.4, 36),
-    'sysProxy': Rect.fromLTWH(168.4, 100, 222.6, 36),
-    'subscription': Rect.fromLTWH(8, 157, 395, 150),
-    'group': Rect.fromLTWH(8, 308, 395, 54),
-    'nodeLine': Rect.fromLTWH(8, 363, 395, 50),
-    'todayTraffic': Rect.fromLTWH(8, 424, 126.33, 95.5),
-    'connections': Rect.fromLTWH(142.33, 424, 126.33, 95.5),
-    'memory': Rect.fromLTWH(276.67, 424, 126.33, 95.5),
-    'intranet': Rect.fromLTWH(8, 527.5, 126.33, 95.5),
-    'zodiac': Rect.fromLTWH(8, 634, 395, 118),
+    // 2026-12-25 swap: hero seat 126 tall with the
+    // short VPN pair at its foot, mode cabin below.
+    'hero': Rect.fromLTWH(8, 0, 395, 126),
+    'tun': Rect.fromLTWH(22, 88, 100, 36),
+    'sysProxy': Rect.fromLTWH(122, 88, 155, 36),
+    'subscription': Rect.fromLTWH(8, 183, 395, 150),
+    'group': Rect.fromLTWH(8, 334, 395, 52),
+    'nodeLine': Rect.fromLTWH(8, 387, 395, 48),
+    'todayTraffic': Rect.fromLTWH(8, 446, 126.33, 92.5),
+    'connections': Rect.fromLTWH(142.33, 446, 126.33, 92.5),
+    'memory': Rect.fromLTWH(276.67, 446, 126.33, 92.5),
+    'intranet': Rect.fromLTWH(8, 546.5, 126.33, 92.5),
+    'zodiac': Rect.fromLTWH(8, 650, 395, 112),
   };
 
   for (final brightness in Brightness.values) {
@@ -421,7 +423,8 @@ void main() {
 
       // 1 — hero (three-row start card, 2026-12-19):
       // duration under the status (2026-12-24),
-      // the hint below that, no label seats.
+      // the hint after the status words
+      // (2026-12-25), no label seats.
       final valueRect = tester.getRect(find.text('已连接'));
       final durationRect = tester.getRect(find.text('00:00:24'));
       expect(
@@ -514,7 +517,8 @@ void main() {
         sysSwitch.center.dy,
         inInclusiveRange(sysPiece.top, sysPiece.bottom),
       );
-      expect(sysSwitch.left - sysLabel.right, greaterThanOrEqualTo(3));
+      // 3 design units at the bench scale.
+      expect(sysSwitch.left - sysLabel.right, greaterThanOrEqualTo(2.5));
       _expectFullyShown(tester, '系统代理');
       _expectFullyShown(tester, 'VPN');
 
@@ -788,12 +792,12 @@ void main() {
       final groundRect = tester.getRect(ground);
       expect(
         groundRect.bottom,
-        lessThanOrEqualTo(914 - 84 + 1.5),
+        lessThanOrEqualTo(914 - 80 + 1.5),
         reason: 'sheet bottom edge above the capsule reserve line',
       );
       expect(
         groundRect.bottom,
-        greaterThanOrEqualTo(914 - 84 - 1.5),
+        greaterThanOrEqualTo(914 - 80 - 1.5),
         reason: 'sheet bottom edge seated on the reserve line',
       );
       _expectFullyShown(tester, '出站模式');

@@ -469,7 +469,8 @@ void main() {
           // Three-row start card: status with the
           // duration under it (2026-12-24), the clock
           // tight against the figure it labels, and
-          // the hint below the duration.
+          // the hint after the status words
+          // (2026-12-25).
           final clock = tester.getRect(find.byIcon(Icons.schedule));
           final duration = tester.getRect(find.text('00:59:47'));
           final statusRect = tester.getRect(find.text('已连接'));
@@ -481,7 +482,8 @@ void main() {
             greaterThanOrEqualTo(statusRect.bottom - 1),
             reason: 'duration seats under the status',
           );
-          expect(hint.top, greaterThanOrEqualTo(duration.bottom - 1));
+          expect(hint.left, greaterThanOrEqualTo(statusRect.right - 1));
+          expect(hint.bottom, lessThanOrEqualTo(duration.top + 1));
           // Reference hierarchy: remaining is the hero
           // figure, total and expiry a tier below.
           final heights = [

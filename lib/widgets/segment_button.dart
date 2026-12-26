@@ -2,6 +2,8 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'a11y.dart';
+
 class SegmentOption<T> {
   final T value;
   final String label;
@@ -106,10 +108,8 @@ class SegmentButton extends StatelessWidget {
                           children: [
                             ?leading,
                             Flexible(
-                              child: Text(
+                              child: ShrinkWrapText(
                                 label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: context.textTheme.bodyMedium?.copyWith(
                                   color: foreground,
                                   fontWeight: selected
@@ -127,8 +127,20 @@ class SegmentButton extends StatelessWidget {
                 ),
               ),
             );
-            if (tooltip == null) return button;
-            return Tooltip(message: tooltip, child: button);
+            // Semantics + 48dp hit ring; painted height
+            // (36/40) is unchanged.
+            final accessible = Semantics(
+              button: true,
+              inMutuallyExclusiveGroup: true,
+              selected: selected,
+              label: label,
+              onTap: onTap,
+              child: ExcludeSemantics(
+                child: ExpandedHitArea(minWidth: 0, child: button),
+              ),
+            );
+            if (tooltip == null) return accessible;
+            return Tooltip(message: tooltip, child: accessible);
           },
         ),
       );

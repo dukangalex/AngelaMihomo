@@ -397,6 +397,11 @@ func TestTailscaleExitRetargetsInternalPaths(t *testing.T) {
 		"https://dns.example/dns-query#DefaultProxy",
 		"https://dns2.example/dns-query#CatchAll&disable-ipv6=true",
 		"https://cn.example/dns-query#DIRECT",
+		// Unpinned foreign resolver aligns to the selector;
+		// LAN/system resolvers stay direct.
+		"https://dns3.example/dns-query",
+		"192.168.1.1",
+		"system",
 	}
 	raw.DNS.ProxyServerNameserver = []string{"https://boot.example/dns-query#DefaultProxy"}
 	raw.ProxyProvider = map[string]map[string]any{
@@ -414,6 +419,9 @@ func TestTailscaleExitRetargetsInternalPaths(t *testing.T) {
 		"https://dns.example/dns-query#Tailscale 出口",
 		"https://dns2.example/dns-query#Tailscale 出口&disable-ipv6=true",
 		"https://cn.example/dns-query#DIRECT",
+		"https://dns3.example/dns-query#Tailscale 出口",
+		"192.168.1.1",
+		"system",
 	}
 	for i, want := range wantServers {
 		if raw.DNS.NameServer[i] != want {
@@ -437,28 +445,64 @@ func TestTailscaleExitRetargetsInternalPaths(t *testing.T) {
 	}
 }
 
-// Flipping the exit selector closes exactly the connections
-// dialed through the side it left, so long-lived app
-// connections cannot keep riding the chain after the exit
-// takes over (or keep riding a dead exit after it drops).
-func TestStaleExitConnection(t *testing.T) {
-	viaFallback := []string{"NodeA", "DefaultProxy", "CatchAll", "Tailscale 出口"}
-	viaExit := []string{"Tailscale", "Tailscale 出口"}
-	tailnet := []string{"Tailscale"}
+// Flipping the exit selector never closes established
+// connections: a gate flap used to kill in-flight traffic
+// on both flips (real device 2026-12-25). New dials follow
+// the selector; established ones keep their dialed path.
+func TestExitFlipNeverClosesEstablished(t *testing.T) {
 	for _, tc := range []struct {
-		chain  []string
-		toExit bool
-		want   bool
+		current, want string
+		flip          bool
 	}{
-		{viaFallback, true, true},
-		{viaExit, true, false},
-		{viaFallback, false, false},
-		{viaExit, false, true},
-		{tailnet, true, false},
-		{tailnet, false, false},
+		{"Fallback", "Tailscale", true},
+		{"Tailscale", "Fallback", true},
+		{"Tailscale", "Tailscale", false},
 	} {
-		if got := staleExitConnection(tc.chain, "Tailscale 出口", "Tailscale", tc.toExit); got != tc.want {
-			t.Errorf("staleExitConnection(%v, toExit=%v) = %v, want %v", tc.chain, tc.toExit, got, tc.want)
+		flip, closeEstablished := planExitFlip(tc.current, tc.want)
+		if flip != tc.flip || closeEstablished {
+			t.Errorf("planExitFlip(%q,%q) = flip=%v close=%v", tc.current, tc.want, flip, closeEstablished)
 		}
+	}
+}
+
+// Desktop exit forwarding: tailscaled re-dials forwarded
+// destinations, so no blanket process direct rule may exist
+// — forwarded traffic must fall through to normal routing
+// (foreign proxy, China direct). Only control/DERP domains
+// and WireGuard/STUN UDP stay direct, so the underlay does
+// not loop through the proxy.
+func TestTailscaleUnderlayRulesNarrowForwardingFallsThrough(t *testing.T) {
+	rules := ensureIntranetDirectRules([]string{
+		"PROCESS-NAME,tailscaled.exe,DIRECT",
+		"GEOIP,CN,DIRECT,no-resolve",
+		"MATCH,Proxy",
+	})
+	for _, rule := range rules {
+		if isBlanketTailscaleProcessRule(rule) {
+			t.Fatalf("blanket tailscale process rule survived: %q in %v", rule, rules)
+		}
+	}
+	joined := strings.Join(rules, "\n")
+	for _, want := range []string{
+		"AND,((PROCESS-NAME,tailscaled.exe),(DOMAIN-SUFFIX,tailscale.com)),DIRECT",
+		"AND,((PROCESS-NAME,tailscaled.exe),(NETWORK,UDP),(DST-PORT,41641)),DIRECT",
+		"AND,((PROCESS-NAME,tailscaled.exe),(NETWORK,UDP),(DST-PORT,3478)),DIRECT",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing underlay rule %q", want)
+		}
+	}
+	// Forwarded foreign TCP/443 from tailscaled matches no
+	// generated direct rule: it reaches GEOIP/MATCH routing.
+	for _, rule := range tailscaleProcessDirectRules {
+		if !isNarrowTailscaleUnderlayRule(parseRule(rule).content) {
+			t.Errorf("generated rule not narrow underlay: %q", rule)
+		}
+		if !isDirectExceptionRule(parseRule(rule), nil) {
+			t.Errorf("narrow underlay rule must stay exempt from retarget: %q", rule)
+		}
+	}
+	if isDirectExceptionRule(parseRule("PROCESS-NAME,tailscaled.exe,DIRECT"), nil) {
+		t.Error("blanket process rule must not be a direct exception")
 	}
 }

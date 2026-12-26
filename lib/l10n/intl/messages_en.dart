@@ -39,62 +39,62 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m8(count) => "${count} profiles merged";
 
-  static String m9(form) => "Translation ${form}";
+  static String m9(time) => "Updated ${time}";
 
-  static String m10(time) => "Updated ${time}";
+  static String m10(age) => "Checked: ${age}";
 
-  static String m11(age) => "Checked: ${age}";
+  static String m11(value) => "Avg ${value}";
 
-  static String m12(value) => "Avg ${value}";
-
-  static String m13(count) =>
+  static String m12(count) =>
       "${Intl.plural(count, one: 'day', other: 'days')}";
 
-  static String m14(size, count, nodes) =>
+  static String m13(size, count, nodes) =>
       "${size} · ${count} records · ${nodes} nodes";
 
-  static String m15(label) =>
+  static String m14(label) =>
       "This profile is part of \"${label}\". Deleting it removes it from the merged subscription.";
 
-  static String m16(label) => "Delete selected ${label}?";
+  static String m15(label) => "Delete selected ${label}?";
 
-  static String m17(label) => "Delete current ${label}?";
+  static String m16(label) => "Delete current ${label}?";
 
-  static String m18(count) => "${count} direct rules rerouted to proxy";
+  static String m17(count) => "${count} direct rules rerouted to proxy";
 
-  static String m19(reason) => "Fake-IP · ${reason}: will return the real IP";
+  static String m18(reason) => "Fake-IP · ${reason}: will return the real IP";
 
-  static String m20(reason, range) =>
+  static String m19(reason, range) =>
       "Fake-IP · ${reason}: will return a virtual address from ${range}";
 
-  static String m21(ips) => "Matched Hosts: will return ${ips}";
+  static String m20(ips) => "Matched Hosts: will return ${ips}";
 
-  static String m22(outbound) =>
+  static String m21(outbound) =>
       "Final outbound \"${outbound}\", the node resolves the domain";
 
-  static String m23(outbound) =>
+  static String m22(outbound) =>
       "Final outbound \"${outbound}\", the node resolves the domain; Hosts not applied";
 
-  static String m24(label) => "${label} cannot be empty";
+  static String m23(label) => "${label} cannot be empty";
 
-  static String m25(label) => "${label} already exists";
+  static String m24(label) => "${label} already exists";
 
-  static String m26(name) => "Front ${name} is missing, connecting directly";
+  static String m25(name) => "Front ${name} is missing, connecting directly";
 
-  static String m27(label) => "${label} updated";
+  static String m26(label) => "${label} updated";
 
-  static String m28(count) => "${count} nodes";
+  static String m27(count) => "${count} nodes";
 
-  static String m29(latin, sign) => "${latin} · Guardian of ${sign}";
+  static String m28(latin, sign) => "${latin} · Guardian of ${sign}";
 
-  static String m30(dimension, points) => "${dimension} −${points}";
+  static String m29(dimension, points) => "${dimension} −${points}";
 
-  static String m31(grade) => "Grade ${grade}";
+  static String m30(grade) => "Grade ${grade}";
 
-  static String m32(unlocked, limited, blocked, failed) =>
+  static String m31(unlocked, limited, blocked, failed) =>
       "${unlocked} unlocked · ${limited} limited · ${blocked} blocked · ${failed} failed";
 
-  static String m33(count) => "${count} tests";
+  static String m32(count) => "${count} tests";
+
+  static String m33(scored, total) => "Scored ${scored} / ${total}";
 
   static String m34(count) =>
       "${Intl.plural(count, one: '${count} hit', other: '${count} hits')}";
@@ -660,6 +660,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklist": MessageLookupByLibrary.simpleMessage("Blacklist"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("Blacklist Mode"),
     "blockComment": MessageLookupByLibrary.simpleMessage("Comment"),
+    "blockConnection": MessageLookupByLibrary.simpleMessage("Block connection"),
     "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
     ),
@@ -806,10 +807,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "chainLivePaths": MessageLookupByLibrary.simpleMessage("Live paths"),
     "chainLocalDevice": MessageLookupByLibrary.simpleMessage("This device"),
-    "chainMediatorForm": m9,
-    "chainMediatorNativeUdp": MessageLookupByLibrary.simpleMessage(
-      "Native UDP",
-    ),
     "chainNoActive": MessageLookupByLibrary.simpleMessage(
       "No active connections",
     ),
@@ -869,7 +866,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
-    "chainUpdatedAt": m10,
+    "chainUpdatedAt": m9,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("User traffic"),
     "chainWarnCfEntryWgUnsupported": MessageLookupByLibrary.simpleMessage(
       "Unsupported: self-built Cloudflare front + WireGuard/IPv6 exit. Cloudflare entries do not forward UDP, so the handshake cannot pass; the chain fell back to direct and may not connect. Use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit.",
@@ -916,7 +913,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkUrlTip": MessageLookupByLibrary.simpleMessage(
       "Please check that the URL is correct",
     ),
-    "checkedAgo": m11,
+    "checkedAgo": m10,
     "checking": MessageLookupByLibrary.simpleMessage("Checking..."),
     "chooseFront": MessageLookupByLibrary.simpleMessage(
       "Choose a node or group",
@@ -1354,7 +1351,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Manually switch dark app icon",
     ),
     "dashboard": MessageLookupByLibrary.simpleMessage("Home"),
-    "dashboardAverage": m12,
+    "dashboardAverage": m11,
     "dashboardTotal": MessageLookupByLibrary.simpleMessage("Total"),
     "dataAutoUpdate": MessageLookupByLibrary.simpleMessage("Data auto-update"),
     "dataAutoUpdateDesc": MessageLookupByLibrary.simpleMessage(
@@ -1367,7 +1364,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This WebDAV address uses unencrypted HTTP: your user name, password and backup data would travel in plain text and could be read by others on the network path. Use an HTTPS address instead, or continue only on a network you fully trust.",
     ),
     "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("Use HTTP Anyway"),
-    "days": m13,
+    "days": m12,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("Gateway"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage(
       "Default Nameserver",
@@ -1389,12 +1386,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "delayHistoryOffDesc": MessageLookupByLibrary.simpleMessage(
       "Turn it on and every delay test from now on is kept locally for 7 days, so you can see which nodes stay fast and stable. Nothing leaves this device.",
     ),
-    "delayHistoryUsage": m14,
+    "delayHistoryUsage": m13,
     "delaySort": MessageLookupByLibrary.simpleMessage("Sort by Delay"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
-    "deleteMemberTip": m15,
-    "deleteMultipTip": m16,
-    "deleteTip": m17,
+    "deleteMemberTip": m14,
+    "deleteMultipTip": m15,
+    "deleteTip": m16,
     "deleteTunnel": MessageLookupByLibrary.simpleMessage("Delete Forwarding"),
     "desc": MessageLookupByLibrary.simpleMessage(
       "Angela Mihomo is a cross-platform proxy client built on the Mihomo core, focused on chain proxying, system-level leak prevention, and an out-of-the-box experience. Open-sourced under GPL-3.0 and independently developed and released.",
@@ -1442,7 +1439,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "directNameserverFollowPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "Direct DNS follows routing rules too",
     ),
-    "directRulesRetargeted": m18,
+    "directRulesRetargeted": m17,
     "disableQuic": MessageLookupByLibrary.simpleMessage("Disable QUIC"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
       "Disable QUIC to mitigate specific network issues",
@@ -1498,8 +1495,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
       "Resolve a domain and compare DNS",
     ),
-    "dnsQueryFakeIpOff": m19,
-    "dnsQueryFakeIpOn": m20,
+    "dnsQueryFakeIpOff": m18,
+    "dnsQueryFakeIpOn": m19,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage(
       "in blacklist",
     ),
@@ -1519,7 +1516,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "not in whitelist",
     ),
     "dnsQueryHint": MessageLookupByLibrary.simpleMessage("Domain"),
-    "dnsQueryHostsHit": m21,
+    "dnsQueryHostsHit": m20,
     "dnsQueryNoRecords": MessageLookupByLibrary.simpleMessage("No records"),
     "dnsQueryNormalMode": MessageLookupByLibrary.simpleMessage(
       "Normal: will return the real IP, rules match by IP",
@@ -1544,8 +1541,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryViaDirectHosts": MessageLookupByLibrary.simpleMessage(
       "Final outbound DIRECT, connects to the Hosts address",
     ),
-    "dnsQueryViaProxy": m22,
-    "dnsQueryViaProxyHosts": m23,
+    "dnsQueryViaProxy": m21,
+    "dnsQueryViaProxyHosts": m22,
     "dnsQueryViaReject": MessageLookupByLibrary.simpleMessage(
       "Rejected by rules",
     ),
@@ -1563,7 +1560,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("Dual Ring"),
     "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
-      "On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device\'s mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy is attached to the VPN (VpnService) and only takes effect while the VPN runs. With the VPN off, that switch is just remembered and does nothing on its own.",
+      "On desktop, both on together is the normal default — a division of labour, not duplication.\n\nApps that honour the system proxy connect straight to this device\'s mixed port, so the core receives the full domain name. Apps that ignore the proxy (games, UDP, their own network stack) are caught by TUN at the IP layer. Loopback traffic back to the local port does not enter TUN, so nothing circles or gets handled twice.\n\nSystem proxy only: apps that ignore the proxy bypass the core and go direct — they leak. TUN only: it works, but loses the direct-domain path; domains can only be recovered from the fake-ip mapping or sniffing, so rule matching is a notch less precise.\n\nAndroid differs: the system proxy can only be handed to apps through a VPN service (VpnService). With system proxy on and VPN off, a route-less VPN service is established just to advertise the proxy — it captures no traffic (the VPN icon still shows); proxy-aware apps use the core and the rest leak direct, the same as system-proxy-only on desktop. Not supported below Android 10.",
     ),
     "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
       "TUN and system proxy: why both on",
@@ -1573,7 +1570,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "editRoute": MessageLookupByLibrary.simpleMessage("Edit route"),
     "editTunnel": MessageLookupByLibrary.simpleMessage("Edit Forwarding"),
     "editUser": MessageLookupByLibrary.simpleMessage("Edit User"),
-    "emptyTip": m24,
+    "emptyTip": m23,
     "enableOverride": MessageLookupByLibrary.simpleMessage("Enable Override"),
     "enableOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "Apply overrides before the core runs",
@@ -1604,7 +1601,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
       "Hide app from recent tasks list",
     ),
-    "existsTip": m25,
+    "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),
     "expand": MessageLookupByLibrary.simpleMessage("Standard"),
     "experimental": MessageLookupByLibrary.simpleMessage("Experimental"),
@@ -1622,7 +1619,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "External Controller",
     ),
     "externalControllerDesc": MessageLookupByLibrary.simpleMessage(
-      "Control core via online port",
+      "Off by default. When on, listens on 127.0.0.1 only and requires the secret below; other devices cannot connect.",
     ),
     "externalLink": MessageLookupByLibrary.simpleMessage("External Link"),
     "externalResources": MessageLookupByLibrary.simpleMessage(
@@ -1739,7 +1736,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Invalid format. Check the field against its hint, fix it, and try again.",
     ),
     "fourColumns": MessageLookupByLibrary.simpleMessage("4 Columns"),
-    "frontMissing": m26,
+    "frontMissing": m25,
     "frontProxy": MessageLookupByLibrary.simpleMessage("Front proxy"),
     "frontUdpUnsupported": MessageLookupByLibrary.simpleMessage(
       "The current front node does not support UDP. Please check the configuration.",
@@ -1777,7 +1774,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "The downloaded geo data failed verification and was discarded. Please try again.",
     ),
-    "geoItemUpdated": m27,
+    "geoItemUpdated": m26,
     "geoSyncAllDone": MessageLookupByLibrary.simpleMessage(
       "All geo data synced",
     ),
@@ -1847,7 +1844,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "globalDelayTesting": MessageLookupByLibrary.simpleMessage("Testing"),
     "go": MessageLookupByLibrary.simpleMessage("Go"),
     "goDownload": MessageLookupByLibrary.simpleMessage("Download Now"),
-    "groupNodeCount": m28,
+    "groupNodeCount": m27,
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
       "Matched from top to bottom, drag to reorder",
     ),
@@ -1859,7 +1856,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianHades": MessageLookupByLibrary.simpleMessage("Hades"),
     "guardianHermes": MessageLookupByLibrary.simpleMessage("Hermes"),
     "guardianKronos": MessageLookupByLibrary.simpleMessage("Kronos"),
-    "guardianLine": m29,
+    "guardianLine": m28,
     "guardianPoseidon": MessageLookupByLibrary.simpleMessage("Poseidon"),
     "guardianThemis": MessageLookupByLibrary.simpleMessage("Themis"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("Uranus"),
@@ -1869,12 +1866,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideAcademicTitle": MessageLookupByLibrary.simpleMessage(
       "Academic & Research Group",
-    ),
-    "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
-      "What: when the entry and the exit speak different protocols, a translation layer sits between them — outbound traffic is translated into a form the entry server understands, and replies are translated back, so both directions work with nothing for you to set up. Default: fully automatic. Pick an entry and an exit and it just works; the app chooses the carriage that fits the entry protocol (native UDP, XUDP, UoT and so on), and if one form fails it tries the next, then another entry, and remembers what worked. When to act: never, normally. Only if no node in the entry pool can carry UDP at all do you get a single notice; then pick an entry that supports UDP. Traffic never bypasses the entry to reach the exit directly. Exception: a self-built Cloudflare front (Workers/Pages entries do not forward UDP) paired with a WireGuard/IPv6 exit is unsupported, and translation cannot fix it; use an airport / native-UDP entry as the front, or pair the Cloudflare front with a TCP exit. Airport ws entries are not affected and still use the WARP relay automatically.",
-    ),
-    "guideChainMediatorTitle": MessageLookupByLibrary.simpleMessage(
-      "Chain Traffic Translation",
     ),
     "guideClearHealthBody": MessageLookupByLibrary.simpleMessage(
       "What: deletes every recorded sample and the local history file. Use it when you change subscription or simply want a clean slate. It does not affect nodes, settings or the current connection.",
@@ -1966,25 +1957,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "healthCheckTimeoutDesc": MessageLookupByLibrary.simpleMessage(
       "Node health check timeout",
     ),
-    "healthDeductionLine": m30,
+    "healthDeductionLine": m29,
     "healthDeductions": MessageLookupByLibrary.simpleMessage(
       "Where points were lost",
     ),
-    "healthGrade": m31,
+    "healthExcellent": MessageLookupByLibrary.simpleMessage("Excellent"),
+    "healthFair": MessageLookupByLibrary.simpleMessage("Fair"),
+    "healthGrade": m30,
     "healthInsufficient": MessageLookupByLibrary.simpleMessage(
       "Not enough data yet",
     ),
     "healthLatencyDim": MessageLookupByLibrary.simpleMessage("Typical latency"),
     "healthMedian": MessageLookupByLibrary.simpleMessage("Median delay"),
+    "healthPoor": MessageLookupByLibrary.simpleMessage("Poor"),
     "healthReachability": MessageLookupByLibrary.simpleMessage(
       "Current exit reachability",
     ),
-    "healthReachabilityLine": m32,
+    "healthReachabilityLine": m31,
     "healthReachabilityNone": MessageLookupByLibrary.simpleMessage(
       "No unlock check has produced a verdict for the current exit yet. This describes the exit at check time, not a single node.",
     ),
-    "healthSamples": m33,
+    "healthSamples": m32,
     "healthScore": MessageLookupByLibrary.simpleMessage("Health score"),
+    "healthScored": m33,
+    "healthSettings": MessageLookupByLibrary.simpleMessage("Health settings"),
     "healthSort": MessageLookupByLibrary.simpleMessage("Sort by Health"),
     "healthStability": MessageLookupByLibrary.simpleMessage("Stability"),
     "healthThroughputNote": MessageLookupByLibrary.simpleMessage(
@@ -3335,6 +3331,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to reset?",
     ),
+    "resizeTile": MessageLookupByLibrary.simpleMessage("Resize tile"),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("Bundled"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("Channel"),
     "resources": MessageLookupByLibrary.simpleMessage("External Resources"),
@@ -3733,8 +3730,80 @@ class MessageLookup extends MessageLookupByLibrary {
     "scriptFileEmpty": MessageLookupByLibrary.simpleMessage(
       "The selected script file is empty; nothing was imported.",
     ),
+    "scriptOptAcademic": MessageLookupByLibrary.simpleMessage(
+      "Academic and research",
+    ),
+    "scriptOptAddAllNodes": MessageLookupByLibrary.simpleMessage(
+      "Add all nodes to routing groups",
+    ),
+    "scriptOptAllowDirectQuic": MessageLookupByLibrary.simpleMessage(
+      "Allow direct QUIC",
+    ),
+    "scriptOptAutoSelect": MessageLookupByLibrary.simpleMessage("Auto select"),
+    "scriptOptBlockForeignQuic": MessageLookupByLibrary.simpleMessage(
+      "Block foreign QUIC",
+    ),
+    "scriptOptBlockWebRtc": MessageLookupByLibrary.simpleMessage(
+      "Block WebRTC",
+    ),
+    "scriptOptFailover": MessageLookupByLibrary.simpleMessage("Failover"),
+    "scriptOptFilterHighMultiplier": MessageLookupByLibrary.simpleMessage(
+      "Filter high-multiplier nodes",
+    ),
+    "scriptOptFilterLowMultiplier": MessageLookupByLibrary.simpleMessage(
+      "Filter low-multiplier nodes",
+    ),
+    "scriptOptFilterNonRegion": MessageLookupByLibrary.simpleMessage(
+      "Filter non-region nodes",
+    ),
+    "scriptOptForceTun": MessageLookupByLibrary.simpleMessage("Force TUN"),
+    "scriptOptHideRegionManualGroups": MessageLookupByLibrary.simpleMessage(
+      "Hide region manual-select groups",
+    ),
+    "scriptOptHighLowMultiplierGroups": MessageLookupByLibrary.simpleMessage(
+      "Generate high/low multiplier groups",
+    ),
+    "scriptOptLoadBalance": MessageLookupByLibrary.simpleMessage(
+      "Load balance",
+    ),
+    "scriptOptManualSelect": MessageLookupByLibrary.simpleMessage(
+      "Manual select",
+    ),
+    "scriptOptMinimalCnGlobal": MessageLookupByLibrary.simpleMessage(
+      "Minimal domestic/global routing",
+    ),
+    "scriptOptMinimalMode": MessageLookupByLibrary.simpleMessage(
+      "Minimal mode",
+    ),
+    "scriptOptMultiplierGroups": MessageLookupByLibrary.simpleMessage(
+      "Generate multiplier groups",
+    ),
+    "scriptOptPreferCnDns": MessageLookupByLibrary.simpleMessage(
+      "Prefer domestic DNS acceleration",
+    ),
+    "scriptOptPreferIpv6Nodes": MessageLookupByLibrary.simpleMessage(
+      "Prefer IPv6 nodes",
+    ),
+    "scriptOptProxyIpv4First": MessageLookupByLibrary.simpleMessage(
+      "Proxy prefers IPv4",
+    ),
+    "scriptOptProxyIpv6First": MessageLookupByLibrary.simpleMessage(
+      "Proxy prefers IPv6",
+    ),
+    "scriptOptRegionAutoGroups": MessageLookupByLibrary.simpleMessage(
+      "Generate region auto-select groups",
+    ),
+    "scriptOptRemoteTools": MessageLookupByLibrary.simpleMessage(
+      "Remote-control tools",
+    ),
+    "scriptOptResidentialGroups": MessageLookupByLibrary.simpleMessage(
+      "Generate residential-node groups",
+    ),
     "scriptOtherOptions": MessageLookupByLibrary.simpleMessage(
       "Other Settings",
+    ),
+    "scriptPermissionDesc": MessageLookupByLibrary.simpleMessage(
+      "A script runs only for profiles you assign it to (none by default). It can read and rewrite that profile\'s whole configuration, including node credentials, but has no network or file access. Only assign scripts you trust.",
     ),
     "search": MessageLookupByLibrary.simpleMessage("Search"),
     "searchIcons": MessageLookupByLibrary.simpleMessage("Search icons"),
@@ -3785,6 +3854,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
       "Only show outside the “Tools” page",
     ),
+    "sidebarToggle": MessageLookupByLibrary.simpleMessage("Toggle sidebar"),
     "silentLaunch": MessageLookupByLibrary.simpleMessage("Silent Launch"),
     "silentLaunchDesc": MessageLookupByLibrary.simpleMessage(
       "Start in the background",
@@ -4621,9 +4691,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggle": MessageLookupByLibrary.simpleMessage("Toggle"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("Tonal Spot"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("Max 5 rules allowed"),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "Add your own routing rule, all on one page",
+    ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage(
+      "Add a routing rule",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("Clear history"),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "Which rule a domain hits, and its exit",
+    ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "Rule and exit for a domain",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
       "Measure download, upload and latency",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "Download, upload, latency",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("Toolbox"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage(
@@ -4917,7 +5002,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "On with VPN by default",
     ),
     "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
-      "On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device\'s mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nIt only takes effect while the VPN is running (Android 10+). If the VPN is off, this switch is just remembered and does nothing on its own, unlike the desktop system proxy which works without TUN. Changing it while running needs a VPN restart to apply.",
+      "On a phone, VPN and system proxy on together is the normal default — they are not alternatives.\n\nVPN routes app traffic into the core. System proxy additionally attaches an HTTP proxy (this device\'s mixed port) to the VPN, so apps that read the system HTTP proxy hand their requests to the core that way; apps may ignore it, and those still go through the VPN. Turning it off does not turn the VPN off — traffic still follows the VPN and its rules.\n\nAndroid 10+ only. With the VPN off and system proxy on, a route-less VPN service advertises the proxy without capturing traffic (the VPN icon still shows): proxy-aware apps use the core, the rest go direct. Changing it while running needs a restart to apply.",
     ),
     "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
       "System proxy on Android",
@@ -4955,6 +5040,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "whitelist": MessageLookupByLibrary.simpleMessage("Whitelist"),
     "whitelistMode": MessageLookupByLibrary.simpleMessage("Whitelist Mode"),
+    "windowMaximize": MessageLookupByLibrary.simpleMessage("Maximize window"),
+    "windowMinimize": MessageLookupByLibrary.simpleMessage("Minimize window"),
+    "windowPin": MessageLookupByLibrary.simpleMessage("Pin window on top"),
+    "windowRestore": MessageLookupByLibrary.simpleMessage("Restore window"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("Write to System"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Requires administrator privileges",

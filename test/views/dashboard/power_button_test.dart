@@ -1,6 +1,7 @@
 // Start-card mark (2026-12-23 user ruling, replacing
-// the four-colour cross): four rounded squares inside
-// an outer ring, in the tray icon's three-state
+// the four-colour cross; outer ring removed
+// 2026-12-25): four rounded squares alone, in the
+// tray icon's three-state
 // language — disabled white, enabled in the mark's
 // own colours, weak network flashing own/white every
 // 600ms. The well's five honest states render at the
@@ -76,36 +77,39 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       final size = tester.getSize(find.byType(PowerButtonWell));
       expect(size, const Size(84, 84));
-      // The mark spans the well: ring at the rim,
-      // squares grid at 56% inside it (shrunk
-      // 2026-12-24: the squares read too big).
+      // The mark spans the well with no outer ring:
+      // squares grid at 76% of the seat, a 12%
+      // margin each side (2026-12-25).
       final mark = tester.getSize(
         find.byWidgetPredicate(
           (w) => w is CustomPaint && w.painter is StartSquaresPainter,
         ),
       );
       expect(mark.width, closeTo(84, 0.01));
-      expect(StartSquaresPainter.gridRatio, 0.56);
-      expect(StartSquaresPainter.ringRatio, 0.045);
+      expect(StartSquaresPainter.gridRatio, 0.76);
+      expect(StartSquaresPainter.gapRatio, 0.08);
       expect(find.byIcon(Icons.power_settings_new), findsNothing);
       final painter = painterOf(tester);
       switch (state) {
         case PowerButtonState.connected:
-          // Enabled: own colours, accent ring.
+          // Enabled: own colours.
           expect(painter.colors, StartSquaresMark.colors);
-          expect(painter.ringColor, const Color(0xFFB7C94A));
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.idle:
-          // Disabled: white squares, white ring.
+          // Disabled: white squares.
           expect(painter.colors, everyElement(StartSquaresMark.white));
-          expect(painter.ringColor, StartSquaresMark.white);
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.failed:
+          // White squares; the red signal is the
+          // glow and shake now that no ring carries it.
           expect(painter.colors, everyElement(StartSquaresMark.white));
-          expect(painter.ringColor, const Color(0xFFE5484D));
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.stopping:
-          expect(painter.colors, everyElement(StartSquaresMark.white));
+          // Disabled white dimmed to half.
+          expect(
+            painter.colors,
+            everyElement(StartSquaresMark.white.withValues(alpha: 0.55)),
+          );
           expect(painter.lifts, everyElement(0));
         case PowerButtonState.starting:
           // Mid-hop: blocks are tinted toward full
@@ -186,11 +190,9 @@ void main() {
       _well(PowerButtonState.connected, weakNetwork: true),
     );
     expect(painterOf(tester).colors, StartSquaresMark.colors);
-    expect(painterOf(tester).ringColor, const Color(0xFFB7C94A));
-    // 600ms: white phase, ring included (tray icon).
+    // 600ms: white phase (tray icon cadence).
     await tester.pump(const Duration(milliseconds: 600));
     expect(painterOf(tester).colors, everyElement(StartSquaresMark.white));
-    expect(painterOf(tester).ringColor, StartSquaresMark.white);
     // Next beat restores the enabled face.
     await tester.pump(const Duration(milliseconds: 600));
     expect(painterOf(tester).colors, StartSquaresMark.colors);
@@ -206,7 +208,6 @@ void main() {
     // left running: disabled stays steady white.
     await tester.pumpAndSettle();
     expect(painterOf(tester).colors, everyElement(StartSquaresMark.white));
-    expect(painterOf(tester).ringColor, StartSquaresMark.white);
   });
 
   testWidgets('reduced motion stills the weak flash at full colour', (
@@ -219,7 +220,7 @@ void main() {
     expect(painterOf(tester).colors, StartSquaresMark.colors);
   });
 
-  testWidgets('morphology: ring at rim, four squares, empty cross gap', (
+  testWidgets('morphology: no outer ring, four squares, empty cross gap', (
     tester,
   ) async {
     final key = GlobalKey();
@@ -235,7 +236,6 @@ void main() {
                 painter: const StartSquaresPainter(
                   colors: StartSquaresMark.colors,
                   lifts: [0, 0, 0, 0],
-                  ringColor: Color(0xFFB7C94A),
                 ),
               ),
             ),
@@ -260,18 +260,23 @@ void main() {
       );
     }
 
-    // Ring stroke (4.5% of 200 = 9) at the top rim.
-    expect(pixelAt(100, 4), const Color(0xFFB7C94A), reason: 'outer ring');
-    // Square centres: grid 136 across centred, cell 61,
-    // gap 14 — centres at 62.5 / 137.5.
-    expect(pixelAt(62.5, 62.5), StartSquaresMark.colors[0], reason: 'TL');
-    expect(pixelAt(137.5, 62.5), StartSquaresMark.colors[1], reason: 'TR');
-    expect(pixelAt(137.5, 137.5), StartSquaresMark.colors[2], reason: 'BR');
-    expect(pixelAt(62.5, 137.5), StartSquaresMark.colors[3], reason: 'BL');
-    // Cross gap and the margin inside the ring stay empty.
-    expect(pixelAt(100, 100).a, 0, reason: 'centre gap');
-    expect(pixelAt(100, 22).a, 0, reason: 'ring margin');
-    expect(pixelAt(6, 6).a, 0, reason: 'outside ring');
+    // No outer ring and no disc: the whole rim and
+    // the 12% margin around the grid stay empty.
+    expect(pixelAt(100, 4).a, 0, reason: 'top rim, no ring');
+    expect(pixelAt(4, 100).a, 0, reason: 'left rim, no ring');
+    expect(pixelAt(196, 100).a, 0, reason: 'right rim, no ring');
+    expect(pixelAt(100, 196).a, 0, reason: 'bottom rim, no ring');
+    expect(pixelAt(100, 12).a, 0, reason: 'top margin');
+    expect(pixelAt(6, 6).a, 0, reason: 'corner');
+    // Square centres: grid 152 across centred (24
+    // margin), cell 68, gap 16 — centres at 58 / 142.
+    expect(pixelAt(58, 58), StartSquaresMark.colors[0], reason: 'TL');
+    expect(pixelAt(142, 58), StartSquaresMark.colors[1], reason: 'TR');
+    expect(pixelAt(142, 142), StartSquaresMark.colors[2], reason: 'BR');
+    expect(pixelAt(58, 142), StartSquaresMark.colors[3], reason: 'BL');
+    // Cross gap stays empty but for the squares'
+    // own soft shadow bleeding a little into it.
+    expect(pixelAt(100, 100).a, lessThan(0.15), reason: 'centre gap');
   });
 
   for (final brightness in Brightness.values) {

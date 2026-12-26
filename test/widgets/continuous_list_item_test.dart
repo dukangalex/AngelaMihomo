@@ -35,8 +35,8 @@ class _ReferenceItem extends StatelessWidget {
         // this replica used to mirror was retired with the fallback).
         color: PorcelainSurface.fillFor(colorScheme.brightness),
         borderRadius: BorderRadius.vertical(
-          top: isFirst ? const Radius.circular(20) : Radius.zero,
-          bottom: isLast ? const Radius.circular(20) : Radius.zero,
+          top: isFirst ? const Radius.circular(16) : Radius.zero,
+          bottom: isLast ? const Radius.circular(16) : Radius.zero,
         ),
       ),
       clipBehavior: Clip.antiAlias,

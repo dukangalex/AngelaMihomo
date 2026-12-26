@@ -23,6 +23,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'add_profile.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
+import 'scripts.dart';
 
 /// T647 m7: the card's age text — content-update age, plus
 /// "Checked: AGE" when the last successful check is not the
@@ -403,12 +404,28 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           onPressed: _updateProfiles,
           tooltip: appLocalizations.syncAll,
         ),
-      // T377 (unique-entry rule): the app-bar script button is
-      // deleted — the override scripts' one entry is the hub
-      // data cabin's script row. The button's script-mode tint
-      // was the entry icon's own coloring, not a separate
-      // display; script state stays visible in the scripts
-      // view and on managed profiles themselves.
+      // Override-script entry on the config page (user
+      // ruling 2026-12-24, superseding the T377
+      // unique-entry deletion): the scripts live with
+      // the profiles they override, one tap from the
+      // config page's app bar.
+      if (!_showNodes)
+        IconButton(
+          onPressed: () {
+            showExtend(
+              context,
+              builder: (_, type) {
+                return AdaptiveSheetScaffold(
+                  type: type,
+                  body: const ScriptsView(),
+                  title: appLocalizations.script,
+                );
+              },
+            );
+          },
+          tooltip: appLocalizations.script,
+          icon: const Icon(Icons.terminal_outlined),
+        ),
       IconButton(
         onPressed: () {
           if (_showNodes) {
@@ -579,7 +596,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
 
 /// T373: single-line width of [text] at [style] under the
 /// ambient text scaler — the measured basis for the rows'
-/// one-line / two-line decision (never a character-count
+/// one-line / full-wrap decision (never a character-count
 /// guess). With [emoji], the string is measured through
 /// [EmojiText.buildSpans] so emoji segments price at their
 /// emoji-font width, exactly as the name renders.
@@ -616,7 +633,7 @@ double _badgePillWidth(
 }) {
   const badgeStyle = TextStyle(
     fontSize: StarRailType.microLabelSize,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     height: 1.2,
   );
   return 16 + iconWidth + _textWidth(context, label, badgeStyle);
@@ -883,7 +900,7 @@ class _ProfileItemState extends State<ProfileItem> {
               tokens?.error ?? context.colorScheme.error,
           };
 
-    // T373: the same measured one-line / two-line rule as the
+    // T373: the same measured one-line / full-wrap rule as the
     // spine row (see _buildSpineLayout) — this row is the same
     // construction (name + badges + trailing reading competing
     // for one line), so it takes the same disposition: when the
@@ -947,12 +964,11 @@ class _ProfileItemState extends State<ProfileItem> {
               Flexible(
                 // Full-display rule: the name shrinks
                 // elastically instead of ellipsising.
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: TooltipText(
-                    text: EmojiText(name, style: nameStyle, maxLines: 1),
-                  ),
+                child: ShrinkWrapText(
+                  name,
+                  style: nameStyle,
+                  builder: (style, wrapped) =>
+                      TooltipText(text: EmojiText(name, style: style, maxLines: 1)),
                 ),
               ),
               for (final badge in badges) ...[const SizedBox(width: 8), badge],
@@ -964,17 +980,11 @@ class _ProfileItemState extends State<ProfileItem> {
                 ),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: TooltipText(
-                      text: Text(
-                        subtitleText,
-                        style: subtitleStyle,
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
-                    ),
+                  child: ShrinkWrapText(
+                    subtitleText,
+                    style: subtitleStyle,
+                    builder: (style, wrapped) =>
+                        TooltipText(text: Text(subtitleText, style: style, maxLines: 1)),
                   ),
                 ),
               ],
@@ -1029,8 +1039,7 @@ class _ProfileItemState extends State<ProfileItem> {
             if (mergedInto != null) appLocalizations.merged,
         ].join(' · '),
         style: style,
-        // T492: the summary line gets two lines in full.
-        maxLines: 2,
+        // T492: the summary line gets full wrap, no cap.
       );
     }
     final failures = bundle.failures.length;
@@ -1053,8 +1062,7 @@ class _ProfileItemState extends State<ProfileItem> {
         ],
       ),
       style: style,
-      // T492: the bundle summary gets two lines in full.
-      maxLines: 2,
+      // T492: the bundle summary gets full wrap, no cap.
     );
     if (onToggleExpanded == null) return summary;
     return Padding(padding: const EdgeInsets.only(right: 28), child: summary);
@@ -1114,7 +1122,6 @@ class _ProfileItemState extends State<ProfileItem> {
       name,
       // T492: provider names in the usage breakdown get two
       // lines in full.
-      maxLines: 2,
       style: context.textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w600,
       ),
@@ -1246,18 +1253,11 @@ class _ProfileItemState extends State<ProfileItem> {
             children: [
               _buildProviderName(context, usage.key),
               const SizedBox(height: 1),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  compact
-                      ? TrafficValue(
-                          value: info.upload + info.download,
-                        ).shortShow
-                      : _compactTrafficText(info),
-                  maxLines: 1,
-                  style: _providerTrafficStyle(context, info),
-                ),
+              ShrinkWrapText(
+                compact
+                    ? TrafficValue(value: info.upload + info.download).shortShow
+                    : _compactTrafficText(info),
+                style: _providerTrafficStyle(context, info),
               ),
             ],
           ),
@@ -1472,18 +1472,10 @@ class _ProfileItemState extends State<ProfileItem> {
                   // Full-display rule: the no-usage label shrinks
                   // elastically instead of ellipsising, so long
                   // locales (fa/ru) stay fully readable.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      appLocalizations.noUsageData,
-                      // T543: a state the user reads — secondary tier.
-                      style: context.textTheme.labelSmall?.copyWith(
-                        height: 1.0,
-                      ),
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
+                  child: ShrinkWrapText(
+                    appLocalizations.noUsageData,
+                    // T543: a state the user reads — secondary tier.
+                    style: context.textTheme.labelSmall?.copyWith(height: 1.0),
                   ),
                 ),
         ),
@@ -1798,7 +1790,7 @@ class _ProfileItemState extends State<ProfileItem> {
                   centerChild: Text(
                     percentText,
                     style: context.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -1997,7 +1989,7 @@ class _ProfileItemState extends State<ProfileItem> {
       fontWeight: FontWeight.w600,
     );
     final expiryStyle = context.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       color: expiry?.color,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
@@ -2036,8 +2028,7 @@ class _ProfileItemState extends State<ProfileItem> {
           subline,
           // T543: bundle summary / state — secondary tier.
           style: context.textTheme.labelSmall,
-          // T492: below-name lines get two lines in full.
-          maxLines: 2,
+          // T492: below-name lines get full wrap, no cap.
         ),
       ],
       if (failures > 0) ...[
@@ -2047,13 +2038,22 @@ class _ProfileItemState extends State<ProfileItem> {
           style: context.textTheme.labelSmall?.copyWith(
             color: context.colorScheme.error,
           ),
-          maxLines: 2,
         ),
       ],
     ];
 
+    // Equal-size profile cards (user ruling 2026-12-25):
+    // every spine card seats the same compact height;
+    // extra lines (subline/failures) may grow past it,
+    // never clip. The current profile's chart card keeps
+    // its expanded form and actions.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: const BoxConstraints(minHeight: 68),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      // No alignment: an aligned Container expands to
+      // any bounded parent height (600 in the bench,
+      // combined28 regression); minHeight alone seats
+      // the equal compact height.
       child: LayoutBuilder(
         builder: (context, constraints) {
           // The one-line need, measured: spine bar + gap, the
@@ -2084,7 +2084,7 @@ class _ProfileItemState extends State<ProfileItem> {
                       context,
                       '${(((1 - (usage.ratio ?? 0)).clamp(0.0, 1.0)) * 100).round()}%',
                       context.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     );
@@ -2119,15 +2119,11 @@ class _ProfileItemState extends State<ProfileItem> {
                             // elastically, never ellipsise
                             // (same form as the main card
                             // name row).
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: TooltipText(
-                                text: EmojiText(
-                                  name,
-                                  style: nameStyle,
-                                  maxLines: 1,
-                                ),
+                            child: ShrinkWrapText(
+                              name,
+                              style: nameStyle,
+                              builder: (style, wrapped) => TooltipText(
+                                text: EmojiText(name, style: style, maxLines: 1),
                               ),
                             ),
                           ),
@@ -2151,16 +2147,10 @@ class _ProfileItemState extends State<ProfileItem> {
                 const SizedBox(width: 12),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 96),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      expiryText,
-                      maxLines: 1,
-                      softWrap: false,
-                      textAlign: TextAlign.right,
-                      style: expiryStyle,
-                    ),
+                  child: ShrinkWrapText(
+                    expiryText,
+                    textAlign: TextAlign.right,
+                    style: expiryStyle,
                   ),
                 ),
                 trailing,
@@ -2230,6 +2220,7 @@ class _ProfileItemState extends State<ProfileItem> {
         ),
         if (onToggleExpanded != null) _buildExpandButton(size: 24),
         IconButton(
+          tooltip: appLocalizations.more,
           onPressed: () => _showTVMenu(context),
           icon: const Icon(Icons.more_vert),
         ),
@@ -2377,7 +2368,7 @@ class _CurrentProfileBadge extends StatelessWidget {
         style: TextStyle(
           color: colorScheme.onPrimary,
           fontSize: StarRailType.microLabelSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           height: 1.2,
         ),
       ),
@@ -2406,7 +2397,7 @@ class _ManagedProfileBadge extends StatelessWidget {
         style: TextStyle(
           color: colorScheme.onSurfaceVariant,
           fontSize: StarRailType.microLabelSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           height: 1.2,
         ),
       ),
@@ -2447,7 +2438,7 @@ class _ChainProfileBadge extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: StarRailType.microLabelSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               height: 1.2,
             ),
           ),
@@ -2510,6 +2501,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
       type: widget.type,
       actions: [
         IconButton(
+          tooltip: appLocalizations.save,
           onPressed: () {
             Navigator.of(context).pop();
             globalState.appController.setProfiles(profiles);
@@ -2613,6 +2605,7 @@ class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
       type: widget.type,
       actions: [
         IconButton(
+          tooltip: appLocalizations.save,
           onPressed: () {
             Navigator.of(context).pop();
             globalState.appController.setNodes(nodes);

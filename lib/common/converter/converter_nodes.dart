@@ -1308,6 +1308,32 @@ ConvNode? parseUri(String line) {
       if (ka > 0) node['persistent-keepalive'] = ka;
       return wgNormalize(node);
     }
+    if (scheme == 'naive') {
+      // naive://user:pass@host:port?sni=&udp=1#name — the
+      // kernel ships a naive outbound (adapter/outbound/
+      // naive.go); the converter simply never parsed the
+      // share link, so such nodes silently vanished (c31).
+      final node = <String, dynamic>{
+        'name': name,
+        'type': 'naive',
+        'server': host,
+        'port': portOr(443),
+      };
+      if (user.isNotEmpty) node['username'] = user;
+      if (u.password.isNotEmpty) {
+        node['password'] = safeDecode(u.password);
+      }
+      final sni = q1(q, 'sni');
+      if (sni != null) node['sni'] = sni;
+      final proto = q1(q, 'protocol');
+      if (proto != null) node['protocol'] = proto;
+      if (q1(q, 'udp') == '1' || q1(q, 'udp') == 'true') {
+        node['udp'] = true;
+      }
+      final ic = intOr(q1(q, 'insecure-concurrency'), 0);
+      if (ic > 0) node['insecure-concurrency'] = ic;
+      return node;
+    }
     if (scheme == 'http' || scheme == 'https') {
       // Only the strict endpoint shape counts (explicit
       // port, no path, no query); anything else is a

@@ -340,12 +340,12 @@ void main() {
     // below the glow sheen's 55% fade, above the interlock
     // tabs of the row below (which paint over the hero's
     // bottom band and would double the composite there).
-    // Start-card shell band below the cabin inset
-    // (hub 0..146, cabin 64..136): the shell's own
-    // main-tier fill, clear of every control.
+    // Start-card shell band below the mode cabin
+    // inset (hub 0..172, cabin 126..164): the
+    // shell's own main-tier fill, clear of controls.
     final hero = await _showThrough(
       tester,
-      designY: 141,
+      designY: 168,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -414,7 +414,7 @@ void main() {
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 141,
+      designY: 168,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -433,7 +433,7 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 141,
+      designY: 168,
       fromX: 150,
       toX: 230,
       brightness: Brightness.light,

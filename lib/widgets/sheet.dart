@@ -11,6 +11,7 @@ import 'pop_scope.dart';
 import 'scaffold.dart';
 import 'side_sheet.dart';
 import 'text.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 @immutable
 class SheetProps {
@@ -482,66 +483,77 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     final dismissTravel = initialHeight > 0
         ? initialHeight + insets
         : screenHeight * 0.58;
-    final header = GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final header = Semantics(
+      button: true,
+      label: widget.title,
       onTap: expandable && travel > 0 ? _toggle : null,
-      onVerticalDragStart: (details) {
-        _dismissController.stop();
-        _dragStartY = details.globalPosition.dy;
-        _dragStartValue = _controller.value;
-        _dragStartDismiss = _dismissController.value;
-      },
-      onVerticalDragUpdate: (details) {
-        final dy = details.globalPosition.dy - _dragStartY;
-        final rest =
-            _dragStartValue * expandTravel - _dragStartDismiss * dismissTravel;
-        final position = rest - dy;
-        if (position >= 0) {
-          _dismissController.value = 0;
-          if (expandTravel > 0) {
-            _controller.value = (position / expandTravel).clamp(0.0, 1.0);
-          }
-        } else {
-          if (expandTravel > 0) _controller.value = 0;
-          _dismissController.value = (-position / dismissTravel).clamp(
-            0.0,
-            1.0,
-          );
-        }
-      },
-      onVerticalDragEnd: (details) {
-        final vy = details.velocity.pixelsPerSecond.dy;
-        if (_dismissController.value > 0) {
-          _settleDismiss(dismissTravel, velocityY: vy);
-        } else if (vy < -250) {
-          if (expandTravel > 0) _expand();
-        } else if (vy > 250) {
-          if (_dragStartValue > 0.5) {
-            _collapse();
-          } else {
-            Navigator.of(context).pop();
-          }
-        } else if (expandTravel > 0) {
-          _controller.value >= 0.4 ? _expand() : _collapse();
-        }
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Container(
-              alignment: Alignment.center,
-              height: 4,
-              width: 32,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(2),
-                color: context.colorScheme.onSurfaceVariant,
-              ),
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: expandable && travel > 0 ? _toggle : null,
+            onVerticalDragStart: (details) {
+              _dismissController.stop();
+              _dragStartY = details.globalPosition.dy;
+              _dragStartValue = _controller.value;
+              _dragStartDismiss = _dismissController.value;
+            },
+            onVerticalDragUpdate: (details) {
+              final dy = details.globalPosition.dy - _dragStartY;
+              final rest =
+                  _dragStartValue * expandTravel -
+                  _dragStartDismiss * dismissTravel;
+              final position = rest - dy;
+              if (position >= 0) {
+                _dismissController.value = 0;
+                if (expandTravel > 0) {
+                  _controller.value = (position / expandTravel).clamp(0.0, 1.0);
+                }
+              } else {
+                if (expandTravel > 0) _controller.value = 0;
+                _dismissController.value = (-position / dismissTravel).clamp(
+                  0.0,
+                  1.0,
+                );
+              }
+            },
+            onVerticalDragEnd: (details) {
+              final vy = details.velocity.pixelsPerSecond.dy;
+              if (_dismissController.value > 0) {
+                _settleDismiss(dismissTravel, velocityY: vy);
+              } else if (vy < -250) {
+                if (expandTravel > 0) _expand();
+              } else if (vy > 250) {
+                if (_dragStartValue > 0.5) {
+                  _collapse();
+                } else {
+                  Navigator.of(context).pop();
+                }
+              } else if (expandTravel > 0) {
+                _controller.value >= 0.4 ? _expand() : _collapse();
+              }
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 16),
+                  child: Container(
+                    alignment: Alignment.center,
+                    height: 4,
+                    width: 32,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(2),
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                appBar,
+              ],
             ),
           ),
-          appBar,
-        ],
+        ),
       ),
     );
 

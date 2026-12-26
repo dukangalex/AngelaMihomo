@@ -46,20 +46,22 @@ void main() {
     // Representative-colour edition (2026-12-14): sagittarius
     // is royal purple — gentle L27% background, module shade
     // stepped down from it, accent from the representative hue.
+    // 2026-12-25 comfort pass lifted the accent/selected
+    // lightness +2.5pt and the inset step +1.4pt (hue kept).
     final sag = resolveZodiacTheme('sagittarius');
     expect(sag.nameZh, '射手座·皇家紫');
-    expect(sag.dark.primary, const Color(0xFFA990CA));
+    expect(sag.dark.primary, const Color(0xFFB099CE));
     expect(sag.dark.secondary, const Color(0xFFBE91CA));
     expect(sag.dark.backgroundBase, const Color(0xFF4D3F59));
     expect(sag.dark.surface, const Color(0xFF2C252E));
-    expect(sag.dark.surfaceVariant, const Color(0xFF382E3E));
+    expect(sag.dark.surfaceVariant, const Color(0xFF3C3142));
     expect(sag.dark.selected.isGradient, isFalse);
-    expect(sag.dark.selected.firstColor, const Color(0xFFA28CCF));
+    expect(sag.dark.selected.firstColor, const Color(0xFFA995D3));
     expect(sag.dark.hero.stops, [
-      const Color(0xFFA28CCF),
+      const Color(0xFFA995D3),
       const Color(0xFFBE91CA),
     ]);
-    expect(sag.dark.glow, const Color(0x6AA28CCF));
+    expect(sag.dark.glow, const Color(0x6AA995D3));
     expect(sag.dark.glows, hasLength(2));
     expect(sag.dark.navBar, const Color(0xFF4D3F59));
   });
@@ -78,7 +80,7 @@ void main() {
     expect(scheme.secondary, sag.dark.secondary);
     expect(scheme.error, sag.dark.error);
     expect(scheme.onSurface, sag.dark.textPrimary);
-    expect(scheme.onSurfaceVariant, sag.dark.textSecondary);
+    expect(scheme.onSurfaceVariant, Color.lerp(sag.dark.textSecondary, scheme.surface, 0.22));
     // Dark only (2026-12-17 ruling): whichever slot asks, the
     // dark variant answers.
     expect(scheme.brightness, Brightness.dark);
@@ -108,7 +110,7 @@ void main() {
       resolveZodiacTheme('aries'),
       Brightness.dark,
     );
-    expect(aries.navSelected, const Color(0xFFD79287));
+    expect(aries.navSelected, const Color(0xFFDA9B91));
   });
 
   test('delay colors come from the variant tiers', () {

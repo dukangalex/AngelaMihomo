@@ -8,6 +8,7 @@ import 'package:angelamihomo/widgets/text.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 const _lightShadows = [
   BoxShadow(color: Color(0x0F000000), offset: Offset(0, 1), blurRadius: 2),
@@ -51,6 +52,10 @@ class _ToastEntry {
 
   final DateTime createdAt = DateTime.now();
 
+  /// Arrival sequence for the attention queue's
+  /// stable tie-break (Alma mechanism 1).
+  int seq = 0;
+
   _ToastEntry(this.message, this.kind, {this.detail})
     : remaining = message.duration;
 
@@ -85,7 +90,42 @@ class MessageManager extends StatefulWidget {
 }
 
 class MessageManagerState extends State<MessageManager> {
+  /// Kept in attention order (Alma mechanism 1,
+  /// combined31): the LAST entry is the front of
+  /// the stack and is always the item that most
+  /// needs the user — an error waiting on action
+  /// outranks a later success/info notice, which
+  /// tucks behind instead of burying it. Only the
+  /// front countdown runs, so the urgent item is
+  /// also the one that stays until dealt with.
   final List<_ToastEntry> _entries = [];
+  int _nextSeq = 0;
+
+  AttentionTier _tierOf(_ToastEntry entry) => switch (entry.kind) {
+    ToastKind.error => AttentionTier.actionRequired,
+    ToastKind.loading => AttentionTier.inProgress,
+    ToastKind.info => AttentionTier.info,
+    ToastKind.success => AttentionTier.done,
+  };
+
+  /// Re-sort in place into attention order (front =
+  /// last = most urgent). Inside one tier the newest
+  /// notice is the front, exactly as the stack behaved
+  /// before the attention queue (only a more urgent
+  /// tier jumps the line), hence the negated arrival
+  /// order. Call inside setState.
+  void _resortByAttention() {
+    final sorted = sortByAttention<_ToastEntry>(
+      _entries,
+      tierOf: _tierOf,
+      hasActionOf: (e) => e.message.onAction != null,
+      arrivalOrderOf: (e) => -e.seq,
+    );
+    _entries
+      ..clear()
+      ..addAll(sorted.reversed);
+  }
+
   final Map<String, double> _heights = {};
   bool _expanded = false;
 
@@ -122,7 +162,9 @@ class MessageManagerState extends State<MessageManager> {
         _entries.remove(duplicate);
         duplicate.remaining = duplicate.message.duration;
         duplicate.exiting = false;
+        duplicate.seq = _nextSeq++;
         _entries.add(duplicate);
+        _resortByAttention();
         _expanded = false;
       });
       _ensureTicker();
@@ -141,8 +183,10 @@ class MessageManagerState extends State<MessageManager> {
       kind,
       detail: detail,
     );
+    entry.seq = _nextSeq++;
     setState(() {
       _entries.add(entry);
+      _resortByAttention();
       _expanded = false;
     });
     _ensureTicker();
@@ -161,8 +205,9 @@ class MessageManagerState extends State<MessageManager> {
             duration: const Duration(milliseconds: 4500),
           ),
           ToastKind.loading,
-        ),
+        )..seq = _nextSeq++,
       );
+      _resortByAttention();
       _expanded = false;
     });
     _ensureTicker();
@@ -187,6 +232,10 @@ class MessageManagerState extends State<MessageManager> {
       }
       if (detail != null) entry.detail = detail;
       entry.remaining = entry.message.duration;
+      // A loading toast resolving into an error is
+      // now the item needing the user: it takes the
+      // front instead of expiring behind a success.
+      _resortByAttention();
     });
   }
 
@@ -592,8 +641,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                 },
                                 style: TextButton.styleFrom(
                                   minimumSize: const Size(0, 32),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
+                                  tapTargetSize: MaterialTapTargetSize.padded,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 11,
                                   ),
@@ -601,9 +649,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                   backgroundColor:
                                       colorScheme.surfaceContainerHighest,
                                   textStyle: context.textTheme.labelLarge
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(10),
                                   ),
@@ -611,16 +657,21 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                 child: Text(entry.message.actionLabel!),
                               ),
                             ],
-                            IconButton(
-                              onPressed: widget.onClose,
-                              iconSize: 14,
-                              constraints: const BoxConstraints(
-                                minWidth: 30,
-                                minHeight: 30,
+                            ExpandedHitArea(
+                              child: IconButton(
+                                onPressed: widget.onClose,
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).closeButtonLabel,
+                                iconSize: 14,
+                                constraints: const BoxConstraints(
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                ),
+                                padding: EdgeInsets.zero,
+                                color: colorScheme.onSurfaceVariant,
+                                icon: const Icon(Icons.close),
                               ),
-                              padding: EdgeInsets.zero,
-                              color: colorScheme.onSurfaceVariant,
-                              icon: const Icon(Icons.close),
                             ),
                           ],
                         ),
@@ -678,7 +729,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
               },
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                tapTargetSize: MaterialTapTargetSize.padded,
                 padding: EdgeInsets.zero,
                 foregroundColor: colorScheme.onSurfaceVariant,
                 textStyle: context.textTheme.labelMedium?.copyWith(
@@ -702,22 +753,24 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
               ),
             ),
             const SizedBox(width: 4),
-            IconButton(
-              onPressed: () async {
-                // Copying is a sharing surface: same scrub as log
-                // export, so a pasted detail never carries
-                // domains, IPs or node/group/subscription names
-                // (the on-screen detail stays diagnosable).
-                await Clipboard.setData(
-                  ClipboardData(text: redactLogForExport(detail)),
-                );
-              },
-              iconSize: 14,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              padding: EdgeInsets.zero,
-              color: colorScheme.onSurfaceVariant,
-              tooltip: appLocalizations.copy,
-              icon: const Icon(Icons.copy_outlined),
+            ExpandedHitArea(
+              child: IconButton(
+                onPressed: () async {
+                  // Copying is a sharing surface: same scrub as log
+                  // export, so a pasted detail never carries
+                  // domains, IPs or node/group/subscription names
+                  // (the on-screen detail stays diagnosable).
+                  await Clipboard.setData(
+                    ClipboardData(text: redactLogForExport(detail)),
+                  );
+                },
+                iconSize: 14,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                padding: EdgeInsets.zero,
+                color: colorScheme.onSurfaceVariant,
+                tooltip: appLocalizations.copy,
+                icon: const Icon(Icons.copy_outlined),
+              ),
             ),
           ],
         ),
@@ -869,7 +922,7 @@ class _CountdownWidgetState extends State<_CountdownWidget>
                   '$currentSecond',
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: primaryColor,
                   ),
                 ),

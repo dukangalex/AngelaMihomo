@@ -15,12 +15,13 @@
 // black as the sheet rises from half to full; the spec also scales
 // the page behind, which a modal route cannot reach — the dim is
 // the part that lands.
-import 'package:angelamihomo/common/accessibility.dart';
-import 'package:angelamihomo/common/motion.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'lucian_tokens.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
 
 /// The spec's three detents as visible-height fractions.
 const detentFractions = [0.23, 0.5, 0.89];
@@ -179,52 +180,63 @@ class _DetentSheetState extends State<DetentSheet>
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragStart: (_) {
-                        _spring.stop();
-                        _dragVelocity = 0;
-                      },
-                      onVerticalDragUpdate: (details) {
-                        _dragVelocity = details.delta.dy;
-                        setState(() {
-                          _topY = rubberBand(
-                            topY + details.delta.dy,
-                            tops.last,
-                            tops.first,
-                          );
-                        });
-                      },
-                      onVerticalDragEnd: (details) {
-                        _lastDragEnd = DateTime.now();
-                        final velocity =
-                            details.primaryVelocity ?? _dragVelocity;
-                        final target = nearestDetent(
-                          topY: topY,
-                          velocityY: velocity,
-                          detentTops: tops,
-                        );
-                        _snapTo(target, maxHeight, velocityY: velocity);
-                      },
+                    Semantics(
+                      button: true,
+                      label:
+                          AppLocalizations.maybeOf(context)?.bundleExpand ??
+                          'Expand',
                       onTap: () => _cycleDetent(maxHeight),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Container(
-                              width: 36,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: colorScheme.onSurfaceVariant.withValues(
-                                  alpha: 0.4,
+                      child: ExcludeSemantics(
+                        child: ExpandedHitArea(
+                          minWidth: 0,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onVerticalDragStart: (_) {
+                              _spring.stop();
+                              _dragVelocity = 0;
+                            },
+                            onVerticalDragUpdate: (details) {
+                              _dragVelocity = details.delta.dy;
+                              setState(() {
+                                _topY = rubberBand(
+                                  topY + details.delta.dy,
+                                  tops.last,
+                                  tops.first,
+                                );
+                              });
+                            },
+                            onVerticalDragEnd: (details) {
+                              _lastDragEnd = DateTime.now();
+                              final velocity =
+                                  details.primaryVelocity ?? _dragVelocity;
+                              final target = nearestDetent(
+                                topY: topY,
+                                velocityY: velocity,
+                                detentTops: tops,
+                              );
+                              _snapTo(target, maxHeight, velocityY: velocity);
+                            },
+                            onTap: () => _cycleDetent(maxHeight),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Container(
+                                    width: 36,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.onSurfaceVariant
+                                          .withValues(alpha: 0.4),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
                                 ),
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                                widget.header,
+                              ],
                             ),
                           ),
-                          widget.header,
-                        ],
+                        ),
                       ),
                     ),
                     Expanded(child: widget.child),

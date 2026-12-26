@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:angelamihomo/common/design_tokens.dart';
 
 import 'lucian_tokens.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 enum ProgressDownloadPhase { idle, running, done }
 
@@ -193,71 +194,75 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
       button: true,
       liveRegion: running || done,
       label: statusText,
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: _reduced ? 0 : 600),
-        curve: lucianEase,
-        width: targetWidth,
-        height: widget.height,
-        decoration: BoxDecoration(
-          color: done ? mint : colorScheme.onSurface,
-          borderRadius: BorderRadius.circular(widget.height / 2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 18,
-              offset: const Offset(0, 10),
-              spreadRadius: -10,
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: done ? null : _handleTap,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (running) _buildTrack(context, progress),
-                // Idle content slides up and fades as the run starts.
-                AnimatedSlide(
-                  duration: const Duration(milliseconds: 500),
-                  curve: lucianEase,
-                  offset: running || done
-                      ? const Offset(0, -0.35)
-                      : Offset.zero,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 350),
-                    curve: lucianEase,
-                    opacity: running || done ? 0 : 1,
-                    child: _buildIdleContent(context),
-                  ),
-                ),
-                // Run content rises into place.
-                AnimatedSlide(
-                  duration: const Duration(milliseconds: 500),
-                  curve: lucianEase,
-                  offset: running ? Offset.zero : const Offset(0, 0.35),
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 350),
-                    curve: lucianEase,
-                    opacity: running ? 1 : 0,
-                    child: _buildRunContent(context, percentText),
-                  ),
-                ),
-                // Done content: check first, label expands after fold.
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 350),
-                  curve: lucianEase,
-                  opacity: done ? 1 : 0,
-                  child: AnimatedScale(
+      onTap: done ? null : _handleTap,
+      child: ExpandedHitArea(
+        minWidth: 0,
+        child: AnimatedContainer(
+          duration: Duration(milliseconds: _reduced ? 0 : 600),
+          curve: lucianEase,
+          width: targetWidth,
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: done ? mint : colorScheme.onSurface,
+            borderRadius: BorderRadius.circular(widget.height / 2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 18,
+                offset: const Offset(0, 10),
+                spreadRadius: -10,
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: done ? null : _handleTap,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (running) _buildTrack(context, progress),
+                  // Idle content slides up and fades as the run starts.
+                  AnimatedSlide(
                     duration: const Duration(milliseconds: 500),
                     curve: lucianEase,
-                    scale: done ? 1 : 0.6,
-                    child: _buildDoneContent(context),
+                    offset: running || done
+                        ? const Offset(0, -0.35)
+                        : Offset.zero,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 350),
+                      curve: lucianEase,
+                      opacity: running || done ? 0 : 1,
+                      child: _buildIdleContent(context),
+                    ),
                   ),
-                ),
-              ],
+                  // Run content rises into place.
+                  AnimatedSlide(
+                    duration: const Duration(milliseconds: 500),
+                    curve: lucianEase,
+                    offset: running ? Offset.zero : const Offset(0, 0.35),
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 350),
+                      curve: lucianEase,
+                      opacity: running ? 1 : 0,
+                      child: _buildRunContent(context, percentText),
+                    ),
+                  ),
+                  // Done content: check first, label expands after fold.
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 350),
+                    curve: lucianEase,
+                    opacity: done ? 1 : 0,
+                    child: AnimatedScale(
+                      duration: const Duration(milliseconds: 500),
+                      curve: lucianEase,
+                      scale: done ? 1 : 0.6,
+                      child: _buildDoneContent(context),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -338,7 +343,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
             style: TextStyle(
               color: color,
               fontSize: StarRailType.bodyMd.fontSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
             ),
           ),
@@ -369,7 +374,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
             style: TextStyle(
               color: Colors.white,
               fontSize: StarRailType.bodyLg.fontSize,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.3,
               fontFeatures: [FontFeature.tabularFigures()],
             ),
@@ -420,7 +425,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
                     style: TextStyle(
                       color: ink,
                       fontSize: StarRailType.bodyMd.fontSize,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 )

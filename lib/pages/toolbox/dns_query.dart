@@ -438,67 +438,81 @@ class _DnsRecordRow extends StatelessWidget {
             if (info.asn?.isNotEmpty ?? false) info.asn,
             if (info.isp?.isNotEmpty ?? false) info.isp,
           ].where((item) => item?.isNotEmpty ?? false).join(' · ');
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      focusColor: toolFocusColor(context),
+    return Semantics(
+      button: true,
+      label: PrivacyMask.mask('${record.type} ${record.data}'),
       onTap: _isAddress
           ? () => showIpDetailDialog(context, record.data, preloaded: info)
           : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 54,
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                record.type,
-                style: textTheme.labelSmall?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            focusColor: toolFocusColor(context),
+            onTap: _isAddress
+                ? () =>
+                      showIpDetailDialog(context, record.data, preloaded: info)
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      if (info != null) toolFlag(info.countryCode),
-                      Flexible(
-                        child: SelectableText(
-                          record.data,
-                          style: textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (meta.isNotEmpty)
-                    Text(
-                      meta,
-                      // T492: two lines in full.
-                      maxLines: 2,
+                  Container(
+                    width: 54,
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      record.type,
                       style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            if (info != null) toolFlag(info.countryCode),
+                            Flexible(
+                              child: SelectableText(
+                                record.data,
+                                style: textTheme.bodyMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (meta.isNotEmpty)
+                          Text(
+                            meta,
+                            // T492: full wrap, no cap.
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'TTL ${record.ttl}',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colorScheme.outline,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Text(
-              'TTL ${record.ttl}',
-              style: textTheme.labelSmall?.copyWith(color: colorScheme.outline),
-            ),
-          ],
+          ),
         ),
       ),
     );

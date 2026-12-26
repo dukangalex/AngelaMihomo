@@ -405,9 +405,13 @@ abstract class ClashHandlerInterface with ClashInterface {
       'age-secret-key': ageSecretKey ?? '',
       'setup': ?setup,
     };
+    // Empty string means "valid" from the core, so a
+    // timeout/disconnect must throw, never fall back
+    // to '' and fake a pass (2026-12-25 audit P1-1).
     return invoke<String>(
       method: ActionMethod.validateConfig,
       data: json.encode(params),
+      onTimeout: () => throw TimeoutException('validateConfig timeout'),
     );
   }
 
@@ -479,6 +483,7 @@ abstract class ClashHandlerInterface with ClashInterface {
       method: ActionMethod.updateConfig,
       data: json.encode(updateParams),
       timeout: const Duration(seconds: 60),
+      onTimeout: () => throw TimeoutException('updateConfig timeout'),
     );
   }
 
@@ -543,6 +548,7 @@ abstract class ClashHandlerInterface with ClashInterface {
     return invoke<String>(
       method: ActionMethod.changeProxy,
       data: json.encode(changeProxyParams),
+      onTimeout: () => throw TimeoutException('changeProxy timeout'),
     );
   }
 
@@ -884,7 +890,12 @@ abstract class ClashHandlerInterface with ClashInterface {
 
   @override
   Future<String> getMode() {
-    return invoke<String>(method: ActionMethod.getMode);
+    // '' parses as rule downstream; a dead core must
+    // not flip the UI mode (2026-12-25 audit P1-1).
+    return invoke<String>(
+      method: ActionMethod.getMode,
+      onTimeout: () => throw TimeoutException('getMode timeout'),
+    );
   }
 
   @override

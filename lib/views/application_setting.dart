@@ -258,7 +258,7 @@ class _SidebarFlyoutDialogState extends State<_SidebarFlyoutDialog> {
                 FilterChip(
                   selected: _entries.contains(entry),
                   showCheckmark: false,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                   label: Text(entry.localizedName),
                   onSelected: (_) => _handleToggleEntry(entry),
                 ),

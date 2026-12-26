@@ -388,10 +388,12 @@ void main() {
                     ),
                   ],
                 ),
-                // Watermark seat: lower-right, 16dp side
-                // margin, bottom on the reserve line.
+                // Watermark seat: lower-right, the
+                // width-stepped side margin (16 phone /
+                // 40 wide desktop), bottom on the
+                // reserve line.
                 Positioned(
-                  right: kWatermarkSideMargin,
+                  right: watermarkSideMarginFor(window.width),
                   bottom: barReserve,
                   child: const ZodiacGuardianWatermark(themeId: 'sagittarius'),
                 ),
@@ -418,8 +420,20 @@ void main() {
       // Watermark complete inside the window's right
       // edge at its own margin — the wider modules
       // never push it out (it is viewport-anchored).
+      // Overflow-feel pass: on the wide desktop the
+      // ink caps at 460 and the margin steps to 40,
+      // so the whole figure sits inside one screen
+      // with air at the rim; the phone is untouched.
       final watermark = tester.getRect(find.byType(ZodiacGuardianWatermark));
-      expect(watermark.right, closeTo(window.width - kWatermarkSideMargin, 1));
+      expect(
+        watermark.right,
+        closeTo(window.width - watermarkSideMarginFor(window.width), 1),
+      );
+      expect(watermark.width, lessThanOrEqualTo(460 + 1), reason: name);
+      if (desktop) {
+        expect(watermarkSideMarginFor(window.width), 40, reason: name);
+        expect(watermark.top, greaterThan(panel.top), reason: name);
+      }
       expect(watermark.left, greaterThanOrEqualTo(0));
       expect(
         watermark.bottom,

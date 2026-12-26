@@ -128,7 +128,7 @@ class _StarrySeaThemeItemState extends ConsumerState<_StarrySeaThemeItem> {
                       Text(
                         starrySeaNameZh,
                         style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           letterSpacing: 3,
                         ),
                       ),
@@ -322,7 +322,7 @@ class _ZodiacRingPicker extends StatelessWidget {
                   for (var i = 0; i < zodiacThemes.length; i++)
                     _buildLabel(context, size, i, tokens),
                   for (var i = 0; i < zodiacThemes.length; i++)
-                    _buildDot(size, i, tokens),
+                    _buildDot(context, size, i, tokens),
                   Center(child: _buildCenter(context, selected, side, tokens)),
                 ],
               ),
@@ -334,7 +334,12 @@ class _ZodiacRingPicker extends StatelessWidget {
     );
   }
 
-  Widget _buildDot(Size size, int index, StarRailTokens tokens) {
+  Widget _buildDot(
+    BuildContext context,
+    Size size,
+    int index,
+    StarRailTokens tokens,
+  ) {
     final def = zodiacThemes[index];
     final isSelected = def.id == selectedId;
     final center = zodiacRingDotCenter(size, index);
@@ -343,8 +348,11 @@ class _ZodiacRingPicker extends StatelessWidget {
       top: center.dy - 24,
       width: 48,
       height: 48,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: A11yTapTarget(
+        label: zodiacGuardianSignName(def.id, Localizations.localeOf(context)),
+        selected: isSelected,
+        minWidth: 0,
+        minHeight: 0,
         onTap: () => onSelect(def.id),
         child: Center(
           child: Container(
@@ -381,22 +389,17 @@ class _ZodiacRingPicker extends StatelessWidget {
       left: center.dx - 44,
       top: center.dy - 10,
       width: 88,
-      height: 20,
       child: IgnorePointer(
-        // Full-display audit: long locale sign names
-        // shrink to the slot instead of ellipsising.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            zodiacGuardianSignName(def.id, Localizations.localeOf(context)),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? tokens.textPrimary : tokens.textSecondary,
-            ),
+        // Shrink to a 10dp floor, then wrap whole;
+        // never ellipsise or shrink without bound.
+        child: ShrinkWrapText(
+          zodiacGuardianSignName(def.id, Localizations.localeOf(context)),
+          textAlign: TextAlign.center,
+          minFontSize: 10,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            color: isSelected ? tokens.textPrimary : tokens.textSecondary,
           ),
         ),
       ),
@@ -430,7 +433,7 @@ class _ZodiacRingPicker extends StatelessWidget {
           Text(
             zodiacGuardianSignName(selected.id, locale),
             style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 2),
@@ -460,11 +463,13 @@ class _ZodiacRingPicker extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  appLocalizations.currentTheme,
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: tokens.secondary,
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: ShrinkWrapText(
+                    appLocalizations.currentTheme,
+                    style: context.textTheme.labelSmall?.copyWith(
+                      color: tokens.secondary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -970,7 +975,7 @@ class _PalaceRingSection extends ConsumerWidget {
                     Text(
                       starrySeaNameZh,
                       style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 3,
                       ),
                     ),
@@ -1024,7 +1029,7 @@ class _PalaceRingSection extends ConsumerWidget {
                       Text(
                         guardian.localizedName(appLocalizations),
                         style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),

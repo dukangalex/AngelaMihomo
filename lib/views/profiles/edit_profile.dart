@@ -412,6 +412,7 @@ class EditProfileViewState extends State<EditProfileView> {
               labelText: appLocalizations.ageSecretKeyOptional,
               hintText: 'AGE-SECRET-KEY-...',
               suffixIcon: IconButton(
+                tooltip: appLocalizations.password,
                 icon: Icon(
                   _obscureAgeSecretKey
                       ? Icons.visibility
@@ -485,19 +486,21 @@ class EditProfileViewState extends State<EditProfileView> {
               children: [
                 Flexible(child: Text(appLocalizations.managedMode)),
                 const SizedBox(width: 2),
-                IconButton(
-                  onPressed: () => showManagedOptions(context),
-                  tooltip: appLocalizations.managedOptions,
-                  iconSize: 18,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 30,
-                    height: 30,
+                ExpandedHitArea(
+                  child: IconButton(
+                    onPressed: () => showManagedOptions(context),
+                    tooltip: appLocalizations.managedOptions,
+                    iconSize: 18,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 30,
+                      height: 30,
+                    ),
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                    ),
+                    icon: const Icon(Icons.settings_outlined),
                   ),
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  icon: const Icon(Icons.settings_outlined),
                 ),
               ],
             ),
@@ -752,6 +755,7 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
               floatingLabelBehavior: FloatingLabelBehavior.always,
               labelText: appLocalizations.agePrivateKeyLabel,
               suffixIcon: IconButton(
+                tooltip: appLocalizations.copy,
                 icon: const Icon(Icons.copy),
                 onPressed: () => _copyToClipboard(_privateKeyController.text),
               ),
@@ -779,6 +783,7 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
                         ? TextStyle(color: context.colorScheme.primary)
                         : null),
               suffixIcon: IconButton(
+                tooltip: appLocalizations.copy,
                 icon: const Icon(Icons.copy),
                 onPressed: () => _copyToClipboard(_publicKeyController.text),
               ),

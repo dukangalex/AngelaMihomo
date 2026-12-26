@@ -124,8 +124,9 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       _pendingScrollToTop = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTop());
     }
-    final added = _groupsWithRows(widget)
-        .difference(_groupsWithRows(oldWidget));
+    final added = _groupsWithRows(
+      widget,
+    ).difference(_groupsWithRows(oldWidget));
     if (added.length != 1 || !TickerMode.valuesOf(context).enabled) return;
     _expandingGroup = added.first;
     _expandController.forward(from: 0);
@@ -549,18 +550,15 @@ class _GroupHeader extends ConsumerWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: TooltipText(
-                          text: EmojiText(
-                            // T514: the header height is fixed,
-                            // so the group name ellipsizes on this
-                            // row — the node count beside it always
-                            // stays on the same line and is never
-                            // truncated itself. (T492's wrap-in-full
-                            // let long names burst the fixed height.)
-                            group.name,
-                            style: textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        // Full-display rule: the group name
+                        // shrinks to fit its fixed header seat
+                        // beside the node count, never
+                        // ellipsised.
+                        child: ShrinkWrapText(
+                          group.name,
+                          style: textTheme.titleMedium,
+                          builder: (style, wrapped) => TooltipText(
+                            text: EmojiText(group.name, style: style, maxLines: 1),
                           ),
                         ),
                       ),
@@ -574,16 +572,7 @@ class _GroupHeader extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      group.type.name,
-                      style: labelLightStyle,
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
-                  ),
+                  ShrinkWrapText(group.type.name, style: labelLightStyle),
                   if (selectedProxyName.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     // T514 (three-row header): the selected name
@@ -603,10 +592,12 @@ class _GroupHeader extends ConsumerWidget {
                           const SizedBox(width: 4),
                         ],
                         Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Tooltip(
+                          child: ShrinkWrapText(
+                            selectedProxyIcon.isNotEmpty
+                                ? stripLeadingFlagSegment(selectedProxyName)
+                                : selectedProxyName,
+                            style: labelLightStyle,
+                            builder: (style, wrapped) => Tooltip(
                               message: selectedProxyName,
                               child: EmojiText(
                                 // T362: beside the header's own flag
@@ -617,9 +608,8 @@ class _GroupHeader extends ConsumerWidget {
                                 selectedProxyIcon.isNotEmpty
                                     ? stripLeadingFlagSegment(selectedProxyName)
                                     : selectedProxyName,
-                                style: labelLightStyle,
+                                style: style,
                                 maxLines: 1,
-                                overflow: TextOverflow.visible,
                               ),
                             ),
                           ),
@@ -638,12 +628,14 @@ class _GroupHeader extends ConsumerWidget {
                   PressScale(
                     child: SizedBox.square(
                       dimension: 36,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.adjust),
-                        onPressed: onScrollToSelected,
-                        tooltip: appLocalizations.locate,
+                      child: ExpandedHitArea(
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.adjust),
+                          onPressed: onScrollToSelected,
+                          tooltip: appLocalizations.locate,
+                        ),
                       ),
                     ),
                   ),
@@ -652,28 +644,30 @@ class _GroupHeader extends ConsumerWidget {
                     builder: (_, _) {
                       final isTestingThisGroup = delayTestCoordinator
                           .isTestingGroup(group.name);
-                      return PressScale(
-                        enabled: !delayTestCoordinator.isTesting,
-                        child: SizedBox(
-                          width: 44,
-                          height: 36,
-                          child: IconButton(
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
-                            icon: isTestingThisGroup
-                                ? const RepaintBoundary(
-                                    child: SizedBox.square(
-                                      dimension: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                      return ExpandedHitArea(
+                        child: PressScale(
+                          enabled: !delayTestCoordinator.isTesting,
+                          child: SizedBox(
+                            width: 44,
+                            height: 36,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              icon: isTestingThisGroup
+                                  ? const RepaintBoundary(
+                                      child: SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       ),
-                                    ),
-                                  )
-                                : const Icon(Icons.network_ping),
-                            onPressed: delayTestCoordinator.isTesting
-                                ? null
-                                : () => _delayTest(context),
-                            tooltip: appLocalizations.startTest,
+                                    )
+                                  : const Icon(Icons.network_ping),
+                              onPressed: delayTestCoordinator.isTesting
+                                  ? null
+                                  : () => _delayTest(context),
+                              tooltip: appLocalizations.startTest,
+                            ),
                           ),
                         ),
                       );
@@ -686,19 +680,29 @@ class _GroupHeader extends ConsumerWidget {
               child: SizedBox.square(
                 dimension: 36,
                 child: showFilled
-                    ? IconButton.filledTonal(
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                        icon: expandIcon,
-                        onPressed: handleToggle,
-                        style: expandButtonStyle,
+                    ? ExpandedHitArea(
+                        child: IconButton.filledTonal(
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: expandIcon,
+                          tooltip: isExpand
+                              ? appLocalizations.collapse
+                              : appLocalizations.bundleExpand,
+                          onPressed: handleToggle,
+                          style: expandButtonStyle,
+                        ),
                       )
-                    : IconButton(
-                        padding: EdgeInsets.zero,
-                        visualDensity: VisualDensity.compact,
-                        icon: expandIcon,
-                        onPressed: handleToggle,
-                        style: expandButtonStyle,
+                    : ExpandedHitArea(
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: expandIcon,
+                          tooltip: isExpand
+                              ? appLocalizations.collapse
+                              : appLocalizations.bundleExpand,
+                          onPressed: handleToggle,
+                          style: expandButtonStyle,
+                        ),
                       ),
               ),
             ),

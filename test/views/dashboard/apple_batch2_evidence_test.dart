@@ -23,8 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final _outDir =
-    '${Directory.systemTemp.path}/apple_batch2_evidence';
+final _outDir = '${Directory.systemTemp.path}/apple_batch2_evidence';
 
 bool _fontsLoaded = false;
 
@@ -218,6 +217,12 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: _theme(brightness),
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
             home: Scaffold(
               body: RepaintBoundary(
                 key: key,
@@ -328,8 +333,7 @@ void main() {
                                   ),
                                 ],
                                 selectedIndex: selected,
-                                onChanged: (i) =>
-                                    setState(() => selected = i),
+                                onChanged: (i) => setState(() => selected = i),
                               ),
                         ),
                       ),
@@ -354,7 +358,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('evidence: long-press preview menu ($tag)', tags: ['golden'], (tester) async {
+    testWidgets('evidence: long-press preview menu ($tag)', tags: ['golden'], (
+      tester,
+    ) async {
       await _loadFonts(tester);
       _seedState(brightness);
       _setPhone(tester);
@@ -362,36 +368,32 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-              theme: _theme(brightness),
-              locale: const Locale('zh'),
-              localizationsDelegates: const [
-                AppLocalizations.delegate,
-                ...GlobalMaterialLocalizations.delegates,
-              ],
-              supportedLocales: const [Locale('zh'), Locale('en')],
-              home: Scaffold(
-                body: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    const Positioned.fill(child: ZodiacBackdrop()),
-                    ListView.builder(
-                      itemCount: 12,
-                      itemBuilder: (_, i) =>
-                          ListTile(title: Text('节点 ${i + 1}')),
-                    ),
-                    Consumer(
-                      builder: (context, ref, _) {
-                        // Wire the global controller the
-                        // way application.dart does, so
-                        // the preview's delay read has a
-                        // provider ref to read through.
-                        globalState.appController = AppController(
-                          context,
-                          ref,
-                        );
-                        return Center(
-                          child: ElevatedButton(
-                            onPressed: () => showProxyPreviewMenu(
+            theme: _theme(brightness),
+            locale: const Locale('zh'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: const [Locale('zh'), Locale('en')],
+            home: Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const Positioned.fill(child: ZodiacBackdrop()),
+                  ListView.builder(
+                    itemCount: 12,
+                    itemBuilder: (_, i) => ListTile(title: Text('节点 ${i + 1}')),
+                  ),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      // Wire the global controller the
+                      // way application.dart does, so
+                      // the preview's delay read has a
+                      // provider ref to read through.
+                      globalState.appController = AppController(context, ref);
+                      return Center(
+                        child: ElevatedButton(
+                          onPressed: () => showProxyPreviewMenu(
                             context,
                             groupName: '默认代理',
                             groupType: GroupType.URLTest,
@@ -400,16 +402,16 @@ void main() {
                             locked: false,
                             coreRunning: true,
                           ),
-                            child: const Text('open'),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                          child: const Text('open'),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),
+        ),
       );
       await tester.pump();
       await tester.tap(find.text('open'));

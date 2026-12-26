@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +13,6 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
-	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
 // tailscalePeerPayload is one peer in the status payload. The
@@ -93,7 +91,11 @@ type tailscaleStatusPayload struct {
 	LastDialFailClass   string `json:"last-dial-fail-class,omitempty"`
 	LastDialFailErr     string `json:"last-dial-fail-error,omitempty"`
 	LastDialFailAt      string `json:"last-dial-fail-at,omitempty"`
-	Error               string `json:"error,omitempty"`
+	// ExitProofInherited: carrying rests on the previous
+	// backend's proof; UI shows verifying, not active.
+	ExitProofInherited bool   `json:"exit-proof-inherited"`
+	ExitUDPProven      bool   `json:"exit-udp-proven"`
+	Error              string `json:"error,omitempty"`
 }
 
 func encodeTailscalePayload(payload any) string {
@@ -140,6 +142,8 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 		LastDialFailClass:   status.LastDialFailClass,
 		LastDialFailErr:     status.LastDialFailErr,
 		LastDialFailAt:      status.LastDialFailAt,
+		ExitProofInherited:  status.ExitProofInherited,
+		ExitUDPProven:       status.ExitUDPProven,
 	}
 	for _, peer := range status.Peers {
 		payload.Peers = append(payload.Peers, tailscalePeerPayload{
@@ -381,40 +385,22 @@ func tailscaleExitCarrying() bool {
 	return selector != nil && selector.Now() == outboundName
 }
 
-// staleExitConnection reports whether a tracked connection
-// rode the exit selector on the side the selector just left:
-// flipping to the exit strands connections dialed through the
-// fallback (they keep the chain path for their whole life —
-// long-lived app connections showed the app's own chain next
-// to exit paths on a real device, 2026-12-20), and flipping
-// back strands connections dialed through the exit. Closing
-// exactly those makes apps redial through the new side;
-// connections that never touched the selector (tailnet, LAN,
-// internal node dials) are untouched.
-func staleExitConnection(chain []string, selectorName, outboundName string, toExit bool) bool {
-	if !slices.Contains(chain, selectorName) {
-		return false
-	}
-	viaExit := slices.Contains(chain, outboundName)
-	return viaExit != toExit
-}
-
-func closeStaleExitConnections(selectorName, outboundName string, toExit bool) int {
-	closed := 0
-	statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
-		if staleExitConnection([]string(c.Info().Chain), selectorName, outboundName, toExit) {
-			_ = c.Close()
-			closed++
-		}
-		return true
-	})
-	return closed
+// planExitFlip decides a selector flip. Established
+// connections are NEVER closed on a flip: closing the side
+// the selector just left killed in-flight traffic on every
+// gate flap (real device 2026-12-25: evidence gone closed
+// 22 connections, holds 2s later closed 8 more, the page
+// died with ERR_CONNECTION_CLOSED on a healthy exit).
+// Established connections keep the path they dialed until
+// they end naturally; only new dials follow the selector.
+func planExitFlip(current, want string) (flip bool, closeEstablished bool) {
+	return current != want, false
 }
 
 // driveTailscaleExitSelector reports whether an exit
 // selector exists (active cadence) or not (idle cadence).
 func driveTailscaleExitSelector() bool {
-	selector, selectorName, outboundName, fallbackName := tailscaleExitGroup()
+	selector, _, outboundName, fallbackName := tailscaleExitGroup()
 	if selector == nil {
 		return false
 	}
@@ -429,18 +415,20 @@ func driveTailscaleExitSelector() bool {
 	if evidence {
 		want = outboundName
 	}
-	if selector.Now() == want {
+	flip, _ := planExitFlip(selector.Now(), want)
+	if !flip {
 		return true
 	}
 	if err := selector.Set(want); err != nil {
 		log.Warnln("[Tailscale] exit selector flip failed: %v", err)
 		return true
 	}
-	closed := closeStaleExitConnections(selectorName, outboundName, evidence)
+	// No established connection is closed (planExitFlip):
+	// they keep their dialed path; new dials follow.
 	if evidence {
-		log.Infoln("[Tailscale] exit evidence holds; MATCH traffic now rides the exit node (%d stale proxy-side connections closed)", closed)
+		log.Infoln("[Tailscale] exit evidence holds; new MATCH traffic rides the exit node (established connections keep their path)")
 	} else {
-		log.Infoln("[Tailscale] exit evidence gone; MATCH traffic back on proxy routing (%d stale exit-side connections closed)", closed)
+		log.Infoln("[Tailscale] exit evidence gone; new MATCH traffic back on proxy routing (established connections keep their path)")
 	}
 	return true
 }

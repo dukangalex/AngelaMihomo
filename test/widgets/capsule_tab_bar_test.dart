@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 import 'package:angelamihomo/widgets/capsule_tab_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,8 +66,7 @@ void main() {
   // between them. Since the 12.5 small-print floor
   // both layers share one font size, so the finders
   // separate them by key.
-  Finder itemLabel(String name) =>
-      find.byKey(Key('capsule-face-label-$name'));
+  Finder itemLabel(String name) => find.byKey(Key('capsule-face-label-$name'));
   Finder pillLabel(String name) => find.byKey(const Key('capsule-mini-label'));
 
   testWidgets('all six face names are visible at once', (tester) async {
@@ -310,10 +310,13 @@ void main() {
           reason: '$locale $label must not ellipsise',
         );
         // Six faces in 320px: the shrunk label fits its
-        // slot whole instead of truncating. (The Text
-        // itself lays out at natural size inside the
-        // FittedBox; the box is the rendered size.)
-        final box = find.ancestor(of: finder, matching: find.byType(FittedBox));
+        // slot whole instead of truncating. ShrinkWrapText
+        // replaced the unbounded FittedBox (combined31):
+        // shrink to the documented floor, never ellipsise.
+        final box = find.ancestor(
+          of: finder,
+          matching: find.byType(ShrinkWrapText),
+        );
         expect(box, findsOneWidget, reason: '$locale $label fitted');
         expect(
           tester.getSize(box).width,

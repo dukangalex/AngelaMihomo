@@ -348,6 +348,9 @@ class _ProvidersBodyState extends ConsumerState<ProvidersBody> {
             ),
         ];
 
+    if (sections.isEmpty) {
+      return Center(child: NullStatus(label: appLocalizations.noData));
+    }
     return Builder(
       builder: (context) {
         final bottomPadding = MediaQuery.paddingOf(context).bottom;
@@ -630,10 +633,7 @@ class _ProviderItemState extends State<ProviderItem> {
         ),
         if (subtitleText != null && subtitleText.isNotEmpty) ...[
           const SizedBox(height: 2),
-          Text(
-            subtitleText,
-            style: context.textTheme.bodyMedium,
-          ),
+          Text(subtitleText, style: context.textTheme.bodyMedium),
         ],
       ],
     );

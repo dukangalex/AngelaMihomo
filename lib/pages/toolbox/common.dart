@@ -359,8 +359,7 @@ class ToolInfoTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  // T492: info tile labels get two lines in full.
-                  maxLines: 2,
+                  // T492: info tile labels get full wrap, no cap.
                   style: context.textTheme.labelMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -594,29 +593,40 @@ class ToolOutboundValue extends StatelessWidget {
         AnimatedOpacity(
           duration: const Duration(milliseconds: 220),
           opacity: loading ? 0 : 1,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(StarRailRadius.miniControl),
-            focusColor: toolFocusColor(context),
+          child: Semantics(
+            button: onTap != null,
+            label: text,
             onTap: loading ? null : onTap,
-            child: Row(
-              children: [
-                Flexible(
-                  child: EmojiText(
-                    text,
-                    // T492: two lines in full.
-                    maxLines: 2,
-                    style: style,
+            child: ExcludeSemantics(
+              child: ExpandedHitArea(
+                minWidth: 0,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(
+                    StarRailRadius.miniControl,
+                  ),
+                  focusColor: toolFocusColor(context),
+                  onTap: loading ? null : onTap,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: EmojiText(
+                          text,
+                          // T492: full wrap, no cap.
+                          style: style,
+                        ),
+                      ),
+                      if (onTap != null) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 15,
+                          color: colorScheme.primary,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (onTap != null) ...[
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 15,
-                    color: colorScheme.primary,
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -711,32 +721,44 @@ class ToolSegmented<T> extends StatelessWidget {
                                     )
                                   : null,
                             ),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(15),
-                              focusColor: toolFocusColor(context),
+                            child: Semantics(
+                              button: true,
+                              label: labelOf(item),
                               onTap: active ? () => onChanged(item) : null,
-                              child: Center(
-                                child: icon != null
-                                    ? Icon(
-                                        icon,
-                                        size: 16,
-                                        color: color,
-                                        semanticLabel: labelOf(item),
-                                      )
-                                    : AnimatedDefaultTextStyle(
-                                        duration: const Duration(
-                                          milliseconds: 200,
-                                        ),
-                                        style: baseStyle.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: color,
-                                        ),
-                                        child: Text(
-                                          labelOf(item),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
+                              selected: item == value,
+                              child: ExcludeSemantics(
+                                child: ExpandedHitArea(
+                                  minWidth: 0,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(15),
+                                    focusColor: toolFocusColor(context),
+                                    onTap: active
+                                        ? () => onChanged(item)
+                                        : null,
+                                    child: Center(
+                                      child: icon != null
+                                          ? Icon(
+                                              icon,
+                                              size: 16,
+                                              color: color,
+                                              semanticLabel: labelOf(item),
+                                            )
+                                          : AnimatedDefaultTextStyle(
+                                              duration: const Duration(
+                                                milliseconds: 200,
+                                              ),
+                                              style: baseStyle.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: color,
+                                              ),
+                                              child: ShrinkWrapText(
+                                                labelOf(item),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           );
@@ -1035,36 +1057,34 @@ class ToolRing extends StatelessWidget {
           ],
           centerChild: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ShrinkWrapText(
+                  value,
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    height: 1.1,
+                  ),
+                ),
+                if (unit.isNotEmpty)
                   Text(
-                    value,
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    unit,
+                    textAlign: TextAlign.center,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                       height: 1.1,
                     ),
                   ),
-                  if (unit.isNotEmpty)
-                    Text(
-                      unit,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.1,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
         const SizedBox(height: 10),
         Text(
           label,
-          // T492: two lines in full.
-          maxLines: 2,
+          textAlign: TextAlign.center,
           style: textTheme.labelMedium?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),

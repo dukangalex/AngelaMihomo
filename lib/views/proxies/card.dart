@@ -134,13 +134,23 @@ class ProxyDelayText extends StatelessWidget {
             if (!enableTest) return const SizedBox.shrink();
             return SizedBox.square(
               dimension: labelSmallHeight,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: Semantics(
+                button: true,
+                label: appLocalizations.speedTest,
                 onTap: _handleTestCurrentDelay,
-                child: Icon(
-                  Icons.bolt,
-                  size: labelSmallHeight,
-                  color: context.colorScheme.onSurfaceVariant,
+                child: ExcludeSemantics(
+                  child: ExpandedHitArea(
+                    minWidth: 48,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _handleTestCurrentDelay,
+                      child: Icon(
+                        Icons.bolt,
+                        size: labelSmallHeight,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             );
@@ -162,7 +172,21 @@ class ProxyDelayText extends StatelessWidget {
 
           if (!enableTest) return text;
 
-          return GestureDetector(onTap: _handleTestCurrentDelay, child: text);
+          return Semantics(
+            button: true,
+            label:
+                '${appLocalizations.speedTest} ${delay > 0 ? '$delay ms' : appLocalizations.timeoutLabel}',
+            onTap: _handleTestCurrentDelay,
+            child: ExcludeSemantics(
+              child: ExpandedHitArea(
+                minWidth: 0,
+                child: GestureDetector(
+                  onTap: _handleTestCurrentDelay,
+                  child: text,
+                ),
+              ),
+            ),
+          );
         },
       ),
     );
@@ -263,24 +287,36 @@ class ProxyCard extends StatelessWidget {
   }
 
   Widget _buildProxyNameText(BuildContext context, {bool isSelected = false}) {
-    // T492: every card type gives the node name two lines — the
-    // min card no longer clips it to one ellipsized line.
-    final maxLines = 2;
+    // Full-display rule: the node name wraps whole and
+    // shrinks to fit its fixed two-line seat (the list's
+    // fixed item extent cannot grow per card), never
+    // ellipsised.
     return SizedBox(
-      height: measure.bodyMediumHeight * maxLines,
-      child: TooltipText(
-        text: EmojiText(
+      height: measure.bodyMediumHeight * 2,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ShrinkWrapText(
           // T374: the card renders the node name itself, so it
           // takes the one shared flag-collapse (T362) too — a
           // name repeating its leading flag segment shows one
           // flag here as on the pill and the connection rows.
           collapseRepeatedLeadingFlag(proxy.name),
-          maxLines: maxLines,
-          overflow: TextOverflow.ellipsis,
           // #015: the selected row's name takes weight; unselected
           // rows stay at the regular weight.
           style: context.textTheme.bodyMedium?.copyWith(
             fontWeight: isSelected ? FontWeight.w600 : null,
+          ),
+          // Fixed two-line seat: shrink to the 12.5 floor,
+          // then toward the 10 hard floor, whole name —
+          // never unbounded scale-down, never ellipsis.
+          maxLines: 2,
+          hardMinFontSize: 10,
+          builder: (style, wrapped) => TooltipText(
+            text: EmojiText(
+              collapseRepeatedLeadingFlag(proxy.name),
+              style: style,
+              maxLines: 2,
+            ),
           ),
         ),
       ),

@@ -156,39 +156,55 @@ class _ServicePill extends StatelessWidget {
             tag,
             style: textTheme.labelSmall?.copyWith(color: colorScheme.tertiary),
           );
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: Material(
-        color: removing
-            ? colorScheme.errorContainer.withValues(alpha: 0.5)
-            : selected
-            ? colorScheme.secondaryContainer
-            : present
-            ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.7)
-            : colorScheme.surfaceContainerLowest,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: removing
-                ? colorScheme.error
-                : selected
-                ? colorScheme.primary
-                : colorScheme.outlineVariant.withValues(alpha: 0.5),
-            width: removing || selected ? 1.5 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(10, 8, trailing == null ? 14 : 12, 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 7,
-              children: [
-                _RouteIcon(url: icon, size: 22),
-                Text(label, style: textTheme.labelLarge),
-                ?trailing,
-              ],
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      selected: selected,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.5,
+            child: Material(
+              color: removing
+                  ? colorScheme.errorContainer.withValues(alpha: 0.5)
+                  : selected
+                  ? colorScheme.secondaryContainer
+                  : present
+                  ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.7)
+                  : colorScheme.surfaceContainerLowest,
+              shape: StadiumBorder(
+                side: BorderSide(
+                  color: removing
+                      ? colorScheme.error
+                      : selected
+                      ? colorScheme.primary
+                      : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  width: removing || selected ? 1.5 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    10,
+                    8,
+                    trailing == null ? 14 : 12,
+                    8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 7,
+                    children: [
+                      _RouteIcon(url: icon, size: 22),
+                      Text(label, style: textTheme.labelLarge),
+                      ?trailing,
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -596,8 +612,8 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
             ? _icons[name] ?? _regionIcons[name]
             : catalog.iconUrlOf(route),
       ),
-      // T492: route names get two lines in full.
-      title: Text(name, maxLines: 2),
+      // T492: route names get full wrap, no cap.
+      title: Text(name),
       trailing: _sorting
           ? GestureHintTooltip(
               message: appLocalizations.gestureHintDragSort,
@@ -686,7 +702,6 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
                                 _regions.join('、'),
                                 // T492: the region list gets two
                                 // lines in full.
-                                maxLines: 2,
                                 // T543: chosen region names — data.
                                 style: context.textTheme.bodySmall,
                               ),
@@ -1059,6 +1074,7 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
+                        tooltip: appLocalizations.delete,
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () => _handleDeleteCustomRegion(customIndex),
                       ),
@@ -1554,7 +1570,6 @@ class _RouteSheetState extends State<_RouteSheet> {
                   group == null
                       ? appLocalizations.ruleCount(count)
                       : appLocalizations.ruleCountIncluded(count, group),
-                  maxLines: 2,
                   // T543: a rule count — secondary tier.
                   style: context.textTheme.labelSmall,
                 ),
@@ -1689,8 +1704,7 @@ class _RouteSheetState extends State<_RouteSheet> {
                         : icon.isEmpty
                         ? appLocalizations.noIcon
                         : _iconName(icon),
-                    // T492: the icon name gets two lines in full.
-                    maxLines: 2,
+                    // T492: the icon name gets full wrap, no cap.
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _handlePickIcon,
@@ -1954,8 +1968,7 @@ class _RuleSetPickerSheetState extends State<_RuleSetPickerSheet> {
                           title: Text(
                             set.label,
                             // T492: set names and their meta line
-                            // get two lines in full.
-                            maxLines: 2,
+                            // get full wrap, no cap.
                           ),
                           subtitle: Text(
                             [
@@ -1964,7 +1977,6 @@ class _RuleSetPickerSheetState extends State<_RuleSetPickerSheet> {
                               if (count != null)
                                 appLocalizations.ruleCount(count),
                             ].join(' · '),
-                            maxLines: 2,
                           ),
                           trailing: Checkbox(
                             value: _selected.contains(key),

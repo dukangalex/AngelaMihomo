@@ -154,7 +154,7 @@ class _GroupSheetHeader extends ConsumerWidget {
               // full instead of ellipsizing.
               groupName,
               style: context.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.4,
               ),
             ),
@@ -164,7 +164,7 @@ class _GroupSheetHeader extends ConsumerWidget {
             '$count',
             style: context.textTheme.bodySmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const Spacer(),
@@ -212,24 +212,26 @@ class _GroupDelayTestButton extends StatelessWidget {
         final isTestingThisGroup = delayTestCoordinator.isTestingGroup(
           groupName,
         );
-        return PressScale(
-          enabled: !delayTestCoordinator.isTesting,
-          child: SizedBox(
-            width: 44,
-            height: 36,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              icon: isTestingThisGroup
-                  ? const RepaintBoundary(
-                      child: SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : const Icon(Icons.network_ping),
-              onPressed: delayTestCoordinator.isTesting ? null : _run,
-              tooltip: appLocalizations.startTest,
+        return ExpandedHitArea(
+          child: PressScale(
+            enabled: !delayTestCoordinator.isTesting,
+            child: SizedBox(
+              width: 44,
+              height: 36,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                icon: isTestingThisGroup
+                    ? const RepaintBoundary(
+                        child: SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : const Icon(Icons.network_ping),
+                onPressed: delayTestCoordinator.isTesting ? null : _run,
+                tooltip: appLocalizations.startTest,
+              ),
             ),
           ),
         );
@@ -269,7 +271,9 @@ class _GroupProxyGrid extends ConsumerWidget {
         (state) => (state.cardType, state.layout),
       ),
     );
-    if (group == null) return const SizedBox.shrink();
+    if (group == null || proxies.isEmpty) {
+      return Center(child: NullStatus(label: appLocalizations.noData));
+    }
     return LayoutBuilder(
       builder: (_, constraints) => GridView.builder(
         padding: EdgeInsets.fromLTRB(
@@ -890,47 +894,37 @@ class SwitchTileCard extends StatelessWidget {
       child: CommonCard(
         radius: commonCardRadius,
         onPressed: onTap,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        // 10 vertical: the padded 48dp switch seat needs
+        // the 4dp the old shrinkWrap seat did not.
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // Full-display rule: shrink elastically,
             // never ellipsise.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                style: context.textTheme.labelSmall?.copyWith(
-                  color:
-                      tokens?.textSecondary ??
-                      context.colorScheme.onSurfaceVariant,
-                ),
+            ShrinkWrapText(
+              label,
+              style: context.textTheme.labelSmall?.copyWith(
+                color:
+                    tokens?.textSecondary ??
+                    context.colorScheme.onSurfaceVariant,
               ),
             ),
             Row(
               children: [
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      statusText,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        color:
-                            tokens?.textPrimary ??
-                            context.colorScheme.onSurface,
-                      ),
+                  child: ShrinkWrapText(
+                    statusText,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color:
+                          tokens?.textPrimary ?? context.colorScheme.onSurface,
                     ),
                   ),
                 ),
                 Switch(
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  // 48dp hit seat; painted switch unchanged.
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                   value: value,
                   onChanged: onChanged,
                 ),

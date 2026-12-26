@@ -289,7 +289,7 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
         '$number',
         style: context.textTheme.labelMedium?.copyWith(
           color: scheme.onPrimary,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -345,7 +345,7 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
         label,
         style: context.textTheme.labelMedium?.copyWith(
           color: scheme.onPrimaryContainer,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -369,7 +369,7 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
               text: '$label：',
               style: _bodyStyle?.copyWith(
                 color: mint,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             TextSpan(text: text, style: _bodyStyle),
@@ -454,7 +454,7 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
                     child: Text(
                       title,
                       style: context.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -561,7 +561,7 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
             Text(
               title,
               style: context.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 14),
@@ -592,7 +592,7 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
                 Text(
                   l10n.tailscaleGuideOverviewTitle,
                   style: context.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),

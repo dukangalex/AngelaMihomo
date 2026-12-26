@@ -197,15 +197,16 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
 
   Widget _buildTitleItem(String label, bool showProviders) {
     final isCurrent = _showProviders == showProviders;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: isCurrent
-          ? null
-          : () {
-              setState(() {
-                _showProviders = showProviders;
-              });
-            },
+    return A11yTapTarget(
+      label: label,
+      selected: isCurrent,
+      expandHitArea: true,
+      onTap: () {
+        if (isCurrent) return;
+        setState(() {
+          _showProviders = showProviders;
+        });
+      },
       child: Text(
         label,
         // Full display (2026-12-23): tab labels wrap at full
@@ -530,8 +531,9 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
               children: [
                 const SizedBox(height: 6),
                 FutureBuilder<(FileInfo?, GeoReleaseState)>(
-                  future: _geoInfoFuture ??= _getGeoFileInfo(geoItem.fileName)
-                      .withUiTimeout('geoFileInfo'),
+                  future: _geoInfoFuture ??= _getGeoFileInfo(
+                    geoItem.fileName,
+                  ).withUiTimeout('geoFileInfo'),
                   builder: (_, snapshot) {
                     final height = globalState.measure.bodyMediumHeight;
                     if (snapshot.hasError) {

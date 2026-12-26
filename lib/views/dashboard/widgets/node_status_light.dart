@@ -8,6 +8,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/views/proxies/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 /// Health states of the current node, as shown by the running-mode
 /// card's status light (T133, restoring the chain.22 T114 light).
@@ -181,66 +182,79 @@ class _NodeStatusLightState extends ConsumerState<NodeStatusLight>
                 NodeLightStatus.testing => appLocalizations.globalDelayTesting,
                 NodeLightStatus.unknown => appLocalizations.currentNodeUnknown,
               };
-        return Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Stack(
-                      alignment: Alignment.center,
+        return Semantics(
+          button: true,
+          label: label,
+          onTap: _onTap,
+          child: ExcludeSemantics(
+            child: ExpandedHitArea(
+              minWidth: 0,
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        CustomPaint(
-                          size: const Size(24, 24),
-                          painter: _RingPainter(
-                            rotation: _spinController,
-                            colors: ringColors,
-                            trackColor: trackColor,
-                            spinning: spinning,
-                          ),
-                        ),
-                        Container(
-                          key: const ValueKey('nodeStatusLightDot'),
-                          width: 11,
-                          height: 11,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: statusColor,
-                            boxShadow: [
-                              BoxShadow(
-                                color: haloColor,
-                                blurRadius: 10,
-                                spreadRadius: 1,
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              CustomPaint(
+                                size: const Size(24, 24),
+                                painter: _RingPainter(
+                                  rotation: _spinController,
+                                  colors: ringColors,
+                                  trackColor: trackColor,
+                                  spinning: spinning,
+                                ),
+                              ),
+                              Container(
+                                key: const ValueKey('nodeStatusLightDot'),
+                                width: 11,
+                                height: 11,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: statusColor,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: haloColor,
+                                      blurRadius: 10,
+                                      spreadRadius: 1,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
                         ),
+                        if (!widget.compact) ...[
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              // T492: the current node name shows in
+                              // full beside the status light.
+                              label,
+                              style: context.textTheme.labelMedium?.copyWith(
+                                color: statusColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  if (!widget.compact) ...[
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        // T492: the current node name shows in
-                        // full beside the status light.
-                        label,
-                        style: context.textTheme.labelMedium?.copyWith(
-                          color: statusColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),

@@ -416,7 +416,6 @@ class NodeItem extends ConsumerWidget {
                             // T492: the node detail line gets two
                             // lines in full.
                             detail,
-                            maxLines: 2,
                             style: missing
                                 ? muted?.copyWith(color: scheme.error)
                                 : muted,

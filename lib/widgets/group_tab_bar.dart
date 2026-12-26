@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'a11y.dart';
 import 'effect.dart';
 import 'google_bottom_nav_bar.dart';
 import 'text.dart';
@@ -214,8 +215,8 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
       return child;
     }
     final leftFactor = (position.pixels / 20).clamp(0.0, 1.0);
-    final rightFactor =
-        ((position.maxScrollExtent - position.pixels) / 20).clamp(0.0, 1.0);
+    final rightFactor = ((position.maxScrollExtent - position.pixels) / 20)
+        .clamp(0.0, 1.0);
     if (leftFactor <= 0 && rightFactor <= 0) return child;
     return ShaderMask(
       shaderCallback: (bounds) {
@@ -225,8 +226,10 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
           ).createShader(bounds);
         }
         final leftStop = (18 * leftFactor / bounds.width).clamp(0.0, 0.15);
-        final rightStop =
-            (1.0 - (24 * rightFactor / bounds.width)).clamp(0.82, 1.0);
+        final rightStop = (1.0 - (24 * rightFactor / bounds.width)).clamp(
+          0.82,
+          1.0,
+        );
         return LinearGradient(
           colors: [
             Colors.white.withValues(alpha: 1 - leftFactor),
@@ -249,34 +252,43 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
     required bool isMobileView,
   }) {
     final moreOpen = widget.moreOpen;
-    return PressScale(
-      child: Material(
-        color: backgroundColor,
-        shape: CircleBorder(
-          side: BorderSide(color: borderColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            _haptic(_feedback);
-            widget.onMore?.call();
-          },
-          child: SizedBox.square(
-            dimension: 36,
-            child: IconTheme.merge(
-              data: IconThemeData(color: iconColor, size: 18),
-              child: isMobileView && moreOpen != null
-                  ? ValueListenableBuilder(
-                      valueListenable: moreOpen,
-                      builder: (_, open, _) => CommonExpandIcon(
-                        expand: open,
-                        duration: const Duration(milliseconds: 320),
-                      ),
-                    )
-                  : Icon(
-                      isMobileView ? Icons.expand_more : Icons.chevron_right,
-                    ),
+    return Semantics(
+      button: true,
+      label: appLocalizations.more,
+      onTap: widget.onMore,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          child: PressScale(
+            child: Material(
+              color: backgroundColor,
+              shape: CircleBorder(side: BorderSide(color: borderColor)),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  _haptic(_feedback);
+                  widget.onMore?.call();
+                },
+                child: SizedBox.square(
+                  dimension: 36,
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: iconColor, size: 18),
+                    child: isMobileView && moreOpen != null
+                        ? ValueListenableBuilder(
+                            valueListenable: moreOpen,
+                            builder: (_, open, _) => CommonExpandIcon(
+                              expand: open,
+                              duration: const Duration(milliseconds: 320),
+                            ),
+                          )
+                        : Icon(
+                            isMobileView
+                                ? Icons.expand_more
+                                : Icons.chevron_right,
+                          ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -480,107 +492,116 @@ class _GroupTabChipState extends State<_GroupTabChip>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: () {
-        if (_pressed) setState(() => _pressed = false);
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: _pressed ? 0.95 : 1.0,
-        duration: const Duration(milliseconds: 90),
-        curve: AppCurves.standard,
-        child: AnimatedBuilder(
-          animation: _animation,
-          builder: (_, _) {
-            final t = _animation.value;
-            final textColor = Color.lerp(
-              widget.unselectedText,
-              widget.selectedText,
-              t,
-            )!;
-            final dotColor = Color.lerp(
-              widget.unselectedText.withValues(alpha: 0.45),
-              widget.dotColor,
-              t,
-            )!;
-            // Lucian UX/UI Prompt #015/#039 behaviour, mapped to the
-            // rail: the newly selected dot pops into place (grows,
-            // gains its orbit ring and glow) while the label takes
-            // the selected tone; the switch itself is a short
-            // state-change animation, nothing moves at rest.
-            return Container(
-              constraints: const BoxConstraints(
-                minWidth: 60,
-                minHeight: GroupTabBar.height,
-                maxHeight: GroupTabBar.height,
-              ),
-              padding: const EdgeInsets.only(
-                left: 12,
-                right: 12,
-                top: GroupTabBar._topPad,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  SizedBox(
-                    height: GroupTabBar._dotZone,
-                    child: Center(
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Container(
-                            width: GroupTabBar._dotZone,
-                            height: GroupTabBar._dotZone,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: widget.dotColor.withValues(
-                                  alpha: 0.65 * t,
-                                ),
-                                width: 1.4,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            width: 6 + 3.5 * t,
-                            height: 6 + 3.5 * t,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: dotColor,
-                              boxShadow: [
-                                if (t > 0)
-                                  BoxShadow(
-                                    color: widget.dotColor.withValues(
-                                      alpha: 0.55 * t,
-                                    ),
-                                    blurRadius: 10 * t,
-                                    spreadRadius: 1.5 * t,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: GroupTabBar._dotGap),
-                  EmojiText(
-                    widget.label,
-                    maxLines: 1,
-                    style: widget.style?.copyWith(
-                      color: textColor,
-                      fontWeight: t > 0.5
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            );
+    return Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: _selected,
+      label: widget.label,
+      onTap: widget.onTap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTap: () {
+            if (_pressed) setState(() => _pressed = false);
+            widget.onTap();
           },
+          child: AnimatedScale(
+            scale: _pressed ? 0.95 : 1.0,
+            duration: const Duration(milliseconds: 90),
+            curve: AppCurves.standard,
+            child: AnimatedBuilder(
+              animation: _animation,
+              builder: (_, _) {
+                final t = _animation.value;
+                final textColor = Color.lerp(
+                  widget.unselectedText,
+                  widget.selectedText,
+                  t,
+                )!;
+                final dotColor = Color.lerp(
+                  widget.unselectedText.withValues(alpha: 0.45),
+                  widget.dotColor,
+                  t,
+                )!;
+                // Lucian UX/UI Prompt #015/#039 behaviour, mapped to the
+                // rail: the newly selected dot pops into place (grows,
+                // gains its orbit ring and glow) while the label takes
+                // the selected tone; the switch itself is a short
+                // state-change animation, nothing moves at rest.
+                return Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 60,
+                    minHeight: GroupTabBar.height,
+                    maxHeight: GroupTabBar.height,
+                  ),
+                  padding: const EdgeInsets.only(
+                    left: 12,
+                    right: 12,
+                    top: GroupTabBar._topPad,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.max,
+                    children: [
+                      SizedBox(
+                        height: GroupTabBar._dotZone,
+                        child: Center(
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Container(
+                                width: GroupTabBar._dotZone,
+                                height: GroupTabBar._dotZone,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: widget.dotColor.withValues(
+                                      alpha: 0.65 * t,
+                                    ),
+                                    width: 1.4,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 6 + 3.5 * t,
+                                height: 6 + 3.5 * t,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: dotColor,
+                                  boxShadow: [
+                                    if (t > 0)
+                                      BoxShadow(
+                                        color: widget.dotColor.withValues(
+                                          alpha: 0.55 * t,
+                                        ),
+                                        blurRadius: 10 * t,
+                                        spreadRadius: 1.5 * t,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: GroupTabBar._dotGap),
+                      EmojiText(
+                        widget.label,
+                        maxLines: 1,
+                        style: widget.style?.copyWith(
+                          color: textColor,
+                          fontWeight: t > 0.5
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

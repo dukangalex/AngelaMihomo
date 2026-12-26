@@ -111,7 +111,7 @@ void main() {
     expect(find.text(appLocalizations.mrsLookup), findsOneWidget);
   });
 
-  test('full toolbox inventory: all 14 tools present', () {
+  test('full toolbox inventory: all 16 tools present', () {
     expect(
       orderedToolboxEntries(const []).map((e) => e.id).toList(),
       const [
@@ -120,6 +120,8 @@ void main() {
         'ipLookup',
         'mrsLookup',
         'dnsQuery',
+        'addRule',
+        'ruleMatch',
         'natTest',
         'localPing',
         'iperf',

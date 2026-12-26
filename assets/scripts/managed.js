@@ -1165,7 +1165,7 @@ const ruleProviderCommonDomain = {
   interval: 86400,
   proxy: '默认代理', // 规则集经代理下载，不向 jsDelivr 暴露真实 IP
   header: {
-    'User-Agent': ['mihomo/1.19.35'],
+    'User-Agent': ['mihomo/1.19.36'],
   },
 };
 // @shared:end ruleProviderCommonDomain
@@ -1177,7 +1177,7 @@ const ruleProviderCommonIpcidr = {
   interval: 86400,
   proxy: '默认代理', // 规则集经代理下载，不向 jsDelivr 暴露真实 IP
   header: {
-    'User-Agent': ['mihomo/1.19.35'],
+    'User-Agent': ['mihomo/1.19.36'],
   },
 };
 // @shared:end ruleProviderCommonIpcidr
@@ -2330,7 +2330,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
       ...selectBaseOption,
       name: '直连',
       proxies: [...directProxies.map((p) => p.name)],
-      icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/China.svg',
+      icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/CN.svg',
       hidden: true,
     };
     const globalGroup = {
@@ -2418,7 +2418,7 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     ...selectBaseOption,
     name: '直连',
     proxies: [...directProxies.map((p) => p.name)],
-    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/China.svg',
+    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/CN.svg',
     hidden: hideManualSelectGroupEnabled,
   };
 

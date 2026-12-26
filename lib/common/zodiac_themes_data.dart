@@ -24,6 +24,16 @@
 // (was 2.86/2.98/2.99, now 3.05/3.03/3.04); gemini primary/
 // accent green channel +1 (hue 47.25 -> 48.0) so the
 // gemini/leo near-hue pair clears its 10-degree step (10.5).
+// 2026-12-25 twelve-sign comfort pass (hue identity kept):
+// surfaceVariant lightness +1.4pt on the four flattest
+// layering steps (aries/libra/scorpio/sagittarius, sv/surface
+// 1.15-1.18 -> ~1.22) so borderless modules float by
+// lightness alone; primary/accent/selected lightness +2.5pt
+// on the five signs whose accent sat nearest the 3:1 floor
+// on the page field (sagittarius/libra/scorpio/aries/cancer,
+// 3.03-3.18 -> ~3.3+); background saturation +3-4pt on the
+// greyest fields (cancer/taurus/capricorn) for warmth.
+// Sagittarius stays the default.
 
 part of 'zodiac_themes.dart';
 
@@ -52,10 +62,10 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     dark: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFF714740), Color(0xFF633F39)]),
       surface: Color(0xFF342621),
-      surfaceVariant: Color(0xFF442F2C),
-      primary: Color(0xFFD79287),
+      surfaceVariant: Color(0xFF48322F),
+      primary: Color(0xFFDA9B91),
       secondary: Color(0xFFCFB18C),
-      accent: Color(0xFFD79287),
+      accent: Color(0xFFDA9B91),
       onPrimary: Color(0xFF201413),
       textPrimary: Color(0xFFF8F4F0),
       textSecondary: Color(0xFFEAE3E0),
@@ -64,11 +74,11 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
       navBar: Color(0xFF633F39),
-      selected: ZodiacPaint.solid(Color(0xFFD58E86)),
-      hero: ZodiacPaint.gradient([Color(0xFFD58E86), Color(0xFFCFB18C)]),
-      glow: Color(0x5FD58E86),
+      selected: ZodiacPaint.solid(Color(0xFFD8978F)),
+      hero: ZodiacPaint.gradient([Color(0xFFD8978F), Color(0xFFCFB18C)]),
+      glow: Color(0x5FD8978F),
       glows: [
-        ZodiacGlow(Color(0x44D58E86), ZodiacGlowPos.topRight),
+        ZodiacGlow(Color(0x44D8978F), ZodiacGlowPos.topRight),
         ZodiacGlow(Color(0x22CFB18C), ZodiacGlowPos.centerLeft),
       ],
     ),
@@ -99,7 +109,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       ],
     ),
     dark: ZodiacVariant(
-      background: ZodiacPaint.gradient([Color(0xFF4E664F), Color(0xFF455945)]),
+      background: ZodiacPaint.gradient([Color(0xFF4B694D), Color(0xFF435B43)]),
       surface: Color(0xFF292F26),
       surfaceVariant: Color(0xFF333F31),
       primary: Color(0xFF9AC8A0),
@@ -112,7 +122,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       success: Color(0xFF3ECF8E),
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
-      navBar: Color(0xFF455945),
+      navBar: Color(0xFF435B43),
       selected: ZodiacPaint.solid(Color(0xFF92C9A1)),
       hero: ZodiacPaint.gradient([Color(0xFF92C9A1), Color(0xFF96C5B9)]),
       glow: Color(0x4A92C9A1),
@@ -189,12 +199,12 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       edges: [ZodiacEdge(0, 1), ZodiacEdge(1, 2), ZodiacEdge(1, 3)],
     ),
     dark: ZodiacVariant(
-      background: ZodiacPaint.gradient([Color(0xFF52585E), Color(0xFF494D52)]),
+      background: ZodiacPaint.gradient([Color(0xFF4E5862), Color(0xFF464D55)]),
       surface: Color(0xFF2B2A2C),
       surfaceVariant: Color(0xFF36383A),
-      primary: Color(0xFF9DAEC2),
+      primary: Color(0xFFA5B4C7),
       secondary: Color(0xFF9999C2),
-      accent: Color(0xFF9DAEC2),
+      accent: Color(0xFFA5B4C7),
       onPrimary: Color(0xFF131920),
       textPrimary: Color(0xFFF7F4F1),
       textSecondary: Color(0xFFE6E5E4),
@@ -202,12 +212,12 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       success: Color(0xFF4ADE80),
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
-      navBar: Color(0xFF494D52),
-      selected: ZodiacPaint.solid(Color(0xFF95ADC6)),
-      hero: ZodiacPaint.gradient([Color(0xFF95ADC6), Color(0xFF9999C2)]),
-      glow: Color(0x4A95ADC6),
+      navBar: Color(0xFF464D55),
+      selected: ZodiacPaint.solid(Color(0xFF9DB3CA)),
+      hero: ZodiacPaint.gradient([Color(0xFF9DB3CA), Color(0xFF9999C2)]),
+      glow: Color(0x4A9DB3CA),
       glows: [
-        ZodiacGlow(Color(0x2A95ADC6), ZodiacGlowPos.topRight),
+        ZodiacGlow(Color(0x2A9DB3CA), ZodiacGlowPos.topRight),
         ZodiacGlow(Color(0x1B9999C2), ZodiacGlowPos.centerLeft),
       ],
     ),
@@ -340,10 +350,10 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     dark: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFF6F4550), Color(0xFF613D47)]),
       surface: Color(0xFF342426),
-      surfaceVariant: Color(0xFF442E32),
-      primary: Color(0xFFD68CA3),
+      surfaceVariant: Color(0xFF483135),
+      primary: Color(0xFFD995AB),
       secondary: Color(0xFFCD938D),
-      accent: Color(0xFFD68CA3),
+      accent: Color(0xFFD995AB),
       onPrimary: Color(0xFF201318),
       textPrimary: Color(0xFFF8F4F0),
       textSecondary: Color(0xFFEAE3E2),
@@ -352,11 +362,11 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
       navBar: Color(0xFF613D47),
-      selected: ZodiacPaint.solid(Color(0xFFD388A4)),
-      hero: ZodiacPaint.gradient([Color(0xFFD388A4), Color(0xFFCD938D)]),
-      glow: Color(0x4AD388A4),
+      selected: ZodiacPaint.solid(Color(0xFFD691AB)),
+      hero: ZodiacPaint.gradient([Color(0xFFD691AB), Color(0xFFCD938D)]),
+      glow: Color(0x4AD691AB),
       glows: [
-        ZodiacGlow(Color(0x2ED388A4), ZodiacGlowPos.topRight),
+        ZodiacGlow(Color(0x2ED691AB), ZodiacGlowPos.topRight),
         ZodiacGlow(Color(0x24CD938D), ZodiacGlowPos.centerLeft),
       ],
     ),
@@ -397,10 +407,10 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     dark: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFF6C474D), Color(0xFF5F3F44)]),
       surface: Color(0xFF332525),
-      surfaceVariant: Color(0xFF432E31),
-      primary: Color(0xFFD2909E),
+      surfaceVariant: Color(0xFF473134),
+      primary: Color(0xFFD699A6),
       secondary: Color(0xFFCA9C91),
-      accent: Color(0xFFD2909E),
+      accent: Color(0xFFD699A6),
       onPrimary: Color(0xFF201317),
       textPrimary: Color(0xFFF8F4F0),
       textSecondary: Color(0xFFEAE3E1),
@@ -409,11 +419,11 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
       navBar: Color(0xFF5F3F44),
-      selected: ZodiacPaint.solid(Color(0xFFCF8C9F)),
-      hero: ZodiacPaint.gradient([Color(0xFFCF8C9F), Color(0xFFCA9C91)]),
-      glow: Color(0x6ACF8C9F),
+      selected: ZodiacPaint.solid(Color(0xFFD395A7)),
+      hero: ZodiacPaint.gradient([Color(0xFFD395A7), Color(0xFFCA9C91)]),
+      glow: Color(0x6AD395A7),
       glows: [
-        ZodiacGlow(Color(0x6ACF8C9F), ZodiacGlowPos.topRight),
+        ZodiacGlow(Color(0x6AD395A7), ZodiacGlowPos.topRight),
         ZodiacGlow(Color(0x51CA9C91), ZodiacGlowPos.centerLeft),
       ],
     ),
@@ -452,10 +462,10 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     dark: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFF564766), Color(0xFF4D3F59)]),
       surface: Color(0xFF2C252E),
-      surfaceVariant: Color(0xFF382E3E),
-      primary: Color(0xFFA990CA),
+      surfaceVariant: Color(0xFF3C3142),
+      primary: Color(0xFFB099CE),
       secondary: Color(0xFFBE91CA),
-      accent: Color(0xFFA990CA),
+      accent: Color(0xFFB099CE),
       onPrimary: Color(0xFF171320),
       textPrimary: Color(0xFFF7F4F1),
       textSecondary: Color(0xFFE7E3E4),
@@ -464,11 +474,11 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
       navBar: Color(0xFF4D3F59),
-      selected: ZodiacPaint.solid(Color(0xFFA28CCF)),
-      hero: ZodiacPaint.gradient([Color(0xFFA28CCF), Color(0xFFBE91CA)]),
-      glow: Color(0x6AA28CCF),
+      selected: ZodiacPaint.solid(Color(0xFFA995D3)),
+      hero: ZodiacPaint.gradient([Color(0xFFA995D3), Color(0xFFBE91CA)]),
+      glow: Color(0x6AA995D3),
       glows: [
-        ZodiacGlow(Color(0x6AA28CCF), ZodiacGlowPos.topRight),
+        ZodiacGlow(Color(0x6AA995D3), ZodiacGlowPos.topRight),
         ZodiacGlow(Color(0x3FBE91CA), ZodiacGlowPos.centerLeft),
       ],
     ),
@@ -498,7 +508,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       ],
     ),
     dark: ZodiacVariant(
-      background: ZodiacPaint.gradient([Color(0xFF63574D), Color(0xFF584D44)]),
+      background: ZodiacPaint.gradient([Color(0xFF66574A), Color(0xFF5A4D42)]),
       surface: Color(0xFF302A25),
       surfaceVariant: Color(0xFF3F3731),
       primary: Color(0xFFCAAD95),
@@ -511,7 +521,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       success: Color(0xFF4ADE80),
       warning: Color(0xFFFFB03A),
       error: Color(0xFFFF8A70),
-      navBar: Color(0xFF584D44),
+      navBar: Color(0xFF5A4D42),
       selected: ZodiacPaint.solid(Color(0xFFC6AB95)),
       hero: ZodiacPaint.gradient([Color(0xFFC6AB95), Color(0xFFC2BF99)]),
       glow: Color(0x44C6AB95),

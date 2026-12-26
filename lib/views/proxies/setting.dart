@@ -561,155 +561,176 @@ class _PreviewNodeCard extends StatelessWidget {
       '${node.delay} ms',
       style: textTheme.bodySmall?.copyWith(color: delayColor),
     );
-    return SizedBox(
-      height: height,
-      child: CommonCard(
-        radius: StarRailRadius.sheetRow,
-        subtle: true,
-        elevated: false,
-        isSelected: node.selected,
-        child: Container(
-          alignment: Alignment.centerLeft,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 16,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (node.selected)
-                      Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: accent.withValues(alpha: 0.65),
-                            width: 1.4,
-                          ),
-                        ),
-                      ),
-                    Container(
-                      width: node.selected ? 8 : 6,
-                      height: node.selected ? 8 : 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: node.selected
-                            ? accent
-                            : scheme.onSurfaceVariant.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                // Scale-down guard: at tight columns or
-                // large text scales the miniature shrinks
-                // whole instead of overflowing its card.
-                child: LayoutBuilder(
-                  builder: (context, constraints) => FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: constraints.maxWidth,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 8,
-                        children: [
-                          // Same two-line name box the real card
-                          // reserves, so the miniature's content
-                          // fits the real item height exactly.
-                          SizedBox(
-                            height: globalState.measure.bodyMediumHeight * 2,
-                            child: Text(
-                              node.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodyMedium?.copyWith(
-                                fontWeight: node.selected
-                                    ? FontWeight.w600
-                                    : null,
+    // A11y exception (combined31): sample-node miniature.
+    // The whole preview scales as one picture; assistive
+    // tech gets the full sample label below and the
+    // painted miniature is excluded. Allowlisted in the
+    // source-audit test.
+    return Semantics(
+      container: true,
+      selected: node.selected,
+      label: '${node.name}, ${node.type}, ${node.delay} ms',
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: height,
+          child: CommonCard(
+            radius: StarRailRadius.sheetRow,
+            subtle: true,
+            elevated: false,
+            isSelected: node.selected,
+            child: Container(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 16,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (node.selected)
+                          Container(
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: accent.withValues(alpha: 0.65),
+                                width: 1.4,
                               ),
                             ),
                           ),
-                          if (cardType == ProxyCardType.expand)
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 4,
-                              children: [
-                                SizedBox(
-                                  height: globalState.measure.labelSmallHeight,
-                                  child: Text(
-                                    '${node.type} · TCP',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
+                        Container(
+                          width: node.selected ? 8 : 6,
+                          height: node.selected ? 8 : 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: node.selected
+                                ? accent
+                                : scheme.onSurfaceVariant.withValues(
+                                    alpha: 0.5,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    // Scale-down guard: at tight columns or
+                    // large text scales the miniature shrinks
+                    // whole instead of overflowing its card.
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: constraints.maxWidth,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 8,
+                            children: [
+                              // Same two-line name box the real card
+                              // reserves, so the miniature's content
+                              // fits the real item height exactly.
+                              SizedBox(
+                                height:
+                                    globalState.measure.bodyMediumHeight * 2,
+                                child: Text(
+                                  node.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    fontWeight: node.selected
+                                        ? FontWeight.w600
+                                        : null,
                                   ),
                                 ),
-                                Row(
+                              ),
+                              if (cardType == ProxyCardType.expand)
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 4,
                                   children: [
-                                    Expanded(
-                                      child: Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 1,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: scheme.secondaryContainer,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
+                                    SizedBox(
+                                      height:
+                                          globalState.measure.labelSmallHeight,
+                                      child: Text(
+                                        '${node.type} · TCP',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 1,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    scheme.secondaryContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                node.type,
+                                                style: textTheme.labelSmall
+                                                    ?.copyWith(
+                                                      color: scheme
+                                                          .onSecondaryContainer,
+                                                    ),
+                                              ),
                                             ),
                                           ),
-                                          child: Text(
-                                            node.type,
-                                            style: textTheme.labelSmall
-                                                ?.copyWith(
-                                                  color: scheme
-                                                      .onSecondaryContainer,
-                                                ),
-                                          ),
+                                        ),
+                                        delayText,
+                                      ],
+                                    ),
+                                  ],
+                                )
+                              else
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        node.type,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: scheme.onSurfaceVariant
+                                              .withValues(
+                                                alpha: node.selected
+                                                    ? 0.8
+                                                    : 0.55,
+                                              ),
                                         ),
                                       ),
                                     ),
                                     delayText,
                                   ],
                                 ),
-                              ],
-                            )
-                          else
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    node.type,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant.withValues(
-                                        alpha: node.selected ? 0.8 : 0.55,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                delayText,
-                              ],
-                            ),
-                        ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

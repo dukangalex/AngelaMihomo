@@ -146,7 +146,7 @@ void main() {
           final scheme = v.toColorScheme(brightness);
           expect(scheme.tertiary, v.accent, reason: def.id);
           expect(scheme.onSurface, v.textPrimary, reason: def.id);
-          expect(scheme.onSurfaceVariant, v.textSecondary, reason: def.id);
+          expect(scheme.onSurfaceVariant, Color.lerp(v.textSecondary, scheme.surface, 0.22), reason: def.id);
           expect(scheme.primary, v.primary, reason: def.id);
         }
       }

@@ -16,7 +16,7 @@
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
   <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
-  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.35-blueviolet?style=flat-square" alt="Mihomo core v1.19.35" /></a>
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.36-blueviolet?style=flat-square" alt="Mihomo core v1.19.36" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram" alt="Telegram channel" /></a>
@@ -38,7 +38,7 @@
 - **Twelve constellation themes**: the Starry Sea family now keeps one series, the Twelve Constellations — twelve themes sharing one design language, dark only, with no light variants; Sagittarius · Indigo Night Arrow is the default; home-screen values and the VPN and system-proxy switch colours follow the active theme.
 - **Self-hosted runtime data**: GEO rules, the city database, ASN data, icons, the rule bundle, the built-in script and the dashboard assets are all distributed from this project's own repositories; sources are official releases only, every file carries a SHA-256 manifest and an Ed25519 signature verified before install; GEO data syncs daily and the app checks the rest for updates daily, independent of app releases.
 - **Local-first privacy**: the exit IP's country, region, ASN and carrier are resolved from a local database with zero outbound queries; no ads, no telemetry; update checks point only at this project's repositories.
-- **Toolbox**: fourteen tools (speed test, traceroute, full IP lookup, MRS quick lookup, DNS query, NAT check, local ping, iPerf3, Age encryption, traffic statistics, INFO, FCM, online dashboard, subscription converter) in a two-column grid that fits one screen, with drag-to-reorder.
+- **Toolbox**: sixteen tools (speed test, traceroute, full IP lookup, MRS quick lookup, DNS query, add rule, rule matching, NAT check, local ping, iPerf3, Age encryption, traffic statistics, INFO, FCM, online dashboard, subscription converter) in a two-column grid that fits one screen, with drag-to-reorder.
 - **Page navigation**: every page accepts a horizontal swipe starting anywhere to switch pages, and secondary pages support a full-width swipe back (pages guarded by an unsaved-changes confirmation keep their confirmation flow).
 - **Speed tests and fresh delays**: starting the service runs one global delay test automatically — measure only, never changing your node selection; opening the Proxies page or returning to the app refreshes delays, and a one-minute cadence keeps them fresh while the page stays open.
 - **Failures explained**: when an operation fails, the notice states the concrete cause and the remedy — a stale chain reference, for example, names which end went stale and where to re-select it.
@@ -48,7 +48,7 @@ The project rests on six foundation pillars of equal rank, and no trade-off may 
 
 ### chain.36 release highlights
 
-chain.36 is a formal release; download the topmost formal release on the Releases page. What this release carries:
+chain.36 is currently a trial build (kernel synced to Mihomo v1.19.36): a trial package goes out for acceptance first, and the formal release follows once acceptance passes; download the topmost release on the Releases page. What this build carries:
 
 - **Tailscale networking**: a built-in entry (self-maintained from official Tailscale 1.106.7) joins your own device network without installing the Tailscale app. Off by default and forced off at every launch until you turn it on; direct connection first, with automatic proxy racing fallback if direct has not landed in about 800 ms. Operation is a switch plus pasting an auth key or browser sign-in; rules and the device name are generated automatically. Every setting carries a guide — tap ⓘ to land on its section — and the exit-node authorisation text is copyable. Keys stay on the device only, never enter subscription exports, and are masked in logs.
 - **Rust rule matching by default on every platform**: Android, Windows, macOS, Linux and the lite builds alike run first-hit rule decisions on the Rust engine by default. After each config apply, a differential probe runs against the Go engine; only a zero-mismatch probe installs Rust as the hot decider. Any guard trip or probe mismatch falls back whole-set to Go with the reason logged — never partial, never approximate. See [docs/rust-rule-shadow.md](../docs/rust-rule-shadow.md).

@@ -39,62 +39,62 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m8(count) => "${count} پروفایل ادغام شد";
 
-  static String m9(form) => "ترجمه ${form}";
+  static String m9(time) => "به‌روزرسانی ${time}";
 
-  static String m10(time) => "به‌روزرسانی ${time}";
+  static String m10(age) => "بررسی‌شده: ${age}";
 
-  static String m11(age) => "بررسی‌شده: ${age}";
+  static String m11(value) => "میانگین ${value}";
 
-  static String m12(value) => "میانگین ${value}";
+  static String m12(count) => "${Intl.plural(count, other: 'روز')}";
 
-  static String m13(count) => "${Intl.plural(count, other: 'روز')}";
-
-  static String m14(size, count, nodes) =>
+  static String m13(size, count, nodes) =>
       "${size} · ${count} رکورد · ${nodes} گره";
 
-  static String m15(label) =>
+  static String m14(label) =>
       "این پروفایل بخشی از «${label}» است. با حذف آن، از اشتراک ادغام‌شده خارج می‌شود.";
 
-  static String m16(label) => "آیا از حذف ${label} انتخاب‌شده اطمینان دارید؟";
+  static String m15(label) => "آیا از حذف ${label} انتخاب‌شده اطمینان دارید؟";
 
-  static String m17(label) => "آیا از حذف ${label} اطمینان دارید؟";
+  static String m16(label) => "آیا از حذف ${label} اطمینان دارید؟";
 
-  static String m18(count) =>
+  static String m17(count) =>
       "${count} قانون اتصال مستقیم از طریق پروکسی هدایت شد";
 
-  static String m19(reason) => "Fake-IP · ${reason}: IP واقعی برگردانده می‌شود";
+  static String m18(reason) => "Fake-IP · ${reason}: IP واقعی برگردانده می‌شود";
 
-  static String m20(reason, range) =>
+  static String m19(reason, range) =>
       "Fake-IP · ${reason}: آدرس مجازی از ${range} برگردانده می‌شود";
 
-  static String m21(ips) => "تطبیق با Hosts: ${ips} برگردانده می‌شود";
+  static String m20(ips) => "تطبیق با Hosts: ${ips} برگردانده می‌شود";
 
-  static String m22(outbound) =>
+  static String m21(outbound) =>
       "خروجی نهایی «${outbound}»، گره دامنه را تفکیک می‌کند";
 
-  static String m23(outbound) =>
+  static String m22(outbound) =>
       "خروجی نهایی «${outbound}»، گره دامنه را تفکیک می‌کند؛ Hosts اعمال نمی‌شود";
 
-  static String m24(label) => "${label} نمی‌تواند خالی باشد";
+  static String m23(label) => "${label} نمی‌تواند خالی باشد";
 
-  static String m25(label) => "${label} از قبل وجود دارد";
+  static String m24(label) => "${label} از قبل وجود دارد";
 
-  static String m26(name) => "پیشین ${name} وجود ندارد، اتصال مستقیم";
+  static String m25(name) => "پیشین ${name} وجود ندارد، اتصال مستقیم";
 
-  static String m27(label) => "${label} به‌روز شد";
+  static String m26(label) => "${label} به‌روز شد";
 
-  static String m28(count) => "${count} گره";
+  static String m27(count) => "${count} گره";
 
-  static String m29(latin, sign) => "${latin} · نگهبان ${sign}";
+  static String m28(latin, sign) => "${latin} · نگهبان ${sign}";
 
-  static String m30(dimension, points) => "${dimension} −${points}";
+  static String m29(dimension, points) => "${dimension} −${points}";
 
-  static String m31(grade) => "درجهٔ ${grade}";
+  static String m30(grade) => "درجهٔ ${grade}";
 
-  static String m32(unlocked, limited, blocked, failed) =>
+  static String m31(unlocked, limited, blocked, failed) =>
       "باز ${unlocked} · محدود ${limited} · مسدود ${blocked} · ناموفق ${failed}";
 
-  static String m33(count) => "${count} تست";
+  static String m32(count) => "${count} تست";
+
+  static String m33(scored, total) => "امتیازدهی‌شده ${scored} / ${total}";
 
   static String m34(count) => "${Intl.plural(count, other: '${count} بار')}";
 
@@ -291,21 +291,20 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m116(provider) => "تغییر به ${provider}";
 
-  static String m117(size) => "Freed ${size}";
+  static String m117(size) => "${size} آزاد شد";
 
   static String m118(error) =>
       "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
 
-  static String m119(error) =>
-      "Could not apply the Tailscale settings: ${error}";
+  static String m119(error) => "اعمال تنظیمات Tailscale ممکن نشد: ${error}";
 
   static String m120(name) =>
-      "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
+      "خروجی فعال است: ترافیک اینترنت از ${name} می‌رود؛ مسیریابی پروکسی متوقف است و شبکه محلی مستقیم می‌ماند. برای بازگرداندن مسیریابی پروکسی «هیچ‌کدام» را انتخاب کنید";
 
   static String m121(name) =>
       "خروجی ${name} انتخاب شده و هنوز تأیید نشده است: هر صفحه وب را باز کنید؛ وقتی عبور ترافیک از خروجی تأیید شود، اینجا «خروجی فعال است» نمایش داده می‌شود.";
 
-  static String m122(name) => "Empty = automatic (${name}). Leave it.";
+  static String m122(name) => "خالی = خودکار (${name}). رهایش کنید.";
 
   static String m123(days) =>
       "کلید این دستگاه ${days} روز دیگر منقضی می‌شود و دستگاه قطع خواهد شد. در کنسول مدیریت، انقضای کلید این دستگاه را غیرفعال کنید یا پیش از آن دوباره وارد شوید.";
@@ -315,23 +314,23 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m125(front) =>
       "اتصال خود Tailscale در حال حاضر از این مسیر می‌رود: ${front}";
 
-  static String m126(error) => "Could not log out: ${error}";
+  static String m126(error) => "خروج ممکن نشد: ${error}";
 
-  static String m127(suffix) => "MagicDNS names end with .${suffix}";
+  static String m127(suffix) => "نام‌های MagicDNS به .${suffix} ختم می‌شوند";
 
-  static String m128(count) => "Offline ${count}";
+  static String m128(count) => "آفلاین ${count}";
 
-  static String m129(count) => "Online ${count}";
+  static String m129(count) => "آنلاین ${count}";
 
-  static String m130(region, ms) => "Via DERP ${region} - ${ms} ms";
+  static String m130(region, ms) => "از طریق DERP ${region} - ${ms} ms";
 
-  static String m131(ms) => "Direct - ${ms} ms";
+  static String m131(ms) => "مستقیم - ${ms} ms";
 
-  static String m132(ms) => "Via peer relay - ${ms} ms";
+  static String m132(ms) => "از طریق رله peer - ${ms} ms";
 
-  static String m133(ip) => "This device: ${ip}";
+  static String m133(ip) => "این دستگاه: ${ip}";
 
-  static String m134(count) => "${count} subnet routes";
+  static String m134(count) => "${count} مسیر زیرشبکه";
 
   static String m135(reason) =>
       "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
@@ -478,12 +477,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageTabDecrypt": MessageLookupByLibrary.simpleMessage("رمزگشایی"),
     "ageTabEncrypt": MessageLookupByLibrary.simpleMessage("رمزنگاری"),
     "ageTabKeys": MessageLookupByLibrary.simpleMessage("کلیدها"),
-    "ageTool": MessageLookupByLibrary.simpleMessage("رمزنگاری و رمزگشایی Age"),
+    "ageTool": MessageLookupByLibrary.simpleMessage("رمزنگاری Age"),
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "کلید Age می‌سازد، متن یا پیکربندی را برای گیرندهٔ مشخص رمز می‌کند و دریافتی‌ها را رمزگشایی می‌کند",
     ),
     "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
-      "ساخت کلید و رمزنگاری متن و پیکربندی",
+      "رمزنگاری با کلید",
     ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "همه‌چیز به‌صورت محلی انجام می‌شود و کلید خصوصی ذخیره یا ارسال نمی‌شود.",
@@ -663,6 +662,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklist": MessageLookupByLibrary.simpleMessage("لیست سیاه"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("حالت لیست سیاه"),
     "blockComment": MessageLookupByLibrary.simpleMessage("کامنت"),
+    "blockConnection": MessageLookupByLibrary.simpleMessage("مسدود کردن اتصال"),
     "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "با توقف پروکسی، برنامه‌های BPF جدا می‌شوند؛ نگهبان پس از خرابی، باقی‌مانده‌ها را پاک می‌کند. ترافیک خود هسته مانند سایر حالت‌های روت با نشانه رد می‌شود. این حالت و حالت VPN هرگز هم‌زمان اجرا نمی‌شوند.",
     ),
@@ -813,8 +813,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "chainLivePaths": MessageLookupByLibrary.simpleMessage("مسیرهای زنده"),
     "chainLocalDevice": MessageLookupByLibrary.simpleMessage("این دستگاه"),
-    "chainMediatorForm": m9,
-    "chainMediatorNativeUdp": MessageLookupByLibrary.simpleMessage("UDP بومی"),
     "chainNoActive": MessageLookupByLibrary.simpleMessage("اتصال فعالی نیست"),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage(
       "گزینه‌ای برای ورودی نیست",
@@ -847,10 +845,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainPath": MessageLookupByLibrary.simpleMessage("مسیر زنجیره"),
     "chainPathUnknown": MessageLookupByLibrary.simpleMessage("مسیر نامشخص"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
-      "IPv4 via public NAT64 gateways",
+      "IPv4 از طریق دروازه‌های عمومی NAT64",
     ),
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
+      "به‌طور پیش‌فرض خاموش است. وقتی خروجی زنجیره فقط IPv6 است و NAT64 خودش را ندارد، روشن‌کردن این گزینه مقصدهای IPv4 را از طریق دروازه‌های عمومی NAT64 شخص ثالث (nat64.net و دیگران) می‌فرستد، همچنان کاملاً از راه خروجی زنجیره؛ دروازه می‌تواند نشانی IPv4 مقصد و نشانی IPv6 خروجی را ببیند و ممکن است گزارش نگه دارد. اگر این برایتان مهم است خاموش بماند؛ در آن صورت مقصدهای IPv4 دسترس‌ناپذیر می‌مانند.",
     ),
     "chainRecentRecords": MessageLookupByLibrary.simpleMessage("سوابق اخیر"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
@@ -872,7 +870,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("گروه"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("پروکسی"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("زنجیره"),
-    "chainUpdatedAt": m10,
+    "chainUpdatedAt": m9,
     "chainUserTraffic": MessageLookupByLibrary.simpleMessage("ترافیک کاربر"),
     "chainWarnCfEntryWgUnsupported": MessageLookupByLibrary.simpleMessage(
       "پشتیبانی نمی‌شود: جلوی خودساختهٔ Cloudflare + خروجی WireGuard/IPv6. ورودی‌های CF، UDP را عبور نمی‌دهند و دست‌دادن رد نمی‌شود؛ زنجیره به حالت مستقیم برگشت و ممکن است وصل نشود. از ورودی فرودگاهی/UDP بومی به‌عنوان جلو استفاده کنید یا جلوی CF را با خروجی TCP ترکیب کنید.",
@@ -881,16 +879,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "ورودی TCP و خروجی نیازمند UDP است؛ رلهٔ WARP خودکار فعال شد. اگر ورودی از نوع خودساختهٔ Cloudflare باشد، ترکیب آن با خروجی WireGuard/IPv6 پشتیبانی نمی‌شود (ورودی‌های CF، UDP را عبور نمی‌دهند)؛ از ورودی فرودگاهی/UDP بومی استفاده کنید یا جلوی CF را با خروجی TCP ترکیب کنید.",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
-      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+      "این ترکیب هنوز کار نمی‌کند: خروجی تونل فقط IPv6 است، اما کلید سراسری IPv6 خاموش است و نشانی سرورش حتی تفکیک نمی‌شود. ابتدا IPv6 را در تنظیمات روشن کنید. پس از روشن‌شدن، ترافیک IPv6 از خروجی می‌رود و ترافیک IPv4 با NAT64 در سمت خروجی ترجمه می‌شود و روی خروجی زنجیره می‌ماند؛ اگر شبکه خروجی NAT64 نداشته باشد، مقصدهای IPv4 دسترس‌ناپذیر خواهند بود.",
     ),
     "chainWarnWarpRelayFailed": MessageLookupByLibrary.simpleMessage(
       "ثبت رلهٔ WARP ناموفق بود؛ زنجیره به حالت مستقیم برگشت و ممکن است وصل نشود. اگر ورودی از نوع خودساختهٔ Cloudflare باشد، ترکیب آن با خروجی WireGuard/IPv6 پشتیبانی نمی‌شود (ورودی‌های CF، UDP را عبور نمی‌دهند). از ورودی فرودگاهی/UDP بومی استفاده کنید یا جلوی CF را با خروجی TCP ترکیب کنید؛ برای تلاش دستی ضربه بزنید — تلاش دوره‌ای خودکار وجود ندارد.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
-      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
+      "این ترکیب کار نمی‌کند: خروجی WireGuard است و به ورودی نیاز دارد که UDP را رله کند، اما ورودی انتخاب‌شده فقط TCP است (مانند Reality، AnyTLS یا انتقال ws/xhttp). ورودیِ دارای UDP انتخاب کنید (Hysteria2، TUIC یا گرهی با UDP فعال).",
     ),
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
-      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+      "توجه: خروجی WireGuard است و به ورودی نیاز دارد که UDP را رله کند. از پیکربندی ورودی انتخاب‌شده نمی‌توان فهمید UDP را رله می‌کند یا نه؛ اگر خروجی دچار پایان مهلت شد، به ورودی Hysteria2/TUIC یا ورودی با UDP فعال تغییر دهید.",
     ),
     "chainWarpRelayRegisterFailed": MessageLookupByLibrary.simpleMessage(
       "ثبت رلهٔ WARP ناموفق بود؛ حالت مستقیم ممکن است وصل نشود. اگر ورودی از نوع خودساختهٔ Cloudflare باشد، این ترکیب پشتیبانی نمی‌شود",
@@ -919,7 +917,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkUrlTip": MessageLookupByLibrary.simpleMessage(
       "لطفاً درستی نشانی URL را بررسی کنید",
     ),
-    "checkedAgo": m11,
+    "checkedAgo": m10,
     "checking": MessageLookupByLibrary.simpleMessage("در حال بررسی..."),
     "chooseFront": MessageLookupByLibrary.simpleMessage("انتخاب گره یا گروه"),
     "circle": MessageLookupByLibrary.simpleMessage("حلقه"),
@@ -1084,9 +1082,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "اشتراک‌ها را همین روی این دستگاه به پیکربندی آماده تبدیل کنید — بدون حساب، بدون توکن، بدون سرور واسطه.",
     ),
-    "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "تبدیل اشتراک روی این دستگاه",
-    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage("تبدیل اشتراک"),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "نشانی اشتراک باز نشد. اتصال شبکه و نشانی را بررسی کنید و دوباره تلاش کنید.",
     ),
@@ -1260,7 +1256,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "هسته پروکسی متوقف شده و راه‌اندازی مجدد خودکار اجرا نشد، بنابراین ترافیک با پروکسی محافظت نمی‌شود. هسته یا برنامه را به‌صورت دستی راه‌اندازی مجدد کنید.",
     ),
     "coreMasqueTunnelClosed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.",
+      "اتصال ناموفق بود: اتصال تونل MASQUE (WARP) بسته شد و داده ارسال نشد. لحظه‌ای دیگر دوباره تلاش کنید؛ اگر ادامه داشت، گره ورودی یا خروجی دیگری را امتحان کنید.",
     ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "هسته روی سیستم فایلی با گزینه nosuid قرار دارد، بنابراین قابلیت‌های فایل و setuid اعمال نمی‌شوند",
@@ -1295,13 +1291,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStatus": MessageLookupByLibrary.simpleMessage("وضعیت هسته"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("معلق شد"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.",
+      "اتصال ناموفق بود: دست‌دهی WireGuard در خروجی کامل نشد. بعداً دوباره تلاش کنید یا گره ورودی/خروجی را عوض کنید.",
     ),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
+      "اتصال ناموفق بود: نشانی سرور WireGuard در خروجی تفکیک نشد. پیکربندی خروجی را بررسی کنید یا بعداً دوباره تلاش کنید.",
     ),
     "coreXhttpTransportRejected": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the entry node\'s transport was rejected by its server (the xhttp request was not accepted). Try another entry node, or check this node\'s transport settings.",
+      "اتصال ناموفق بود: انتقال گره ورودی توسط سرورش رد شد (درخواست xhttp پذیرفته نشد). گره ورودی دیگری را امتحان کنید یا تنظیمات انتقال این گره را بررسی کنید.",
     ),
     "country": MessageLookupByLibrary.simpleMessage("منطقه"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("کشور / منطقه"),
@@ -1355,7 +1351,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "تغییر آیکون برنامه به تم تاریک",
     ),
     "dashboard": MessageLookupByLibrary.simpleMessage("داشبورد"),
-    "dashboardAverage": m12,
+    "dashboardAverage": m11,
     "dashboardTotal": MessageLookupByLibrary.simpleMessage("مجموع"),
     "dataAutoUpdate": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی خودکار داده‌ها",
@@ -1370,7 +1366,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "این نشانی WebDAV از HTTP رمزگذاری‌نشده استفاده می‌کند: نام کاربری، گذرواژه و داده‌های پشتیبان شما به‌صورت متن ساده منتقل می‌شوند و دیگران در مسیر شبکه می‌توانند آن‌ها را بخوانند. به‌جای آن از نشانی HTTPS استفاده کنید یا فقط در شبکه‌ای که کاملاً به آن اعتماد دارید ادامه دهید.",
     ),
     "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("استفاده از HTTP"),
-    "days": m13,
+    "days": m12,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("گیت‌وی"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage(
       "سرور نام پیش‌فرض",
@@ -1392,14 +1388,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "delayHistoryOffDesc": MessageLookupByLibrary.simpleMessage(
       "روشنش کنید تا از این به بعد نتیجهٔ هر تست تأخیر فقط روی همین دستگاه و برای ۷ روز نگه داشته شود تا گره‌های سریع و پایدار را ببینید. هیچ داده‌ای از دستگاه خارج نمی‌شود.",
     ),
-    "delayHistoryUsage": m14,
+    "delayHistoryUsage": m13,
     "delaySort": MessageLookupByLibrary.simpleMessage(
       "مرتب‌سازی بر اساس تاخیر",
     ),
     "delete": MessageLookupByLibrary.simpleMessage("حذف"),
-    "deleteMemberTip": m15,
-    "deleteMultipTip": m16,
-    "deleteTip": m17,
+    "deleteMemberTip": m14,
+    "deleteMultipTip": m15,
+    "deleteTip": m16,
     "deleteTunnel": MessageLookupByLibrary.simpleMessage("حذف هدایت"),
     "desc": MessageLookupByLibrary.simpleMessage(
       "Angela Mihomo یک کلاینت پروکسی چندسکویی بر پایهٔ هستهٔ Mihomo است که بر پروکسی زنجیره‌ای، جلوگیری از نشت در سطح سیستم و تجربهٔ آماده‌به‌کار تمرکز دارد و تحت مجوز GPL-3.0 به‌صورت مستقل توسعه و منتشر می‌شود.",
@@ -1443,7 +1439,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "directNameserverFollowPolicyDesc": MessageLookupByLibrary.simpleMessage(
       "DNS مستقیم هم تابع قواعد مسیریابی",
     ),
-    "directRulesRetargeted": m18,
+    "directRulesRetargeted": m17,
     "disableQuic": MessageLookupByLibrary.simpleMessage("غیرفعال‌سازی QUIC"),
     "disableQuicDesc": MessageLookupByLibrary.simpleMessage(
       "غیرفعال‌سازی QUIC برای کاهش مشکلات شبکه",
@@ -1496,11 +1492,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "نشان می‌دهد دامنه واقعاً به چه IPای می‌رسد و می‌توانید DNSها را مقایسه کنید تا آلودگی را ببینید",
     ),
-    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
-      "بررسی解析 دامنه و مقایسه DNS",
-    ),
-    "dnsQueryFakeIpOff": m19,
-    "dnsQueryFakeIpOn": m20,
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage("حل دامنه و DNS"),
+    "dnsQueryFakeIpOff": m18,
+    "dnsQueryFakeIpOn": m19,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage(
       "در لیست سیاه",
     ),
@@ -1520,7 +1514,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "خارج از لیست سفید",
     ),
     "dnsQueryHint": MessageLookupByLibrary.simpleMessage("دامنه"),
-    "dnsQueryHostsHit": m21,
+    "dnsQueryHostsHit": m20,
     "dnsQueryNoRecords": MessageLookupByLibrary.simpleMessage(
       "رکوردی وجود ندارد",
     ),
@@ -1547,8 +1541,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryViaDirectHosts": MessageLookupByLibrary.simpleMessage(
       "خروجی نهایی DIRECT، اتصال مستقیم به آدرس Hosts",
     ),
-    "dnsQueryViaProxy": m22,
-    "dnsQueryViaProxyHosts": m23,
+    "dnsQueryViaProxy": m21,
+    "dnsQueryViaProxyHosts": m22,
     "dnsQueryViaReject": MessageLookupByLibrary.simpleMessage(
       "رد شده توسط قوانین",
     ),
@@ -1566,7 +1560,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dualRing": MessageLookupByLibrary.simpleMessage("حلقه دوتایی"),
     "dualSwitchGuideBody": MessageLookupByLibrary.simpleMessage(
-      "روی دسکتاپ، روشن بودن هر دو با هم حالت پیش‌فرض معمول است؛ تقسیم کار است، نه تکرار.\n\nبرنامه‌هایی که پروکسی سیستم را رعایت می‌کنند مستقیم به پورت ترکیبی این دستگاه وصل می‌شوند و هسته نام کامل دامنه را می‌گیرد. برنامه‌هایی که پروکسی را نادیده می‌گیرند (بازی‌ها، UDP، پشته شبکه خودشان) را TUN در لایه IP می‌گیرد. ترافیک حلقه‌ای برگشتی به پورت محلی وارد TUN نمی‌شود، پس چیزی دور نمی‌زند و دو بار پردازش نمی‌شود.\n\nفقط پروکسی سیستم: برنامه‌های نادیده‌گیرنده پروکسی هسته را دور می‌زنند و مستقیم می‌روند — یعنی نشت. فقط TUN: کار می‌کند، اما مسیر رسیدن مستقیم دامنه را از دست می‌دهد؛ دامنه‌ها فقط از نگاشت fake-ip یا اسنیفینگ بازیابی می‌شوند و دقت قواعد یک پله کمتر می‌شود.\n\nاندروید متفاوت است: پروکسی سیستم به VPN ‏(VpnService) چسبیده و فقط هنگام اجرای VPN اثر دارد. وقتی VPN خاموش است، این کلید فقط به یاد سپرده می‌شود و به‌تنهایی کاری نمی‌کند.",
+      "روی دسکتاپ، روشن بودن هر دو با هم حالت پیش‌فرض معمول است؛ تقسیم کار است، نه تکرار.\n\nبرنامه‌هایی که پروکسی سیستم را رعایت می‌کنند مستقیم به پورت ترکیبی این دستگاه وصل می‌شوند و هسته نام کامل دامنه را می‌گیرد. برنامه‌هایی که پروکسی را نادیده می‌گیرند (بازی‌ها، UDP، پشته شبکه خودشان) را TUN در لایه IP می‌گیرد. ترافیک حلقه‌ای برگشتی به پورت محلی وارد TUN نمی‌شود، پس چیزی دور نمی‌زند و دو بار پردازش نمی‌شود.\n\nفقط پروکسی سیستم: برنامه‌های نادیده‌گیرنده پروکسی هسته را دور می‌زنند و مستقیم می‌روند — یعنی نشت. فقط TUN: کار می‌کند، اما مسیر رسیدن مستقیم دامنه را از دست می‌دهد؛ دامنه‌ها فقط از نگاشت fake-ip یا اسنیفینگ بازیابی می‌شوند و دقت قواعد یک پله کمتر می‌شود.\n\nاندروید متفاوت است: پروکسی سیستم فقط از راه سرویس VPN ‏(VpnService) به برنامه‌ها داده می‌شود. وقتی فقط پروکسی سیستم روشن و VPN خاموش است، یک سرویس VPN بدون مسیر فقط برای اعلام پروکسی ساخته می‌شود و هیچ ترافیکی را نمی‌گیرد (نشان VPN همچنان دیده می‌شود)؛ برنامه‌های سازگار با پروکسی از هسته می‌روند و بقیه مستقیم نشت می‌کنند، درست مثل حالت فقط پروکسی سیستم در دسکتاپ. در اندروید پایین‌تر از ۱۰ پشتیبانی نمی‌شود.",
     ),
     "dualSwitchGuideTitle": MessageLookupByLibrary.simpleMessage(
       "TUN و پروکسی سیستم: چرا هر دو روشن‌اند",
@@ -1576,7 +1570,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "editRoute": MessageLookupByLibrary.simpleMessage("ویرایش مسیر"),
     "editTunnel": MessageLookupByLibrary.simpleMessage("ویرایش هدایت"),
     "editUser": MessageLookupByLibrary.simpleMessage("ویرایش کاربر"),
-    "emptyTip": m24,
+    "emptyTip": m23,
     "enableOverride": MessageLookupByLibrary.simpleMessage("فعالسازی اورراید"),
     "enableOverrideDesc": MessageLookupByLibrary.simpleMessage(
       "اعمال بازنویسی پیش از اجرا",
@@ -1605,7 +1599,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage(
       "پنهان کردن برنامه از لیست برنامه‌های اخیر",
     ),
-    "existsTip": m25,
+    "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("خروج"),
     "expand": MessageLookupByLibrary.simpleMessage("استاندارد"),
     "experimental": MessageLookupByLibrary.simpleMessage("ویژگی‌های آزمایشی"),
@@ -1625,7 +1619,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "expressiveScheme": MessageLookupByLibrary.simpleMessage("حس‌آمیز"),
     "externalController": MessageLookupByLibrary.simpleMessage("کنترل خارجی"),
     "externalControllerDesc": MessageLookupByLibrary.simpleMessage(
-      "کنترل هسته از طریق پورت آنلاین",
+      "به‌طور پیش‌فرض خاموش است. هنگام روشن بودن فقط روی 127.0.0.1 گوش می‌دهد و به کلید زیر نیاز دارد؛ دستگاه‌های دیگر نمی‌توانند متصل شوند.",
     ),
     "externalLink": MessageLookupByLibrary.simpleMessage("لینک خارجی"),
     "externalResources": MessageLookupByLibrary.simpleMessage("منابع خارجی"),
@@ -1740,7 +1734,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "قالب درست نیست. فیلد را با راهنمای آن مقایسه و اصلاح کنید و دوباره تلاش کنید.",
     ),
     "fourColumns": MessageLookupByLibrary.simpleMessage("۴ ستون"),
-    "frontMissing": m26,
+    "frontMissing": m25,
     "frontProxy": MessageLookupByLibrary.simpleMessage("پراکسی پیشین"),
     "frontUdpUnsupported": MessageLookupByLibrary.simpleMessage(
       "گره پیشین فعلی از UDP پشتیبانی نمی‌کند، لطفاً پیکربندی را بررسی کنید",
@@ -1780,7 +1774,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "داده‌های جغرافیایی دانلودشده در راستی‌آزمایی رد و حذف شد. دوباره تلاش کنید",
     ),
-    "geoItemUpdated": m27,
+    "geoItemUpdated": m26,
     "geoSyncAllDone": MessageLookupByLibrary.simpleMessage(
       "همه داده‌های جغرافیایی همگام‌سازی شدند",
     ),
@@ -1852,7 +1846,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "globalDelayTesting": MessageLookupByLibrary.simpleMessage("در حال تست"),
     "go": MessageLookupByLibrary.simpleMessage("رفتن"),
     "goDownload": MessageLookupByLibrary.simpleMessage("رفتن به دانلود"),
-    "groupNodeCount": m28,
+    "groupNodeCount": m27,
     "groupOrderTip": MessageLookupByLibrary.simpleMessage(
       "از بالا به پایین بررسی می‌شود، برای تغییر ترتیب بکشید",
     ),
@@ -1864,7 +1858,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "guardianHades": MessageLookupByLibrary.simpleMessage("هادس"),
     "guardianHermes": MessageLookupByLibrary.simpleMessage("هرمس"),
     "guardianKronos": MessageLookupByLibrary.simpleMessage("کرونوس"),
-    "guardianLine": m29,
+    "guardianLine": m28,
     "guardianPoseidon": MessageLookupByLibrary.simpleMessage("پوزئیدون"),
     "guardianThemis": MessageLookupByLibrary.simpleMessage("تمیس"),
     "guardianUranus": MessageLookupByLibrary.simpleMessage("اورانوس"),
@@ -1874,12 +1868,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideAcademicTitle": MessageLookupByLibrary.simpleMessage(
       "گروه علمی و پژوهشی",
-    ),
-    "guideChainMediatorBody": MessageLookupByLibrary.simpleMessage(
-      "چیست: وقتی ورودی و خروجی با پروتکل‌های متفاوت صحبت می‌کنند، یک لایه ترجمه ترافیک میان آن‌ها قرار می‌گیرد — ترافیک رفت به شکلی ترجمه می‌شود که سرور ورودی می‌فهمد و پاسخ‌ها برگردانده می‌شوند، پس هر دو جهت بدون هیچ تنظیمی کار می‌کنند. پیش‌فرض: کاملاً خودکار. ورودی و خروجی را انتخاب کنید و تمام؛ برنامه روش حمل متناسب با پروتکل ورودی (UDP بومی، XUDP، UoT و مانند آن) را خودکار انتخاب می‌کند و اگر روشی کار نکرد، روش بعدی و سپس ورودی دیگری را امتحان می‌کند و نتیجه را به خاطر می‌سپارد. چه وقت دخالت کنید: معمولاً هرگز. فقط اگر هیچ گره‌ای در مجموعه ورودی نتواند UDP حمل کند، یک بار اطلاع داده می‌شود؛ آن‌گاه ورودی پشتیبان UDP انتخاب کنید. ترافیک هرگز ورودی را دور نمی‌زند تا مستقیم به خروجی برسد. استثنا: جلوی خودساختهٔ Cloudflare (ورودی‌های Workers/Pages، UDP را عبور نمی‌دهند) در ترکیب با خروجی WireGuard/IPv6 پشتیبانی نمی‌شود و لایهٔ ترجمه هم نمی‌تواند آن را جبران کند؛ از ورودی فرودگاهی/UDP بومی به‌عنوان جلو استفاده کنید یا جلوی CF را با خروجی TCP ترکیب کنید. ورودی‌های ws فرودگاهی مشمول این مورد نیستند و همچنان خودکار از رلهٔ WARP استفاده می‌کنند.",
-    ),
-    "guideChainMediatorTitle": MessageLookupByLibrary.simpleMessage(
-      "ترجمه ترافیک زنجیره‌ای",
     ),
     "guideClearHealthBody": MessageLookupByLibrary.simpleMessage(
       "چیست: همهٔ نمونه‌های ثبت‌شده و فایل تاریخچهٔ محلی را حذف می‌کند. روی گره‌ها، تنظیمات و اتصال فعلی اثری ندارد.",
@@ -1967,25 +1955,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "healthCheckTimeoutDesc": MessageLookupByLibrary.simpleMessage(
       "مهلت زمانی تست سلامت نودها",
     ),
-    "healthDeductionLine": m30,
+    "healthDeductionLine": m29,
     "healthDeductions": MessageLookupByLibrary.simpleMessage(
       "جزئیات کسر امتیاز",
     ),
-    "healthGrade": m31,
+    "healthExcellent": MessageLookupByLibrary.simpleMessage("عالی"),
+    "healthFair": MessageLookupByLibrary.simpleMessage("متوسط"),
+    "healthGrade": m30,
     "healthInsufficient": MessageLookupByLibrary.simpleMessage(
       "داده هنوز کافی نیست",
     ),
     "healthLatencyDim": MessageLookupByLibrary.simpleMessage("تأخیر معمول"),
     "healthMedian": MessageLookupByLibrary.simpleMessage("تأخیر میانه"),
+    "healthPoor": MessageLookupByLibrary.simpleMessage("ضعیف"),
     "healthReachability": MessageLookupByLibrary.simpleMessage(
       "دسترس‌پذیری خروجی فعلی",
     ),
-    "healthReachabilityLine": m32,
+    "healthReachabilityLine": m31,
     "healthReachabilityNone": MessageLookupByLibrary.simpleMessage(
       "هنوز بررسی بازگشایی برای خروجی فعلی نتیجه نداده است. این دربارهٔ خروجی در لحظهٔ بررسی است، نه یک گرهٔ خاص.",
     ),
-    "healthSamples": m33,
+    "healthSamples": m32,
     "healthScore": MessageLookupByLibrary.simpleMessage("امتیاز سلامت"),
+    "healthScored": m33,
+    "healthSettings": MessageLookupByLibrary.simpleMessage("تنظیمات سلامت"),
     "healthSort": MessageLookupByLibrary.simpleMessage(
       "مرتب‌سازی بر اساس سلامت",
     ),
@@ -2129,7 +2122,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نشان می‌دهد IP خروجی فعلی شما مال کدام شهر و اپراتور است؛ هر IP یا دامنه‌ای را هم می‌توانید بررسی کنید",
     ),
     "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
-      "مشاهده شهر و ارائه‌دهنده هر IP",
+      "ارائه‌دهنده هر IP",
     ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage(
       "IP محلی داخلی",
@@ -2327,10 +2320,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfStreams": m46,
     "iperfTest": MessageLookupByLibrary.simpleMessage("ابزار iPerf3"),
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
-      "سرعت واقعی بین دو دستگاه را می‌سنجد، مثلاً گوشی و رایانه در شبکه محلی (سازگار با iperf3)",
+      "سرعت بین دو دستگاه را می‌سنجد، مثلاً گوشی و رایانه در شبکه محلی (سازگار با iperf3)",
     ),
     "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
-      "سنجش سرعت واقعی بین دو دستگاه",
+      "سرعت بین دو دستگاه",
     ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("سرعت"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("حجم"),
@@ -2410,7 +2403,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "بدون پروکسی، مستقیم بررسی می‌کند نشانی پاسخ می‌دهد یا نه، تأخیر و افت بسته چقدر است",
     ),
     "localPingDescShort": MessageLookupByLibrary.simpleMessage(
-      "سنجش مستقیم تأخیر و اتلاف بسته",
+      "تأخیر و اتلاف بسته",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping تمام شد"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -2660,7 +2653,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "دامنه یا IP را وارد کنید تا ببینید در کدام مجموعه‌قوانین مسیریابی است و چرا سایتی از پروکسی می‌رود یا مستقیم",
     ),
     "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
-      "مشاهده مجموعه‌قوانین پوشش‌دهنده دامنه",
+      "مجموعه‌قوانین دامنه",
     ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("دامنه یا IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage(
@@ -2774,7 +2767,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نوع NAT شبکه شما را مشخص می‌کند؛ همین تعیین می‌کند بازی و P2P مستقیم وصل می‌شوند یا نه",
     ),
     "natTestDescShort": MessageLookupByLibrary.simpleMessage(
-      "بررسی نوع NAT و دسترس‌پذیری UDP",
+      "نوع NAT و اتصال UDP",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("نوع NAT"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP مسدود است"),
@@ -3358,6 +3351,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage(
       "آیا از بازنشانی اطمینان دارید؟",
     ),
+    "resizeTile": MessageLookupByLibrary.simpleMessage("تغییر اندازه کاشی"),
     "resourceBundled": MessageLookupByLibrary.simpleMessage("همراه برنامه"),
     "resourceChannel": MessageLookupByLibrary.simpleMessage("کانال"),
     "resources": MessageLookupByLibrary.simpleMessage("منابع خارجی"),
@@ -3468,7 +3462,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "مسیر یک دامنه را در برنامه دنبال می‌کند: چطور تبدیل می‌شود، به کدام قانون می‌خورد و سرانجام از پروکسی می‌رود یا مستقیم",
     ),
     "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
-      "ردیابی روند解析 و مسیریابی دامنه",
+      "حل و مسیریابی دامنه",
     ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("تفکیک DNS"),
     "routeTraceDnsBy": m100,
@@ -3680,7 +3674,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleTypeIpCidr": MessageLookupByLibrary.simpleMessage("بازه IP"),
     "ruleTypeIpCidr6": MessageLookupByLibrary.simpleMessage("بازه IPv6"),
     "ruleTypeIpSuffix": MessageLookupByLibrary.simpleMessage("پسوند IP"),
-    "ruleTypeMatch": MessageLookupByLibrary.simpleMessage("Match"),
+    "ruleTypeMatch": MessageLookupByLibrary.simpleMessage("بقیه (MATCH)"),
     "ruleTypeNetwork": MessageLookupByLibrary.simpleMessage("شبکه"),
     "ruleTypeNot": MessageLookupByLibrary.simpleMessage("NOT"),
     "ruleTypeOr": MessageLookupByLibrary.simpleMessage("OR"),
@@ -3774,7 +3768,77 @@ class MessageLookup extends MessageLookupByLibrary {
     "scriptFileEmpty": MessageLookupByLibrary.simpleMessage(
       "فایل اسکریپت انتخاب‌شده خالی است؛ چیزی وارد نشد.",
     ),
+    "scriptOptAcademic": MessageLookupByLibrary.simpleMessage("علمی و پژوهشی"),
+    "scriptOptAddAllNodes": MessageLookupByLibrary.simpleMessage(
+      "افزودن همه گره‌ها به گروه‌های مسیریابی",
+    ),
+    "scriptOptAllowDirectQuic": MessageLookupByLibrary.simpleMessage(
+      "اجازه QUIC مستقیم",
+    ),
+    "scriptOptAutoSelect": MessageLookupByLibrary.simpleMessage(
+      "انتخاب خودکار",
+    ),
+    "scriptOptBlockForeignQuic": MessageLookupByLibrary.simpleMessage(
+      "مسدود کردن QUIC خارجی",
+    ),
+    "scriptOptBlockWebRtc": MessageLookupByLibrary.simpleMessage(
+      "مسدود کردن WebRTC",
+    ),
+    "scriptOptFailover": MessageLookupByLibrary.simpleMessage(
+      "جایگزینی هنگام خطا",
+    ),
+    "scriptOptFilterHighMultiplier": MessageLookupByLibrary.simpleMessage(
+      "حذف گره‌های با ضریب بالا",
+    ),
+    "scriptOptFilterLowMultiplier": MessageLookupByLibrary.simpleMessage(
+      "حذف گره‌های با ضریب پایین",
+    ),
+    "scriptOptFilterNonRegion": MessageLookupByLibrary.simpleMessage(
+      "حذف گره‌های بدون منطقه",
+    ),
+    "scriptOptForceTun": MessageLookupByLibrary.simpleMessage("اجبار TUN"),
+    "scriptOptHideRegionManualGroups": MessageLookupByLibrary.simpleMessage(
+      "پنهان کردن گروه‌های انتخاب دستی منطقه‌ای",
+    ),
+    "scriptOptHighLowMultiplierGroups": MessageLookupByLibrary.simpleMessage(
+      "ساخت گروه‌های ضریب بالا/پایین",
+    ),
+    "scriptOptLoadBalance": MessageLookupByLibrary.simpleMessage("توزیع بار"),
+    "scriptOptManualSelect": MessageLookupByLibrary.simpleMessage(
+      "انتخاب دستی",
+    ),
+    "scriptOptMinimalCnGlobal": MessageLookupByLibrary.simpleMessage(
+      "مسیریابی حداقلی داخلی/خارجی",
+    ),
+    "scriptOptMinimalMode": MessageLookupByLibrary.simpleMessage("حالت حداقلی"),
+    "scriptOptMultiplierGroups": MessageLookupByLibrary.simpleMessage(
+      "ساخت گروه‌های ضریب",
+    ),
+    "scriptOptPreferCnDns": MessageLookupByLibrary.simpleMessage(
+      "ترجیح شتاب DNS داخلی",
+    ),
+    "scriptOptPreferIpv6Nodes": MessageLookupByLibrary.simpleMessage(
+      "ترجیح گره‌های IPv6",
+    ),
+    "scriptOptProxyIpv4First": MessageLookupByLibrary.simpleMessage(
+      "ترجیح IPv4 در پروکسی",
+    ),
+    "scriptOptProxyIpv6First": MessageLookupByLibrary.simpleMessage(
+      "ترجیح IPv6 در پروکسی",
+    ),
+    "scriptOptRegionAutoGroups": MessageLookupByLibrary.simpleMessage(
+      "ساخت گروه‌های انتخاب خودکار منطقه‌ای",
+    ),
+    "scriptOptRemoteTools": MessageLookupByLibrary.simpleMessage(
+      "ابزارهای کنترل از راه دور",
+    ),
+    "scriptOptResidentialGroups": MessageLookupByLibrary.simpleMessage(
+      "ساخت گروه‌های گره خانگی",
+    ),
     "scriptOtherOptions": MessageLookupByLibrary.simpleMessage("تنظیمات دیگر"),
+    "scriptPermissionDesc": MessageLookupByLibrary.simpleMessage(
+      "اسکریپت فقط برای پروفایل‌هایی اجرا می‌شود که شما تعیین کنید (به‌طور پیش‌فرض هیچ‌کدام). می‌تواند کل پیکربندی آن پروفایل، از جمله اعتبارنامه‌های گره، را بخواند و بازنویسی کند، اما به شبکه یا فایل دسترسی ندارد. فقط اسکریپت‌های مورد اعتماد را تعیین کنید.",
+    ),
     "search": MessageLookupByLibrary.simpleMessage("جستجو"),
     "searchIcons": MessageLookupByLibrary.simpleMessage("جستجوی نمادها"),
     "searchRuleSets": MessageLookupByLibrary.simpleMessage(
@@ -3827,6 +3891,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("موارد نمایش"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
       "نمایش فقط خارج از صفحه «ابزارها»",
+    ),
+    "sidebarToggle": MessageLookupByLibrary.simpleMessage(
+      "نمایش یا پنهان کردن نوار کناری",
     ),
     "silentLaunch": MessageLookupByLibrary.simpleMessage("اجرای بی‌صدا"),
     "silentLaunchDesc": MessageLookupByLibrary.simpleMessage(
@@ -4036,15 +4103,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("لاگ‌ها"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("پروفایل‌ها"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage(
-      "Provider files",
+      "فایل‌های ارائه‌دهنده",
     ),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("اسکریپت‌ها"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("فایل‌های موقت"),
     "storageCleared": m117,
-    "storageClearing": MessageLookupByLibrary.simpleMessage("Clearing…"),
+    "storageClearing": MessageLookupByLibrary.simpleMessage("در حال پاک‌سازی…"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("ترکیب ذخیره‌سازی"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
-      "Sizes by category; caches clearable",
+      "حجم بر اساس دسته، کش قابل پاک‌سازی",
     ),
     "storeFix": MessageLookupByLibrary.simpleMessage("ترمیم استور"),
     "storeFixDesc": MessageLookupByLibrary.simpleMessage(
@@ -4196,88 +4263,86 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscale": MessageLookupByLibrary.simpleMessage("Tailscale"),
     "tailscaleAcceptRoutes": MessageLookupByLibrary.simpleMessage(
-      "Accept Subnet Routes",
+      "پذیرش مسیرهای زیرشبکه",
     ),
     "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage(
-      "Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.",
+      "«پذیرش مسیرهای زیرشبکه» روشن است و «استثنای شبکه خصوصی» هم روشن است: مسیرهای زیرشبکه خصوصی ممکن است دور زده شوند و دسترس‌ناپذیر بمانند.",
     ),
     "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
-      "Reach networks behind devices. Off by default.",
+      "رسیدن به شبکه‌های پشت دستگاه‌ها. به‌طور پیش‌فرض خاموش است.",
     ),
-    "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
+    "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("پیشرفته"),
     "tailscaleApplyFailed": m119,
-    "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
+    "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("کلید احراز هویت"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
-      "Alternative sign-in, rarely needed.",
+      "ورود جایگزین، به‌ندرت لازم است.",
     ),
     "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
-      "Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.",
+      "ابتدا کلید احراز هویت را بچسبانید، سپس کلید را روشن کنید. راهنما (ⓘ) نشان می‌دهد کجا آن را بسازید.",
     ),
     "tailscaleAuthKeyFormatWarn": MessageLookupByLibrary.simpleMessage(
-      "This does not look like a Tailscale auth key (tskey-auth-...). It was saved as-is; if connecting fails, check the key.",
+      "این شبیه کلید احراز هویت Tailscale نیست (tskey-auth-...). همان‌طور که هست ذخیره شد؛ اگر اتصال ناموفق بود، کلید را بررسی کنید.",
     ),
     "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
-      "Paste the auth key (tskey-auth-...)",
+      "کلید احراز هویت را بچسبانید (tskey-auth-...)",
     ),
     "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage(
       "کلید Auth ذخیره‌شده بازنشسته شده است و دوباره ارسال نمی‌شود. با مرورگر وارد شوید یا کلید را دوباره ذخیره کنید.",
     ),
     "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage(
-      "Can be exit node",
+      "می‌تواند گره خروجی باشد",
     ),
     "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage(
-      "Changing this setting will reconnect Tailscale.",
+      "تغییر این تنظیم Tailscale را دوباره متصل می‌کند.",
     ),
     "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage(
-      "Reconnect?",
+      "اتصال دوباره؟",
     ),
     "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage(
-      "Changing this setting will reconnect Tailscale and you will need to sign in again.",
+      "تغییر این تنظیم Tailscale را دوباره متصل می‌کند و باید دوباره وارد شوید.",
     ),
     "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage(
-      "Connecting to your tailnet...",
+      "در حال اتصال به تیل‌نت شما...",
     ),
     "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
-      "Custom (set URL below)",
+      "سفارشی (نشانی را زیر تنظیم کنید)",
     ),
     "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
-      "Official (Tailscale)",
+      "رسمی (Tailscale)",
     ),
     "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage(
       "هنوز به صفحه کنترل نرسیده‌ایم، پس این دستگاه واقعاً متصل نیست و گره خروجی فعال نیست. ترافیک اینترنت فعلاً از مسیر پروکسی می‌رود. اگر برطرف نشد، دوباره وارد شوید.",
     ),
     "tailscaleControlServer": MessageLookupByLibrary.simpleMessage(
-      "Control Server",
+      "سرور کنترل",
     ),
     "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage(
-      "Control Server URL",
+      "نشانی سرور کنترل",
     ),
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
-      "Sign-in server. Official by default.",
+      "سرور ورود. به‌طور پیش‌فرض رسمی.",
     ),
     "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage(
-      "Current exit node",
+      "گره خروجی فعلی",
     ),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
       "پیوستن به تیل‌نت شما",
     ),
     "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage(
-      "This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.",
+      "این دستگاه از تیل‌نت قطع می‌شود. تنظیمات و ورود شما برای دفعه بعد نگه داشته می‌شود.",
     ),
     "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage(
-      "Turn off Tailscale?",
+      "Tailscale خاموش شود؟",
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage(
-      "Connect to Tailscale",
+      "اتصال به Tailscale",
     ),
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Join your device network. Off by default.",
+      "پیوستن به شبکه دستگاه شما. به‌طور پیش‌فرض خاموش است.",
     ),
-    "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage(
-      "Ephemeral Device",
-    ),
+    "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage("دستگاه موقت"),
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default, device kept. Leave it.",
+      "به‌طور پیش‌فرض خاموش، دستگاه نگه داشته می‌شود. رهایش کنید.",
     ),
     "tailscaleExitActiveDesc": m120,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
@@ -4286,128 +4351,128 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
       "کپی مجوز (نام دستگاه پر شده است)",
     ),
-    "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
+    "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("گره خروجی"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
-      "Exit Node: Allow LAN Access",
+      "گره خروجی: اجازه دسترسی به شبکه محلی",
     ),
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
-      "Local network stays reachable. On by default.",
+      "شبکه محلی دسترس‌پذیر می‌ماند. به‌طور پیش‌فرض روشن است.",
     ),
     "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage(
-      "Clear saved exit node",
+      "پاک‌کردن گره خروجی ذخیره‌شده",
     ),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
-      "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
+      "اختیاری. ترافیک اینترنت را به‌جای پروکسی از یکی از دستگاه‌های تیل‌نت شما بیرون بفرستید",
     ),
     "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage(
-      "Enter manually",
+      "ورود دستی",
     ),
     "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage(
-      "Device name or tailnet IP",
+      "نام دستگاه یا IP تیل‌نت",
     ),
     "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage(
-      "The saved exit node is not the one currently in use.",
+      "گره خروجی ذخیره‌شده آنی نیست که اکنون استفاده می‌شود.",
     ),
     "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage(
-      "No available device",
+      "دستگاه در دسترسی نیست",
     ),
     "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
-      "None (tailnet access only)",
+      "هیچ‌کدام (فقط دسترسی به تیل‌نت)",
     ),
     "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage(
-      "No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.",
+      "هنوز هیچ دستگاه آنلاینی به‌عنوان گره خروجی تأیید نشده است. یکی را در کنسول مدیریت Tailscale تأیید کنید (Machines، سپس Edit route settings، سپس Use as exit node) و دوباره بررسی کنید.",
     ),
     "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage(
-      "Connect first to see exit node devices",
+      "برای دیدن دستگاه‌های گره خروجی ابتدا متصل شوید",
     ),
     "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage(
-      "Switching...",
+      "در حال تغییر...",
     ),
     "tailscaleExitNotGrantedDesc": MessageLookupByLibrary.simpleMessage(
       "خروجی فعال نشده است: سیاست tailnet اینترنت از طریق خروجی (autogroup:internet) را برای این دستگاه مجاز نکرده است، پس مسیر خروجی به آن نمی‌رسد. در کنسول مدیریت Tailscale بررسی کنید Use as exit node برای دستگاه خروجی روشن باشد و در Access controls یک grant با مقصد autogroup:internet اضافه کنید. پس از مجاز شدن خودکار فعال می‌شود؛ تا آن زمان مسیریابی پروکسی برقرار است.",
     ),
     "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage(
-      "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.",
+      "گره خروجی انتخاب شده اما Tailscale متصل نیست: ترافیک اینترنت فعلاً از مسیریابی پروکسی استفاده می‌کند و پس از اتصال از گره خروجی می‌رود.",
     ),
     "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
       "رله در دسترس نیست و خروجی فعال نشده است: پروکسی جلویی و شبکه را بررسی کنید (گره یا شبکه دیگری را امتحان کنید)؛ پس از بازیابی رله، ترافیک به‌طور خودکار از خروجی عبور می‌کند.",
     ),
     "tailscaleExitUnverifiedDesc": m121,
-    "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
+    "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("پراکسی پیشین"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
       "خودکار (گروه پروکسی پیش‌فرض)",
     ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "How it reaches its server. Leave the default.",
+      "چطور به سرورش می‌رسد. پیش‌فرض را رها کنید.",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
-      "Direct (no front proxy)",
+      "مستقیم (بدون پراکسی پیشین)",
     ),
     "tailscaleFrontProxyDirectFirst": MessageLookupByLibrary.simpleMessage(
-      "Direct first, proxy fallback (default)",
+      "اول مستقیم، پروکسی پشتیبان (پیش‌فرض)",
     ),
-    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("Login"),
-    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("Routing"),
-    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("This Device"),
+    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("ورود"),
+    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("مسیریابی"),
+    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("این دستگاه"),
     "tailscaleGuideAcceptRoutesBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: whether this device can reach whole local networks that another device shares, for example your home LAN through a computer at home.\nDefault: off. Turn it on only if you set up subnet sharing on another device.\nHow to use it: 1. On the sharing device, advertise the subnet route. 2. Approve the route under Machines in the admin console. 3. Turn this switch on here.\nWhat changes: addresses in the shared subnet become reachable from this device. Changing it while connected reconnects Tailscale.\nCommon issues: if the shared network still does not respond, check the route is approved and the sharing device is online. If Bypass Private Routes is also on, private subnet routes may be bypassed and stay unreachable — the page warns about this combination.",
+      "چیست: آیا این دستگاه می‌تواند به شبکه‌های محلی کاملی برسد که دستگاه دیگری به اشتراک می‌گذارد، برای نمونه شبکه محلی خانه از راه رایانه‌ای در خانه.\nپیش‌فرض: خاموش. فقط وقتی روشن کنید که اشتراک زیرشبکه را روی دستگاه دیگری تنظیم کرده‌اید.\nنحوه استفاده: 1. روی دستگاه اشتراک‌گذار، مسیر زیرشبکه را اعلام کنید. 2. مسیر را زیر Machines در کنسول مدیریت تأیید کنید. 3. این کلید را اینجا روشن کنید.\nچه چیزی تغییر می‌کند: نشانی‌های زیرشبکه اشتراکی از این دستگاه دسترس‌پذیر می‌شوند. تغییر آن هنگام اتصال، Tailscale را دوباره متصل می‌کند.\nمشکلات رایج: اگر شبکه اشتراکی هنوز پاسخ نمی‌دهد، بررسی کنید مسیر تأیید شده و دستگاه اشتراک‌گذار آنلاین باشد. اگر «استثنای شبکه خصوصی» هم روشن باشد، مسیرهای زیرشبکه خصوصی ممکن است دور زده شوند و دسترس‌ناپذیر بمانند — صفحه درباره این ترکیب هشدار می‌دهد.",
     ),
     "tailscaleGuideAcceptRoutesTitle": MessageLookupByLibrary.simpleMessage(
-      "Accept Subnet Routes",
+      "پذیرش مسیرهای زیرشبکه",
     ),
     "tailscaleGuideControlServerBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: which server coordinates your device network — Tailscale\'s official one, or your own self-hosted server (for example Headscale).\nDefault: Official (Tailscale). Almost everyone leaves this alone.\nHow to use it: tap the row and pick Official, or Custom and enter your server\'s https address exactly as your server provides it.\nWhat changes: switching servers reconnects and needs a fresh sign-in on that server; devices from the other server will not be visible.\nCommon issues: a wrong address leaves the status stuck before sign-in — switch back to Official. Only use a custom server you run or trust; it coordinates your whole device network.",
+      "چیست: کدام سرور شبکه دستگاه شما را هماهنگ می‌کند — سرور رسمی Tailscale یا سرور خودمیزبان خودتان (برای نمونه Headscale).\nپیش‌فرض: رسمی (Tailscale). تقریباً همه آن را دست‌نخورده می‌گذارند.\nنحوه استفاده: روی ردیف بزنید و «رسمی» را انتخاب کنید، یا «سفارشی» را انتخاب و نشانی https سرورتان را دقیقاً همان‌طور که سرور می‌دهد وارد کنید.\nچه چیزی تغییر می‌کند: تعویض سرور دوباره متصل می‌شود و به ورود تازه روی آن سرور نیاز دارد؛ دستگاه‌های سرور دیگر دیده نمی‌شوند.\nمشکلات رایج: نشانی اشتباه وضعیت را پیش از ورود گیر می‌اندازد — به «رسمی» برگردید. فقط از سروری استفاده کنید که خودتان اجرا می‌کنید یا به آن اعتماد دارید؛ کل شبکه دستگاه شما را هماهنگ می‌کند.",
     ),
     "tailscaleGuideControlServerTitle": MessageLookupByLibrary.simpleMessage(
-      "Control Server",
+      "سرور کنترل",
     ),
     "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: an alternative sign-in using a key instead of the browser. Most people never need it.\nDefault: empty — browser login is the normal way.\nHow to use it: 1. Sign in at login.tailscale.com. 2. Open Settings, then Keys, then Generate auth key. 3. Turn Reusable on and Ephemeral off, generate, and copy the key (shown once). 4. Come back here, tap Auth Key, paste it, and confirm.\nWhat changes: saving a key reconnects Tailscale and signs in with that key. After it signs in once, the key is retired and never sent again; paste it again only if you want to use it again.\nCommon issues: a key that is expired, revoked, or already spent leaves the status at Needs Login — sign in with the browser instead, or generate a fresh key. The key is stored encrypted on this device only.",
+      "چیست: ورود جایگزین با کلید به‌جای مرورگر. بیشتر مردم هرگز به آن نیاز ندارند.\nپیش‌فرض: خالی — روش معمول ورود با مرورگر است.\nنحوه استفاده: 1. در login.tailscale.com وارد شوید. 2. Settings، سپس Keys، سپس Generate auth key را باز کنید. 3. Reusable را روشن و Ephemeral را خاموش کنید، کلید را بسازید و کپی کنید (یک بار نشان داده می‌شود). 4. به اینجا برگردید، روی «کلید احراز هویت» بزنید، آن را بچسبانید و تأیید کنید.\nچه چیزی تغییر می‌کند: ذخیره کلید، Tailscale را دوباره متصل می‌کند و با همان کلید وارد می‌شود. پس از یک بار ورود، کلید کنار گذاشته می‌شود و دیگر هرگز ارسال نمی‌شود؛ فقط اگر می‌خواهید دوباره از آن استفاده کنید دوباره بچسبانیدش.\nمشکلات رایج: کلید منقضی، لغوشده یا مصرف‌شده وضعیت را روی «نیاز به ورود» نگه می‌دارد — با مرورگر وارد شوید یا کلید تازه بسازید. کلید فقط روی همین دستگاه و به‌صورت رمزنگاری‌شده ذخیره می‌شود.",
     ),
     "tailscaleGuideCreateKeyTitle": MessageLookupByLibrary.simpleMessage(
-      "Alternative: sign in with a key (rarely needed)",
+      "جایگزین: ورود با کلید (به‌ندرت لازم است)",
     ),
     "tailscaleGuideEphemeralBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: whether this device is temporary in your device list.\nDefault: off — the device is kept, which is what you want for your own phone or computer. Leave it off.\nHow to use it: only turn it on for a throwaway device you do not want to clean up later; tap the switch and confirm the reconnect.\nWhat changes: with it on, the device disappears from the list when it goes offline, and every reconnect is a brand-new device that may need approval again. Turning it on or off reconnects and needs a fresh sign-in.\nCommon issues: if this device keeps reappearing as new and asking for approval, this switch is probably on — turn it off and sign in once more.",
+      "چیست: آیا این دستگاه در فهرست دستگاه‌های شما موقت است.\nپیش‌فرض: خاموش — دستگاه نگه داشته می‌شود، همان که برای تلفن یا رایانه خودتان می‌خواهید. خاموش بماند.\nنحوه استفاده: فقط برای دستگاه یک‌بارمصرفی روشن کنید که نمی‌خواهید بعداً پاکش کنید؛ روی کلید بزنید و اتصال دوباره را تأیید کنید.\nچه چیزی تغییر می‌کند: با روشن‌بودن آن، دستگاه وقتی آفلاین می‌شود از فهرست ناپدید می‌شود و هر اتصال دوباره دستگاهی کاملاً تازه است که ممکن است دوباره به تأیید نیاز داشته باشد. روشن یا خاموش‌کردن آن دوباره متصل می‌شود و به ورود تازه نیاز دارد.\nمشکلات رایج: اگر این دستگاه مدام تازه ظاهر می‌شود و تأیید می‌خواهد، احتمالاً این کلید روشن است — خاموشش کنید و یک بار دیگر وارد شوید.",
     ),
     "tailscaleGuideEphemeralTitle": MessageLookupByLibrary.simpleMessage(
-      "Ephemeral Device",
+      "دستگاه موقت",
     ),
     "tailscaleGuideExitNodeAllowLanBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: while an exit node carries your internet traffic, whether this device can still reach your local network directly (router page, printer, NAS).\nDefault: on. Leave it on.\nHow to use it: it only matters when an exit node is selected on the status detail page. Turn it off only if you want even local addresses to go through the exit node.\nWhat changes: with it off, local devices may become unreachable while the exit node is active. Changing it while connected reconnects Tailscale.\nCommon issues: if the router page stops opening after picking an exit node, turn this back on. It has no effect when no exit node is selected.",
+      "چیست: وقتی گره خروجی ترافیک اینترنت شما را حمل می‌کند، آیا این دستگاه همچنان می‌تواند مستقیم به شبکه محلی شما برسد (صفحه روتر، چاپگر، NAS).\nپیش‌فرض: روشن. روشن بماند.\nنحوه استفاده: فقط وقتی مهم است که در صفحه جزئیات وضعیت گره خروجی انتخاب شده باشد. فقط اگر می‌خواهید حتی نشانی‌های محلی هم از گره خروجی بروند خاموشش کنید.\nچه چیزی تغییر می‌کند: با خاموش‌بودن آن، وقتی گره خروجی فعال است دستگاه‌های محلی ممکن است دسترس‌ناپذیر شوند. تغییر آن هنگام اتصال، Tailscale را دوباره متصل می‌کند.\nمشکلات رایج: اگر پس از انتخاب گره خروجی صفحه روتر دیگر باز نشد، این را دوباره روشن کنید. وقتی گره خروجی انتخاب نشده باشد اثری ندارد.",
     ),
     "tailscaleGuideExitNodeAllowLanTitle": MessageLookupByLibrary.simpleMessage(
-      "Exit Node: Allow LAN Access",
+      "گره خروجی: اجازه دسترسی به شبکه محلی",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device\'s address, never your traffic content or domain names. No exit selected, no probes.",
+      "برای فرستادن ترافیک اینترنت از یکی از دستگاه‌های خودتان: 1. روی آن دستگاه «Run as exit node» را فعال کنید. 2. در کنسول مدیریت، زیر Machines گزینه Use as exit node را برای آن تأیید کنید. 3. اینجا زیر «گره خروجی» آن را انتخاب کنید؛ برای بازگشت به مسیریابی پروکسی «هیچ‌کدام» را انتخاب کنید.\nاگر گفت مجاز نیست (فقط وقتی سیاست دسترسی را سفارشی کرده‌اید): در Access controls دقیقاً همین را اضافه کنید تا فقط این دستگاه مجاز شود: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — نام را با نام دستگاهی که در این صفحه نشان داده می‌شود جایگزین کنید و ذخیره کنید. چیز دیگری تغییر نمی‌کند.\nجریان داده: وقتی گره خروجی انتخاب شده باشد، برنامه به‌صورت دوره‌ای از راه خروجی به نشانی‌های عمومی anycast حل‌کننده (مانند 1.1.1.1 و 8.8.8.8) اتصال‌های TCP بدون بار داده می‌سازد تا تأیید کند خروجی واقعاً ترافیک را عبور می‌دهد؛ طرف مقابل فقط نشانی دستگاه خروجی را می‌بیند، هرگز محتوای ترافیک یا نام دامنه‌های شما را نمی‌بیند. خروجی انتخاب نشده باشد، کاوشی هم نیست.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
-      "Optional: exit node",
+      "اختیاری: گره خروجی",
     ),
     "tailscaleGuideFrontProxyBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: the road Tailscale\'s own connection to its server (sign-in and relay) takes. It does not change where your normal traffic goes.\nDefault: Direct first, proxy fallback. It tries to connect directly; if direct does not land within about a second, your default proxy group takes over automatically. Whichever lands first is used, so sign-in works either way.\nHow to use it: leave the default. Only change it if you know why: Automatic (proxy only) always rides the default proxy group; Direct never uses a proxy; picking a group or node always rides that one. Tap the row and choose; changing it while connected reconnects Tailscale.\nWhat changes: the status detail page shows the road actually in use (direct, or the proxy name), not just the setting. Direct-first can sign in faster and keeps Tailscale\'s own connection off your proxy when direct works.\nCommon issues: stuck on Needs Login or Connecting after changing this means the chosen road cannot reach the server — go back to Direct first. Direct only fails where the server is unreachable directly; that is exactly what the fallback is for.",
+      "چیست: راهی که اتصال خود Tailscale به سرورش (ورود و رله) می‌رود. اینکه ترافیک عادی شما کجا می‌رود را تغییر نمی‌دهد.\nپیش‌فرض: اول مستقیم، پروکسی پشتیبان. اول مستقیم تلاش می‌کند؛ اگر مستقیم در حدود یک ثانیه نرسد، گروه پروکسی پیش‌فرض شما خودکار وارد می‌شود. هرکدام اول برسد همان استفاده می‌شود، پس ورود در هر دو حالت کار می‌کند.\nنحوه استفاده: پیش‌فرض را رها کنید. فقط اگر می‌دانید چرا تغییر دهید: «خودکار (گروه پروکسی پیش‌فرض)» همیشه سوار گروه پروکسی پیش‌فرض می‌شود؛ «مستقیم» هرگز از پروکسی استفاده نمی‌کند؛ انتخاب گروه یا گره همیشه سوار همان می‌شود. روی ردیف بزنید و انتخاب کنید؛ تغییر هنگام اتصال، Tailscale را دوباره متصل می‌کند.\nچه چیزی تغییر می‌کند: صفحه جزئیات وضعیت راهی را که واقعاً استفاده می‌شود نشان می‌دهد (مستقیم، یا نام پروکسی)، نه فقط تنظیم را. «اول مستقیم» می‌تواند سریع‌تر وارد شود و وقتی مستقیم کار می‌کند اتصال خود Tailscale را از پروکسی شما دور نگه می‌دارد.\nمشکلات رایج: گیرکردن روی «نیاز به ورود» یا «در حال اتصال» پس از تغییر یعنی راه انتخاب‌شده به سرور نمی‌رسد — به «اول مستقیم» برگردید. مستقیم فقط جایی شکست می‌خورد که سرور مستقیم دسترس‌پذیر نیست؛ پشتیبان دقیقاً برای همین است.",
     ),
     "tailscaleGuideFrontProxyTitle": MessageLookupByLibrary.simpleMessage(
-      "Front Proxy: how Tailscale itself connects",
+      "پراکسی پیشین: خود Tailscale چطور متصل می‌شود",
     ),
     "tailscaleGuideHostnameBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: the name this device shows in your device list and the name other devices use to reach it.\nDefault: automatic, based on the platform (for example angelamihomo-android). Leave it unless you want a recognisable name.\nHow to use it: tap the row, type a name using letters, digits, and hyphens (not starting or ending with a hyphen), and confirm. Clear it to go back to automatic.\nWhat changes: renaming reconnects Tailscale and needs a fresh sign-in, and the device may appear as a new entry in the admin console; the old entry can be deleted there.\nCommon issues: a name already used by another device gets a suffix added by the server. If other devices cannot reach this one by name afterwards, check the new name on the status detail page.",
+      "چیست: نامی که این دستگاه در فهرست دستگاه‌های شما نشان می‌دهد و دستگاه‌های دیگر با آن به این دستگاه می‌رسند.\nپیش‌فرض: خودکار، بر اساس سکو (برای نمونه angelamihomo-android). اگر نام شناخته‌شده‌ای نمی‌خواهید رهایش کنید.\nنحوه استفاده: روی ردیف بزنید، نامی با حروف، رقم و خط تیره بنویسید (با خط تیره شروع یا تمام نشود) و تأیید کنید. پاکش کنید تا به خودکار برگردد.\nچه چیزی تغییر می‌کند: تغییر نام، Tailscale را دوباره متصل می‌کند و به ورود تازه نیاز دارد و دستگاه ممکن است در کنسول مدیریت به‌صورت ورودی تازه دیده شود؛ ورودی قدیمی را می‌توان آنجا حذف کرد.\nمشکلات رایج: نامی که دستگاه دیگری گرفته باشد از سرور پسوند می‌گیرد. اگر پس از آن دستگاه‌های دیگر نتوانستند با نام به این دستگاه برسند، نام تازه را در صفحه جزئیات وضعیت بررسی کنید.",
     ),
     "tailscaleGuideHostnameTitle": MessageLookupByLibrary.simpleMessage(
-      "Device Name",
+      "نام دستگاه",
     ),
     "tailscaleGuideLogoutBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.",
+      "چیست: این دستگاه را از شبکه دستگاه شما خارج می‌کند. این ردیف فقط هنگام اتصال دیده می‌شود.\nپیش‌فرض: چیزی برای تنظیم نیست؛ ورود شما در راه‌اندازی‌های دوباره می‌ماند.\nنحوه استفاده: روی «خروج از سیستم» بزنید و تأیید کنید. برای بازگشت، کلید را روشن کنید و دوباره با مرورگر وارد شوید.\nچه چیزی تغییر می‌کند: این دستگاه قطع می‌شود و دستگاه‌های دیگر دیگر نمی‌توانند به آن برسند. تنظیمات شما اینجا نگه داشته می‌شود. کلید احراز هویت ذخیره‌شده هنگام خروج کنار گذاشته می‌شود تا نتواند دستگاه را بی‌صدا دوباره وارد کند.\nمشکلات رایج: برای قطع موقت، خروج از سیستم لازم نیست — کلید اصلی همین کار را می‌کند و ورود را نگه می‌دارد. هنگام تعویض حساب یا تحویل دستگاه به دیگری از «خروج از سیستم» استفاده کنید.",
     ),
     "tailscaleGuideLogoutTitle": MessageLookupByLibrary.simpleMessage(
-      "Log Out",
+      "خروج از سیستم",
     ),
     "tailscaleGuideMagicDnsBody": MessageLookupByLibrary.simpleMessage(
-      "Once connected, use device names (like my-pc.xxx.ts.net) instead of addresses. If a name does not resolve, check MagicDNS is on in the admin console and the device is online.",
+      "پس از اتصال، به‌جای نشانی از نام دستگاه‌ها استفاده کنید (مانند my-pc.xxx.ts.net). اگر نامی تفکیک نشد، بررسی کنید MagicDNS در کنسول مدیریت روشن باشد و دستگاه آنلاین باشد.",
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
-      "Reach devices by name",
+      "رسیدن به دستگاه‌ها با نام",
     ),
     "tailscaleGuideOverviewSubtitle": MessageLookupByLibrary.simpleMessage(
       "اتصال در سه گام · بقیه ترافیک از پروکسی می‌گذرد · پیش‌فرض‌ها کافی‌اند",
@@ -4416,10 +4481,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "به دستگاه‌های خودتان وصل شوید، بدون برنامه اضافه",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
-      "1. Turn on the Tailscale switch. 2. Tap \"Open in browser and sign in\", sign in with your Tailscale account and confirm. 3. Come back and wait for \"Connected\". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.",
+      "1. کلید Tailscale را روشن کنید. 2. روی «در مرورگر باز کن و وارد شو» بزنید، با حساب Tailscale خود وارد شوید و تأیید کنید. 3. برگردید و منتظر «متصل» بمانید. نام دستگاه و مسیریابی خودکار است؛ قاعده‌ای لازم نیست بنویسید. دستگاه‌های خودتان از Tailscale می‌روند و بقیه همچنان از پروکسی شما استفاده می‌کنند.",
     ),
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
-      "Connect in three steps (recommended)",
+      "اتصال در سه گام (پیشنهادی)",
     ),
     "tailscaleGuideSelfHostBody": MessageLookupByLibrary.simpleMessage(
       "چیست: اگر اتصال‌ها همیشه از رله با تأخیر بالا می‌گذرند، می‌توانید رله DERP خودتان را اجرا کنید؛ اگر حساب رسمی نمی‌خواهید، می‌توانید سرور کنترل Headscale خودتان را اجرا کنید.\nپیش‌فرض: هیچ‌کدام لازم نیست — رله‌ها و سرور رسمی آماده کارند.\nنحوه استفاده: DERP را طبق مستندات رسمی derper روی سروری با دامنه و گواهی مستقر کنید و آن را به DERP map در کنسول مدیریت اضافه کنید. Headscale را طبق مستنداتش مستقر کنید، سپس اینجا در بخش سرور کنترل گزینه سفارشی را انتخاب کنید، نشانی https آن را وارد کنید و با مرورگر یا auth key وارد شوید.\nچه چیزی تغییر می‌کند: DERP خودمیزبان فقط مسیر رله را تغییر می‌دهد، نه هویت دستگاه را. تغییر سرور کنترل یعنی شبکه دستگاه دیگری: آنجا دوباره وارد شوید و دستگاه‌های شبکه قبلی دیده نمی‌شوند.\nمشکلات رایج: فقط از سروری استفاده کنید که خودتان اجرا می‌کنید یا به آن اعتماد دارید؛ کل شبکه دستگاه شما را هماهنگ می‌کند. نسخه‌های پشتیبان هرگز کلید و وضعیت ورود این دستگاه را ندارند و خروج از سیستم آن‌ها را پاک می‌کند؛ پس از تعویض دستگاه یا نصب دوباره، دوباره وارد شوید — با همان نام دستگاه، نشانی معمولاً همان می‌ماند.",
@@ -4428,19 +4493,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "DERP / Headscale خودمیزبان",
     ),
     "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.",
+      "چیست: آیا این دستگاه همین حالا واقعاً در شبکه دستگاه شماست.\nپیش‌فرض: چیزی برای تنظیم نیست — هر چند ثانیه خودش به‌روز می‌شود.\nنحوه استفاده: روی ردیف وضعیت بزنید تا صفحه جزئیات باز شود: حساب، ترافیک، این دستگاه، گره خروجی و هر همتا. پس از ورود در مرورگر برگردید و این ردیف را ببینید؛ خودش به «متصل» می‌چرخد.\nچه چیزی تغییر می‌کند: «متصل» یعنی صفحه کنترل واقعاً رسیده و دستگاه‌های شما همگام شده‌اند. «در حال اتصال» یعنی هنوز در حال بالا آمدن است. «نیاز به ورود» یعنی ورود نیست یا رد شده است. «در انتظار تأیید» یعنی مدیر باید این دستگاه را زیر Machines در کنسول مدیریت تأیید کند.\nمشکلات رایج: اگر روی «در حال اتصال» ماند، ابتدا مطمئن شوید خود پروکسی متصل است، سپس این صفحه را دوباره باز کنید. اگر اینجا متصل می‌گوید اما دستگاه در کنسول مدیریت آفلاین دیده می‌شود، به کنسول اعتماد کنید و از صفحه جزئیات دوباره وارد شوید.",
     ),
     "tailscaleGuideStatusTitle": MessageLookupByLibrary.simpleMessage(
-      "Status: what it means",
+      "وضعیت: یعنی چه",
     ),
     "tailscaleGuideTitle": MessageLookupByLibrary.simpleMessage(
-      "Tailscale Guide",
+      "راهنمای Tailscale",
     ),
     "tailscaleGuideTroubleBody": MessageLookupByLibrary.simpleMessage(
-      "Sign-in does nothing: get a fresh login link and open it again.\nWaiting for approval: approve this device under Machines.\nTimeout: get your proxy connected first, then tap Check now.\nA device does not respond: make sure it is online.\nTurning the switch off disconnects; next time no sign-in is needed.",
+      "ورود کاری نمی‌کند: پیوند ورود تازه بگیرید و دوباره بازش کنید.\nدر انتظار تأیید: این دستگاه را زیر Machines تأیید کنید.\nپایان مهلت: ابتدا پروکسی خود را متصل کنید، سپس روی «همین حالا بررسی کن» بزنید.\nدستگاهی پاسخ نمی‌دهد: مطمئن شوید آنلاین است.\nخاموش‌کردن کلید قطع می‌کند؛ دفعه بعد ورود لازم نیست.",
     ),
     "tailscaleGuideTroubleTitle": MessageLookupByLibrary.simpleMessage(
-      "If it does not connect",
+      "اگر متصل نمی‌شود",
     ),
     "tailscaleGuideUsesBody": MessageLookupByLibrary.simpleMessage(
       "نخست دو چیز را از هم جدا کنید: برای رسیدن به رایانه خودتان گره خروجی لازم نیست — پس از اتصال، فقط نام دستگاه یا نشانی آن را به کار ببرید. انتخاب گره خروجی همه ترافیک اینترنت شما را از آن دستگاه بیرون می‌فرستد. نام و نشانی را با زدن روی دستگاه در صفحه جزئیات وضعیت می‌بینید؛ اگر نام باز نشد، نشانی را امتحان کنید.\n۱. استفاده از مدل هوش مصنوعی محلی روی رایانه: Ollama یا LM Studio یا مانند آن را روی رایانه اجرا کنید و در تنظیماتش دسترسی دستگاه‌های دیگر را مجاز کنید (اگر فقط روی 127.0.0.1 گوش دهد، تلفن به آن نمی‌رسد)؛ در درخواست دیوار آتش آن را مجاز کنید. روی تلفن http://computer-name:11434 (برای Ollama) یا برای API سازگار با OpenAI نشانی http://computer-name:11434/v1 را وارد کنید. LM Studio معمولاً از درگاه 1234 استفاده می‌کند — به پنجره خودش نگاه کنید. مدل روی رایانه اجرا می‌شود و تلفن فقط پرسش می‌فرستد و پاسخ می‌گیرد؛ چیزی به ابر نمی‌رود.\n۲. فایل‌ها: پوشه‌ای را روی رایانه به اشتراک بگذارید (ویندوز: راست‌کلیک روی پوشه ← ویژگی‌ها ← اشتراک‌گذاری؛ مک: تنظیمات سیستم ← عمومی ← اشتراک‌گذاری ← اشتراک فایل)، سپس در مدیر فایل تلفن SMB/ذخیره‌سازی شبکه را انتخاب کنید و smb://computer-name/share-name را با حساب و گذرواژه رایانه وارد کنید. NAS هم با نام دستگاهش همین‌طور کار می‌کند.\n۳. دسکتاپ راه دور: دسکتاپ راه دور را در تنظیمات Windows Pro روشن کنید، برنامه دسکتاپ راه دور را روی تلفن نصب کنید، نام رایانه را وارد کنید و با حساب رایانه وارد شوید. روی مک اشتراک صفحه را روشن کنید و با برنامه VNC وصل شوید. نگذارید رایانه به خواب برود.\n۴. دستگاه‌های شبکه خانگی: برای روتر، چاپگر، دوربین یا NAS پشت رایانه، بگذارید رایانه مسیر زیرشبکه‌اش را به اشتراک بگذارد، سپس اینجا «پذیرش مسیرهای زیرشبکه» را روشن کنید (گام‌ها در همان بخش است) و از نشانی‌های معمول LAN آن‌ها استفاده کنید.\n۵. گره خروجی نزدیک را ترجیح دهید: دستگاهی نزدیک، پایدار و ترجیحاً سیمی را برگزینید، مانند رایانه کنار دستتان. حتی اگر IP خروجی نهایی با سرور دوردست یکی باشد، بخش نخست کوتاه آن را سریع‌تر و روان‌تر می‌کند. سرورهای دور را پشتیبان نگه دارید. برای سریع‌ترین مرور روزمره «هیچ‌کدام» را انتخاب کنید تا توزیع پروکسی برگردد.\n۶. بیشتر: پیش‌نمایش وب‌سایتی که در حال ساختش هستید با http://computer-name:port؛ SSH به رایانه، سرور بازی خانگی یا پشتیبان‌گیری عکس‌ها روی NAS — فقط نشانی را با نام دستگاه جایگزین کنید.\nایمنی: فقط دستگاه‌های خودتان را وصل کنید؛ برای اشتراک‌گذاری و دسکتاپ راه دور گذرواژه نیرومند بگذارید و اشتراک‌های بی‌استفاده را خاموش کنید؛ هرگز این خدمات را به اینترنت عمومی فوروارد نکنید — دسترسی از راه Tailscale کافی است.\nاگر باز نشد، به ترتیب بررسی کنید: هر دو دستگاه برخط‌اند ← خدمت در حال اجراست و دستگاه‌های دیگر را مجاز می‌کند ← دیوار آتش مجاز می‌کند ← درگاه درست است ← به جای نام، نشانی را امتحان کنید.",
@@ -4449,98 +4514,100 @@ class MessageLookup extends MessageLookupByLibrary {
       "کاربردهای روزمره: هوش مصنوعی محلی، فایل‌ها، دسکتاپ راه دور، شبکه خانگی",
     ),
     "tailscaleGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "What it is: without installing the Tailscale app, this device joins your own device network so you can reach your home computer and other devices.\nDefault: off. While off, nothing is sent.\nHow to use it: 1. Turn on the Connect to Tailscale switch. 2. Tap the status row, open the browser login link, and sign in. 3. Come back and wait until the status says Connected.\nWhat changes: turning it off disconnects this device; your settings and sign-in are kept, so next time it reconnects without signing in again. Changing settings while connected asks first, because Tailscale reconnects.\nCommon issues: if this device already runs the Tailscale app, use one or the other, not both. Credentials stay encrypted on this device only, never in backups, and are masked in logs.",
+      "چیست: بدون نصب برنامه Tailscale، این دستگاه به شبکه دستگاه خودتان می‌پیوندد تا بتوانید به رایانه خانه و دستگاه‌های دیگر برسید.\nپیش‌فرض: خاموش. وقتی خاموش است چیزی ارسال نمی‌شود.\nنحوه استفاده: 1. کلید «اتصال به Tailscale» را روشن کنید. 2. روی ردیف وضعیت بزنید، پیوند ورود مرورگر را باز کنید و وارد شوید. 3. برگردید و صبر کنید تا وضعیت «متصل» شود.\nچه چیزی تغییر می‌کند: خاموش‌کردن این دستگاه را قطع می‌کند؛ تنظیمات و ورود شما نگه داشته می‌شود و دفعه بعد بدون ورود دوباره متصل می‌شود. تغییر تنظیمات هنگام اتصال ابتدا می‌پرسد، چون Tailscale دوباره متصل می‌شود.\nمشکلات رایج: اگر این دستگاه از قبل برنامه Tailscale را اجرا می‌کند، یکی از دو را استفاده کنید، نه هر دو را. اعتبارنامه‌ها فقط روی همین دستگاه و به‌صورت رمزنگاری‌شده می‌مانند، هرگز در نسخه پشتیبان نمی‌آیند و در گزارش‌ها پوشانده می‌شوند.",
     ),
     "tailscaleGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
-      "What this does",
+      "این چه کار می‌کند",
     ),
     "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage(
       "هشدار سلامت",
     ),
-    "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
-    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
+    "tailscaleHostname": MessageLookupByLibrary.simpleMessage("نام دستگاه"),
+    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("خودکار"),
     "tailscaleHostnameDesc": m122,
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
-      "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
+      "Tailscale روشن است اما پروکسی هنوز اجرا نشده است. پروکسی را شروع کنید و این صفحه متصل می‌شود.",
     ),
     "tailscaleInvalidControlUrl": MessageLookupByLibrary.simpleMessage(
-      "Enter a full http(s) URL, or leave it empty for Tailscale.",
+      "نشانی کامل http(s) وارد کنید یا برای Tailscale خالی بگذارید.",
     ),
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
-      "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
+      "نام دستگاه از حروف، رقم و خط تیره ساخته می‌شود و نمی‌تواند با خط تیره شروع یا تمام شود.",
     ),
     "tailscaleKeyExpiryExpired": MessageLookupByLibrary.simpleMessage(
       "کلید این دستگاه منقضی شده است. دوباره وارد شوید یا انقضای کلید را در کنسول مدیریت غیرفعال کنید.",
     ),
     "tailscaleKeyExpirySoon": m123,
     "tailscaleLastDialFailure": m124,
-    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
+    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("ورود"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
-      "Could not get a login link. Check the network and try again, or copy the link into a browser.",
+      "گرفتن پیوند ورود ممکن نشد. شبکه را بررسی و دوباره تلاش کنید، یا پیوند را در مرورگر کپی کنید.",
     ),
     "tailscaleLoginFrontPath": m125,
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
-      "Finish signing in in the browser and this page connects automatically. No auth key needed.",
+      "ورود را در مرورگر تمام کنید و این صفحه خودکار متصل می‌شود. کلید احراز هویت لازم نیست.",
     ),
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage(
       "ورود با Auth Key ذخیره‌شده در حال انجام است. اگر وضعیت «نیاز به ورود» ادامه داشت، کلید ممکن است منقضی یا لغو شده باشد — با مرورگر وارد شوید یا کلید جدیدی بچسبانید.",
     ),
     "tailscaleLoginLink": MessageLookupByLibrary.simpleMessage(
-      "Browser Login Link",
+      "پیوند ورود مرورگر",
     ),
     "tailscaleLoginLinkCopied": MessageLookupByLibrary.simpleMessage(
-      "Login link copied",
+      "پیوند ورود کپی شد",
     ),
     "tailscaleLoginLinkCopy": MessageLookupByLibrary.simpleMessage(
-      "Copy login link",
+      "کپی پیوند ورود",
     ),
     "tailscaleLoginLinkDesc": MessageLookupByLibrary.simpleMessage(
-      "Tap refresh to get a login link, then open it and sign in",
+      "برای گرفتن پیوند ورود روی تازه‌سازی بزنید، سپس آن را باز کنید و وارد شوید",
     ),
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage(
-      "If the link has expired, tap Get a new link to fetch another one.",
+      "اگر پیوند منقضی شده است، برای گرفتن پیوند دیگری روی «گرفتن پیوند تازه» بزنید.",
     ),
     "tailscaleLoginLinkGet": MessageLookupByLibrary.simpleMessage(
-      "Get / re-get login link",
+      "گرفتن / دوباره گرفتن پیوند ورود",
     ),
     "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage(
       "هنوز پیوند ورود وجود ندارد. ابتدا روی ورود بزنید، منتظر پیوند بمانید و سپس کپی کنید.",
     ),
     "tailscaleLoginLinkOpen": MessageLookupByLibrary.simpleMessage(
-      "Open in browser and sign in",
+      "در مرورگر باز کن و وارد شو",
     ),
     "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage(
       "پیوند ورود آماده است — آن را کپی کنید یا برای باز کردن روی ورود بزنید.",
     ),
     "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage(
-      "Get a new link",
+      "گرفتن پیوند تازه",
     ),
-    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("Log Out"),
+    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("خروج از سیستم"),
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
-      "This device will leave the tailnet and you will need to sign in again to reconnect.",
+      "این دستگاه تیل‌نت را ترک می‌کند و برای اتصال دوباره باید دوباره وارد شوید.",
     ),
     "tailscaleLogoutFailed": m126,
     "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
-      "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
+      "با کلید احراز هویت روی دستگاهی غیرموقت وارد شده‌اید: خروج از سیستم آن کلید را از کار می‌اندازد.",
     ),
     "tailscaleMagicDnsSuffix": m127,
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
-      "Tailscale is off. Turn it on in settings to join your tailnet.",
+      "Tailscale خاموش است. برای پیوستن به تیل‌نت خود آن را در تنظیمات روشن کنید.",
     ),
     "tailscaleOfflineCount": m128,
     "tailscaleOnlineCount": m129,
-    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
-    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
+    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("نشانی‌ها"),
+    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("دامنه"),
     "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
-      "Key Expiry",
+      "انقضای کلید",
     ),
-    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("Last Seen"),
+    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage(
+      "آخرین دیده‌شدن",
+    ),
     "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage(
-      "Not an exit node",
+      "گره خروجی نیست",
     ),
-    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
-    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
-    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("آفلاین"),
+    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("آنلاین"),
+    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("سیستم"),
     "tailscalePeerPathDirect": MessageLookupByLibrary.simpleMessage(
       "اتصال مستقیم",
     ),
@@ -4554,57 +4621,59 @@ class MessageLookup extends MessageLookupByLibrary {
       "مسیری هنوز نیست",
     ),
     "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage(
-      "Subnet Routes",
+      "مسیرهای زیرشبکه",
     ),
     "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed",
+      "اتصال ناموفق بود",
     ),
-    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("Not started"),
+    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("شروع نشده"),
     "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage(
-      "Waiting for approval",
+      "در انتظار تأیید",
     ),
     "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
-      "Needs login",
+      "نیاز به ورود",
     ),
     "tailscalePingDerp": m130,
     "tailscalePingDirect": m131,
-    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
+    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage(
+      "پینگ ناموفق بود",
+    ),
     "tailscalePingPeerRelay": m132,
-    "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
-    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
+    "tailscalePinging": MessageLookupByLibrary.simpleMessage("در حال پینگ..."),
+    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("دریافت‌شده"),
     "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("ورود دوباره"),
     "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
       "این دستگاه را خارج می‌کند و ورود تازه‌ای با مرورگر آغاز می‌کند. وقتی ورود ذخیره‌شده دیگر کار نمی‌کند (مثلاً کلید لغو شده) از آن استفاده کنید.",
     ),
     "tailscaleSelfIp": m133,
-    "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
-    "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
-    "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
-    "tailscaleStatusConnected": MessageLookupByLibrary.simpleMessage(
-      "Connected",
+    "tailscaleSent": MessageLookupByLibrary.simpleMessage("ارسال‌شده"),
+    "tailscaleStatus": MessageLookupByLibrary.simpleMessage("وضعیت"),
+    "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage(
+      "همین حالا بررسی کن",
     ),
+    "tailscaleStatusConnected": MessageLookupByLibrary.simpleMessage("متصل"),
     "tailscaleStatusConnecting": MessageLookupByLibrary.simpleMessage(
-      "Connecting...",
+      "در حال اتصال...",
     ),
     "tailscaleStatusNeedsApproval": MessageLookupByLibrary.simpleMessage(
-      "Waiting for approval: an admin must approve this device in the Tailscale admin console.",
+      "در انتظار تأیید: مدیر باید این دستگاه را در کنسول مدیریت Tailscale تأیید کند.",
     ),
     "tailscaleStatusNeedsLogin": MessageLookupByLibrary.simpleMessage(
-      "Needs login: open the login link below and sign in; this page connects automatically afterwards.",
+      "نیاز به ورود: پیوند ورود زیر را باز کنید و وارد شوید؛ پس از آن این صفحه خودکار متصل می‌شود.",
     ),
     "tailscaleStatusNotRunning": MessageLookupByLibrary.simpleMessage(
-      "Not running yet: start the proxy, then check again.",
+      "هنوز اجرا نشده است: پروکسی را شروع کنید و دوباره بررسی کنید.",
     ),
-    "tailscaleStatusOff": MessageLookupByLibrary.simpleMessage("Off"),
+    "tailscaleStatusOff": MessageLookupByLibrary.simpleMessage("خاموش"),
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
-      "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
+      "اتصال تأیید نشد (مهلت تمام شد). شبکه و کلید احراز هویت را بررسی کنید و دوباره بررسی کنید.",
     ),
     "tailscaleSubnetRoutesCount": m134,
     "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
-      "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
+      "TUN خاموش است: تا وقتی TUN روشن نشود نشانی‌های تیل‌نت ممکن است از برنامه‌های دیگر دسترس‌پذیر نباشند.",
     ),
     "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage(
-      "Use browser login",
+      "استفاده از ورود مرورگر",
     ),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("اتصال همزمان TCP"),
     "tcpConcurrentDesc": MessageLookupByLibrary.simpleMessage(
@@ -4654,11 +4723,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "tooManyRules": MessageLookupByLibrary.simpleMessage(
       "حداکثر ۵ قانون مجاز است",
     ),
+    "toolAddRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "قانون مسیریابی خودتان را در یک صفحه به پروفایل فعلی اضافه کنید",
+    ),
+    "toolAddRuleDescShort": MessageLookupByLibrary.simpleMessage(
+      "افزودن قانون",
+    ),
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage(
       "پاک کردن تاریخچه",
     ),
+    "toolRuleMatchDesc": MessageLookupByLibrary.simpleMessage(
+      "ببینید دامنه یا IP با کدام قانون مطابقت دارد و از کدام خروجی می‌رود",
+    ),
+    "toolRuleMatchDescShort": MessageLookupByLibrary.simpleMessage(
+      "قانون و خروجی دامنه",
+    ),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage(
-      "سنجش سرعت دانلود، آپلود و تأخیر",
+      "سنجش سرعت سرعت و تأخیر",
+    ),
+    "toolSpeedTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "سرعت و تأخیر",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("جعبه ابزار"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage(
@@ -4705,7 +4789,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "به‌صورت روزانه، هفتگی و ماهانه می‌بینید ترافیک به کدام سایت‌ها، برنامه‌ها و گره‌ها رفته است",
     ),
     "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
-      "ترافیک بر اساس روز، هفته و ماه",
+      "ترافیک روزانه",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage("ثبت جزئیات"),
     "trafficStatsDetailDesc": MessageLookupByLibrary.simpleMessage(
@@ -4956,7 +5040,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "به‌طور پیش‌فرض همراه VPN",
     ),
     "vpnSystemProxyGuideBody": MessageLookupByLibrary.simpleMessage(
-      "در تلفن، روشن بودن هم‌زمان VPN و پروکسی سیستم حالت عادی و پیش‌فرض است و انتخاب یکی از دو نیست.\n\nVPN ترافیک برنامه‌ها را به هسته هدایت می‌کند. پروکسی سیستم همچنین یک پروکسی HTTP (پورت ترکیبی همین دستگاه) به VPN می‌افزاید تا برنامه‌هایی که پروکسی HTTP سیستم را می‌خوانند درخواست‌ها را از آن راه به هسته بدهند؛ برنامه‌ها می‌توانند آن را نادیده بگیرند و همچنان از VPN بروند. خاموش کردنش VPN را خاموش نمی‌کند و ترافیک همچنان تابع VPN و قواعد است.\n\nفقط هنگام اجرای VPN اثر دارد (اندروید ۱۰ به بالا). اگر VPN خاموش باشد، این کلید فقط به خاطر سپرده می‌شود و به‌تنهایی کاری نمی‌کند، برخلاف پروکسی سیستم دسکتاپ که بدون TUN کار می‌کند. تغییر هنگام اجرا با راه‌اندازی مجدد VPN اعمال می‌شود.",
+      "در تلفن، روشن بودن هم‌زمان VPN و پروکسی سیستم حالت عادی و پیش‌فرض است و انتخاب یکی از دو نیست.\n\nVPN ترافیک برنامه‌ها را به هسته هدایت می‌کند. پروکسی سیستم همچنین یک پروکسی HTTP (پورت ترکیبی همین دستگاه) به VPN می‌افزاید تا برنامه‌هایی که پروکسی HTTP سیستم را می‌خوانند درخواست‌ها را از آن راه به هسته بدهند؛ برنامه‌ها می‌توانند آن را نادیده بگیرند و همچنان از VPN بروند. خاموش کردنش VPN را خاموش نمی‌کند و ترافیک همچنان تابع VPN و قواعد است.\n\nفقط اندروید ۱۰ به بالا. وقتی VPN خاموش و فقط پروکسی سیستم روشن است، سرویس VPN بدون مسیر فقط پروکسی را اعلام می‌کند و ترافیکی نمی‌گیرد (نشان VPN همچنان دیده می‌شود)؛ برنامه‌های سازگار با پروکسی از هسته می‌روند و بقیه مستقیم‌اند. تغییر هنگام اجرا با راه‌اندازی دوباره اعمال می‌شود.",
     ),
     "vpnSystemProxyGuideTitle": MessageLookupByLibrary.simpleMessage(
       "پروکسی سیستم در اندروید",
@@ -4992,6 +5076,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "whitelist": MessageLookupByLibrary.simpleMessage("لیست سفید"),
     "whitelistMode": MessageLookupByLibrary.simpleMessage("حالت لیست سفید"),
+    "windowMaximize": MessageLookupByLibrary.simpleMessage("بیشینه کردن پنجره"),
+    "windowMinimize": MessageLookupByLibrary.simpleMessage("کمینه کردن پنجره"),
+    "windowPin": MessageLookupByLibrary.simpleMessage(
+      "سنجاق کردن پنجره در بالا",
+    ),
+    "windowRestore": MessageLookupByLibrary.simpleMessage("بازگرداندن پنجره"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("اعمال به سیستم"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "نیازمند دسترسی مدیریت (Admin)",

@@ -46,12 +46,12 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/media_unlock_page.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/profiles/add_profile.dart';
 import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 // TextDirection is hidden from intl: the layout uses
@@ -168,14 +168,12 @@ class BlockHomeData {
   final String sysProxyLabel;
   final bool sysProxyOn;
 
-  /// The ⓘ seated beside each of the two switch labels
-  /// (VPN/TUN and system proxy): it opens the both-on
-  /// division-of-labour guide in place, so the start
-  /// card explains itself without a sub-caption row
-  /// squeezing the one-screen layout. Null (fixtures)
-  /// seats no ⓘ and the row is exactly as before.
-  final String dualSwitchInfoLabel;
-  final VoidCallback? onDualSwitchInfo;
+  // No ⓘ symbols on the start card (2026-12-25 user
+  // ruling: the front page stays clean). The both-on
+  // guide lives on the settings/sheet items instead —
+  // TUNItem, SystemProxyItem, VPNItem and
+  // VpnSystemProxyItem each carry its ⓘ trailing, and
+  // tapping a switch row's body opens that sheet.
   final String unlockLabel;
   final String toolboxLabel;
 
@@ -369,8 +367,6 @@ class BlockHomeData {
     required this.tunOn,
     required this.sysProxyLabel,
     required this.sysProxyOn,
-    this.dualSwitchInfoLabel = '',
-    this.onDualSwitchInfo,
     required this.unlockLabel,
     required this.toolboxLabel,
     required this.groupLabel,
@@ -843,6 +839,13 @@ class _PieceLayout {
   /// merge is presentation only.
   final bool bare;
 
+  /// A sub-rect of this piece where a nested piece
+  /// (the phone start card's short switch row inside
+  /// the hero seat) owns the tap instead of this
+  /// piece's whole-piece overlay. The overlay is
+  /// split around it, never painted over it.
+  final Rect? tapExclusion;
+
   const _PieceLayout(
     this.piece,
     this.rect, {
@@ -852,6 +855,7 @@ class _PieceLayout {
     this.surface = _ModuleSurface.module,
     required this.tier,
     this.bare = false,
+    this.tapExclusion,
   });
 }
 
@@ -1095,29 +1099,35 @@ _PanelLayout _phoneLayout(
     // the whole hub height and the ~92 units the old
     // hero-over-cabin stack spent are re-spent on
     // the theme card, tiles and subscription chain.
+    // 2026-12-25 start-card sample: the hub grows
+    // 26 (switch row short at the left, power well
+    // enlarged beside it, mode row at the foot),
+    // funded by the tile/theme/group/node seats so
+    // the panel stands only ~4 taller and the
+    // one-screen account holds.
     1 => (
-      heroH: 138.0,
+      heroH: 164.0,
       subH: 142.0,
-      groupH: 51.0,
-      nodeH: 47.0,
-      tileH: 57.0,
-      themeH: 114.0,
-    ),
-    2 => (
-      heroH: 132.0,
-      subH: 136.0,
       groupH: 49.0,
       nodeH: 45.0,
       tileH: 54.0,
-      themeH: 110.0,
+      themeH: 108.0,
+    ),
+    2 => (
+      heroH: 158.0,
+      subH: 136.0,
+      groupH: 47.0,
+      nodeH: 43.0,
+      tileH: 51.0,
+      themeH: 104.0,
     ),
     _ => (
-      heroH: 146.0,
+      heroH: 172.0,
       subH: 150.0,
-      groupH: 54.0,
-      nodeH: 50.0,
-      tileH: 60.0,
-      themeH: 118.0,
+      groupH: 52.0,
+      nodeH: 48.0,
+      tileH: 57.0,
+      themeH: 112.0,
     ),
   };
   // §6.1 font-scale isolation (T608 bench-proven):
@@ -1138,8 +1148,8 @@ _PanelLayout _phoneLayout(
     step = (
       heroH: step.heroH,
       subH: 150.0,
-      groupH: 54.0,
-      nodeH: 50.0,
+      groupH: 52.0,
+      nodeH: 48.0,
       tileH: step.tileH,
       themeH: step.themeH,
     );
@@ -1180,9 +1190,9 @@ _PanelLayout _phoneLayout(
   // pixels, scaled to the 411-wide phone design);
   // stepped up 2026-12-16 （厚实、圆润、悬浮） to
   // 38/29/25 with the HomeRadius family.
-  const r = 38.0;
-  const rInner = 29.0;
-  const rBlock = 25.0;
+  const r = 26.0;
+  const rInner = 18.0;
+  const rBlock = 20.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   // T623: inter-module air 8 -> 11 (funded by the
@@ -1227,29 +1237,71 @@ _PanelLayout _phoneLayout(
 
   // 1 — Status hub (start card) on top (user ruling
   // 2026-12-17: 启动卡放到最上面), subscription below it.
-  // Three rows (user ruling 2026-12-19): row 1 the
-  // power mark with the status and the duration on
-  // ONE line, row 2 the outbound mode segmented
-  // full width, row 3 VPN and system proxy side by
-  // side at the foot. The old left-hero / right-
-  // cabin split squeezed the three mode labels into
-  // a ~143-unit column, where every locale longer
-  // than Chinese truncated (Rule/Global/Direct and
-  // the Russian labels painted over each other on
-  // the user's phone); full-width rows give every
-  // label its whole seat in every language. The
-  // hub height is unchanged, so the one-screen fit
-  // account stands. The bottom pair splits 40/60:
-  // "VPN" is short in every locale, the system-
-  // proxy label is the long one.
+  // Sample form (user-approved 2026-12-25, swapping
+  // the 2026-12-19 rows): status with the duration
+  // under it and the enlarged power well after the
+  // words, the VPN / system-proxy pair short at the
+  // left below the hint, the outbound mode segmented
+  // full width at the foot. Mode labels keep their
+  // whole full-width seat in every language; the
+  // switch labels shrink-fit their short seats.
   final hubTop = y;
   final hubH = step.heroH;
-  const cabinH = 72.0;
-  final heroRect = Rect.fromLTWH(marginX, hubTop, innerW, hubH - cabinH - 10);
-  pieces.add(bare(BlockPiece.hero, heroRect, tier: _BlockTier.main));
+  // 2026-12-25 sample (user-approved): the switch
+  // row moves above the mode row and runs short at
+  // the left inside the hero seat, the enlarged
+  // power well stands at the right spanning the
+  // status and switch rows, and the mode segmented
+  // row sinks to the foot full width in its own
+  // inset cabin. Margins on every side — the well
+  // and the words never touch the card edge.
+  // Space-use pass (user ruling 2026-12-25): the
+  // mode cabin trims 38 -> 36 and the switch row
+  // drops 4 units, handing the status column a
+  // taller seat to fill (bigger status/duration
+  // type, wider row rhythm) instead of pooling
+  // blank under the hint. The switch seats split
+  // 112/138 so the VPN label stops shrink-fitting
+  // to a whisper beside its switch.
+  const cabinH = 36.0;
+  final heroHgt = hubH - cabinH - 8;
+  final switchY = hubTop + heroHgt - 36;
+  final switchRect = Rect.fromLTWH(marginX + 14, switchY, 250, 34);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.hero,
+      Rect.fromLTWH(marginX, hubTop, innerW, heroHgt),
+      radius: rInner,
+      knobH: knobH,
+      kwCap: kwCap,
+      tier: _BlockTier.main,
+      bare: true,
+      tapExclusion: switchRect,
+    ),
+  );
+  final tunW = 112.0;
+  pieces.add(
+    bare(
+      BlockPiece.tun,
+      Rect.fromLTWH(switchRect.left, switchY, tunW, 34),
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    bare(
+      BlockPiece.sysProxy,
+      Rect.fromLTWH(
+        switchRect.left + tunW,
+        switchY,
+        switchRect.width - tunW,
+        34,
+      ),
+      tier: _BlockTier.sub,
+    ),
+  );
   final cabinRect = Rect.fromLTWH(
     marginX + 12,
-    hubTop + hubH - cabinH - 10,
+    hubTop + hubH - cabinH - 8,
     innerW - 24,
     cabinH,
   );
@@ -1265,34 +1317,7 @@ _PanelLayout _phoneLayout(
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top, cabinRect.width, 34),
-      tier: _BlockTier.sub,
-    ),
-  );
-  dividers.add(
-    _DividerLayout(
-      cabinRect.left + 14,
-      cabinRect.right - 14,
-      cabinRect.top + 35,
-    ),
-  );
-  final tunW = cabinRect.width * 0.40;
-  pieces.add(
-    bare(
-      BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 36, tunW, 36),
-      tier: _BlockTier.sub,
-    ),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      Rect.fromLTWH(
-        cabinRect.left + tunW,
-        cabinRect.top + 36,
-        cabinRect.width - tunW,
-        36,
-      ),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 2, cabinRect.width, 32),
       tier: _BlockTier.sub,
     ),
   );
@@ -1511,7 +1536,7 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, cabinRect.width, 62),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 68, cabinRect.width, 62),
       tier: _BlockTier.sub,
     ),
   );
@@ -1526,7 +1551,7 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 68, tunW, 62),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, tunW, 62),
       tier: _BlockTier.sub,
     ),
   );
@@ -1535,7 +1560,7 @@ _PanelLayout _duoLayout(double gapScale) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 68,
+        cabinRect.top + 4,
         cabinRect.width - tunW,
         62,
       ),
@@ -1720,7 +1745,7 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, cabinRect.width, 60),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 68, cabinRect.width, 60),
       tier: _BlockTier.sub,
     ),
   );
@@ -1728,14 +1753,14 @@ _PanelLayout _trioLayout(double gapScale) {
     _DividerLayout(
       cabinRect.left + 18,
       cabinRect.right - 18,
-      cabinRect.top + 65,
+      cabinRect.top + 67,
     ),
   );
   final tunW = cabinRect.width * 0.40;
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 66, tunW, 62),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, tunW, 62),
       tier: _BlockTier.sub,
     ),
   );
@@ -1744,7 +1769,7 @@ _PanelLayout _trioLayout(double gapScale) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 66,
+        cabinRect.top + 4,
         cabinRect.width - tunW,
         62,
       ),
@@ -1891,7 +1916,13 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // Combined24: design width 2242 -> 2336 at the
   // same height (see homeWideDesignWidth).
   const width = homeWideDesignWidth;
-  final gap = 28 * gapScale;
+  // Desktop overflow-feel pass (2026-12-25, user:
+  // 桌面溢出感优化): the module gap breathes
+  // 28 -> 32, funded by the six-card row
+  // (208 -> 200, its content group keeps clearance
+  // at the tighter seat), so the panel still stands
+  // 1096 and the one-screen scale is untouched.
+  final gap = 32 * gapScale;
   final blockW = (width - gap) / 2;
   final rightX = blockW + gap;
   const blockH = 512.0;
@@ -1915,26 +1946,33 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // first, user ruling 2026-12-17): the
   // subscription piece, the group row and the node
   // row at the foot, one shell.
+  // Overflow-feel pass: the subscription zone gives
+  // 8 units to the group / node rows (94 -> 98,
+  // 104 -> 108) so their two-line names clear the
+  // hairlines instead of crowding them; the zone's
+  // own column re-seats inside 304 (see
+  // _subVisualsDesktop). Divider insets step to 64,
+  // inside the rows' 56 content padding.
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(rightX, 0, blockW, 312),
+      Rect.fromLTWH(rightX, 0, blockW, 304),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 312));
+  dividers.add(_DividerLayout(rightX + 64, rightX + blockW - 64, 304));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(rightX, 313, blockW, 94),
+      Rect.fromLTWH(rightX, 305, blockW, 98),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 52, rightX + blockW - 52, 407));
+  dividers.add(_DividerLayout(rightX + 64, rightX + blockW - 64, 403));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(rightX, 408, blockW, blockH - 408),
+      Rect.fromLTWH(rightX, 404, blockW, blockH - 404),
       tier: _BlockTier.main,
     ),
   );
@@ -1952,14 +1990,23 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // mode full width, then VPN and system proxy
   // side by side at the foot — one shell, the same
   // size as the subscription.
+  // Overflow-feel pass: the hero seat grows
+  // 196 -> 262 so the enlarged power well (222,
+  // scheme A) stands WHOLE inside the card with
+  // 20 units of air above and below — at 196 it
+  // poked past the card's top edge. The cabin
+  // pays: 296 -> 228 tall, inset 36 -> 44, its
+  // switch / mode rows re-seated below (their
+  // controls keep full size; only the rows' spare
+  // height goes). Block height stays 512.
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(0, 0, blockW, 196),
+      Rect.fromLTWH(0, 0, blockW, 262),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(36, 206, blockW - 72, 296);
+  final cabinRect = Rect.fromLTWH(44, 274, blockW - 88, 228);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1972,22 +2019,22 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.mode,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 6, cabinRect.width, 128),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 112, cabinRect.width, 108),
       tier: _BlockTier.sub,
     ),
   );
   dividers.add(
     _DividerLayout(
-      cabinRect.left + 40,
-      cabinRect.right - 40,
-      cabinRect.top + 135,
+      cabinRect.left + 24,
+      cabinRect.right - 24,
+      cabinRect.top + 108,
     ),
   );
   final tunW = cabinRect.width / 2;
   pieces.add(
     bare(
       BlockPiece.tun,
-      Rect.fromLTWH(cabinRect.left, cabinRect.top + 136, tunW, 152),
+      Rect.fromLTWH(cabinRect.left, cabinRect.top + 4, tunW, 100),
       tier: _BlockTier.sub,
     ),
   );
@@ -1996,9 +2043,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       BlockPiece.sysProxy,
       Rect.fromLTWH(
         cabinRect.left + tunW,
-        cabinRect.top + 136,
+        cabinRect.top + 4,
         cabinRect.width - tunW,
-        152,
+        100,
       ),
       tier: _BlockTier.sub,
     ),
@@ -2017,9 +2064,12 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // 2026-12-17, phone reference form adapted to
   // desktop, never stretched: each card keeps its
   // own surface, tap and gap).
-  const tileGap = 18.0;
+  // Overflow-feel pass: tile gap 18 -> 20, row
+  // 208 -> 200 (funds the wider module gap above;
+  // the six cards stay strictly equal).
+  const tileGap = 20.0;
   final tileW = (width - 5 * tileGap) / 6;
-  const sixH = 208.0;
+  const sixH = 200.0;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
     Rect.fromLTWH(i * (tileW + tileGap), row2Y, tileW, sixH),
@@ -2315,6 +2365,23 @@ class _BlockPainter extends CustomPainter {
           shell.rect,
           strength: 0.65,
         );
+        // Cabin specular rim, subordinate (combined31).
+        canvas.drawRRect(
+          rrect.deflate(0.75),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.4, 1],
+              colors: [
+                Colors.white.withValues(alpha: 0.20),
+                Colors.white.withValues(alpha: 0.05),
+                Colors.white.withValues(alpha: 0.02),
+              ],
+            ).createShader(shell.rect),
+        );
       } else {
         _paintSurface(canvas, shell.asPiece());
       }
@@ -2450,11 +2517,52 @@ class _BlockPainter extends CustomPainter {
           ).createShader(rect),
       );
     }
-    // Representative-colour edition: matte, borderless —
-    // no outline stroke and no rim highlight line; the
-    // module reads by its same-hue shade step against
-    // the background, the crown/foot gradient and the
-    // lightness step alone.
+    // Liquid-glass specular rim (combined31, sample
+    // ruling superseding the matte borderless pass):
+    // a mirror highlight along the top edge fading
+    // down the sides to a dim foot, plus the
+    // top-left refraction shoulder. One static
+    // stroke in the painter — the six tiles wear it
+    // quieter and never blur; only the start card
+    // (and the bottom bar) carry a backdrop filter.
+    final rimStrength = piece.tier == _BlockTier.sub ? 0.55 : 1.0;
+    final topAlpha =
+        (palette.brightness == Brightness.dark ? 0.40 : 0.52) * rimStrength;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.35, 1],
+          colors: [
+            Colors.white.withValues(alpha: topAlpha),
+            Colors.white.withValues(alpha: topAlpha * 0.22),
+            Colors.white.withValues(alpha: topAlpha * 0.10),
+          ],
+        ).createShader(rect),
+    );
+    canvas.save();
+    canvas.clipPath(path);
+    final spot = Rect.fromLTWH(
+      rect.left + rect.width * 0.04,
+      rect.top - rect.height * 0.28,
+      rect.width * 0.52,
+      rect.height * 0.55,
+    );
+    canvas.drawOval(
+      spot,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.15 * rimStrength),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(spot),
+    );
+    canvas.restore();
   }
 
   @override
@@ -2596,7 +2704,12 @@ class _BlockSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     // T605 v6: plumper switch — knob = height - 6 (desktop
     // 58x34 -> knob 28; phone 54x32 -> knob 26, sample spec).
+    // Liquid thumb (combined31): the knob elongates into
+    // a capsule longer than it is tall, wearing the
+    // specular rim; the track's outer size and the tap
+    // seat are unchanged, only the thumb's form.
     final knob = height - 6;
+    final thumbWidth = liquidThumbWidth(width, height);
     return Container(
       width: width,
       height: height,
@@ -2606,23 +2719,216 @@ class _BlockSwitch extends StatelessWidget {
       ),
       child: AnimatedAlign(
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
-        duration: context.motionDuration(const Duration(milliseconds: 180)),
-        curve: AppCurves.standard,
+        duration: context.motionDuration(const Duration(milliseconds: 220)),
+        curve: AppCurves.springBack,
         child: Padding(
           padding: const EdgeInsets.all(3),
-          child: Container(
-            width: knob,
+          child: SizedBox(
+            key: const Key('block-switch-thumb'),
+            width: thumbWidth,
             height: knob,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              // No knob shadow: lightness separates knob
-              // from track (design ruling).
-              color: on ? palette.switchThumb : const Color(0xFFFFFFFF),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(knob / 2),
+                    // No knob shadow: lightness separates
+                    // knob from track (design ruling).
+                    color: on ? palette.switchThumb : const Color(0xFFFFFFFF),
+                  ),
+                ),
+                LiquidSpecularEdge(radius: knob / 2, strength: 0.7),
+              ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// The home mode capsule as a liquid lens
+/// (combined31): one accent lens slides between the
+/// three segments on the house spring, stretching
+/// along its travel (liquidTravelStretch) and
+/// wearing the specular rim. The segments' seats,
+/// labels, semantics and tap/long-press contract are
+/// exactly the static capsule's; reduced motion
+/// snaps the lens with no travel.
+class _ModeLensCapsule extends StatefulWidget {
+  final List<String> labels;
+  final int selectedIndex;
+  final double height;
+  final double inset;
+  final double radius;
+  final Color accent;
+  final TextStyle Function(bool selected) labelStyle;
+  final double labelPadding;
+  final String? hint;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onLongPress;
+
+  const _ModeLensCapsule({
+    required this.labels,
+    required this.selectedIndex,
+    required this.height,
+    required this.inset,
+    required this.radius,
+    required this.accent,
+    required this.labelStyle,
+    required this.labelPadding,
+    required this.hint,
+    required this.onSelect,
+    required this.onLongPress,
+  });
+
+  @override
+  State<_ModeLensCapsule> createState() => _ModeLensCapsuleState();
+}
+
+class _ModeLensCapsuleState extends State<_ModeLensCapsule>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _slide = AnimationController.unbounded(
+    vsync: this,
+    value: widget.selectedIndex.toDouble(),
+  );
+
+  @override
+  void didUpdateWidget(_ModeLensCapsule oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      if (context.reducedMotion) {
+        _slide.value = widget.selectedIndex.toDouble();
+      } else {
+        _slide.animateWith(
+          SpringSimulation(
+            AppSprings.resolve(context, AppSprings.springSheet),
+            _slide.value,
+            widget.selectedIndex.toDouble(),
+            _slide.velocity,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height,
+      // 2026-12-16 (user ruling): no capsule track of
+      // its own — the lens sits directly on the card
+      // face; the inset keeps the geometry unchanged.
+      child: Padding(
+        padding: EdgeInsets.all(widget.inset),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final segW = constraints.maxWidth / widget.labels.length;
+            return AnimatedBuilder(
+              animation: _slide,
+              builder: (context, _) {
+                final position = _slide.value;
+                final stretch = liquidTravelStretch(_slide.velocity);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: segW * position,
+                      top: 0,
+                      bottom: 0,
+                      width: segW,
+                      child: Transform.scale(
+                        key: const Key('mode-lens'),
+                        scaleX: stretch.scaleX,
+                        scaleY: stretch.scaleY,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                // 2026-12-12 (user ruling): the
+                                // selected segment wears the
+                                // constellation's accent, solid,
+                                // in both brightnesses.
+                                color: widget.accent,
+                                borderRadius: BorderRadius.circular(
+                                  widget.radius,
+                                ),
+                              ),
+                            ),
+                            LiquidSpecularEdge(
+                              radius: widget.radius,
+                              strength: 0.85,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < widget.labels.length; i++)
+                          Expanded(
+                            child: _segmentTap(
+                              i,
+                              near: (position - i).abs() < 0.5,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _segmentTap(int i, {required bool near}) {
+    // Combined31 a11y contract on the liquid lens:
+    // mutually-exclusive button semantics with an
+    // activation action, a 48dp hit area that does
+    // not move the painted seat, and a shrink floor
+    // (ShrinkWrapText) instead of unbounded FittedBox
+    // scaling — the lens form is glass, the contract
+    // is the static capsule's.
+    final result = Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      excludeSemantics: true,
+      label: widget.labels[i],
+      selected: i == widget.selectedIndex,
+      onTap: () => widget.onSelect(i),
+      onLongPress: widget.onLongPress,
+      child: ExpandedHitArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => widget.onSelect(i),
+          onLongPress: widget.onLongPress,
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: widget.labelPadding),
+              child: ShrinkWrapText(
+                widget.labels[i],
+                textAlign: TextAlign.center,
+                style: widget.labelStyle(near),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final hint = widget.hint;
+    if (hint == null) return result;
+    return GestureHintTooltip(message: hint, child: result);
   }
 }
 
@@ -3817,11 +4123,47 @@ class BlockHomePanel extends StatelessWidget {
               data.fontScale.clamp(0.90, 1.25) * homeDensityTypeFactor(density),
           halo: data.customBackgroundActive,
         );
+        // Liquid-glass blur budget (combined31): the
+        // start card is the homepage's ONE backdrop
+        // filter (the bottom bar is the app's other).
+        // The hub shell containing the hero piece is
+        // the start card; the six tiles and every
+        // other module wear the specular rim only.
+        _ShellLayout? startShell;
+        for (final shell in layout.shells) {
+          if (shell.cabin) continue;
+          final hero = layout.pieces
+              .where((piece) => piece.piece == BlockPiece.hero)
+              .firstOrNull;
+          if (hero != null && shell.rect.contains(hero.rect.center)) {
+            if (startShell == null ||
+                shell.rect.width * shell.rect.height >
+                    startShell.rect.width * startShell.rect.height) {
+              startShell = shell;
+            }
+          }
+        }
         return SizedBox(
           width: constraints.maxWidth,
           height: layout.size.height * scale,
           child: Stack(
             children: [
+              if (startShell != null)
+                Positioned.fromRect(
+                  rect: seat(startShell.rect),
+                  child: RepaintBoundary(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        startShell.radius * scale,
+                      ),
+                      child: BackdropFilter(
+                        key: const Key('start-card-glass-blur'),
+                        filter: xiheGlassFilter(sigma: 14),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: surplusLeft,
                 width: panelWidth,
@@ -3883,22 +4225,65 @@ class BlockHomePanel extends StatelessWidget {
                 ),
               for (final piece in layout.pieces)
                 if (_wholePieceTap(piece.piece) != null)
-                  Positioned.fromRect(
-                    rect: seat(piece.rect),
-                    child: _pieceHint(
-                      piece.piece,
-                      GestureDetector(
-                        behavior: HitTestBehavior.translucent,
-                        onTap: _wholePieceTap(piece.piece),
-                        onLongPress: _wholePieceLongPress(piece.piece),
+                  for (final (rectIndex, overlayRect) in _overlayRects(
+                    piece,
+                  ).indexed)
+                    Positioned.fromRect(
+                      rect: seat(overlayRect),
+                      child: _pieceHint(
+                        piece.piece,
+                        // One semantics node per piece (first
+                        // overlay rect); split rects are the
+                        // same control, not duplicates.
+                        rectIndex == 0
+                            ? Semantics(
+                                button: true,
+                                label: _pieceSemanticsLabel(piece.piece),
+                                onTap: _wholePieceTap(piece.piece),
+                                onLongPress: _wholePieceLongPress(piece.piece),
+                                child: ExcludeSemantics(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.translucent,
+                                    onTap: _wholePieceTap(piece.piece),
+                                    onLongPress: _wholePieceLongPress(
+                                      piece.piece,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : GestureDetector(
+                                behavior: HitTestBehavior.translucent,
+                                onTap: _wholePieceTap(piece.piece),
+                                onLongPress: _wholePieceLongPress(piece.piece),
+                              ),
                       ),
                     ),
-                  ),
             ],
           ),
         );
       },
     );
+  }
+
+  /// The whole-piece overlay rects for [piece]: its
+  /// seat split around any nested piece's exclusion
+  /// (the phone hero's short switch row), so the
+  /// nested switches keep their own taps and the
+  /// power tap covers everything else in the seat.
+  List<Rect> _overlayRects(_PieceLayout piece) {
+    final rect = piece.rect;
+    final ex = piece.tapExclusion;
+    if (ex == null) return [rect];
+    return [
+      if (ex.top > rect.top)
+        Rect.fromLTRB(rect.left, rect.top, rect.right, ex.top),
+      if (ex.right < rect.right)
+        Rect.fromLTRB(ex.right, ex.top, rect.right, ex.bottom),
+      if (ex.left > rect.left)
+        Rect.fromLTRB(rect.left, ex.top, ex.left, ex.bottom),
+      if (ex.bottom < rect.bottom)
+        Rect.fromLTRB(rect.left, ex.bottom, rect.right, rect.bottom),
+    ];
   }
 
   // Pieces carrying a painted sub-control (the mode
@@ -3927,6 +4312,19 @@ class BlockHomePanel extends StatelessWidget {
     BlockPiece.nodeLine ||
     BlockPiece.zodiac ||
     BlockPiece.subscription => null,
+  };
+
+  String _pieceSemanticsLabel(BlockPiece piece) => switch (piece) {
+    BlockPiece.hero => '${data.statusLabel} ${data.statusValue}',
+    BlockPiece.toolbox => data.toolboxLabel,
+    BlockPiece.unlock => data.unlockLabel,
+    BlockPiece.group => '${data.groupLabel} ${data.groupName}',
+    BlockPiece.intranet => data.intranetLabel,
+    BlockPiece.connections => data.connectionsLabel,
+    BlockPiece.todayTraffic => data.todayTrafficLabel,
+    BlockPiece.trend => data.trendLabel,
+    BlockPiece.memory => data.memoryLabel,
+    _ => '',
   };
 
   /// Desktop hover hint for the pieces whose long-press
@@ -3959,6 +4357,14 @@ class BlockHomePanel extends StatelessWidget {
 /// The global switch-word probe for scope-less surfaces:
 /// the loaded instance's word, or null when no instance
 /// was ever loaded (the getter asserts in that case).
+String _loadedUpdateLabel() {
+  try {
+    return appLocalizations.update;
+  } catch (_) {
+    return '';
+  }
+}
+
 String? _loadedSwitchWord(bool on) {
   try {
     return on ? appLocalizations.homeSwitchOn : appLocalizations.homeSwitchOff;
@@ -4143,6 +4549,12 @@ class _PieceContent extends StatelessWidget {
     );
   }
 
+  /// A11y exception (combined31): whole-piece scale-down
+  /// against text-scaler inflation only; every inner text
+  /// seat already shrinks to its own floor via [_fit] /
+  /// ShrinkWrapText, and this net is a no-op at design
+  /// scale. Allowlisted in the source-audit test.
+  ///
   /// T530 safety net: the piece's content composed at its
   /// natural size in a box of the piece's own design width
   /// (height left to the content), then scaled DOWN as one
@@ -4165,11 +4577,19 @@ class _PieceContent extends StatelessWidget {
   /// control's detector is hit before this ancestor,
   /// and the gesture arena awards the tap to the
   /// first recognizer in hit order.
-  Widget _bodyTap(Widget child, VoidCallback? onTap) {
-    return GestureDetector(
+  Widget _bodyTap(Widget child, VoidCallback? onTap, {String? label}) {
+    final detector = GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: onTap,
       child: child,
+    );
+    if (label == null || label.isEmpty) return detector;
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      explicitChildNodes: true,
+      child: detector,
     );
   }
 
@@ -4194,11 +4614,15 @@ class _PieceContent extends StatelessWidget {
       label: semanticsLabel,
       selected: semanticsSelected,
       toggled: semanticsToggled,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: child,
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: ExpandedHitArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: child,
+        ),
       ),
     );
     if (hint == null) return result;
@@ -4253,7 +4677,7 @@ class _PieceContent extends StatelessWidget {
       text ?? '—',
       design,
       text != null ? palette.valueColor : ink.aux,
-      weight: FontWeight.w800,
+      weight: FontWeight.w600,
       align: align,
       figure: true,
     );
@@ -4354,7 +4778,13 @@ class _PieceContent extends StatelessWidget {
     if (desktop) {
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(44)),
+          // Overflow-feel pass: one 56-unit content
+          // padding across the wide cards (hero,
+          // subscription, group, node, trend), so
+          // every left/right edge lines up with air
+          // to the card rim — the well's right edge
+          // included.
+          padding: EdgeInsets.symmetric(horizontal: u(56)),
           child: Row(
             children: [
               // Desktop polish (2026-12-20): the well and
@@ -4380,12 +4810,19 @@ class _PieceContent extends StatelessWidget {
                             data.statusValue,
                             62,
                             statusColor,
-                            weight: FontWeight.w800,
+                            weight: FontWeight.w600,
                           ),
                         ),
+                        // User ruling 2026-12-25: the
+                        // long-press hint sits after the
+                        // status words, not on its own
+                        // line — the freed line goes to
+                        // row rhythm.
+                        SizedBox(width: u(20)),
+                        Flexible(child: _fit(data.powerHint, 30, ink.off)),
                       ],
                     ),
-                    SizedBox(height: u(10)),
+                    SizedBox(height: u(24)),
                     Row(
                       children: [
                         ink.iconWidget(Icons.schedule, 40, ink.aux),
@@ -4393,8 +4830,6 @@ class _PieceContent extends StatelessWidget {
                         SizedBox(width: u(282), child: _durationFit(66)),
                       ],
                     ),
-                    SizedBox(height: u(10)),
-                    _fit(data.powerHint, 30, ink.off),
                   ],
                 ),
               ),
@@ -4418,56 +4853,129 @@ class _PieceContent extends StatelessWidget {
     // 56 -> 84), glyph keeps its 0.52 ratio, the
     // row layout otherwise unchanged.
     final tall = size.height >= 90;
-    final well = tall ? 84.0 : 78.0;
+    // 2026-12-25 sample: on the phone stack the
+    // well grows to 108 and spans the status and
+    // the short switch row below it (the switch
+    // pieces ride this seat's lower left, excluded
+    // from the power tap); duo/trio keep 84/78.
+    // Space-use pass (user ruling 2026-12-25,
+    // 排版随机应变、利用空间): the stack status
+    // column scales WITH its seat — status 26,
+    // duration 28, hint 13 at the natural seat,
+    // growing on tall screens and easing down at
+    // the dense steps — and any surplus height is
+    // spent on row rhythm, never pooled as blank
+    // under the hint. The well follows the seat
+    // too (112 natural, capped 118).
+    final stack = kind == HomeLayoutKind.stack;
+    final well = stack
+        ? (size.height - 16).clamp(96.0, 118.0)
+        : (tall ? 84.0 : 78.0);
+    final avail = size.height - 36; // above the switch row
+    final f = stack ? (avail / 92).clamp(0.82, 1.12) : 1.0;
+    final rhythm = stack ? 12 * f + math.max(0.0, avail - 92 * f) : 6.0;
     return _net(
       Padding(
         padding: EdgeInsets.symmetric(horizontal: u(18)),
         child: Row(
+          crossAxisAlignment: stack
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _statusBadge(tall ? 20 : 19),
-                      SizedBox(width: u(6)),
-                      Flexible(
-                        child: _fit(
-                          data.statusValue,
-                          tall ? 22 : 23,
-                          statusColor,
-                          weight: FontWeight.w800,
+              child: Padding(
+                padding: EdgeInsets.only(top: u(stack ? 2 : 0)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _statusBadge(stack ? 28 * f : (tall ? 20 : 19)),
+                        SizedBox(width: u(stack ? 8 : 6)),
+                        // Flex shares follow the natural
+                        // widths (status ~92f, hint ~78f):
+                        // 3:2 starved the hint past its
+                        // shrink floor and clipped it
+                        // (combined28 regression).
+                        Flexible(
+                          flex: stack ? 11 : 3,
+                          child: _fit(
+                            data.statusValue,
+                            stack ? 30 * f : (tall ? 22 : 23),
+                            statusColor,
+                            weight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: u(3)),
-                  Row(
-                    children: [
-                      ink.iconWidget(Icons.schedule, 15, ink.aux),
-                      SizedBox(width: u(5)),
-                      SizedBox(
-                        width: u(tall ? 120 : 128),
-                        child: _durationFit(tall ? 24 : 26),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: u(3)),
-                  _fit(data.powerHint, 12.5, ink.off),
-                ],
+                        // User ruling 2026-12-25: hint
+                        // after the status words; its
+                        // old line's height goes to the
+                        // status/duration type and rhythm.
+                        SizedBox(width: u(stack ? 8 : 6)),
+                        Flexible(
+                          flex: stack ? 9 : 2,
+                          child: _fit(
+                            data.powerHint,
+                            stack ? 13 * f : 12.5,
+                            ink.off,
+                            // Beside the status the hint's
+                            // slot is bounded; at an
+                            // enlarged text scaler the
+                            // 12.5 floor (painted x scaler)
+                            // clipped it (t530). Full
+                            // display outranks the floor,
+                            // same as the pair switch
+                            // labels' minDesign.
+                            minDesign: 8.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: u(rhythm)),
+                    Row(
+                      children: [
+                        ink.iconWidget(
+                          Icons.schedule,
+                          stack ? 21 * f : 15,
+                          ink.aux,
+                        ),
+                        SizedBox(width: u(stack ? 7 : 5)),
+                        // The figure takes the column's
+                        // remaining width and shrink-fits
+                        // inside it: a fixed 196*f slot
+                        // overflowed the column once the
+                        // well grew with the seat
+                        // (combined28: 13-19px right at
+                        // every phone width).
+                        Expanded(
+                          child: _durationFit(
+                            stack ? 32 * f : (tall ? 24 : 26),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-            SizedBox(width: u(12)),
+            SizedBox(width: u(stack ? 10 : 12)),
             // User ruling 2026-12-24: the start
             // button sits after the status words,
             // the duration under the status.
-            _powerWell(well, well * 0.52),
+            Padding(
+              padding: EdgeInsets.only(
+                top: u(stack ? (size.height - well) / 2 : 0),
+              ),
+              child: _powerWell(well, well * 0.52),
+            ),
           ],
         ),
       ),
-      alignment: Alignment.center,
+      // Phone stack: top-align so the hint line
+      // clears the short switch row riding this
+      // seat's foot (true-device overlap 2026-12-25;
+      // bench metrics hid it).
+      alignment: stack ? Alignment.topCenter : Alignment.center,
     );
   }
 
@@ -4498,32 +5006,9 @@ class _PieceContent extends StatelessWidget {
     on ? switchOnWord : switchOffWord,
     size,
     on ? palette.valueColor : ink.off,
-    weight: FontWeight.w700,
+    weight: FontWeight.w600,
     align: align,
   );
-
-  /// The ⓘ beside a switch label: its own opaque
-  /// detector (like the switch), so tapping it opens
-  /// the both-on guide and never toggles the switch or
-  /// opens the settings sheet. Sized in design units
-  /// inside the existing row — no seat grows, the
-  /// label's Expanded slot absorbs the width and the
-  /// fit-text shrinks rather than truncates.
-  Widget? _dualInfo({required double icon, required double box}) {
-    final onTap = data.onDualSwitchInfo;
-    if (onTap == null) return null;
-    return _controlTap(
-      SizedBox(
-        width: u(box),
-        height: u(box),
-        child: Center(
-          child: Icon(Icons.info_outline, size: u(icon), color: ink.off),
-        ),
-      ),
-      onTap: onTap,
-      semanticsLabel: data.dualSwitchInfoLabel,
-    );
-  }
 
   /// T605 batch 5: the VPN row inside the status
   /// hub's control cabin — one row: title, state
@@ -4548,13 +5033,14 @@ class _PieceContent extends StatelessWidget {
     if (desktop) {
       return _bodyTap(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(44)),
+          // Cabin inset 44 + 12 = the wide cards' 56
+          // content line (overflow-feel pass).
+          padding: EdgeInsets.symmetric(horizontal: u(12)),
           child: Row(
             children: [
               Expanded(
-                child: _fit(label, 46, labelColor, weight: FontWeight.w700),
+                child: _fit(label, 46, labelColor, weight: FontWeight.w600),
               ),
-              ?_dualInfo(icon: 34, box: 52),
               _stateWord(data.tunOn, 32),
               SizedBox(width: u(16)),
               toggle,
@@ -4562,9 +5048,10 @@ class _PieceContent extends StatelessWidget {
           ),
         ),
         data.onTunSettings,
+        label: label,
       );
     }
-    // Row 3 pair seat (2026-12-19): label + switch
+    // Pair seat: label + switch
     // only — the switch itself shows the state, and
     // dropping the state word gives the label its
     // whole seat in every language. A wide seat
@@ -4574,26 +5061,31 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(pair ? 12 : 18)),
+          padding: EdgeInsets.symmetric(horizontal: u(pair ? 4 : 18)),
           child: Row(
             children: [
               Expanded(
                 child: _fit(
                   label,
-                  pair ? (tall ? 19 : 16) : 20,
+                  pair ? (tall ? 19 : 17.5) : 20,
                   labelColor,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
+                  // Short switch row (2026-12-25):
+                  // the long locale label shows
+                  // whole below the micro floor
+                  // rather than clipping.
+                  minDesign: pair ? 7 : null,
                 ),
               ),
-              ?_dualInfo(icon: 17, box: 28),
               if (!pair) ...[SizedBox(width: u(8)), _stateWord(data.tunOn, 13)],
-              SizedBox(width: u(7)),
+              SizedBox(width: u(pair ? 3 : 7)),
               toggle,
             ],
           ),
         ),
       ),
       data.onTunSettings,
+      label: label,
     );
   }
 
@@ -4619,7 +5111,7 @@ class _PieceContent extends StatelessWidget {
     if (desktop) {
       return _bodyTap(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(44)),
+          padding: EdgeInsets.symmetric(horizontal: u(12)),
           child: Row(
             children: [
               Expanded(
@@ -4627,10 +5119,9 @@ class _PieceContent extends StatelessWidget {
                   data.sysProxyLabel,
                   46,
                   labelColor,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
                 ),
               ),
-              ?_dualInfo(icon: 34, box: 52),
               _stateWord(data.sysProxyOn, 32),
               SizedBox(width: u(16)),
               toggle,
@@ -4638,9 +5129,10 @@ class _PieceContent extends StatelessWidget {
           ),
         ),
         data.onSysProxySettings,
+        label: data.sysProxyLabel,
       );
     }
-    // Row 3 pair seat (2026-12-19): label + switch
+    // Pair seat: label + switch
     // only, as the VPN seat — Системный прокси /
     // System Proxy / システムプロキシ show whole.
     final pair = size.width < 250;
@@ -4648,29 +5140,30 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(pair ? 12 : 18)),
+          padding: EdgeInsets.symmetric(horizontal: u(pair ? 4 : 18)),
           child: Row(
             children: [
               Expanded(
                 child: _fit(
                   data.sysProxyLabel,
-                  pair ? (tall ? 19 : 16) : 20,
+                  pair ? (tall ? 19 : 17.5) : 20,
                   labelColor,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
+                  minDesign: pair ? 7 : null,
                 ),
               ),
-              ?_dualInfo(icon: 17, box: 28),
               if (!pair) ...[
                 SizedBox(width: u(8)),
                 _stateWord(data.sysProxyOn, 13),
               ],
-              SizedBox(width: u(7)),
+              SizedBox(width: u(pair ? 3 : 7)),
               toggle,
             ],
           ),
         ),
       ),
       data.onSysProxySettings,
+      label: data.sysProxyLabel,
     );
   }
 
@@ -4685,14 +5178,14 @@ class _PieceContent extends StatelessWidget {
     // chevron at the foot), not the dock row.
     if (desktop && size.width < 500) {
       return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(24)),
+        padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(20)),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: u(88),
-              height: u(88),
+              width: u(84),
+              height: u(84),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: palette.valueColor.withValues(alpha: 0.15),
@@ -4701,11 +5194,11 @@ class _PieceContent extends StatelessWidget {
                 child: ink.iconWidget(iconData, 44, palette.valueColor),
               ),
             ),
-            SizedBox(height: u(16)),
+            SizedBox(height: u(14)),
             Row(
               children: [
                 Expanded(
-                  child: _fit(label, 36, ink.title, weight: FontWeight.w700),
+                  child: _fit(label, 36, ink.title, weight: FontWeight.w600),
                 ),
                 ink.iconWidget(Icons.chevron_right, 34, ink.off),
               ],
@@ -4718,10 +5211,17 @@ class _PieceContent extends StatelessWidget {
     // and title on one line, larger type; the seat is
     // wide and short (height < 115), unlike the tall
     // vertical six-card seats elsewhere (height 130).
+    // Six cards equal size (user ruling 2026-12-24):
+    // the tool cards take the data tiles' exact seat
+    // geometry (_horizontalTile) — same padding, title
+    // seat, value seat and footnote seat — so all six
+    // cards share one outer size AND one internal
+    // rhythm; the chevron rides the value seat, the
+    // footnote seat stays reserved.
     if (!desktop && size.width < 130 && size.height < 115) {
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(10)),
+          padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(7)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4741,19 +5241,38 @@ class _PieceContent extends StatelessWidget {
                   ),
                   SizedBox(width: u(8)),
                   Expanded(
-                    child: _fit(label, 16, ink.title, weight: FontWeight.w700),
+                    child: SizedBox(
+                      height: u(19.2),
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: _fit(
+                          label,
+                          16,
+                          ink.title,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
-              SizedBox(height: u(10)),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ink.iconWidget(Icons.chevron_right, 20, ink.off),
+              SizedBox(height: u(6)),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: u(24)),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ink.iconWidget(Icons.chevron_right, 20, ink.off),
+                ),
+              ),
+              SizedBox(height: u(2)),
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: u(15)),
+                child: const SizedBox.shrink(),
               ),
             ],
           ),
         ),
-        alignment: Alignment.center,
+        alignment: Alignment.centerLeft,
       );
     }
     // Six vertical narrow cards (2026-12-17): same
@@ -4834,7 +5353,7 @@ class _PieceContent extends StatelessWidget {
                 label,
                 desktop ? 34 : 16,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
               ),
             ),
             ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
@@ -4866,7 +5385,7 @@ class _PieceContent extends StatelessWidget {
       return _bodyTap(
         _net(
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: u(desktop ? 44 : 18)),
+            padding: EdgeInsets.symmetric(horizontal: u(desktop ? 12 : 18)),
             child: Row(
               children: [
                 Expanded(
@@ -4874,7 +5393,7 @@ class _PieceContent extends StatelessWidget {
                     data.modeLabel,
                     desktop ? 46 : 20,
                     ink.title,
-                    weight: FontWeight.w700,
+                    weight: FontWeight.w600,
                   ),
                 ),
                 ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
@@ -4883,9 +5402,10 @@ class _PieceContent extends StatelessWidget {
           ),
         ),
         data.onMode,
+        label: data.modeLabel,
       );
     }
-    // Row 2 of the three-row start card (2026-12-19):
+    // Foot row of the start card (2026-12-25 sample):
     // the outbound segmented control spans the whole
     // cabin width at every tier — the selected
     // segment is the current mode, no separate title
@@ -4894,85 +5414,51 @@ class _PieceContent extends StatelessWidget {
     // Напрямую and every other locale show whole.
     final tall = size.height >= 50;
     final segH = desktop ? 84.0 : (tall ? 44.0 : 32.0);
-    final segFont = desktop ? 34.0 : (tall ? 19.0 : 16.0);
-    final capsule = Container(
+    // Same size as the VPN/system-proxy pair labels
+    // beside it (T532 item 6 same-level ruling):
+    // 17.5 in the compact seat, 19 in the tall one.
+    final segFont = desktop ? 34.0 : (tall ? 19.0 : 17.5);
+    // Liquid lens (combined31): the selected segment
+    // is a glass lens that slides between segments,
+    // stretching along its travel and springing back
+    // as it lands. Geometry, colours and the tap /
+    // long-press contract are the static capsule's,
+    // unchanged — only the form moves.
+    final capsule = _ModeLensCapsule(
+      labels: seg,
+      selectedIndex: data.modeIndex,
       height: u(segH),
-      // 2026-12-16 (user ruling): no capsule track of
-      // its own — the selected segment's capsule sits
-      // directly on the card face. The 4-unit inset
-      // stays so the geometry is unchanged.
-      padding: EdgeInsets.all(u(4)),
-      child: Row(
-        children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: _controlTap(
-                Container(
-                  decoration: BoxDecoration(
-                    // 2026-12-12 (user ruling): the selected
-                    // segment wears the constellation's
-                    // accent (palette.valueColor is the
-                    // zodiac accent slot, theme-resolved),
-                    // solid, in both brightnesses.
-                    color: i == data.modeIndex
-                        ? palette.valueColor
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(
-                      u(HomeRadius.segmented),
-                    ),
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: u(6)),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          seg[i],
-                          maxLines: 1,
-                          softWrap: false,
-                          style: ink.style(
-                            segFont,
-                            // On-accent ink by luminance, so the
-                            // label stays readable on every
-                            // constellation's accent, light or
-                            // dark.
-                            i == data.modeIndex
-                                ? (palette.valueColor.computeLuminance() > 0.55
-                                      ? const Color(0xFF14202E)
-                                      : const Color(0xFFFFFFFF))
-                                : ink.aux,
-                            weight: i == data.modeIndex
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                onTap: () => data.onModeSelect != null
-                    ? data.onModeSelect!(i)
-                    : data.onMode(),
-                onLongPress: data.onMode,
-                hint: data.modeLongPressHint.isEmpty
-                    ? null
-                    : data.modeLongPressHint,
-                semanticsLabel: seg[i],
-                semanticsSelected: i == data.modeIndex,
-              ),
-            ),
-        ],
+      inset: u(4),
+      radius: u(HomeRadius.segmented),
+      accent: palette.valueColor,
+      labelStyle: (selected) => ink.style(
+        segFont,
+        // On-accent ink by luminance, so the label
+        // stays readable on every constellation's
+        // accent, light or dark.
+        selected
+            ? (palette.valueColor.computeLuminance() > 0.55
+                  ? const Color(0xFF14202E)
+                  : const Color(0xFFFFFFFF))
+            : ink.aux,
+        weight: selected ? FontWeight.w600 : FontWeight.w600,
       ),
+      labelPadding: u(6),
+      hint: data.modeLongPressHint.isEmpty ? null : data.modeLongPressHint,
+      onSelect: (i) =>
+          data.onModeSelect != null ? data.onModeSelect!(i) : data.onMode(),
+      onLongPress: data.onMode,
     );
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(desktop ? 44 : 8)),
+          padding: EdgeInsets.symmetric(horizontal: u(desktop ? 12 : 8)),
           child: capsule,
         ),
         alignment: Alignment.center,
       ),
       data.onMode,
+      label: data.modeLabel,
     );
   }
 
@@ -4989,27 +5475,30 @@ class _PieceContent extends StatelessWidget {
     if (desktop) {
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(52)),
+          padding: EdgeInsets.symmetric(horizontal: u(56)),
           child: Row(
             children: [
               Icon(Icons.public, size: u(44), color: palette.accent),
-              SizedBox(width: u(20)),
+              SizedBox(width: u(22)),
               _fit(data.groupLabel, 34, ink.aux, weight: FontWeight.w500),
               SizedBox(width: u(14)),
-              _fit('·', 34, ink.off, weight: FontWeight.w700),
+              _fit('·', 34, ink.off, weight: FontWeight.w600),
               SizedBox(width: u(14)),
               Expanded(
                 child: _fit(
                   data.groupName,
                   42,
                   ink.title,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   sensitive: true,
                   maxLines: 2,
-                  wrapCapDesign: 38,
+                  // Two wrapped lines clear the 98 seat
+                  // with air (overflow-feel pass).
+                  wrapCapDesign: 36,
                 ),
               ),
-              if (data.groupLocation.isNotEmpty)
+              if (data.groupLocation.isNotEmpty) ...[
+                SizedBox(width: u(28)),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: u(460)),
                   child: _fit(
@@ -5021,6 +5510,7 @@ class _PieceContent extends StatelessWidget {
                     sensitive: true,
                   ),
                 ),
+              ],
             ],
           ),
         ),
@@ -5035,14 +5525,14 @@ class _PieceContent extends StatelessWidget {
             SizedBox(width: u(8)),
             _fit(data.groupLabel, 12.5, ink.aux, weight: FontWeight.w500),
             SizedBox(width: u(5)),
-            _fit('·', 12.5, ink.off, weight: FontWeight.w700),
+            _fit('·', 12.5, ink.off, weight: FontWeight.w600),
             SizedBox(width: u(5)),
             Expanded(
               child: _fit(
                 data.groupName,
                 15,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 sensitive: true,
                 maxLines: 3,
                 minDesign: 8,
@@ -5070,22 +5560,26 @@ class _PieceContent extends StatelessWidget {
   }
 
   /// T605 batch 5 (item 3): a data tile's footnote,
-  /// seated at the label row's right end — the label
-  /// never wraps (flex-none), the footnote never
-  /// wraps. Small-print sweep (2026-12-23): the old
-  /// 9 -> 8 ladder is retired; the footnote rides the
-  /// 12.5 micro-label floor like every other label,
-  /// and _FitText's measure guarantee keeps the
-  /// painted width inside the tile's reserved line.
+  /// seated at the label row's right end. Small-print
+  /// sweep (2026-12-23): the footnote rides the 12.5
+  /// micro-label size like every other label — but as
+  /// a floor it left a long footnote no shrink room
+  /// at all, and the width-constrained _net never
+  /// scaled the clipped line down (2026-12-24 device
+  /// report: the traffic split cropped in its card).
+  /// Full display outranks the floor: the footnote
+  /// may shrink toward 9 design units on one line,
+  /// then wrap to a second line whole — never clip,
+  /// never ellipsise. The stat value seats take the
+  /// same ladder (lower minDesign + two lines).
   Widget _footnote(String text) {
     if (text.isEmpty) return const SizedBox.shrink();
-    // No FittedBox: it would scale the painted text
-    // back under the 12.5 floor in a narrow slot.
     return _FitText(
       value: text,
       style: ink.style(12.5, ink.off),
-      minFontSize: ink.fs(12.5),
+      minFontSize: math.min(ink.fs(12.5), 9 * ink.scale),
       textAlign: TextAlign.end,
+      maxLines: 2,
     );
   }
 
@@ -5121,10 +5615,9 @@ class _PieceContent extends StatelessWidget {
         valueListenable: PrivacyMask.enabled,
         builder: (_, _, _) => Text(
           PrivacyMask.mask(text),
-          maxLines: 2,
           textAlign: TextAlign.center,
           style: ink
-              .style(16, ink.title, weight: FontWeight.w700)
+              .style(16, ink.title, weight: FontWeight.w600)
               .copyWith(height: 1.2),
         ),
       );
@@ -5169,27 +5662,41 @@ class _PieceContent extends StatelessWidget {
               child: Center(child: _verticalTitle(label)),
             ),
             SizedBox(height: u(6)),
-            SizedBox(
-              height: u(26),
+            // Min-height seats, not fixed: a value or
+            // footnote that wraps to its second line
+            // grows the column and the _net scales the
+            // tile down whole instead of clipping it.
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(26)),
               child: Center(
                 child: _fit(
                   value,
                   18,
                   palette.valueColor,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   figure: true,
                   align: TextAlign.center,
                   sensitive: valueSensitive,
+                  maxLines: 2,
+                  minDesign: 9.5,
+                  wrapCapDesign: 14,
                 ),
               ),
             ),
             SizedBox(height: u(3)),
-            SizedBox(
-              height: u(24),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(24)),
               child: Center(
                 child: footnote.isEmpty
                     ? const SizedBox.shrink()
-                    : _fit(footnote, 12.5, ink.off, align: TextAlign.center),
+                    : _fit(
+                        footnote,
+                        12.5,
+                        ink.off,
+                        align: TextAlign.center,
+                        maxLines: 2,
+                        minDesign: 9,
+                      ),
               ),
             ),
           ],
@@ -5251,7 +5758,7 @@ class _PieceContent extends StatelessWidget {
                         label,
                         16,
                         ink.title,
-                        weight: FontWeight.w700,
+                        weight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -5259,30 +5766,37 @@ class _PieceContent extends StatelessWidget {
               ],
             ),
             SizedBox(height: u(6)),
-            // Fixed value seat (Combined24): a value
-            // that shrink-fits smaller must not pull
-            // the label row out of alignment with its
-            // neighbouring tiles.
-            SizedBox(
-              height: u(24),
+            // Min-height value seat (Combined24 fixed
+            // seat, relaxed 2026-12-24): a value that
+            // shrink-fits smaller must not pull the
+            // label row out of alignment, but a long
+            // value may shrink past the old 72% floor
+            // and wrap to a second line whole — the
+            // seat grows and the _net scales the tile
+            // down instead of cropping the reading.
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(24)),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: _fit(
                   value,
                   20,
                   palette.valueColor,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   figure: true,
                   sensitive: valueSensitive,
+                  maxLines: 2,
+                  minDesign: 10.5,
+                  wrapCapDesign: 15,
                 ),
               ),
             ),
             SizedBox(height: u(2)),
-            SizedBox(
-              height: u(15),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: u(15)),
               child: footnote.isEmpty
                   ? const SizedBox.shrink()
-                  : _fit(footnote, 12.5, ink.off),
+                  : _fit(footnote, 12.5, ink.off, maxLines: 2, minDesign: 9),
             ),
           ],
         ),
@@ -5363,29 +5877,43 @@ class _PieceContent extends StatelessWidget {
     // group keeps clearance inside the shorter seat
     // (font sizes unchanged).
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(14)),
+      // Overflow-feel pass: side padding 36 -> 40;
+      // the 200 seat keeps its vertical clearance
+      // from the row gaps (10/8 -> 8/6), so the
+      // group still clears at fontScale 1.25.
+      padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(12)),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _fit(label, 32, ink.aux, weight: FontWeight.w500),
-          SizedBox(height: u(10)),
+          SizedBox(height: u(8)),
           _fit(
             value,
             48,
             palette.valueColor,
-            weight: FontWeight.w800,
+            weight: FontWeight.w600,
             figure: true,
             sensitive: valueSensitive,
+            maxLines: 2,
+            minDesign: 24,
+            wrapCapDesign: 36,
           ),
-          SizedBox(height: u(8)),
-          SizedBox(
-            height: u(36),
+          SizedBox(height: u(6)),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: u(36)),
             child: footnote.isEmpty
                 ? null
                 : Align(
                     alignment: Alignment.centerLeft,
-                    child: _fit(footnote, 28, ink.off),
+                    child: _fit(
+                      footnote,
+                      28,
+                      ink.off,
+                      maxLines: 2,
+                      minDesign: 16,
+                      wrapCapDesign: 22,
+                    ),
                   ),
           ),
         ],
@@ -5437,10 +5965,13 @@ class _PieceContent extends StatelessWidget {
                     data.intranetValue,
                     54,
                     palette.valueColor,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w600,
                     align: TextAlign.center,
                     figure: true,
                     sensitive: true,
+                    maxLines: 2,
+                    minDesign: 27,
+                    wrapCapDesign: 39,
                   ),
                 ),
               ),
@@ -5458,6 +5989,9 @@ class _PieceContent extends StatelessWidget {
                       30,
                       ink.off,
                       align: TextAlign.center,
+                      maxLines: 2,
+                      minDesign: 16,
+                      wrapCapDesign: 22,
                     ),
                   ),
                 ),
@@ -5484,10 +6018,13 @@ class _PieceContent extends StatelessWidget {
                 data.intranetValue,
                 54,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 align: TextAlign.end,
                 figure: true,
                 sensitive: true,
+                maxLines: 2,
+                minDesign: 27,
+                wrapCapDesign: 39,
               ),
             ),
           ],
@@ -5529,9 +6066,12 @@ class _PieceContent extends StatelessWidget {
         data.intranetValue,
         19,
         palette.valueColor,
-        weight: FontWeight.w800,
+        weight: FontWeight.w600,
         figure: true,
         sensitive: true,
+        maxLines: 2,
+        minDesign: 10,
+        wrapCapDesign: 15,
       ),
     );
   }
@@ -5572,10 +6112,13 @@ class _PieceContent extends StatelessWidget {
                 value,
                 valueSize,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 figure: true,
                 align: TextAlign.end,
                 sensitive: valueSensitive,
+                maxLines: 2,
+                minDesign: valueSize * 0.52,
+                wrapCapDesign: valueSize * 0.75,
               ),
             ),
           ],
@@ -5660,9 +6203,12 @@ class _PieceContent extends StatelessWidget {
                   value,
                   valueSize,
                   palette.valueColor,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                   align: TextAlign.center,
                   figure: true,
+                  maxLines: 2,
+                  minDesign: valueSize * 0.5,
+                  wrapCapDesign: valueSize * 0.72,
                 ),
               ),
             ),
@@ -5675,7 +6221,15 @@ class _PieceContent extends StatelessWidget {
               child: Center(
                 child: SizedBox(
                   width: size.width * ink.scale - u(16),
-                  child: _fit(footnote, 30, ink.off, align: TextAlign.center),
+                  child: _fit(
+                    footnote,
+                    30,
+                    ink.off,
+                    align: TextAlign.center,
+                    maxLines: 2,
+                    minDesign: 16,
+                    wrapCapDesign: 22,
+                  ),
                 ),
               ),
             ),
@@ -5721,8 +6275,11 @@ class _PieceContent extends StatelessWidget {
         value,
         valueSize,
         palette.valueColor,
-        weight: FontWeight.w800,
+        weight: FontWeight.w600,
         figure: true,
+        maxLines: 2,
+        minDesign: valueSize * 0.52,
+        wrapCapDesign: valueSize * 0.75,
       ),
     );
   }
@@ -5744,7 +6301,7 @@ class _PieceContent extends StatelessWidget {
           data.testingLabel,
           design,
           palette.valueColor,
-          weight: FontWeight.w800,
+          weight: FontWeight.w600,
         ),
         valueChild: data.nodeDelay == null
             ? null
@@ -5752,7 +6309,7 @@ class _PieceContent extends StatelessWidget {
                 data.nodeDelay!,
                 design,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 figure: true,
               ),
       ),
@@ -5771,7 +6328,7 @@ class _PieceContent extends StatelessWidget {
       return _bodyTap(
         _net(
           Padding(
-            padding: EdgeInsets.only(left: u(52), right: u(44)),
+            padding: EdgeInsets.symmetric(horizontal: u(56)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -5779,21 +6336,23 @@ class _PieceContent extends StatelessWidget {
                 SizedBox(width: u(24)),
                 _fit(data.speedTestLabel, 34, ink.aux, weight: FontWeight.w500),
                 SizedBox(width: u(14)),
-                _fit('·', 34, ink.off, weight: FontWeight.w700),
+                _fit('·', 34, ink.off, weight: FontWeight.w600),
                 SizedBox(width: u(14)),
                 Expanded(
                   child: _fit(
                     data.nodeName,
                     44,
                     ink.title,
-                    weight: FontWeight.w700,
+                    weight: FontWeight.w600,
                     emoji: true,
                     sensitive: true,
                     maxLines: 2,
-                    wrapCapDesign: 42,
+                    // Two wrapped lines clear the 108
+                    // seat with air (overflow-feel pass).
+                    wrapCapDesign: 40,
                   ),
                 ),
-                SizedBox(width: u(24)),
+                SizedBox(width: u(28)),
                 if (data.nodeDelay != null || testing) ...[
                   _delayPill(testing, 38),
                   SizedBox(width: u(22)),
@@ -5818,6 +6377,7 @@ class _PieceContent extends StatelessWidget {
           alignment: Alignment.centerRight,
         ),
         data.onNodeInfo,
+        label: PrivacyMask.mask('${data.speedTestLabel} ${data.nodeName}'),
       );
     }
     return _bodyTap(
@@ -5830,14 +6390,14 @@ class _PieceContent extends StatelessWidget {
             SizedBox(width: u(8)),
             _fit(data.speedTestLabel, 12.5, ink.aux, weight: FontWeight.w500),
             SizedBox(width: u(5)),
-            _fit('·', 12.5, ink.off, weight: FontWeight.w700),
+            _fit('·', 12.5, ink.off, weight: FontWeight.w600),
             SizedBox(width: u(5)),
             Expanded(
               child: _fit(
                 data.nodeName,
                 16,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 emoji: true,
                 sensitive: true,
                 maxLines: 3,
@@ -5859,6 +6419,7 @@ class _PieceContent extends StatelessWidget {
         ),
       ),
       data.onNodeInfo,
+      label: PrivacyMask.mask('${data.speedTestLabel} ${data.nodeName}'),
     );
   }
 }
@@ -5938,13 +6499,16 @@ extension _PieceContentBlocks on _PieceContent {
       button: true,
       selected: selected,
       label: zodiacGuardianSignName(id, Localizations.localeOf(context)),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => data.onZodiacTap(id),
-        child: SizedBox(
-          width: u(cellD),
-          height: u(cellD),
-          child: Center(child: disc),
+      onTap: () => data.onZodiacTap(id),
+      child: ExpandedHitArea(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => data.onZodiacTap(id),
+          child: SizedBox(
+            width: u(cellD),
+            height: u(cellD),
+            child: Center(child: disc),
+          ),
         ),
       ),
     );
@@ -5957,7 +6521,7 @@ extension _PieceContentBlocks on _PieceContent {
     final values = data.trendValues;
     final hasCurve = values.length > 1 && values.any((v) => v > 0);
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(48), u(40), u(48), u(34)),
+      padding: EdgeInsets.fromLTRB(u(56), u(40), u(56), u(34)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -5968,7 +6532,7 @@ extension _PieceContentBlocks on _PieceContent {
                   data.trendLabel,
                   34,
                   ink.title,
-                  weight: FontWeight.w700,
+                  weight: FontWeight.w600,
                 ),
               ),
               // Desktop polish (2026-12-20): today's
@@ -5979,7 +6543,7 @@ extension _PieceContentBlocks on _PieceContent {
                 data.todayTrafficValue,
                 34,
                 palette.valueColor,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
                 figure: true,
               ),
               SizedBox(width: u(10)),
@@ -6038,7 +6602,7 @@ extension _PieceContentBlocks on _PieceContent {
         SizedBox(width: u(7)),
         Text(
           zodiacGuardianSignName(data.activeZodiac, locale),
-          style: ink.style(nameSize, ink.title, weight: FontWeight.w700),
+          style: ink.style(nameSize, ink.title, weight: FontWeight.w600),
         ),
       ],
     );
@@ -6263,7 +6827,7 @@ extension _PieceContentBlocks on _PieceContent {
                   zodiacGuardianSignName(data.activeZodiac, locale),
                   nameSize,
                   ink.title,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                 ),
               ),
               SizedBox(width: u(wide ? 18 : 8)),
@@ -6291,7 +6855,7 @@ extension _PieceContentBlocks on _PieceContent {
               capsuleText,
               capsuleSize,
               ink.title,
-              weight: FontWeight.w700,
+              weight: FontWeight.w600,
               figure: true,
               // Same full-display floor as the
               // compact seat (2026-12-24 audit):
@@ -6414,7 +6978,13 @@ extension _PieceContentBlocks on _PieceContent {
     // phone stack keeps the ratio form exactly.
     final desktopSeat =
         kind == HomeLayoutKind.wide || kind == HomeLayoutKind.duo;
-    final seatPad = size.width * 0.034;
+    // Overflow-feel pass: the wide theme card's side
+    // padding floors at 48 (was ~39 at the wide
+    // seat) so the key grid clears the card rim;
+    // duo/phone seats keep the proportional pad.
+    final seatPad = kind == HomeLayoutKind.wide
+        ? math.max(size.width * 0.034, 48.0)
+        : size.width * 0.034;
     final leftW = size.width * 0.27;
     final cell = desktopSeat
         ? math.min(
@@ -6440,34 +7010,38 @@ extension _PieceContentBlocks on _PieceContent {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // The label row scales down as one unit when a
-        // long locale label (or enlarged text scale)
-        // outgrows the info column — full display,
-        // never an overflow (the fixed label text alone
-        // overflowed the phone seat by 11px).
+        // Long locale label shrinks to its floor in
+        // the info column on one line — full display,
+        // never an overflow, never unbounded
+        // scale-down, and never a second line pushing
+        // the date capsule toward the card rim at a
+        // large text scale (T608).
         SizedBox(
           width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
+          child: Row(
+            children: [
+              Flexible(
+                child: ShrinkWrapText(
                   data.zodiacLabel,
-                  maxLines: 1,
-                  softWrap: false,
                   style: ink.style(
                     m(11),
                     ink.aux,
                     weight: FontWeight.w600,
                     letterSpacing: u(m(2)),
                   ),
+                  minFontSize: math.min(ink.fs(m(11)), 12.5 * ink.scale),
                 ),
-                SizedBox(width: u(m(8))),
-                _fit('· $glaze', m(11.5), ink.aux, weight: FontWeight.w500),
-              ],
-            ),
+              ),
+              SizedBox(width: u(m(8))),
+              Flexible(
+                child: _fit(
+                  '· $glaze',
+                  m(11.5),
+                  ink.aux,
+                  weight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
         SizedBox(height: u(m(4))),
@@ -6479,7 +7053,12 @@ extension _PieceContentBlocks on _PieceContent {
                 zodiacGuardianSignName(data.activeZodiac, locale),
                 m(26),
                 ink.title,
-                weight: FontWeight.w800,
+                weight: FontWeight.w600,
+                // Long sign names (Sagittarius)
+                // show whole in the info column
+                // below the shrink floor rather
+                // than clipping (audit 2026-12-25).
+                minDesign: m(12),
               ),
             ),
             SizedBox(width: u(m(7))),
@@ -6507,7 +7086,7 @@ extension _PieceContentBlocks on _PieceContent {
             capsuleText,
             m(12),
             ink.title,
-            weight: FontWeight.w700,
+            weight: FontWeight.w600,
             figure: true,
             // Combined24: the date shows whole in
             // the narrow info column — it may reduce
@@ -6607,6 +7186,7 @@ extension _PieceContentBlocks on _PieceContent {
         button: true,
         selected: selected,
         label: zodiacGuardianSignName(id, locale),
+        onTap: () => data.onZodiacTap(id),
         child: GestureDetector(
           key: ValueKey('t605-zodiac-disc-$id'),
           behavior: HitTestBehavior.opaque,
@@ -6657,7 +7237,7 @@ extension _PieceContentBlocks on _PieceContent {
                   zodiacGuardianSignName(data.activeZodiac, locale),
                   16,
                   ink.title,
-                  weight: FontWeight.w800,
+                  weight: FontWeight.w600,
                 ),
               ),
             ],
@@ -6676,7 +7256,7 @@ extension _PieceContentBlocks on _PieceContent {
                 capsuleText,
                 10.5,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 figure: true,
                 minDesign: 7.5,
               ),
@@ -6734,7 +7314,7 @@ extension _PieceContentBlocks on _PieceContent {
   /// silently re-inflates a three-line name and the
   /// fixed seat overflows.
   TextStyle _nameStyle(double design) {
-    final style = ink.style(design, ink.title, weight: FontWeight.w800);
+    final style = ink.style(design, ink.title, weight: FontWeight.w600);
     if (design * ink.fontScale >= 12.5) return style;
     return style.copyWith(fontSize: design * ink.fontScale * ink.scale);
   }
@@ -6781,7 +7361,7 @@ extension _PieceContentBlocks on _PieceContent {
         data.subscriptionName,
         size,
         ink.title,
-        weight: FontWeight.w800,
+        weight: FontWeight.w600,
         maxWidth: avail,
         maxLines: maxLines,
         nameStyle: true,
@@ -6797,7 +7377,7 @@ extension _PieceContentBlocks on _PieceContent {
       data.subscriptionName,
       floor,
       ink.title,
-      weight: FontWeight.w800,
+      weight: FontWeight.w600,
       maxWidth: avail,
       maxLines: maxLines,
       nameStyle: true,
@@ -6846,7 +7426,7 @@ extension _PieceContentBlocks on _PieceContent {
                 value,
                 12.5,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
               ).width /
               ink.scale;
       ratesW =
@@ -6860,7 +7440,7 @@ extension _PieceContentBlocks on _PieceContent {
     var nameLines = 1;
     var tier2 = false;
     if (desktop) {
-      final (sz, ln) = _nameLadder(context, availW - 152, const [
+      final (sz, ln) = _nameLadder(context, size.width - 212, const [
         58,
         54,
         50,
@@ -6873,7 +7453,7 @@ extension _PieceContentBlocks on _PieceContent {
       if (ln > 2) {
         // Full-display tail: smaller sizes and a
         // fourth line before the name may clip.
-        final (sz3, ln3) = _nameLadder(context, availW - 152, const [
+        final (sz3, ln3) = _nameLadder(context, size.width - 212, const [
           46,
           42,
           38,
@@ -6883,7 +7463,7 @@ extension _PieceContentBlocks on _PieceContent {
         nameSize = sz3;
         nameLines = ln3;
         if (ln3 > 3) {
-          final (sz4, ln4) = _nameLadder(context, availW - 152, const [
+          final (sz4, ln4) = _nameLadder(context, size.width - 212, const [
             30,
             27,
             24,
@@ -6895,15 +7475,15 @@ extension _PieceContentBlocks on _PieceContent {
       // Combined24: a multi-line desktop name must
       // also fit the seat VERTICALLY. The ladder only
       // prices width, so a two-line name at 58 stood
-      // ~340 design units tall in the 312 seat and
-      // the column overflowed (long-name bench). Cap
+      // ~340 design units tall in the seat and the
+      // column overflowed (long-name bench). Cap
       // the size by line count — smaller type never
       // needs more lines than the ladder priced, so
       // the name still shows whole, never clipped:
-      // two lines at 44 and three at 32 keep the
-      // column inside the seat with the usage and
-      // rates rows at full size.
-      if (nameLines == 2 && nameSize > 44) nameSize = 44;
+      // two lines at 42 and three at 32 keep the
+      // column inside the 304 seat (overflow-feel
+      // pass) with the usage and rates rows whole.
+      if (nameLines == 2 && nameSize > 42) nameSize = 42;
       if (nameLines >= 3 && nameSize > 32) nameSize = 32;
     } else if (_ratesText.isNotEmpty) {
       final nameW =
@@ -6912,7 +7492,7 @@ extension _PieceContentBlocks on _PieceContent {
             data.subscriptionName,
             20,
             ink.title,
-            weight: FontWeight.w800,
+            weight: FontWeight.w600,
           ).width /
           ink.scale;
       if (nameW + 10 + ratesW > availW - 58) {
@@ -6995,9 +7575,16 @@ extension _PieceContentBlocks on _PieceContent {
     return Stack(
       children: [
         Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          child: Semantics(
+            button: true,
+            label: PrivacyMask.mask(data.subscriptionName),
             onTap: data.onLowerCentre,
+            child: ExcludeSemantics(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: data.onLowerCentre,
+              ),
+            ),
           ),
         ),
         if (hasUsage)
@@ -7006,9 +7593,16 @@ extension _PieceContentBlocks on _PieceContent {
             right: 0,
             bottom: 0,
             height: u(desktop ? 190 : 104),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label: PrivacyMask.mask(data.subscriptionLabel),
               onTap: data.onLowerSelect,
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: data.onLowerSelect,
+                ),
+              ),
             ),
           ),
         if (desktop)
@@ -7017,9 +7611,16 @@ extension _PieceContentBlocks on _PieceContent {
             right: 0,
             top: u(84 + nameH),
             height: u(58),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: Semantics(
+              button: true,
+              label: data.speedTestLabel,
               onTap: data.onSpeedTest,
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: data.onSpeedTest,
+                ),
+              ),
             ),
           ),
         Positioned.fill(
@@ -7049,8 +7650,10 @@ extension _PieceContentBlocks on _PieceContent {
             left: u(18),
             right: u(18),
             bottom: u(2),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: A11yTapTarget(
+              label: data.speedTestLabel,
+              expandHitArea: true,
+              minWidth: 0,
               onTap: data.onSpeedTest,
               child: SizedBox(width: u(size.width - 36), height: u(26)),
             ),
@@ -7061,8 +7664,8 @@ extension _PieceContentBlocks on _PieceContent {
         // 18 + 58 = 76 = 24 + 44 + 8 gap); desktop:
         // 72 button at right 52 / top 24.
         Positioned(
-          right: u(desktop ? 52 : 24),
-          top: u(desktop ? 24 : 6),
+          right: u(desktop ? 56 : 24),
+          top: u(desktop ? 28 : 6),
           child: _updateButton(),
         ),
       ],
@@ -7076,8 +7679,13 @@ extension _PieceContentBlocks on _PieceContent {
     // block at its left end before the merge); phone
     // diameter from the body-metrics token.
     final d = desktop ? 72.0 : HomeBodyMetrics.roundButtonPhoneRefresh;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return A11yTapTarget(
+      // Scope-less fixtures never load the delegate;
+      // production always has it (same guard as
+      // _loadedSwitchWord).
+      label: _loadedUpdateLabel(),
+      enabled: data.wheelEnabled,
+      expandHitArea: true,
       onTap: data.onWheelTap,
       child: Container(
         width: u(d),
@@ -7098,7 +7706,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 54 : 30), // helm glyph fills most of its round button (2026-12-15 enlarged)
+              size: u(
+                desktop ? 54 : 30,
+              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -7126,7 +7736,7 @@ extension _PieceContentBlocks on _PieceContent {
         text,
         size,
         palette.valueColor,
-        weight: FontWeight.w700,
+        weight: FontWeight.w600,
         wrap: true,
       ),
     );
@@ -7177,7 +7787,7 @@ extension _PieceContentBlocks on _PieceContent {
                 value,
                 hasUsage ? 15 : 24,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 figure: true,
                 wrap: true,
               ),
@@ -7233,7 +7843,7 @@ extension _PieceContentBlocks on _PieceContent {
                     '·',
                     12.5,
                     ink.off,
-                    weight: FontWeight.w700,
+                    weight: FontWeight.w600,
                     wrap: true,
                   ),
                 ),
@@ -7312,7 +7922,7 @@ extension _PieceContentBlocks on _PieceContent {
                     data.remainingValue!,
                     tier2 ? 18 : 20,
                     palette.valueColor,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w600,
                     figure: true,
                     wrap: true,
                   ),
@@ -7482,9 +8092,9 @@ extension _PieceContentBlocks on _PieceContent {
               child: _liveFit(
                 (live) => isDown ? live.downRate : live.upRate,
                 value,
-                hasUsage ? 42 : 58,
+                hasUsage ? 40 : 58,
                 ink.title,
-                weight: FontWeight.w700,
+                weight: FontWeight.w600,
                 figure: true,
                 wrap: true,
               ),
@@ -7509,16 +8119,19 @@ extension _PieceContentBlocks on _PieceContent {
       );
     }
 
-    // Combined12 tail: seat tightened 340 -> 308 for
-    // the one-screen fit; vertical padding/gaps below
-    // tighten in step (font sizes unchanged) so the
-    // column keeps clearance in the shorter seat.
+    // Overflow-feel pass (2026-12-25): the wide
+    // cards' one 56 content padding, with real air
+    // above the header and under the rates row; the
+    // 304 seat pays for it from the Spacer pool and
+    // a two-unit trim on the remaining / rates
+    // figures (52 -> 50, 42 -> 40), never from
+    // clipping a line.
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        u(48),
-        u(nameLines > 1 ? 4 : 12),
-        u(48),
-        u(nameLines > 1 ? 2 : 8),
+        u(56),
+        u(nameLines > 1 ? 6 : 14),
+        u(56),
+        u(nameLines > 1 ? 4 : 10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -7538,7 +8151,7 @@ extension _PieceContentBlocks on _PieceContent {
                 SizedBox(width: u(14)),
               ],
               if (data.subscriptionBadge != null) ...[
-                _fit('·', 28, ink.off, weight: FontWeight.w700),
+                _fit('·', 28, ink.off, weight: FontWeight.w600),
                 SizedBox(width: u(14)),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: u(160)),
@@ -7558,22 +8171,25 @@ extension _PieceContentBlocks on _PieceContent {
               ),
               SizedBox(width: u(12)),
               Flexible(
-                child: _liveFit(
-                  (live) => live.updatedAgo,
-                  data.updatedAgo,
-                  30,
-                  ink.aux,
-                  weight: FontWeight.w500,
-                  align: TextAlign.end,
-                  wrap: true,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _liveFit(
+                    (live) => live.updatedAgo,
+                    data.updatedAgo,
+                    30,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                    align: TextAlign.end,
+                    wrap: true,
+                  ),
                 ),
               ),
-              SizedBox(width: u(92)),
+              SizedBox(width: u(96)),
             ],
           ),
-          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 4)),
+          SizedBox(height: u(2)),
           Padding(
-            padding: EdgeInsets.only(right: u(84)),
+            padding: EdgeInsets.only(right: u(100)),
             child: ValueListenableBuilder<bool>(
               valueListenable: PrivacyMask.enabled,
               builder: (_, _, _) => Text(
@@ -7585,7 +8201,7 @@ extension _PieceContentBlocks on _PieceContent {
               ),
             ),
           ),
-          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 3 : 6)),
+          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 3 : 4)),
           if (hasUsage) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -7607,9 +8223,9 @@ extension _PieceContentBlocks on _PieceContent {
                 Flexible(
                   child: _fit(
                     data.remainingValue!,
-                    52,
+                    50,
                     palette.valueColor,
-                    weight: FontWeight.w800,
+                    weight: FontWeight.w600,
                     figure: true,
                     wrap: true,
                   ),
@@ -7619,14 +8235,17 @@ extension _PieceContentBlocks on _PieceContent {
                   _fit('/', 34, ink.aux, weight: FontWeight.w600),
                   SizedBox(width: u(12)),
                   Flexible(
-                    child: _fit(
-                      data.totalValue!,
-                      34,
-                      ink.aux,
-                      weight: FontWeight.w600,
-                      figure: true,
-                      align: TextAlign.end,
-                      wrap: true,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _fit(
+                        data.totalValue!,
+                        34,
+                        ink.aux,
+                        weight: FontWeight.w600,
+                        figure: true,
+                        align: TextAlign.end,
+                        wrap: true,
+                      ),
                     ),
                   ),
                   if (data.totalLabel != null) ...[
@@ -7638,6 +8257,7 @@ extension _PieceContentBlocks on _PieceContent {
                         34,
                         ink.aux,
                         weight: FontWeight.w600,
+                        align: TextAlign.end,
                         wrap: true,
                       ),
                     ),
@@ -7647,7 +8267,7 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             if (data.usageRemainingFraction != null) ...[
               SizedBox(
-                height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 8),
+                height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 6),
               ),
               // Desktop polish (2026-12-20): the
               // remaining percentage seats beside the
@@ -7657,7 +8277,7 @@ extension _PieceContentBlocks on _PieceContent {
                 children: [
                   Expanded(child: _usageBar(height: 13)),
                   if (data.remainingPctText != null) ...[
-                    SizedBox(width: u(18)),
+                    SizedBox(width: u(24)),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: u(240)),
                       child: _fit(
@@ -7666,6 +8286,7 @@ extension _PieceContentBlocks on _PieceContent {
                         ink.aux,
                         weight: FontWeight.w600,
                         figure: true,
+                        align: TextAlign.end,
                         wrap: true,
                       ),
                     ),
@@ -7674,7 +8295,7 @@ extension _PieceContentBlocks on _PieceContent {
               ),
             ],
             SizedBox(
-              height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 8),
+              height: u((nameLines > 1 || data.fontScale > 1.05) ? 2 : 6),
             ),
           ],
           const Spacer(),
@@ -7701,14 +8322,17 @@ extension _PieceContentBlocks on _PieceContent {
                 ],
                 Flexible(
                   flex: 2,
-                  child: _fit(
-                    expiry,
-                    32,
-                    ink.aux,
-                    weight: FontWeight.w600,
-                    figure: true,
-                    align: TextAlign.end,
-                    wrap: true,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: _fit(
+                      expiry,
+                      32,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      figure: true,
+                      align: TextAlign.end,
+                      wrap: true,
+                    ),
                   ),
                 ),
               ],
@@ -7750,7 +8374,9 @@ class HomeWatermarkStrip extends StatelessWidget {
         // T624: lower-right, mirroring the overlay anchor.
         alignment: Alignment.bottomRight,
         child: Padding(
-          padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+          padding: EdgeInsets.only(
+            right: watermarkSideMarginFor(MediaQuery.sizeOf(context).width),
+          ),
           child: ZodiacGuardianWatermark(themeId: themeId),
         ),
       ),
@@ -8387,8 +9013,6 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       tunCompactLabel: 'VPN',
       tunOn: tunOn,
       sysProxyLabel: l10n.systemProxy,
-      dualSwitchInfoLabel: l10n.dualSwitchGuideTitle,
-      onDualSwitchInfo: () => showDualSwitchGuide(context),
       sysProxyOn: sysProxyOn,
       unlockLabel: l10n.mediaUnlock,
       toolboxLabel: l10n.toolbox,

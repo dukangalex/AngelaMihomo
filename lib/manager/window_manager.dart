@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_ext/window_ext.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 
 /// One window title-bar action (T546 D2). The upstream
 /// shell shipped bare Material IconButtons here — no house
@@ -22,11 +23,15 @@ class _WindowActionButton extends StatefulWidget {
   final VoidCallback onPressed;
   final Widget icon;
   final bool isDanger;
+  final String label;
+  final bool? selected;
 
   const _WindowActionButton({
     required this.onPressed,
     required this.icon,
+    required this.label,
     this.isDanger = false,
+    this.selected,
   });
 
   @override
@@ -57,32 +62,44 @@ class _WindowActionButtonState extends State<_WindowActionButton> {
                 : Colors.transparent);
       iconColor = active ? colorScheme.onSurface : colorScheme.onSurfaceVariant;
     }
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() {
-        _isHovering = false;
-        _isPressed = false;
-      }),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) => setState(() => _isPressed = false),
-        onTapCancel: () => setState(() => _isPressed = false),
-        onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
-          curve: AppCurves.standard,
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(StarRailRadius.miniControl),
-          ),
-          alignment: Alignment.center,
-          child: IconTheme(
-            data: IconThemeData(color: iconColor, size: 18),
-            child: widget.icon,
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: widget.label,
+      onTap: widget.onPressed,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _isHovering = true),
+            onExit: (_) => setState(() {
+              _isHovering = false;
+              _isPressed = false;
+            }),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) => setState(() => _isPressed = true),
+              onTapUp: (_) => setState(() => _isPressed = false),
+              onTapCancel: () => setState(() => _isPressed = false),
+              onTap: widget.onPressed,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 100),
+                curve: AppCurves.standard,
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(
+                    StarRailRadius.miniControl,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: IconTheme(
+                  data: IconThemeData(color: iconColor, size: 18),
+                  child: widget.icon,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -452,6 +469,8 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                     valueListenable: isPinNotifier,
                     builder: (_, value, _) {
                       return _WindowActionButton(
+                        label: appLocalizations.windowPin,
+                        selected: value,
                         onPressed: _updatePin,
                         icon: value
                             ? const Icon(Icons.push_pin)
@@ -462,6 +481,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                   if (!system.isMacOS) ...[
                     const SizedBox(width: 4),
                     _WindowActionButton(
+                      label: appLocalizations.windowMinimize,
                       onPressed: () {
                         windowManager.minimize();
                       },
@@ -472,6 +492,9 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                       valueListenable: isMaximizedNotifier,
                       builder: (_, value, _) {
                         return _WindowActionButton(
+                          label: value
+                              ? appLocalizations.windowRestore
+                              : appLocalizations.windowMaximize,
                           onPressed: () async {
                             _updateMaximized();
                           },
@@ -483,6 +506,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                     ),
                     const SizedBox(width: 4),
                     _WindowActionButton(
+                      label: appLocalizations.close,
                       isDanger: true,
                       onPressed: () {
                         FocusManager.instance.primaryFocus?.unfocus();

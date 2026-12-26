@@ -217,13 +217,14 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
         // Both cards open on the same top line and their
-        // last rows (current node / system proxy) close
+        // last rows (current node / mode row, which
+        // sank to the foot 2026-12-25) close
         // on near enough the same bottom line: the
         // shells stand level, no blank pool either side.
         final nodeBottom =
             tester.getRect(find.text('Example Node 01').first).bottom;
         final proxyBottom =
-            tester.getRect(find.text('系统代理').first).bottom;
+            tester.getRect(find.text('直连').first).bottom;
         expect((nodeBottom - proxyBottom).abs(), lessThan(48),
             reason: '$name bottoms $nodeBottom vs $proxyBottom');
         await _capture(tester, key, '$name-${brightness.name}');

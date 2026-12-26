@@ -123,12 +123,8 @@ class _IconSetsSheetState extends ConsumerState<_IconSetsSheet> {
         dimension: 40,
         child: CommonTargetIcon(src: _cover(iconSet), size: 40),
       ),
-      title: TooltipText(
-        text: Text(iconSet.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      ),
-      subtitle: TooltipText(
-        text: Text(subtitle, maxLines: 3, overflow: TextOverflow.ellipsis),
-      ),
+      title: TooltipText(text: Text(iconSet.name)),
+      subtitle: TooltipText(text: Text(subtitle)),
       trailing: actions.isEmpty
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: actions),
@@ -381,32 +377,36 @@ class _IconPickerBodyState extends ConsumerState<IconPickerBody> {
   Widget _buildCell(BuildContext context, IconSetIcon icon) {
     final selected = widget.selected == icon.url;
     final colorScheme = context.colorScheme;
-    return Material(
-      color: selected ? colorScheme.secondaryContainer : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: icon.label,
+      onTap: () => _select(icon.url),
+      child: Material(
+        color: selected ? colorScheme.secondaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
-        onTap: () => _select(icon.url),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
-          child: Column(
-            children: [
-              CommonTargetIcon(
-                key: ValueKey(icon.url),
-                src: icon.url,
-                size: 32,
-              ),
-              const SizedBox(height: 6),
-              Flexible(
-                child: Text(
-                  icon.label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelSmall,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _select(icon.url),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
+            child: Column(
+              children: [
+                CommonTargetIcon(
+                  key: ValueKey(icon.url),
+                  src: icon.url,
+                  size: 32,
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Flexible(
+                  child: Text(
+                    icon.label,
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.labelSmall,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -461,7 +461,7 @@ class _IconPickerBodyState extends ConsumerState<IconPickerBody> {
         ? -1
         : (selectedOptionIndex >= 0 ? selectedOptionIndex : -999);
     // Full-display audit: the cell is icon 32 + gap 6 +
-    // padding 16 + a two-line label; a fixed 92 extent
+    // padding 16 + a full-wrap label; a fixed 92 extent
     // clipped the label's second line at large text
     // scales, so the label's share follows the scaler.
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
@@ -469,7 +469,7 @@ class _IconPickerBodyState extends ConsumerState<IconPickerBody> {
       maxCrossAxisExtent: 140,
       mainAxisSpacing: 4,
       crossAxisSpacing: 4,
-      mainAxisExtent: 54 + 38 * textScale,
+      mainAxisExtent: 54 + 57 * textScale,
     );
     return Column(
       children: [

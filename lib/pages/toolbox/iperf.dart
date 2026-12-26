@@ -749,8 +749,7 @@ class _ScannedChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              // T492: two lines in full.
-              maxLines: 2,
+              // T492: full wrap, no cap.
               style: context.textTheme.labelMedium?.copyWith(color: primary),
             ),
           ),
@@ -1119,31 +1118,43 @@ class _CopyGroup extends StatelessWidget {
           ),
         ),
         for (final item in items)
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            focusColor: toolFocusColor(context),
+          Semantics(
+            button: true,
+            label: item,
             onTap: () => onCopy(item),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      item,
-                      // T492: two lines in full (tap still copies
-                      // the whole string).
-                      maxLines: 2,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        fontFamily: 'monospace',
-                      ),
+            child: ExcludeSemantics(
+              child: ExpandedHitArea(
+                minWidth: 0,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  focusColor: toolFocusColor(context),
+                  onTap: () => onCopy(item),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 7,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item,
+                            // T492: full wrap, no cap (tap still copies
+                            // the whole string).
+                            style: context.textTheme.bodySmall?.copyWith(
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.copy_rounded,
+                          size: 15,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
-                  Icon(
-                    Icons.copy_rounded,
-                    size: 15,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1230,8 +1241,7 @@ class _LiveCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      // T492: two lines in full.
-                      maxLines: 2,
+                      // T492: full wrap, no cap.
                       style: textTheme.labelMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

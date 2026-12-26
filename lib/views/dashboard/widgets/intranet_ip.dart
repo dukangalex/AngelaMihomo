@@ -36,7 +36,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
         '[ $title ]',
         style: context.textTheme.labelMedium?.copyWith(
           color: context.colorScheme.primary,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
       ),
@@ -88,7 +88,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                           MaskedSelectableText(
                             value,
                             style: context.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                     ],
@@ -97,7 +97,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                       MaskedSelectableText(
                         value,
                         style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       )),
           ),
@@ -137,7 +137,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
             ),
           ),
           Switch(
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
             value: allowLan,
             onChanged: (value) => ref
                 .read(patchClashConfigProvider.notifier)
@@ -153,13 +153,15 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
     required String tooltip,
     required VoidCallback onPressed,
   }) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-      icon: Icon(icon, size: 15, color: context.colorScheme.onSurfaceVariant),
-      tooltip: tooltip,
-      onPressed: onPressed,
+    return ExpandedHitArea(
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        icon: Icon(icon, size: 15, color: context.colorScheme.onSurfaceVariant),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
     );
   }
 
@@ -299,7 +301,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
               customValue: MaskedSelectableText(
                 systemDnsText.isNotEmpty ? systemDnsText : placeholder,
                 style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                   fontSize: 14,
                   height: 1.3,
                 ),

@@ -175,6 +175,16 @@ class _MorphActionButtonState extends State<MorphActionButton>
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: _phase == _Phase.idle,
+      label: widget.label,
+      onTap: _phase == _Phase.idle ? _handleTap : null,
+      child: ExcludeSemantics(child: _buildButton(context)),
+    );
+  }
+
+  Widget _buildButton(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final mint = lucianMint(context);
     final bg = _phase == _Phase.ok

@@ -589,8 +589,7 @@ class _RuleRowState extends State<RuleRow> {
                                     child: EmojiText(
                                       parts.target,
                                       // T492: the chain target name
-                                      // gets two lines in full.
-                                      maxLines: 2,
+                                      // gets full wrap, no cap.
                                       style: context.textTheme.labelLarge
                                           ?.copyWith(
                                             color: context
@@ -613,34 +612,38 @@ class _RuleRowState extends State<RuleRow> {
                             ),
                           ),
                           if (showControls) ...[
-                            SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: Checkbox(
-                                shape: const CircleBorder(),
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                visualDensity: VisualDensity.compact,
-                                value: widget.isSelected,
-                                onChanged: (_) => widget.onTab(),
+                            ExpandedHitArea(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: Checkbox(
+                                  shape: const CircleBorder(),
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  visualDensity: VisualDensity.compact,
+                                  value: widget.isSelected,
+                                  onChanged: (_) => widget.onTab(),
+                                ),
                               ),
                             ),
                             Listener(
                               behavior: HitTestBehavior.opaque,
                               onPointerDown: _handleIconPointerDown,
-                              child: Tooltip(
-                                message: appLocalizations.sort,
-                                child: InkResponse(
-                                  onTap: _handleTap,
-                                  mouseCursor: SystemMouseCursors.move,
-                                  radius: 16,
-                                  child: SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: Icon(
-                                      Icons.drag_indicator,
-                                      size: 20,
-                                      color: context.colorScheme.outline,
+                              child: ExpandedHitArea(
+                                child: Tooltip(
+                                  message: appLocalizations.sort,
+                                  child: InkResponse(
+                                    onTap: _handleTap,
+                                    mouseCursor: SystemMouseCursors.move,
+                                    radius: 16,
+                                    child: SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: Icon(
+                                        Icons.drag_indicator,
+                                        size: 20,
+                                        color: context.colorScheme.outline,
+                                      ),
                                     ),
                                   ),
                                 ),

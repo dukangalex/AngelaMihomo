@@ -87,20 +87,28 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
       child: Semantics(
         button: true,
         label: appLocalizations.tailscaleGuideTitle,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () {
-            AppHaptics.press();
-            _openGuide(section);
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(5),
-            child: Icon(
-              Icons.info_outline_rounded,
-              size: 17,
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.75),
+        onTap: () {
+          AppHaptics.press();
+          _openGuide(section);
+        },
+        child: ExcludeSemantics(
+          child: ExpandedHitArea(
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                AppHaptics.press();
+                _openGuide(section);
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Icon(
+                  Icons.info_outline_rounded,
+                  size: 17,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.75),
+                ),
+              ),
             ),
           ),
         ),
@@ -639,32 +647,54 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
 
   Widget _guidePill() {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-      shape: StadiumBorder(
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          AppHaptics.press();
-          _openGuide(TailscaleGuideSection.what);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.info_outline_rounded, size: 17, color: scheme.primary),
-              const SizedBox(width: 6),
-              Text(
-                appLocalizations.tailscaleGuideTitle,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+    return Semantics(
+      button: true,
+      label: appLocalizations.tailscaleGuideTitle,
+      onTap: () {
+        AppHaptics.press();
+        _openGuide(TailscaleGuideSection.what);
+      },
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: Material(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                AppHaptics.press();
+                _openGuide(TailscaleGuideSection.what);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 17,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      appLocalizations.tailscaleGuideTitle,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -748,7 +778,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                             softWrap: false,
                             style: TextStyle(
                               fontSize: 21,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: connected
                                   ? const Color(0xFF3E9B4F)
                                   : tailscalePhaseColor(context, phase),
@@ -912,93 +942,109 @@ class _TsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isSwitch = switchValue != null;
-    return InkWell(
+    return Semantics(
+      button: true,
+      label: title,
       onTap: isSwitch
           ? () {
               AppHaptics.toggle();
               onSwitch!(!switchValue!);
             }
-          : onTap == null
-          ? null
-          : () {
-              AppHaptics.press();
-              onTap!();
-            },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: scheme.primary.withValues(alpha: 0.22),
-                ),
-              ),
-              child: Icon(icon, size: 20, color: scheme.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
+          : onTap,
+      selected: switchValue,
+      child: ExcludeSemantics(
+        child: ExpandedHitArea(
+          minWidth: 0,
+          child: InkWell(
+            onTap: isSwitch
+                ? () {
+                    AppHaptics.toggle();
+                    onSwitch!(!switchValue!);
+                  }
+                : onTap == null
+                ? null
+                : () {
+                    AppHaptics.press();
+                    onTap!();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: scheme.primary.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Icon(icon, size: 20, color: scheme.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            info,
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        MaskedText(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.35,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      info,
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  MaskedText(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 14,
-                      height: 1.35,
-                      color: scheme.onSurfaceVariant,
+                        if (value != null) ...[
+                          const SizedBox(height: 10),
+                          _valuePill(context),
+                        ] else if (defaultBadge != null) ...[
+                          const SizedBox(height: 8),
+                          _TsBadge(
+                            text: defaultBadge!,
+                            tone: const Color(0xFF3E9B4F),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (value != null) ...[
-                    const SizedBox(height: 10),
-                    _valuePill(context),
-                  ] else if (defaultBadge != null) ...[
-                    const SizedBox(height: 8),
-                    _TsBadge(
-                      text: defaultBadge!,
-                      tone: const Color(0xFF3E9B4F),
+                  if (isSwitch) ...[
+                    const SizedBox(width: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Switch(
+                        value: switchValue!,
+                        onChanged: (value) {
+                          AppHaptics.toggle();
+                          onSwitch!(value);
+                        },
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
-            if (isSwitch) ...[
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Switch(
-                  value: switchValue!,
-                  onChanged: (value) {
-                    AppHaptics.toggle();
-                    onSwitch!(value);
-                  },
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -1019,19 +1065,14 @@ class _TsRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: MaskedText(
-                value!,
-                whole: valueSensitive,
-                maxLines: 1,
-                softWrap: false,
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
+            child: ShrinkWrapText(
+              value!,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
               ),
+              builder: (style, wrapped) =>
+                  MaskedText(value!, whole: valueSensitive, style: style),
             ),
           ),
           if (isDefault) ...[
