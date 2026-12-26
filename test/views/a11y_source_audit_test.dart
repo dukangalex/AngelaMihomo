@@ -15,7 +15,9 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final text = entity.readAsStringSync();
       final n = needle.allMatches(text).length;
-      if (n > 0) counts[entity.path] = n;
+      // Windows lists paths with backslashes; the
+      // allowlists below are written with slashes.
+      if (n > 0) counts[entity.path.replaceAll(r'\', '/')] = n;
     }
     return counts;
   }
