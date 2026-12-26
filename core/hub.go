@@ -243,10 +243,12 @@ func handleValidateConfig(params *ValidateConfigParams) string {
 			Message               string `json:"message"`
 			DirectRulesRetargeted int    `json:"direct-rules-retargeted"`
 		}{}
-		rawCfg, _, _, report, err := loadSetupConfig(params.Setup)
-		if err == nil {
-			_, err = config.ParseRawConfig(rawCfg)
-		}
+		// No ParseRawConfig here: a full kernel parse can
+		// trigger geo downloads (GEOSITE rules) and fail the
+		// count for reasons unrelated to the profile. The
+		// patch pipeline above is the count's authority;
+		// save/update already validated the profile itself.
+		_, _, _, report, err := loadSetupConfig(params.Setup)
 		if err != nil {
 			verdict.Message = err.Error()
 		} else if report != nil {
