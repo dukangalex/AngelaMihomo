@@ -59,7 +59,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "Удалить текущий ${label}?";
 
   static String m17(count) =>
-      "Правил прямого подключения перенаправлено через прокси: ${count}";
+      "Исправлено правил, отправлявших зарубежный трафик напрямую: ${count} — теперь через прокси";
 
   static String m18(reason) =>
       "Fake-IP · ${reason}: будет возвращён реальный IP";
@@ -1658,6 +1658,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "Оптимизация работы UDP/P2P приложений",
+    ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage(
+      "Фон и удержание",
+    ),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage(
+      "Подключение и трафик",
+    ),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage(
+      "Движок и производительность",
+    ),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage(
+      "Система и уведомления",
     ),
     "entries": MessageLookupByLibrary.simpleMessage(" записей"),
     "exclude": MessageLookupByLibrary.simpleMessage("Скрыть из недавних"),
@@ -4296,15 +4308,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("Остановка"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo-данные"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("Снимки восстановления"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("Другие данные"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Кэш значков"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Журналы"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("Другие данные"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("Профили"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage(
       "Файлы провайдеров",
     ),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("Скрипты"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage(
+      "Снимки восстановления",
+    ),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("Временные файлы"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("Очистка…"),

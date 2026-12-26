@@ -16,6 +16,12 @@ type ValidateConfigParams struct {
 	Data         string       `json:"data"`
 	AgeSecretKey string       `json:"age-secret-key"`
 	Setup        *SetupParams `json:"setup"`
+	// Report asks for a JSON verdict carrying the patch
+	// report (direct-rules-retargeted count) instead of the
+	// plain error string. Used to stamp every profile's
+	// retarget count on save/update — not only the current
+	// profile at setup time (combined37).
+	Report bool `json:"report,omitempty"`
 }
 
 type DecryptAgeConfigParams struct {

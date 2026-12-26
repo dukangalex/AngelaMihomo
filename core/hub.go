@@ -234,6 +234,30 @@ func patchYamlShortID(data []byte) []byte {
 }
 
 func handleValidateConfig(params *ValidateConfigParams) string {
+	if params.Report && params.Setup != nil {
+		// Report-only validation: run the same patch pipeline
+		// setup would, but never take or store the prepared-
+		// setup cache — validating a non-current profile must
+		// not evict the current profile's prepared setup.
+		verdict := struct {
+			Message               string `json:"message"`
+			DirectRulesRetargeted int    `json:"direct-rules-retargeted"`
+		}{}
+		rawCfg, _, _, report, err := loadSetupConfig(params.Setup)
+		if err == nil {
+			_, err = config.ParseRawConfig(rawCfg)
+		}
+		if err != nil {
+			verdict.Message = err.Error()
+		} else if report != nil {
+			verdict.DirectRulesRetargeted = report.directRulesRetargeted
+		}
+		data, marshalErr := json.Marshal(verdict)
+		if marshalErr != nil {
+			return marshalErr.Error()
+		}
+		return string(data)
+	}
 	if params.Setup != nil {
 		prepared, err := prepareSetup(params.Setup)
 		if err != nil {

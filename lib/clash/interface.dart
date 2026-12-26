@@ -22,6 +22,7 @@ mixin ClashInterface {
     String data, {
     String? ageSecretKey,
     SetupParams? setup,
+    bool report = false,
   });
 
   Future<String> importProfile(String params);
@@ -399,11 +400,13 @@ abstract class ClashHandlerInterface with ClashInterface {
     String data, {
     String? ageSecretKey,
     SetupParams? setup,
+    bool report = false,
   }) {
     final params = {
       'data': data,
       'age-secret-key': ageSecretKey ?? '',
       'setup': ?setup,
+      if (report) 'report': true,
     };
     // Empty string means "valid" from the core, so a
     // timeout/disconnect must throw, never fall back

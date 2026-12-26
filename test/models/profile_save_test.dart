@@ -17,11 +17,21 @@ class _ValidationHandler extends ClashHandlerInterface {
     String data, {
     String? ageSecretKey,
     SetupParams? setup,
+    bool report = false,
   }) async {
     final content = setup == null
         ? data
         : await File(setup.profilePath).readAsString();
-    return content.contains('INVALID') ? 'Invalid configuration fixture' : '';
+    if (content.contains('INVALID')) {
+      return report
+          ? '{"message":"Invalid configuration fixture","direct-rules-retargeted":0}'
+          : 'Invalid configuration fixture';
+    }
+    if (report) {
+      final count = 'DIRECT'.allMatches(content).length;
+      return '{"message":"","direct-rules-retargeted":$count}';
+    }
+    return '';
   }
 
   @override
@@ -213,5 +223,29 @@ void main() {
       await profileFileStore.readProfileFile(file.path),
       'proxies: []\nrules: []\n',
     );
+  });
+
+  // combined37: identical converter profiles, neither ever
+  // made current, must stamp the same retarget count on save.
+  test('non-current profiles stamp direct-rules count on save', () async {
+    globalState.isService = false;
+    const content =
+        'proxies: []\nrules:\n'
+        '  - DOMAIN,a.example,DIRECT\n'
+        '  - DOMAIN,b.example,DIRECT\n'
+        '  - MATCH,DIRECT\n';
+    final counts = <int>[];
+    for (final id in ['converter-a', 'converter-b']) {
+      final profile = Profile(
+        id: id,
+        autoUpdateDuration: const Duration(hours: 1),
+      );
+      final saved = await profile.saveFile(utf8.encode(content));
+      counts.add(saved.directRulesRetargeted);
+      // Backfill path agrees with the save-time stamp.
+      final refreshed = await saved.refreshDirectRulesCount();
+      expect(refreshed.directRulesRetargeted, saved.directRulesRetargeted);
+    }
+    expect(counts, [3, 3]);
   });
 }

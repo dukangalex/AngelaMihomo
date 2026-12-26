@@ -4250,10 +4250,10 @@ class AppLocalizations {
     );
   }
 
-  /// `{count} direct rules rerouted to proxy`
+  /// `Fixed {count} rules that sent foreign traffic direct — now via proxy`
   String directRulesRetargeted(Object count) {
     return Intl.message(
-      '$count direct rules rerouted to proxy',
+      'Fixed $count rules that sent foreign traffic direct — now via proxy',
       name: 'directRulesRetargeted',
       desc: '',
       args: [count],
@@ -20373,6 +20373,7 @@ class AppLocalizations {
     return Intl.message('Geo data', name: 'storageCatGeo', desc: '', args: []);
   }
 
+  /// `Recovery snapshots`
   String get storageCatSnapshots {
     return Intl.message(
       'Recovery snapshots',
@@ -20382,6 +20383,7 @@ class AppLocalizations {
     );
   }
 
+  /// `Other data`
   String get storageCatOther {
     return Intl.message(
       'Other data',
@@ -20729,6 +20731,46 @@ class AppLocalizations {
   /// `Resize tile`
   String get resizeTile {
     return Intl.message('Resize tile', name: 'resizeTile', desc: '', args: []);
+  }
+
+  /// `Connection & traffic`
+  String get enhanceCatConnection {
+    return Intl.message(
+      'Connection & traffic',
+      name: 'enhanceCatConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Background & keep-alive`
+  String get enhanceCatBackground {
+    return Intl.message(
+      'Background & keep-alive',
+      name: 'enhanceCatBackground',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Engine & performance`
+  String get enhanceCatEngine {
+    return Intl.message(
+      'Engine & performance',
+      name: 'enhanceCatEngine',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System & notifications`
+  String get enhanceCatSystem {
+    return Intl.message(
+      'System & notifications',
+      name: 'enhanceCatSystem',
+      desc: '',
+      args: [],
+    );
   }
 }
 

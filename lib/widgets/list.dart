@@ -774,7 +774,12 @@ class ListHeader extends StatelessWidget {
       alignment: Alignment.centerLeft,
       padding:
           padding ??
-          const EdgeInsets.only(left: 24, right: 8, top: 20, bottom: 8),
+          // Apple inset-grouped rhythm (combined37): the
+          // header sits on the card's text edge (16 inset
+          // + 16 row padding), a full 24 above for section
+          // separation, 6 below so title and card read as
+          // one group.
+          const EdgeInsets.only(left: 32, right: 16, top: 24, bottom: 6),
       child: Row(
         mainAxisSize: MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -785,8 +790,14 @@ class ListHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
+                  // Apple section-header voice: 13pt semibold
+                  // secondary, slight tracking. Long locales
+                  // wrap in full — never truncated.
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                    height: 1.3,
+                    letterSpacing: 0.3,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -838,10 +849,10 @@ class SectionContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final headerPadding = isFirst
         ? const EdgeInsets.only(
-            left: StarRailSpace.lg,
-            right: StarRailSpace.sm,
-            top: StarRailSpace.xs,
-            bottom: StarRailSpace.sm,
+            left: 32,
+            right: StarRailSpace.md,
+            top: StarRailSpace.sm,
+            bottom: 6,
           )
         : null;
 
@@ -917,9 +928,12 @@ class SectionContainer extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: StarRailSpace.groupInset,
-            vertical: StarRailSpace.xs,
           ),
-          child: CommonCard(type: CommonCardType.filled, child: content),
+          child: CommonCard(
+            type: CommonCardType.filled,
+            radius: StarRailRadius.groupedCard,
+            child: content,
+          ),
         ),
       ],
     );

@@ -56,7 +56,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "确定删除当前${label}吗？";
 
-  static String m17(count) => "已将 ${count} 条直连规则改走代理";
+  static String m17(count) => "已修正 ${count} 条会让国外流量直连的规则，改走代理";
 
   static String m18(reason) => "Fake-IP · ${reason}：将返回真实 IP";
 
@@ -1270,6 +1270,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "优化 UDP/P2P 应用体验",
     ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage("后台与保活"),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage("连接与流量"),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage("引擎与性能"),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage("系统与通知"),
     "entries": MessageLookupByLibrary.simpleMessage("个条目"),
     "exclude": MessageLookupByLibrary.simpleMessage("后台隐藏"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("排除国内"),
@@ -3103,13 +3107,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("正在停止"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo 数据"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("恢复快照遗留"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("其他数据"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("图标缓存"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("日志"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("其他数据"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("订阅档案"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage("订阅资源文件"),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("脚本"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("恢复快照遗留"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("临时文件"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("清理中…"),

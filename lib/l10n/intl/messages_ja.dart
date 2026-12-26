@@ -57,7 +57,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "選択した ${label} を削除しますか？";
 
-  static String m17(count) => "直接接続ルール ${count} 件をプロキシ経由に変更しました";
+  static String m17(count) =>
+      "国外トラフィックを直接接続させていたルール ${count} 件を修正し、プロキシ経由にしました";
 
   static String m18(reason) => "Fake-IP · ${reason}：実 IP を返します";
 
@@ -1391,6 +1392,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "endpointIndependentNatDesc": MessageLookupByLibrary.simpleMessage(
       "UDP / P2Pアプリの通信体験を最適化",
     ),
+    "enhanceCatBackground": MessageLookupByLibrary.simpleMessage("バックグラウンドと維持"),
+    "enhanceCatConnection": MessageLookupByLibrary.simpleMessage("接続とトラフィック"),
+    "enhanceCatEngine": MessageLookupByLibrary.simpleMessage("エンジンと性能"),
+    "enhanceCatSystem": MessageLookupByLibrary.simpleMessage("システムと通知"),
     "entries": MessageLookupByLibrary.simpleMessage("件"),
     "exclude": MessageLookupByLibrary.simpleMessage("タスク一覧で非表示"),
     "excludeChina": MessageLookupByLibrary.simpleMessage("中国通信を除外"),
@@ -3478,13 +3483,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("停止中..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo データ"),
-    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("復旧スナップショット"),
-    "storageCatOther": MessageLookupByLibrary.simpleMessage("その他のデータ"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("アイコンキャッシュ"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("ログ"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("その他のデータ"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("プロファイル"),
     "storageCatProviders": MessageLookupByLibrary.simpleMessage("プロバイダーファイル"),
     "storageCatScripts": MessageLookupByLibrary.simpleMessage("スクリプト"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("復旧スナップショット"),
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("一時ファイル"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("消去中…"),
