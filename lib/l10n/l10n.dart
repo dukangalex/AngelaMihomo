@@ -20373,6 +20373,24 @@ class AppLocalizations {
     return Intl.message('Geo data', name: 'storageCatGeo', desc: '', args: []);
   }
 
+  String get storageCatSnapshots {
+    return Intl.message(
+      'Recovery snapshots',
+      name: 'storageCatSnapshots',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get storageCatOther {
+    return Intl.message(
+      'Other data',
+      name: 'storageCatOther',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Clear cache`
   String get clearCache {
     return Intl.message('Clear cache', name: 'clearCache', desc: '', args: []);

@@ -537,7 +537,28 @@ abstract class AppSettingProps with _$AppSettingProps {
       );
     }
 
-    return props.copyWith(minimizeOnExit: true, openLogs: true);
+    // c34 blank-screen guard: a non-finite or out-of-range
+    // home-layout value (foreign/older build, torn write)
+    // must never reach the panel solver — NaN scale blanked
+    // the whole page to the backdrop. Clamp to each
+    // setting's guarded range, defaults when non-finite.
+    double guarded(double v, double lo, double hi, double fallback) =>
+        v.isFinite ? v.clamp(lo, hi) : fallback;
+    return props.copyWith(
+      minimizeOnExit: true,
+      openLogs: true,
+      homeLayoutOpacity: guarded(props.homeLayoutOpacity, 0, 1, 0),
+      homeModuleGap: guarded(props.homeModuleGap, 0.5, 1.75, 1),
+      homeFontScale: guarded(props.homeFontScale, 0.90, 1.25, 1),
+      // Background is a bare file name; anything path-like
+      // is foreign and drops to the default field.
+      homeBackgroundName:
+          (props.homeBackgroundName != null &&
+              !props.homeBackgroundName!.contains('/') &&
+              !props.homeBackgroundName!.contains(r'\'))
+          ? props.homeBackgroundName
+          : null,
+    );
   }
 }
 

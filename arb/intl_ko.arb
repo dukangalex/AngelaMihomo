@@ -2367,6 +2367,8 @@
   "storageCatIconCache": "아이콘 캐시",
   "storageCatTemp": "임시 파일",
   "storageCatGeo": "Geo 데이터",
+  "storageCatSnapshots": "복구 스냅샷",
+  "storageCatOther": "기타 데이터",
   "clearCache": "캐시 지우기",
   "storageCleared": "{size} 확보됨",
   "storageClearing": "지우는 중…",

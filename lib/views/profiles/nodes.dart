@@ -473,7 +473,7 @@ class NodesBody extends ConsumerWidget {
             itemCount: nodes.length,
             itemBuilder: (_, index) =>
                 NodeItem(key: ValueKey(nodes[index].id), node: nodes[index]),
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
           ),
         ),
       ),

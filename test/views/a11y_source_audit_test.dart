@@ -49,8 +49,6 @@ void main() {
       'lib/views/dashboard/widgets/block_home.dart',
       // ShrinkWrapText fixed two-line seat, hard floor 10.
       'lib/views/proxies/card.dart',
-      // Sample miniature, full semantics label.
-      'lib/views/proxies/setting.dart',
       // Tile title/summary shrink-to-12.5-floor seats
       // with full semantics label.
       'lib/views/toolbox.dart',

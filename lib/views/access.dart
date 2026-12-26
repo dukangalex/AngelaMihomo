@@ -721,9 +721,9 @@ class _AccessViewState extends ConsumerState<AccessView>
                                                   .textTheme
                                                   .labelLarge
                                                   ?.copyWith(
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).colorScheme.primary,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .primary,
                                                   ),
                                             ),
                                           ),
@@ -737,9 +737,9 @@ class _AccessViewState extends ConsumerState<AccessView>
                                                   .textTheme
                                                   .labelLarge
                                                   ?.copyWith(
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).colorScheme.primary,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .primary,
                                                   ),
                                             ),
                                           ),
@@ -890,20 +890,8 @@ class PackageListItem extends StatelessWidget {
       active: isActive,
       child: ListItem.checkbox(
         leading: PackageIcon(packageName: package.packageName),
-        title: TooltipText(
-          text: EmojiText(
-            package.label,
-            style: const TextStyle(overflow: TextOverflow.ellipsis),
-            maxLines: 1,
-          ),
-        ),
-        subtitle: TooltipText(
-          text: Text(
-            package.packageName,
-            style: const TextStyle(overflow: TextOverflow.ellipsis),
-            maxLines: 1,
-          ),
-        ),
+        title: TooltipText(text: EmojiText(package.label)),
+        subtitle: TooltipText(text: Text(package.packageName)),
         delegate: CheckboxDelegate(value: value, onChanged: onChanged),
       ),
     );
@@ -1171,9 +1159,9 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
                     itemExtent:
                         28 +
                         44 *
-                            MediaQuery.textScalerOf(
-                              context,
-                            ).scale(1).clamp(1.0, 1.6),
+                            MediaQuery.textScalerOf(context)
+                                .scale(1)
+                                .clamp(1.0, 1.6),
                     padding: const EdgeInsets.only(bottom: 24),
                     itemBuilder: (context, index) {
                       final package = packages[index];
@@ -1188,23 +1176,9 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
                           // Full-display audit: long-press
                           // reveals the full label/package,
                           // matching the checkbox list above.
-                          title: TooltipText(
-                            text: EmojiText(
-                              package.label,
-                              style: const TextStyle(
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              maxLines: 1,
-                            ),
-                          ),
+                          title: TooltipText(text: EmojiText(package.label)),
                           subtitle: TooltipText(
-                            text: Text(
-                              package.packageName,
-                              style: const TextStyle(
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              maxLines: 1,
-                            ),
+                            text: Text(package.packageName),
                           ),
                           trailing: inList
                               ? Icon(

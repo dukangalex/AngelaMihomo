@@ -357,8 +357,10 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         titleTextStyle ??
         styleScope?.titleStyle ??
         context.textTheme.bodyLarge?.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
+          // combined36: Bettbox skeleton title tier.
+          fontSize: 15.5,
+          fontWeight: FontWeight.w600,
+          height: 1.25,
         );
     // T218 (the user's call, as corrected): the small print is
     // always lit — the theme's lit color halved toward onSurface,
@@ -368,7 +370,8 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         subtitleTextStyle ??
         styleScope?.subtitleStyle ??
         context.textTheme.bodyMedium?.copyWith(
-          fontSize: 15,
+          // combined36: meta tier (12.5 floor, weak tone).
+          fontSize: 12.5,
           color: zodiacSubtitleColor(
             context.colorScheme,
             context.zodiac?.variant,

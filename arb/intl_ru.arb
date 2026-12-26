@@ -2367,6 +2367,8 @@
   "storageCatIconCache": "Кэш значков",
   "storageCatTemp": "Временные файлы",
   "storageCatGeo": "Geo-данные",
+  "storageCatSnapshots": "Снимки восстановления",
+  "storageCatOther": "Другие данные",
   "clearCache": "Очистить кэш",
   "storageCleared": "Освобождено {size}",
   "storageClearing": "Очистка…",

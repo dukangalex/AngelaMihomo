@@ -575,22 +575,16 @@ class _MemberHealthCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           PrivacyMask.mask(name),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: context.textTheme.titleSmall?.copyWith(
+                            fontSize: 15.5,
                             fontWeight: FontWeight.w600,
-                            height: 1.2,
+                            height: 1.25,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  Text(
-                    '→ ${PrivacyMask.mask(resolved)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: muted,
-                  ),
+                  Text('→ ${PrivacyMask.mask(resolved)}', style: muted),
                   Text(
                     stats == null
                         ? l10n.delayHistoryEmpty
@@ -600,8 +594,6 @@ class _MemberHealthCard extends StatelessWidget {
                         : '${l10n.healthAvailability} '
                               '${(stats!.availability * 100).toStringAsFixed(1)}%'
                               ' · ${l10n.healthMedian} ${stats!.median}ms',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: muted,
                   ),
                 ],

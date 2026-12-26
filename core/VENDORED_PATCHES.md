@@ -15,6 +15,15 @@ upstream commit noted in its place.
 
 ## Entries
 
+### cache.db startup compaction (2026-12-26, combined35)
+
+`component/profile/cachefile/cache.go`: before opening the
+singleton, a cache.db past 32MiB is compacted by copying every
+live bucket verbatim into a fresh bbolt file and renaming it
+over the original. bbolt never returns freed pages, so the
+fake-ip store otherwise keeps its historical peak size
+forever. No bucket or entry is dropped.
+
 ### Re-sync to v1.19.36 (2026-12-24)
 
 Vendored tree moved from v1.19.35 (af0c8cd6) to v1.19.36

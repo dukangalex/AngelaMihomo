@@ -88,7 +88,7 @@ class InfoHeader extends StatelessWidget {
 /// this token as well; inner panels float inside their card rather
 /// than hugging its edge, so the concentric outer-minus-inset value
 /// does not apply to them.
-const double commonCardRadius = 20.0;
+const double commonCardRadius = 18.0;
 
 // Dark cards are glass across the whole zodiac family (surface token
 // at 7% white): any black shadow stack paints a dark blob directly

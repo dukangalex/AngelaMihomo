@@ -476,13 +476,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
           else ...[
             ListItem(
               leading: const Icon(Icons.account_box),
-              title: TooltipText(
-                text: Text(
-                  dav.user,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              title: TooltipText(text: Text(dav.user)),
               subtitle: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(

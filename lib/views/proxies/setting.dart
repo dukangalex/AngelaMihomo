@@ -639,8 +639,6 @@ class _PreviewNodeCard extends StatelessWidget {
                                     globalState.measure.bodyMediumHeight * 2,
                                 child: Text(
                                   node.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                   style: textTheme.bodyMedium?.copyWith(
                                     fontWeight: node.selected
                                         ? FontWeight.w600
@@ -659,8 +657,6 @@ class _PreviewNodeCard extends StatelessWidget {
                                           globalState.measure.labelSmallHeight,
                                       child: Text(
                                         '${node.type} · TCP',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: textTheme.labelSmall?.copyWith(
                                           color: scheme.onSurfaceVariant,
                                         ),
@@ -707,8 +703,6 @@ class _PreviewNodeCard extends StatelessWidget {
                                     Flexible(
                                       child: Text(
                                         node.type,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
                                         style: textTheme.bodySmall?.copyWith(
                                           color: scheme.onSurfaceVariant
                                               .withValues(

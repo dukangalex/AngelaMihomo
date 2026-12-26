@@ -3468,6 +3468,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "stop": MessageLookupByLibrary.simpleMessage("정지"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("정지 중..."),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo 데이터"),
+    "storageCatSnapshots": MessageLookupByLibrary.simpleMessage("복구 스냅샷"),
+    "storageCatOther": MessageLookupByLibrary.simpleMessage("기타 데이터"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("아이콘 캐시"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("로그"),
     "storageCatProfiles": MessageLookupByLibrary.simpleMessage("프로필"),

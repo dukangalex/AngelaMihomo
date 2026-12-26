@@ -1,6 +1,6 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/widgets/text.dart';
+import 'package:angelamihomo/widgets/a11y.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// T334 batch 4: the trajectory timeline for the connections page
@@ -189,25 +189,16 @@ class TrajectoryGroupHeader extends StatelessWidget {
                     children: [
                       // Full-display audit: long process
                       // names are a long-press away.
-                      TooltipText(
-                        text: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                      ShrinkWrapText(
+                        label,
+                        style: context.textTheme.titleMedium?.copyWith(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
                         ),
                       ),
                       if (detail.isNotEmpty)
-                        TooltipText(
-                          text: Text(
-                            detail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: secondaryStyle,
-                          ),
-                        ),
+                        ShrinkWrapText(detail, style: secondaryStyle),
                     ],
                   ),
                 ),

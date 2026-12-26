@@ -549,7 +549,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                   // gone. It painted a second content-tier fill
                   // under every card on this page (sheet + card =
                   // two stacked glazes), which measured the worst
-                  // page-surface contrast in the app (spine cards
+                  // page-surface contrast in the app (profile cards
                   // 3.04 / 1.52 in dark mode) and made this page
                   // hazier than every other page, whose cards sit
                   // directly on the backdrop. The cards now sit on
@@ -569,15 +569,15 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                               child: items[index].child,
                             ),
                             separatorBuilder: (_, _) =>
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 12),
                           )
                         : SingleChildScrollView(
                             controller: _listController,
                             key: profilesStoreKey,
                             padding: padding,
                             child: Grid(
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
                               crossAxisCount: columns,
                               children: items,
                             ),
@@ -656,8 +656,8 @@ class _ProfileFold extends StatelessWidget {
         ),
       ),
       child: Grid(
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 14,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
         crossAxisCount: columns,
         children: [for (final child in children) GridItem(child: child)],
       ),
@@ -860,14 +860,18 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  Widget _buildTitleRow(BuildContext context) {
+  Widget _buildTitleRow(BuildContext context, {bool compact = false}) {
     final usages = profile.subscriptionUsages;
     final usage = usages.length > 1 ? ProfileUsage.of(profile) : null;
+    // Expiry wins over the local-file label: a file/converter
+    // profile carrying subscription data must not lose its
+    // expiry date (combined36 three-line card audit).
     final subtitleText = usages.length > 1
         ? profile.usageExpireText(usage)
-        : profile.type == ProfileType.file
-        ? appLocalizations.localFile
-        : (usages.firstOrNull?.value ?? profile.subscriptionInfo)?.expireDesc;
+        : (usages.firstOrNull?.value ?? profile.subscriptionInfo)?.expireDesc ??
+              (profile.type == ProfileType.file
+                  ? appLocalizations.localFile
+                  : null);
     // T57 carryback (T141): an expire date within seven days (or one
     // already past) is a warning, painted in the error color.
     // T334 batch 3: the tone now comes from the one frozen threshold
@@ -901,7 +905,7 @@ class _ProfileItemState extends State<ProfileItem> {
           };
 
     // T373: the same measured one-line / full-wrap rule as the
-    // spine row (see _buildSpineLayout) — this row is the same
+    // three-line card — this row is the same
     // construction (name + badges + trailing reading competing
     // for one line), so it takes the same disposition: when the
     // measured set fits, the row is the original single line;
@@ -909,12 +913,22 @@ class _ProfileItemState extends State<ProfileItem> {
     // the badges and the expiry reading flow onto a second
     // line, nothing truncated.
     final name = profile.displayLabelOr(appLocalizations.profile);
-    final nameStyle = context.textTheme.titleMedium;
+    // combined36 B: card title tier 15.5/600, expiry/meta 12.
+    final nameStyle = compact
+        ? context.textTheme.titleMedium?.copyWith(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w600,
+            height: 1.25,
+          )
+        : context.textTheme.titleMedium;
     // T543: the expiry/update reading is information — it
     // resolves at the secondary tier, never the tertiary.
-    final subtitleStyle = expiryColor != null
-        ? context.textTheme.labelMedium?.copyWith(color: expiryColor)
+    final subtitleBase = compact
+        ? context.textTheme.labelMedium?.copyWith(fontSize: 12, height: 1.25)
         : context.textTheme.labelMedium;
+    final subtitleStyle = expiryColor != null
+        ? subtitleBase?.copyWith(color: expiryColor)
+        : subtitleBase;
     final hasSubtitle = subtitleText != null && subtitleText.isNotEmpty;
     final badges = <Widget>[
       if (profile.id == groupValue) const _CurrentProfileBadge(),
@@ -967,8 +981,9 @@ class _ProfileItemState extends State<ProfileItem> {
                 child: ShrinkWrapText(
                   name,
                   style: nameStyle,
-                  builder: (style, wrapped) =>
-                      TooltipText(text: EmojiText(name, style: style, maxLines: 1)),
+                  builder: (style, wrapped) => TooltipText(
+                    text: EmojiText(name, style: style, maxLines: 1),
+                  ),
                 ),
               ),
               for (final badge in badges) ...[const SizedBox(width: 8), badge],
@@ -983,8 +998,9 @@ class _ProfileItemState extends State<ProfileItem> {
                   child: ShrinkWrapText(
                     subtitleText,
                     style: subtitleStyle,
-                    builder: (style, wrapped) =>
-                        TooltipText(text: Text(subtitleText, style: style, maxLines: 1)),
+                    builder: (style, wrapped) => TooltipText(
+                      text: Text(subtitleText, style: style, maxLines: 1),
+                    ),
                   ),
                 ),
               ],
@@ -1019,17 +1035,19 @@ class _ProfileItemState extends State<ProfileItem> {
     BuildContext context,
     String text, {
     bool warning = false,
+    bool compact = false,
   }) {
     // T57 carryback (T141): subscription warnings (expiring within
     // seven days, under a tenth of traffic left) paint the summary
     // line in the error color.
     // T543: the summary line (update time, bundle counts) is
     // information — secondary tier, never the tertiary.
-    final style = warning
-        ? context.textTheme.labelMedium?.copyWith(
-            color: context.colorScheme.error,
-          )
+    final base = compact
+        ? context.textTheme.labelMedium?.copyWith(fontSize: 12, height: 1.3)
         : context.textTheme.labelMedium;
+    final style = warning
+        ? base?.copyWith(color: context.colorScheme.error)
+        : base;
     final bundle = profile.bundle;
     if (bundle == null) {
       return Text(
@@ -1407,9 +1425,79 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  Widget _buildContentInfo(BuildContext context) {
+  Widget _buildContentInfo(BuildContext context, {bool compact = false}) {
     final usages = profile.subscriptionUsages;
-    if (usages.length > 1) return _buildProviderUsages(context, usages);
+    if (usages.length > 1 && !compact) {
+      return _buildProviderUsages(context, usages);
+    }
+    if (usages.length > 1 && compact) {
+      // combined36 B: non-current multi-source cards keep the
+      // constant three-line seat — aggregate bar + aggregate
+      // traffic/update meta (bundle: the existing summary line).
+      // The per-source breakdown stays on the current chart/TV.
+      final aggregate = ProfileUsage.of(profile);
+      final ratio = aggregate?.ratio;
+      final hasBar =
+          aggregate != null && (aggregate.used > 0 || aggregate.total > 0);
+      final meta = [
+        if (aggregate != null) aggregate.usageText,
+        if (profileAgesText(profile).isNotEmpty) profileAgesText(profile),
+      ].join(' · ');
+      final warning =
+          aggregate != null &&
+          (aggregate.isExpired ||
+              (aggregate.daysLeft != null && aggregate.daysLeft! <= 7) ||
+              (aggregate.ratio != null && aggregate.ratio! > 0.9));
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 14,
+            child: hasBar
+                ? Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2.5),
+                      child: Container(
+                        height: 5,
+                        alignment: Alignment.centerLeft,
+                        color: context.colorScheme.primary.withValues(
+                          alpha: 0.15,
+                        ),
+                        child: FractionallySizedBox(
+                          widthFactor: (ratio ?? 0).clamp(0.0, 1.0),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: _aggregateBarColor(context, aggregate),
+                              borderRadius: BorderRadius.circular(2.5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: ShrinkWrapText(
+                      appLocalizations.noUsageData,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        fontSize: 12,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 6),
+          _buildBottomText(
+            context,
+            _withRetargetedNote(meta),
+            warning: warning,
+            compact: true,
+          ),
+        ],
+      );
+    }
     final subscriptionInfo =
         usages.firstOrNull?.value ?? profile.subscriptionInfo;
     final updateTimeText = profileAgesText(profile);
@@ -1475,7 +1563,10 @@ class _ProfileItemState extends State<ProfileItem> {
                   child: ShrinkWrapText(
                     appLocalizations.noUsageData,
                     // T543: a state the user reads — secondary tier.
-                    style: context.textTheme.labelSmall?.copyWith(height: 1.0),
+                    style: context.textTheme.labelSmall?.copyWith(
+                      fontSize: compact ? 12 : null,
+                      height: 1.0,
+                    ),
                   ),
                 ),
         ),
@@ -1484,6 +1575,7 @@ class _ProfileItemState extends State<ProfileItem> {
           context,
           bottomText,
           warning: subscriptionInfo?.hasWarning ?? false,
+          compact: compact,
         ),
       ],
     );
@@ -1710,7 +1802,7 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  /// The aggregate meter tone for the chart and spine scales:
+  /// The aggregate meter tone for the chart and card scales:
   /// the frozen usage-warning table on the aggregate ratio, with
   /// the T141 low-traffic state (under a tenth left) in the error
   /// tone, mirroring [_usageBarColor] for single sources.
@@ -1760,12 +1852,12 @@ class _ProfileItemState extends State<ProfileItem> {
     final percentText = ratio == null ? '∞' : '${(ratio * 100).round()}%';
     final bundle = profile.bundle;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildTitleRow(context),
+          _buildTitleRow(context, compact: true),
           if (mergedInto != null) ...[
             const SizedBox(height: 2),
             Text(
@@ -1774,14 +1866,14 @@ class _ProfileItemState extends State<ProfileItem> {
               style: context.textTheme.labelSmall,
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (hasRing)
                 RingChart(
-                  size: 96,
-                  strokeWidth: 8,
+                  size: 56,
+                  strokeWidth: 5,
                   total: 1,
                   trackColor: context.colorScheme.primary.withValues(
                     alpha: 0.15,
@@ -1789,7 +1881,8 @@ class _ProfileItemState extends State<ProfileItem> {
                   segments: [RingSegment(value: ratio ?? 0, color: fillColor)],
                   centerChild: Text(
                     percentText,
-                    style: context.textTheme.titleLarge?.copyWith(
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -1801,7 +1894,7 @@ class _ProfileItemState extends State<ProfileItem> {
                   // T543: a state the user reads — secondary tier.
                   style: context.textTheme.labelMedium,
                 ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1832,7 +1925,7 @@ class _ProfileItemState extends State<ProfileItem> {
               if (profile.isUpdating) _buildUpdatingSpinner(context),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (usages.length > 1 && usage != null) ...[
             QuotaScale(
               ratio: usage.ratio,
@@ -1840,7 +1933,7 @@ class _ProfileItemState extends State<ProfileItem> {
               usedText: TrafficValue(value: usage.used).show,
               totalText: usage.totalText,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             // The per-source breakdown keeps honouring the
             // profile's usage-style choice (bar / ring /
             // concentric), as the pre-T371 card did.
@@ -1894,7 +1987,7 @@ class _ProfileItemState extends State<ProfileItem> {
               // T543: a state the user reads — secondary tier.
               style: context.textTheme.labelSmall,
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Row(
             children: [
               if (profile.type != ProfileType.file) ...[
@@ -1905,27 +1998,27 @@ class _ProfileItemState extends State<ProfileItem> {
                       state: profile.isUpdating
                           ? SyncActionState.running
                           : _syncResult,
-                      size: 18,
+                      size: 16,
                     ),
                     label: Text(appLocalizations.sync),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
               ],
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _handleShowEditExtendPage(context),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  icon: const Icon(Icons.edit_outlined, size: 16),
                   label: Text(appLocalizations.edit),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: _buildMorePopup(
                   context,
                   (open) => OutlinedButton.icon(
                     onPressed: open,
-                    icon: const Icon(Icons.more_horiz, size: 18),
+                    icon: const Icon(Icons.more_horiz, size: 16),
                     label: Text(appLocalizations.more),
                   ),
                 ),
@@ -1938,70 +2031,17 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  /// T371: every non-current profile as a spine row （图卷书脊） —
-  /// only the name, the node count where the data exists, the
-  /// remaining-ratio mini scale and the expiry date show. Tap
-  /// still switches through [onChanged], long-press still opens
-  /// the runtime-config preview (the card's own handlers), and
-  /// the trailing popup carries the full original menu.
-  ///
-  /// T373 (user, on-device; the rule now stands for every row of
-  /// this construction): the name is the row's primary key and
-  /// is never ellipsized away. When the name plus badges plus
-  /// scale plus expiry plus menu fit the row's real width, the
-  /// row stays exactly the one-line form below; when they do
-  /// not — measured with the actual styles, never guessed from
-  /// character counts — the row reflows to two lines: the name
-  /// alone on the first (full width, wraps rather than
-  /// truncates in the extreme case), the badges, scale and expiry
-  /// on the second, and the menu keeps its trailing slot,
-  /// reachable as before. No data item is dropped or truncated
-  /// by the reflow; the subline and failure lines keep their
-  /// existing single-line form in both modes (they are not part
-  /// of the competing set).
-  Widget _buildSpineLayout(BuildContext context) {
-    final usage = ProfileUsage.of(profile);
-    final usages = profile.subscriptionUsages;
-    final singleInfo = usages.length <= 1
-        ? (usages.firstOrNull?.value ?? profile.subscriptionInfo)
-        : null;
-    // No expiry datum (a local file, a plan without dates): the
-    // spine's right slot falls back to the last-update reading
-    // instead of claiming the plan never expires.
-    final expiry = usage != null
-        ? chartExpiryPresentation(context, usage)
-        : (singleInfo != null && singleInfo.expire > 0
-              ? singleInfoExpiryPresentation(context, singleInfo)
-              : null);
-    final expiryText =
-        expiry?.text ?? profile.displayUpdateDate?.lastUpdateTimeDesc ?? '';
-    final bundle = profile.bundle;
-    final failures = bundle?.failures.length ?? 0;
-    final subline = [
-      if (bundle != null)
-        '${appLocalizations.bundleSummary(bundle.members.length)} · ${appLocalizations.bundleProxies(bundle.report.proxies)}',
-      if (mergedInto != null) appLocalizations.merged,
-      if (bundle == null && profile.type == ProfileType.file)
-        appLocalizations.localFile,
-    ].join(' · ');
-    final name = profile.displayLabelOr(appLocalizations.profile);
-    final nameStyle = context.textTheme.titleSmall?.copyWith(
-      fontWeight: FontWeight.w600,
-    );
-    final expiryStyle = context.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: expiry?.color,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    final hasManaged = profile.runsManagedScript;
-    final hasChain =
-        chainHealth == ChainCardHealth.healthy ||
-        chainHealth == ChainCardHealth.stale;
-    final badges = <Widget>[
-      if (hasManaged) const _ManagedProfileBadge(),
-      if (hasChain)
-        _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
-    ];
+  /// combined36 B (user-selected): every non-current profile is a
+  /// constant three-line card on the Bettbox skeleton — title row
+  /// (name, managed/chain small labels, expiry), a fixed 14-high
+  /// usage seat (5-high bar, or the no-usage label in the same
+  /// seat), and the meta row (traffic · update time; bundle keeps
+  /// its existing summary line). All left-aligned, equal height
+  /// (~86), menu floating top-right with the title reserving its
+  /// slot. Long names/locales shrink or grow the card, never
+  /// ellipsise. Tap switches, long-press previews, and the menu
+  /// is the unchanged [_buildMenuItems].
+  Widget _buildThreeLineLayout(BuildContext context) {
     final trailing = profile.isUpdating
         ? _buildUpdatingSpinner(context)
         : SizedBox(
@@ -2017,187 +2057,33 @@ class _ProfileItemState extends State<ProfileItem> {
               ),
             ),
           );
-    final expandButton = onToggleExpanded != null
-        ? _buildExpandButton(size: 22)
-        : null;
-
-    List<Widget> belowNameLines() => [
-      if (subline.isNotEmpty) ...[
-        const SizedBox(height: 3),
-        Text(
-          subline,
-          // T543: bundle summary / state — secondary tier.
-          style: context.textTheme.labelSmall,
-          // T492: below-name lines get full wrap, no cap.
-        ),
-      ],
-      if (failures > 0) ...[
-        const SizedBox(height: 3),
-        Text(
-          appLocalizations.bundleFailures(failures),
-          style: context.textTheme.labelSmall?.copyWith(
-            color: context.colorScheme.error,
-          ),
-        ),
-      ],
-    ];
-
-    // Equal-size profile cards (user ruling 2026-12-25):
-    // every spine card seats the same compact height;
-    // extra lines (subline/failures) may grow past it,
-    // never clip. The current profile's chart card keeps
-    // its expanded form and actions.
-    return Container(
-      constraints: const BoxConstraints(minHeight: 68),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      // No alignment: an aligned Container expands to
-      // any bounded parent height (600 in the bench,
-      // combined28 regression); minHeight alone seats
-      // the equal compact height.
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // The one-line need, measured: spine bar + gap, the
-          // name at its real style (emoji spans included), each
-          // badge (pill padding + content), the scale block, the
-          // expiry text (capped at its one-line slot of 96), the
-          // menu slot and the expand button when present.
-          var badgesWidth = 0.0;
-          if (hasManaged) {
-            badgesWidth +=
-                8 + _badgePillWidth(context, appLocalizations.managedMode);
-          }
-          if (hasChain) {
-            badgesWidth +=
-                8 +
-                _badgePillWidth(
-                  context,
-                  appLocalizations.chainBadge,
-                  iconWidth: 11 + 3,
-                );
-          }
-          final scaleWidth = usage == null
-              ? 0.0
-              : 12 +
-                    64 +
-                    8 +
-                    _textWidth(
-                      context,
-                      '${(((1 - (usage.ratio ?? 0)).clamp(0.0, 1.0)) * 100).round()}%',
-                      context.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    );
-          final expiryWidth = math.min(
-            _textWidth(context, expiryText, expiryStyle),
-            96,
-          );
-          final oneLineNeed =
-              4 +
-              12 +
-              _textWidth(context, name, nameStyle, emoji: true) +
-              badgesWidth +
-              scaleWidth +
-              12 +
-              expiryWidth +
-              36 +
-              (expandButton != null ? 22 : 0);
-          final fitsOneLine = oneLineNeed <= constraints.maxWidth;
-
-          if (fitsOneLine) {
-            return Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            // Full-display rule: shrink
-                            // elastically, never ellipsise
-                            // (same form as the main card
-                            // name row).
-                            child: ShrinkWrapText(
-                              name,
-                              style: nameStyle,
-                              builder: (style, wrapped) => TooltipText(
-                                text: EmojiText(name, style: style, maxLines: 1),
-                              ),
-                            ),
-                          ),
-                          for (final badge in badges) ...[
-                            const SizedBox(width: 8),
-                            badge,
-                          ],
-                        ],
-                      ),
-                      ...belowNameLines(),
-                    ],
-                  ),
-                ),
-                if (usage != null) ...[
-                  const SizedBox(width: 12),
-                  SpineScale(
-                    ratio: usage.ratio,
-                    fillColor: _aggregateBarColor(context, usage),
-                  ),
-                ],
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: ShrinkWrapText(
-                    expiryText,
-                    textAlign: TextAlign.right,
-                    style: expiryStyle,
-                  ),
-                ),
-                trailing,
-                ?expandButton,
-              ],
-            );
-          }
-
-          // Two-line form: name alone on line one (never
-          // ellipsized — it wraps in the extreme case), badges /
-          // scale / expiry flowing on line two, menu untouched at
-          // the trailing edge.
-          return IntrinsicHeight(
-            child: Row(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 86),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      EmojiText(name, style: nameStyle),
-                      const SizedBox(height: 5),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          ...badges,
-                          if (usage != null)
-                            SpineScale(
-                              ratio: usage.ratio,
-                              fillColor: _aggregateBarColor(context, usage),
-                            ),
-                          Text(expiryText, maxLines: 1, style: expiryStyle),
-                        ],
-                      ),
-                      ...belowNameLines(),
-                    ],
-                  ),
+                Padding(
+                  // Title reserves the floating menu's slot.
+                  padding: const EdgeInsets.only(right: 28),
+                  child: _buildTitleRow(context, compact: true),
                 ),
-                trailing,
-                ?expandButton,
+                _buildContentInfo(context, compact: true),
               ],
             ),
-          );
-        },
+          ),
+          Positioned(top: 6, right: 6, child: trailing),
+          if (onToggleExpanded != null)
+            Positioned(
+              right: 6,
+              bottom: 4,
+              child: _buildExpandButton(size: 22),
+            ),
+        ],
       ),
     );
   }
@@ -2243,7 +2129,7 @@ class _ProfileItemState extends State<ProfileItem> {
       onLongPress: isTV ? null : () => _handlePreviewRuntimeConfig(context),
       // T371: the in-use profile (id == [groupValue]) renders as
       // the expanded chart on the rack （航图）; every other
-      // profile renders as a spine row （图卷书脊）. Presentation
+      // profile renders as a three-line card (combined36 B). Presentation
       // only — tap still switches through [onChanged], long-press
       // still previews the runtime config, and the menu behind
       // both layouts is the unchanged [_buildMenuItems].
@@ -2251,7 +2137,7 @@ class _ProfileItemState extends State<ProfileItem> {
           ? _buildTVLayout(context)
           : profile.id == groupValue
           ? _buildChartLayout(context)
-          : _buildSpineLayout(context),
+          : _buildThreeLineLayout(context),
     );
     if (isTV) return card;
     return GestureHintTooltip(
