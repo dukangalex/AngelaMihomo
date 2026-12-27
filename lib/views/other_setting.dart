@@ -1157,7 +1157,16 @@ class _StorageDialogState extends State<_StorageDialog> {
     final categories = _categories;
     return CommonDialog(
       title: appLocalizations.storageUsage,
+      // combined38: an explicit close action that stays enabled
+      // in every state (loading, clearing, failed) — the dialog
+      // previously offered no close button at all, so with the
+      // clear button disabled mid-clear the only exits were
+      // barrier/back, which read as "cannot exit".
       actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(appLocalizations.close),
+        ),
         if (_failed)
           TextButton(onPressed: _load, child: Text(appLocalizations.retry)),
         TextButton(
@@ -1169,6 +1178,9 @@ class _StorageDialogState extends State<_StorageDialog> {
           ),
         ),
       ],
+      // No nested SingleChildScrollView: CommonDialog already
+      // scrolls its content, and the nested same-axis scroll
+      // fought it during clear (overlap/flicker report).
       child: _loading
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1186,32 +1198,43 @@ class _StorageDialogState extends State<_StorageDialog> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(appLocalizations.storageAuditFailed),
             )
-          : SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (categories == null || categories.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(appLocalizations.storageEmpty),
-                    )
-                  else ...[
-                    for (final c in categories)
-                      _row(widget.label(c.key), widget.fmt(c.bytes)),
-                    const Divider(height: 16),
-                    _row(
-                      appLocalizations.storageTotal,
-                      widget.fmt(_total),
-                      bold: true,
-                    ),
-                  ],
-                  if (_result != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(_result!),
-                    ),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (categories == null || categories.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(appLocalizations.storageEmpty),
+                  )
+                else ...[
+                  for (final c in categories)
+                    _row(widget.label(c.key), widget.fmt(c.bytes)),
+                  const Divider(height: 16),
+                  _row(
+                    appLocalizations.storageTotal,
+                    widget.fmt(_total),
+                    bold: true,
+                  ),
                 ],
-              ),
+                // Reserved slot: progress and result share one
+                // fixed-height line so the dialog neither jumps
+                // nor flickers while clearing, and the rows stay
+                // put until fresh numbers replace them.
+                SizedBox(
+                  height: 28,
+                  child: _clearing
+                      ? const Align(
+                          alignment: Alignment.centerLeft,
+                          child: LinearProgressIndicator(minHeight: 2),
+                        )
+                      : _result != null
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(_result!),
+                        )
+                      : null,
+                ),
+              ],
             ),
     );
   }

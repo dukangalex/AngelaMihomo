@@ -153,4 +153,72 @@ void main() {
     expect(find.text('图标缓存'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('clearing keeps rows stable and close stays enabled', (
+    tester,
+  ) async {
+    final clearGate = Completer<void>();
+    var cleared = false;
+    await pumpItem(
+      tester,
+      StorageUsageItem(
+        auditOverride: () async => cleared
+            ? const [StorageCategory('profiles', 1024 * 1024)]
+            : const [
+                StorageCategory('profiles', 1024 * 1024),
+                StorageCategory('iconCache', 2 * 1024 * 1024),
+              ],
+        clearOverride: () async {
+          await clearGate.future;
+          cleared = true;
+        },
+      ),
+    );
+    await tester.tap(find.text('存储构成'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final totalBefore = tester.getTopLeft(find.text('合计'));
+    await tester.tap(find.text('清理缓存'));
+    await tester.pump();
+    // Mid-clear: rows and total do not move or vanish, the
+    // progress line sits in its reserved slot, and close is
+    // still tappable (no locked dialog).
+    expect(find.text('图标缓存'), findsOneWidget);
+    expect(find.text('清理中…'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('合计')), totalBefore);
+    await tester.tap(find.text('关闭'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('合计'), findsNothing);
+    clearGate.complete();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('barrier tap and back both exit the dialog', (tester) async {
+    await pumpItem(
+      tester,
+      StorageUsageItem(
+        auditOverride: () async => const [StorageCategory('other', 2048)],
+      ),
+    );
+    await tester.tap(find.text('存储构成'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('合计'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('合计'), findsNothing);
+
+    await tester.tap(find.text('存储构成'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('合计'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('合计'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
