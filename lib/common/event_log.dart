@@ -38,7 +38,7 @@ class AppEventLog {
        _clock = clock ?? DateTime.now,
        _maxDailyBytes = maxDailyBytes;
 
-  static const defaultMaxDailyBytes = 8 * 1024 * 1024;
+  static const defaultMaxDailyBytes = 4 * 1024 * 1024;
 
   static Future<Directory> _defaultDirectory() async {
     final home = await appPath.homeDirPath;

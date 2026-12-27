@@ -84,7 +84,9 @@ void main() {
       download: 90 * gb,
       total: 500 * gb,
       expire:
-          DateTime.now().add(const Duration(days: 200)).millisecondsSinceEpoch ~/
+          DateTime.now()
+              .add(const Duration(days: 200))
+              .millisecondsSinceEpoch ~/
           1000,
     ),
   );
@@ -93,7 +95,7 @@ void main() {
     find.byWidgetPredicate((w) => w is EmojiText && w.text == label),
   );
 
-  testWidgets('spine row: worst case reflows, name full, data all present', (
+  testWidgets('three-line card: worst case full, data all present', (
     tester,
   ) async {
     final profile = worstProfile();
@@ -104,74 +106,59 @@ void main() {
       chainHealth: ChainCardHealth.healthy,
     );
     expect(tester.takeException(), isNull);
-    // The name renders in full on its own line: no line cap, no
-    // ellipsis in the two-line branch.
+    // Name full (wrap branch: no cap, no ellipsis), badges and
+    // expiry present, meta row carries traffic + update age.
     final name = nameWidget(tester, profile.label!);
-    expect(name.maxLines, isNull);
     expect(name.overflow, isNull);
-    // Usage percent and expiry date moved to the second line
-    // (below the name's center), still present.
-    final nameCenter = tester.getCenter(
-      find.byWidgetPredicate(
-        (w) => w is EmojiText && w.text == profile.label,
-      ),
-    );
-    // The spine's percent is the remaining share: 1 − 190/500.
-    final percent = find.text('62%');
-    expect(percent, findsOneWidget);
-    expect(tester.getCenter(percent).dy, greaterThan(nameCenter.dy));
-    // Expiry date (no remaining-days count, user 2026-12-12)
-    // rides the second line too.
     final expiryDate = DateTime.now().add(const Duration(days: 200)).show;
-    expect(find.text(expiryDate), findsOneWidget);
-    expect(find.textContaining('天'), findsNothing);
-    // Managed + chain badges are on the second line too.
+    expect(find.textContaining(expiryDate), findsWidgets);
     expect(find.text(appLocalizations.managedMode), findsOneWidget);
-    // The menu stays reachable.
+    expect(find.textContaining('190'), findsWidgets);
     expect(find.byType(IconButton), findsWidgets);
   });
 
-  testWidgets('spine row: short name stays on one line', (tester) async {
-    final profile = Profile(
-      id: 'p-1',
-      label: 'A',
+  testWidgets('three-line cards seat equal height ~86', (tester) async {
+    Profile mk(String id, String label, bool usage) => Profile(
+      id: id,
+      label: label,
       autoUpdateDuration: const Duration(hours: 1),
-      subscriptionInfo: SubscriptionInfo(
-        upload: 1 * gb,
-        download: 1 * gb,
-        total: 100 * gb,
-        expire:
-            DateTime.now()
-                .add(const Duration(days: 90))
-                .millisecondsSinceEpoch ~/
-            1000,
-      ),
+      lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+      subscriptionInfo: usage
+          ? SubscriptionInfo(
+              upload: 1 * gb,
+              download: 1 * gb,
+              total: 100 * gb,
+              expire:
+                  DateTime.now()
+                      .add(const Duration(days: 90))
+                      .millisecondsSinceEpoch ~/
+                  1000,
+            )
+          : null,
     );
     await pumpItem(
       tester,
-      profile: profile,
+      profile: mk('p-1', 'A', true),
       groupValue: 'someone-else',
       width: 400,
       textScale: 1.0,
     );
     expect(tester.takeException(), isNull);
-    final name = nameWidget(tester, 'A');
-    expect(name.maxLines, 1);
-    expect(find.text('98%'), findsOneWidget);
-    final oneLineHeight = tester.getSize(find.byType(ProfileItem)).height;
-    // Same width and scale, worst-case content: the reflowed
-    // two-line row is strictly taller than the one-line row.
+    final h1 = tester.getSize(find.byType(ProfileItem)).height;
     await pumpItem(
       tester,
-      profile: worstProfile(),
+      profile: mk('p-2', 'B', false),
       groupValue: 'someone-else',
-      chainHealth: ChainCardHealth.healthy,
       width: 400,
       textScale: 1.0,
     );
     expect(tester.takeException(), isNull);
-    final twoLineHeight = tester.getSize(find.byType(ProfileItem)).height;
-    expect(twoLineHeight, greaterThan(oneLineHeight));
+    final h2 = tester.getSize(find.byType(ProfileItem)).height;
+    expect(h1, h2);
+    expect(h1, greaterThanOrEqualTo(86));
+    expect(h1, lessThan(100));
+    // No-usage seat speaks in the same fixed seat.
+    expect(find.text(appLocalizations.noUsageData), findsOneWidget);
   });
 
   testWidgets('current chart title row: worst case reflows too', (

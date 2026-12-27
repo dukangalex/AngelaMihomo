@@ -205,6 +205,31 @@ class ClashCore {
     );
   }
 
+  /// combined37: patch-pipeline verdict for any profile —
+  /// validation message plus how many of its rules the patch
+  /// retargets off DIRECT. Unlike setup, this works for
+  /// non-current profiles and does not disturb the prepared
+  /// setup cache, so identical converter profiles report the
+  /// same count whether or not they were ever made current.
+  Future<({String message, int directRulesRetargeted})> validateConfigReport(
+    SetupParams setup,
+  ) async {
+    final raw = await _withSetupProfile(
+      setup,
+      (effective) async =>
+          clashInterface.validateConfig('', setup: effective, report: true),
+    );
+    final decoded = json.decode(raw);
+    if (decoded is! Map) {
+      throw FormatException('validateConfig report: $raw');
+    }
+    return (
+      message: decoded['message']?.toString() ?? '',
+      directRulesRetargeted:
+          (decoded['direct-rules-retargeted'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   Future<String> importProfile({
     required String source,
     required String output,

@@ -207,8 +207,10 @@ Future<void> _service(List<String> flags) async {
 
     Future<void> startCoreOnce(int generation) async {
       await refreshConfigFromDisk();
-      sweepStaleProviderCacheInAppData(
-        currentProfileId: globalState.config.currentProfileId,
+      unawaited(
+        sweepStaleProviderCacheInAppData(
+          currentProfileId: globalState.config.currentProfileId,
+        ),
       );
       await ClashCore.initGeo();
       app.tip(appLocalizations.startVpn);

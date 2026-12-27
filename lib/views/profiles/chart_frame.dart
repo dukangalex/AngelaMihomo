@@ -68,6 +68,8 @@ class QuotaScale extends StatelessWidget {
     // T543: the quota labels are traffic readings — the
     // secondary tier, never the tertiary.
     final labelStyle = context.textTheme.labelMedium?.copyWith(
+      fontSize: 12,
+      height: 1.25,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Column(
@@ -78,7 +80,7 @@ class QuotaScale extends StatelessWidget {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             return SizedBox(
-              height: 8,
+              height: 6,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -114,7 +116,7 @@ class QuotaScale extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Row(
           children: [
             Expanded(child: Text(usedText, style: labelStyle)),
@@ -151,7 +153,7 @@ class ChartReadoutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
           Icon(
@@ -165,6 +167,8 @@ class ChartReadoutRow extends StatelessWidget {
               // T492: chart readouts wrap in full.
               text,
               style: context.textTheme.bodyMedium?.copyWith(
+                fontSize: 13.5,
+                height: 1.25,
                 fontWeight: FontWeight.w600,
                 color: color,
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -173,56 +177,6 @@ class ChartReadoutRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The spine row's remaining scale (剩余比例小刻度): a short meter
-/// filled by the *remaining* fraction, with the remaining percent
-/// beside it. [ratio] is the used ratio; null (unlimited or no
-/// quota) leaves the meter full, matching the plan's own reading.
-class SpineScale extends StatelessWidget {
-  final double? ratio;
-  final Color fillColor;
-
-  const SpineScale({super.key, required this.ratio, required this.fillColor});
-
-  @override
-  Widget build(BuildContext context) {
-    final remaining = ratio == null ? 1.0 : (1 - ratio!).clamp(0.0, 1.0);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 64,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Container(
-              height: 4,
-              alignment: Alignment.centerLeft,
-              color: context.colorScheme.primary.withValues(alpha: 0.15),
-              child: FractionallySizedBox(
-                widthFactor: remaining,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: fillColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          '${(remaining * 100).round()}%',
-          style: context.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
     );
   }
 }

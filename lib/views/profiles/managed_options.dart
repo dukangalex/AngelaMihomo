@@ -1064,8 +1064,6 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                   subtitle: TooltipText(
                     text: Text(
                       customRegion.regex,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       // T543: the regex is data — secondary tier.
                       style: context.textTheme.bodySmall,
                     ),

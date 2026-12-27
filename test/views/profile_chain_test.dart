@@ -24,6 +24,7 @@ class _ChainValidator extends ClashHandlerInterface {
     String data, {
     String? ageSecretKey,
     SetupParams? setup,
+    bool report = false,
   }) async {
     received = setup;
     return message;
@@ -197,7 +198,10 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 100));
       expect(ProfileChainStore.instance.of(profile.id).enabled, isTrue);
-      expect(find.textContaining('circular dialer-proxy fixture'), findsNothing);
+      expect(
+        find.textContaining('circular dialer-proxy fixture'),
+        findsNothing,
+      );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('profile_chain_v1'), contains('"enabled":true'));
     },

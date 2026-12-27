@@ -987,6 +987,24 @@ class GlobalState {
     );
   }
 
+  /// combined37: setup params for the report-only validation
+  /// that stamps a profile's direct-rules-retargeted count.
+  /// Unlike [buildValidateParams] this applies to every
+  /// profile — current or not, managed/scripted or not — so
+  /// identical converter profiles report the same count.
+  /// Null only in the Android service isolate, which has no
+  /// profile UI to stamp for.
+  Future<SetupParams?> buildReportParams(Profile profile) async {
+    if (isService) return null;
+    final patchConfig = config.patchClashConfig;
+    return buildSetupParams(
+      patchConfig: patchConfig.copyWith.tun(
+        enable: patchConfig.tun.enable && appState.realTunEnable,
+      ),
+      profile: profile,
+    );
+  }
+
   Future<String> getRuntimeConfigContent({
     required ClashConfig patchConfig,
     Profile? profile,

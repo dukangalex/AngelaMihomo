@@ -645,7 +645,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
             bottom: 72 + MediaQuery.viewPaddingOf(context).bottom,
           ),
           itemBuilder: (_, index) => items[index],
-          separatorBuilder: (_, _) => const SizedBox(height: 14),
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemCount: items.length,
         ),
       ),

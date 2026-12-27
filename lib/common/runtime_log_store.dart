@@ -44,7 +44,7 @@ class RuntimeLogStore {
        _eventLog = eventLog ?? appEventLog,
        _maxDailyBytes = maxDailyBytes;
 
-  static const defaultMaxDailyBytes = 32 * 1024 * 1024;
+  static const defaultMaxDailyBytes = 8 * 1024 * 1024;
 
   /// How often the cached day-file size is recalibrated against the
   /// real file length, in appended batches.

@@ -18,7 +18,9 @@ func TestPatchProviderPathsBundleSeededRules(t *testing.T) {
 	base := filepath.Join("data", "providers", "p1")
 	seededURL := "https://example.com/private.mrs"
 	sum := md5.Sum([]byte(seededURL))
-	wantPath := filepath.Join(base, "rules", hex.EncodeToString(sum[:]))
+	// combined35: rule sets land in the shared store beside the
+	// per-profile dirs, one copy for every profile.
+	wantPath := filepath.Join("data", "providers", "shared", "rules", hex.EncodeToString(sum[:]))
 
 	rules := map[string]map[string]any{
 		"seeded": {

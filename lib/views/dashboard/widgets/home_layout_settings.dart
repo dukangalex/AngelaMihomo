@@ -100,113 +100,126 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     // shell's FittedBox absorbs the cap by scaling
     // the whole miniature down further.
     return LayoutBuilder(
-      builder: (context, constraints) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.5),
-            child: const HomePreviewThumb(),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _sliderRow(
-                    title: appLocalizations.homeBandOpacity,
-                    value: settings.homeLayoutOpacity,
-                    min: 0,
-                    max: 1,
-                    divisions: 20,
-                    defaultValue: opacityDefault,
-                    onChanged: (v) =>
-                        _update(ref, (s) => s.copyWith(homeLayoutOpacity: v)),
-                  ),
-                  _sliderRow(
-                    title: appLocalizations.homeModuleSpacing,
-                    value: settings.homeModuleGap,
-                    min: moduleGapMin,
-                    max: moduleGapMax,
-                    divisions: 5,
-                    defaultValue: moduleGapDefault,
-                    onChanged: (v) =>
-                        _update(ref, (s) => s.copyWith(homeModuleGap: v)),
-                  ),
-                  _sliderRow(
-                    title: appLocalizations.homeFontScale,
-                    value: settings.homeFontScale,
-                    min: fontScaleMin,
-                    max: fontScaleMax,
-                    divisions: 35,
-                    defaultValue: fontScaleDefault,
-                    onChanged: (v) =>
-                        _update(ref, (s) => s.copyWith(homeFontScale: v)),
-                  ),
-                  ListItem(title: Text(appLocalizations.homeLabelColor)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        _LabelColorChip(
-                          label: appLocalizations.homeFollowDefault,
-                          color: null,
-                          selected: settings.homeLabelColorId == null,
-                          onTap: () => _update(
-                            ref,
-                            (s) => s.copyWith(homeLabelColorId: null),
-                          ),
-                        ),
-                        for (final (id, darkColor, lightColor)
-                            in kHomeLabelPresets)
-                          _LabelColorChip(
-                            label: id,
-                            color: brightness == Brightness.dark
-                                ? darkColor
-                                : lightColor,
-                            selected: settings.homeLabelColorId == id,
-                            onTap: () => _update(
-                              ref,
-                              (s) => s.copyWith(homeLabelColorId: id),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  ListItem(
-                    title: Text(appLocalizations.homeCustomBackground),
-                    trailing: settings.homeBackgroundName != null
-                        ? TextButton(
-                            onPressed: () => _clearBackground(context, ref),
-                            child: Text(appLocalizations.homeClear),
-                          )
-                        : null,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    child: Row(
-                      children: [
-                        if (settings.homeBackgroundName != null) ...[
-                          _BackgroundThumbnail(
-                            name: settings.homeBackgroundName!,
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                        OutlinedButton.icon(
-                          onPressed: () => _pickBackground(context, ref),
-                          icon: const Icon(Icons.image_outlined),
-                          label: Text(appLocalizations.homePickImage),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+      builder: (context, constraints) {
+        // c34: never let an unbounded sheet height turn the
+        // preview cap / Expanded below into a layout error
+        // that blanks the sheet (and reads as a blank page).
+        final bodyHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : MediaQuery.sizeOf(context).height * 0.58;
+        return SizedBox(
+          height: bodyHeight,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: bodyHeight * 0.5),
+                child: const HomePreviewThumb(),
               ),
-            ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _sliderRow(
+                        title: appLocalizations.homeBandOpacity,
+                        value: settings.homeLayoutOpacity,
+                        min: 0,
+                        max: 1,
+                        divisions: 20,
+                        defaultValue: opacityDefault,
+                        onChanged: (v) => _update(
+                          ref,
+                          (s) => s.copyWith(homeLayoutOpacity: v),
+                        ),
+                      ),
+                      _sliderRow(
+                        title: appLocalizations.homeModuleSpacing,
+                        value: settings.homeModuleGap,
+                        min: moduleGapMin,
+                        max: moduleGapMax,
+                        divisions: 5,
+                        defaultValue: moduleGapDefault,
+                        onChanged: (v) =>
+                            _update(ref, (s) => s.copyWith(homeModuleGap: v)),
+                      ),
+                      _sliderRow(
+                        title: appLocalizations.homeFontScale,
+                        value: settings.homeFontScale,
+                        min: fontScaleMin,
+                        max: fontScaleMax,
+                        divisions: 35,
+                        defaultValue: fontScaleDefault,
+                        onChanged: (v) =>
+                            _update(ref, (s) => s.copyWith(homeFontScale: v)),
+                      ),
+                      ListItem(title: Text(appLocalizations.homeLabelColor)),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            _LabelColorChip(
+                              label: appLocalizations.homeFollowDefault,
+                              color: null,
+                              selected: settings.homeLabelColorId == null,
+                              onTap: () => _update(
+                                ref,
+                                (s) => s.copyWith(homeLabelColorId: null),
+                              ),
+                            ),
+                            for (final (id, darkColor, lightColor)
+                                in kHomeLabelPresets)
+                              _LabelColorChip(
+                                label: id,
+                                color: brightness == Brightness.dark
+                                    ? darkColor
+                                    : lightColor,
+                                selected: settings.homeLabelColorId == id,
+                                onTap: () => _update(
+                                  ref,
+                                  (s) => s.copyWith(homeLabelColorId: id),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      ListItem(
+                        title: Text(appLocalizations.homeCustomBackground),
+                        trailing: settings.homeBackgroundName != null
+                            ? TextButton(
+                                onPressed: () => _clearBackground(context, ref),
+                                child: Text(appLocalizations.homeClear),
+                              )
+                            : null,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                        child: Row(
+                          children: [
+                            if (settings.homeBackgroundName != null) ...[
+                              _BackgroundThumbnail(
+                                name: settings.homeBackgroundName!,
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                            OutlinedButton.icon(
+                              onPressed: () => _pickBackground(context, ref),
+                              icon: const Icon(Icons.image_outlined),
+                              label: Text(appLocalizations.homePickImage),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -355,7 +368,13 @@ class _ThrottledSliderRowState extends State<_ThrottledSliderRow> {
     // A pending trailing write must not be lost when
     // the sheet closes mid-drag.
     final pending = _pending;
-    if (pending != null) widget.onChanged(pending);
+    if (pending != null) {
+      // c34: writing the store synchronously inside dispose
+      // rebuilds the dashboard mid-route-pop; defer one
+      // microtask so the pop finishes first.
+      final onChanged = widget.onChanged;
+      scheduleMicrotask(() => onChanged(pending));
+    }
     super.dispose();
   }
 
@@ -799,6 +818,10 @@ class HomeBackgroundLayer extends StatelessWidget {
             height: double.infinity,
             cacheWidth: decodeWidth,
             gaplessPlayback: true,
+            // c34: an undecodable stored copy (HEIC pick,
+            // torn file) renders no backdrop, never an
+            // error widget over the home page.
+            errorBuilder: (_, _, _) => const SizedBox.expand(),
           ),
         );
       },

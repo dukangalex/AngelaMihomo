@@ -949,6 +949,35 @@ class AppController {
     setProfile(profile.copyWith(directRulesRetargeted: count));
   }
 
+  bool _directCountBackfillDone = false;
+
+  /// combined37: one background pass per session recomputing
+  /// every stored profile's direct-rules-retargeted count.
+  /// Stored counts predate the save/update stamping and are
+  /// only trustworthy for profiles that were once current;
+  /// this makes identical profiles agree without the user
+  /// having to switch to each one. Sequential and silent:
+  /// a profile whose report fails keeps its old count.
+  Future<void> backfillDirectRulesCounts() async {
+    if (_directCountBackfillDone) return;
+    _directCountBackfillDone = true;
+    for (final profile in _ref.read(profilesProvider)) {
+      final refreshed = await profile.refreshDirectRulesCount();
+      if (refreshed.directRulesRetargeted != profile.directRulesRetargeted) {
+        // Re-read: the profile may have been edited while its
+        // report ran; only the count is ours to stamp.
+        final latest = _ref.read(profilesProvider).getProfile(profile.id);
+        if (latest != null) {
+          setProfile(
+            latest.copyWith(
+              directRulesRetargeted: refreshed.directRulesRetargeted,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   Future<bool?> _quickSetupConfig({bool? enableTun}) async {
     return await safeRun(() async {
       return await _setupCoreConfig(enableTun: enableTun);
@@ -1615,15 +1644,20 @@ class AppController {
         ),
         now: DateTime.now(),
       );
-      return profile.copyWith(
-        lastUpdateDate: stamps.lastUpdateDate,
-        lastCheckedDate: stamps.lastCheckedDate,
-        providerSubscriptions: _bundleUsages(
-          profile,
-          _ref.read(profilesProvider),
-        ),
-        bundle: profile.bundle?.copyWith(report: report, failures: failures),
-      );
+      return await profile
+          .copyWith(
+            lastUpdateDate: stamps.lastUpdateDate,
+            lastCheckedDate: stamps.lastCheckedDate,
+            providerSubscriptions: _bundleUsages(
+              profile,
+              _ref.read(profilesProvider),
+            ),
+            bundle: profile.bundle?.copyWith(
+              report: report,
+              failures: failures,
+            ),
+          )
+          .refreshDirectRulesCount();
     } finally {
       for (final file in files) {
         try {

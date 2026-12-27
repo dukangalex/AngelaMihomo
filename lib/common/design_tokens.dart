@@ -118,9 +118,9 @@ abstract final class PorcelainSurface {
   static Color fillFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) => colorFor(
-    brightness,
-  ).withValues(alpha: contentAlphaFor(brightness, setting));
+  ]) =>
+      colorFor(brightness)
+          .withValues(alpha: contentAlphaFor(brightness, setting));
 
   /// The floating-layer tier (T530 item 8, user ruling
   /// 2026-12-05): sheets and dialogs float over busy page
@@ -162,9 +162,8 @@ abstract final class PorcelainSurface {
     if (brightness == Brightness.dark) {
       return StarRailColors.surfacePurple.withValues(alpha: sheetGlassAlpha);
     }
-    return colorFor(
-      brightness,
-    ).withValues(alpha: sheetAlphaFor(brightness, setting));
+    return colorFor(brightness)
+        .withValues(alpha: sheetAlphaFor(brightness, setting));
   }
 
   /// The emphasis tier (T543, residual 2 — the Apple "thick
@@ -243,7 +242,7 @@ abstract final class PorcelainSurface {
 /// concentric rule (research item 5): nested surfaces step down,
 /// never sideways.
 abstract final class StarRailRadius {
-  static const card = 20.0;
+  static const card = 18.0;
   static const button = 16.0;
   static const sheetRow = 16.0;
 
@@ -367,7 +366,7 @@ abstract final class StarRailSpace {
   static const md = 16.0;
   static const lg = 24.0;
   static const xl = 32.0;
-  static const pageMargin = 20.0;
+  static const pageMargin = 16.0;
   static const gutter = 16.0;
 
   /// Horizontal inset of an inset-grouped section (research

@@ -772,7 +772,25 @@ func providerFilePath(base string, kind string, url string) string {
 	return filepath.Join(base, kind, hex.EncodeToString(sum[:]))
 }
 
+// sharedRuleProviderBase maps a per-profile providers base
+// (…/profiles/providers/<profileId>) to the shared rule-set
+// store (…/profiles/providers/shared). Rule sets are public
+// data addressed by URL hash; storing one copy per profile
+// multiplied them by the profile count and by every dated
+// geo generation (combined35 storage audit: 30 profiles held
+// ~6 generations each). Proxy providers stay per-profile:
+// their files carry the subscription's own nodes.
+func sharedRuleProviderBase(base string) string {
+	if base == "" {
+		return base
+	}
+	return filepath.Join(filepath.Dir(base), "shared")
+}
+
 func patchProviderPaths(providers map[string]map[string]any, base string, kind string) {
+	if kind == "rules" {
+		base = sharedRuleProviderBase(base)
+	}
 	for _, provider := range providers {
 		if provider["type"] != "http" {
 			continue

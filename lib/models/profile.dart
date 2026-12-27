@@ -544,6 +544,31 @@ extension ProfileExtension on Profile {
     return changed ? copyWith(lastUpdateDate: now) : this;
   }
 
+  /// combined37: recompute this profile's
+  /// direct-rules-retargeted count through the core patch
+  /// pipeline and return a copy stamped with it. Runs for
+  /// every profile on save/update/import and as a backfill
+  /// for stored profiles — previously the count was only
+  /// recorded when a profile was made current and set up,
+  /// so identical converter profiles showed different
+  /// counts (53 vs nothing). A failed report keeps the old
+  /// count and never blocks the caller.
+  Future<Profile> refreshDirectRulesCount() async {
+    try {
+      if (!await check()) return this;
+      final setup = await globalState.buildReportParams(this);
+      if (setup == null) return this;
+      final verdict = await clashCore.validateConfigReport(setup);
+      if (verdict.message.isNotEmpty) return this;
+      if (verdict.directRulesRetargeted == directRulesRetargeted) {
+        return this;
+      }
+      return copyWith(directRulesRetargeted: verdict.directRulesRetargeted);
+    } catch (_) {
+      return this;
+    }
+  }
+
   Future<int> get profileLastModified async {
     final file = await getFile();
     return (await file.stat()).modified.microsecondsSinceEpoch;
@@ -593,7 +618,10 @@ extension ProfileExtension on Profile {
     if (setup != null) {
       final changed = profileContentChanged(await _existingContent(), content);
       await _writeFile(content, setup: setup);
-      return _stamped(changed: changed, isCheck: isCheck);
+      return _stamped(
+        changed: changed,
+        isCheck: isCheck,
+      ).refreshDirectRulesCount();
     }
     if (validate) {
       final message = await clashCore.validateConfig(
@@ -619,7 +647,10 @@ extension ProfileExtension on Profile {
     }
     final changed = profileContentChanged(await _existingContent(), content);
     await _writeFile(content);
-    return _stamped(changed: changed, isCheck: isCheck);
+    return _stamped(
+      changed: changed,
+      isCheck: isCheck,
+    ).refreshDirectRulesCount();
   }
 
   Future<Profile> saveFileWithString(
@@ -648,7 +679,10 @@ extension ProfileExtension on Profile {
     if (setup != null) {
       final changed = profileContentChanged(await _existingContent(), content);
       await _writeFile(content, setup: setup);
-      return _stamped(changed: changed, isCheck: isCheck);
+      return _stamped(
+        changed: changed,
+        isCheck: isCheck,
+      ).refreshDirectRulesCount();
     }
     final message = await clashCore.validateConfig(
       content,
@@ -672,7 +706,10 @@ extension ProfileExtension on Profile {
     }
     final changed = profileContentChanged(await _existingContent(), content);
     await _writeFile(content);
-    return _stamped(changed: changed, isCheck: isCheck);
+    return _stamped(
+      changed: changed,
+      isCheck: isCheck,
+    ).refreshDirectRulesCount();
   }
 
   Future<void> _import(
@@ -768,7 +805,9 @@ extension ProfileExtension on Profile {
         previousContent,
         await _existingContent() ?? '',
       );
-      return profile._stamped(changed: changed, isCheck: true);
+      return await profile
+          ._stamped(changed: changed, isCheck: true)
+          .refreshDirectRulesCount();
     } finally {
       await _deleteStaging(downloadPath);
     }

@@ -3,22 +3,38 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'path.dart';
+import 'provider_cache_sweep.dart';
 
-/// Storage composition audit + caps (user ruling 2026-12-22:
-/// 894MB total, data 772MB, cache 67MB — every category sized,
-/// capped, auto-cleaned, visible and clearable in settings).
+/// Storage composition audit + caps (user rulings 2026-12-22
+/// and 2026-12-26: 753MB total, data 555MB — the audit must
+/// account for every byte the system reports, and clearing
+/// must visibly move the data number, not only the cache).
 ///
-/// Caps: icon caches 32MiB total (LRU by mtime), temp files
-/// older than 7 days deleted, runtime logs already capped at
-/// 32MiB/day x 3 days by RuntimeLogStore. Geo/profile/backup
-/// data is user data: sized and shown, never auto-deleted.
+/// The audit walks the whole home directory top level and
+/// classifies every entry; anything unclassified lands in
+/// 'other', so the category total always reconciles with
+/// the directory total. Logs live in event_logs (the old
+/// audit read a nonexistent logs/ and always showed 0).
+///
+/// Caps (combined35): icon cache 16MiB, site icons 8MiB,
+/// event logs 16MiB total, provider cache 32MiB shared
+/// (provider sweep),
+/// runtime/event daily caps in their stores. Retired
+/// backup snapshots (.backup-recovery.retired-*) are
+/// committed redundant copies and are swept at startup;
+/// live recovery snapshots are only sized ('snapshots')
+/// and cleared on explicit user tap, never automatically.
+/// Profiles/scripts/geo/config are user data: sized and
+/// shown, never auto-deleted.
 class StorageCategory {
   final String key;
   final int bytes;
   const StorageCategory(this.key, this.bytes);
 }
 
-const int iconCacheCapBytes = 32 * 1024 * 1024;
+const int iconCacheCapBytes = 16 * 1024 * 1024;
+const int siteIconCapBytes = 8 * 1024 * 1024;
+const int eventLogCapBytes = 16 * 1024 * 1024;
 
 Future<int> _dirBytes(Directory dir) async {
   var total = 0;
@@ -38,99 +54,289 @@ Future<int> _dirBytes(Directory dir) async {
   return total;
 }
 
+Future<int> _entryBytes(FileSystemEntity e) async {
+  if (e is File) {
+    try {
+      return await e.length();
+    } on Object {
+      return 0;
+    }
+  }
+  if (e is Directory) return _dirBytes(e);
+  return 0;
+}
+
+bool _isGeoFile(String name) {
+  final n = name.toLowerCase();
+  return n.contains('geo') ||
+      n.endsWith('.metadb') ||
+      n.endsWith('.mmdb') ||
+      n.endsWith('.mrs') ||
+      n.endsWith('.dat') ||
+      n.endsWith('.7z') ||
+      n == 'amcity.bin' ||
+      n == 'cache.db' ||
+      n == 'delay.db';
+}
+
+bool _isSnapshotName(String name) =>
+    name.startsWith('.backup-recovery') ||
+    name.startsWith('.backup-snapshot-') ||
+    name.startsWith('.profile-restore-');
+
 Future<List<StorageCategory>> storageAudit() async {
   final home = await appPath.homeDirPath;
   final temp = await appPath.tempPath;
-  Future<int> sub(String base, String name) =>
-      _dirBytes(Directory(p.join(base, name)));
-  final profilesDir = Directory(p.join(home, 'profiles'));
-  final providersBytes = await sub(profilesDir.path, 'providers');
-  final results = <StorageCategory>[
-    StorageCategory('logs', await sub(home, 'logs')),
-    // Profile yamls only; downloaded provider/rule files are
-    // their own line (2026-12-22: 66.9MB lumped here looked
-    // abnormal until split — it is provider cache).
-    StorageCategory('profiles', await _dirBytes(profilesDir) - providersBytes),
-    StorageCategory('providers', providersBytes),
-    StorageCategory('scripts', await sub(home, 'scripts')),
-    StorageCategory(
-      'iconCache',
-      await sub(temp, 'icon_raw_cache') + await sub(temp, 'resized_icons'),
-    ),
-    StorageCategory('temp', await _dirBytes(Directory(temp))),
-  ];
-  // Geo / rule data files live directly in home.
-  var geo = 0;
+  final totals = <String, int>{
+    'logs': 0,
+    'profiles': 0,
+    'providers': 0,
+    'scripts': 0,
+    'geo': 0,
+    'iconCache': 0,
+    'snapshots': 0,
+    'other': 0,
+    'temp': 0,
+  };
+  void add(String key, int bytes) => totals[key] = totals[key]! + bytes;
+
   try {
     await for (final e in Directory(home).list(followLinks: false)) {
-      if (e is File) {
-        final name = p.basename(e.path).toLowerCase();
-        if (name.contains('geo') ||
-            name.endsWith('.metadb') ||
-            name.endsWith('.mrs') ||
-            name.endsWith('.dat') ||
-            name == 'cache.db') {
-          geo += await e.length();
-        }
+      final name = p.basename(e.path);
+      switch (name) {
+        case 'event_logs':
+        case 'logs':
+          add('logs', await _entryBytes(e));
+        case 'profiles':
+          if (e is Directory) {
+            final providers = await _dirBytes(
+              Directory(p.join(e.path, 'providers')),
+            );
+            add('providers', providers);
+            add('profiles', await _dirBytes(e) - providers);
+          } else {
+            add('profiles', await _entryBytes(e));
+          }
+        case 'scripts':
+          add('scripts', await _entryBytes(e));
+        case 'ruleset':
+        case 'rules':
+        case 'ui':
+          add('geo', await _entryBytes(e));
+        case 'site_icons':
+          add('iconCache', await _entryBytes(e));
+        default:
+          if (_isSnapshotName(name)) {
+            add('snapshots', await _entryBytes(e));
+          } else if (e is File && _isGeoFile(name)) {
+            add('geo', await _entryBytes(e));
+          } else {
+            add('other', await _entryBytes(e));
+          }
       }
     }
   } on Object {
     // Shown as measured so far.
   }
-  results.add(StorageCategory('geo', geo));
-  results.sort((a, b) => b.bytes.compareTo(a.bytes));
+
+  // Temp side: icon caches are part of temp; count them
+  // once under iconCache and the remainder under temp so
+  // the total never double-counts.
+  var tempTotal = 0;
+  var tempIcons = 0;
+  try {
+    await for (final e in Directory(temp).list(followLinks: false)) {
+      final bytes = await _entryBytes(e);
+      tempTotal += bytes;
+      final name = p.basename(e.path);
+      if (name == 'icon_raw_cache' || name == 'resized_icons') {
+        tempIcons += bytes;
+      }
+    }
+  } on Object {
+    // Shown as measured so far.
+  }
+  add('iconCache', tempIcons);
+  add('temp', tempTotal - tempIcons);
+
+  final results = [
+    for (final entry in totals.entries)
+      if (entry.value > 0) StorageCategory(entry.key, entry.value),
+  ]..sort((a, b) => b.bytes.compareTo(a.bytes));
   return results;
 }
 
-/// Prune icon caches to [iconCacheCapBytes] (oldest first) and
-/// delete temp files older than 7 days. Safe to run at startup
-/// in the background; never touches profiles/geo/backups.
-Future<void> pruneStorageCaches() async {
-  final temp = await appPath.tempPath;
-  final files = <File>[];
+/// LRU-prune [dirs] to [capBytes] total, oldest first.
+Future<void> _pruneDirsToCap(List<Directory> dirs, int capBytes) async {
+  final stats = <(File, DateTime, int)>[];
   var total = 0;
-  for (final name in ['icon_raw_cache', 'resized_icons']) {
-    final dir = Directory(p.join(temp, name));
+  for (final dir in dirs) {
     try {
       await for (final e in dir.list(recursive: true, followLinks: false)) {
         if (e is File) {
-          files.add(e);
-          total += await e.length();
+          try {
+            final st = await e.stat();
+            stats.add((e, st.modified, st.size));
+            total += st.size;
+          } on Object {
+            continue;
+          }
         }
       }
     } on Object {
       continue;
     }
   }
-  if (total > iconCacheCapBytes) {
-    final stats = <(File, DateTime, int)>[];
-    for (final f in files) {
-      try {
-        final st = await f.stat();
-        stats.add((f, st.modified, st.size));
-      } on Object {
-        continue;
-      }
-    }
-    stats.sort((a, b) => a.$2.compareTo(b.$2));
-    for (final (f, _, size) in stats) {
-      if (total <= iconCacheCapBytes) break;
-      try {
-        await f.delete();
-        total -= size;
-      } on Object {
-        continue;
-      }
+  if (total <= capBytes) return;
+  stats.sort((a, b) => a.$2.compareTo(b.$2));
+  for (final (f, _, size) in stats) {
+    if (total <= capBytes) break;
+    try {
+      await f.delete();
+      total -= size;
+    } on Object {
+      continue;
     }
   }
+}
+
+Future<void> _deleteEntry(FileSystemEntity e) async {
+  try {
+    await e.delete(recursive: e is Directory);
+  } on Object {
+    // Best-effort.
+  }
+}
+
+/// Startup/background prune: icon + site-icon caps, event
+/// log total cap, retired backup snapshots, orphaned home
+/// background copies, temp files older than 7 days and
+/// stale update packages. Never touches
+/// profiles/scripts/geo/config/live snapshots.
+Future<void> pruneStorageCaches() async {
+  final home = await appPath.homeDirPath;
+  final temp = await appPath.tempPath;
+  // resized_icons is a legacy double-store: nothing writes it
+  // any more (icons render from icon_raw_cache with ResizeImage).
+  await _deleteEntry(Directory(p.join(temp, 'resized_icons')));
+  await _pruneDirsToCap([
+    Directory(p.join(temp, 'icon_raw_cache')),
+  ], iconCacheCapBytes);
+  await _pruneDirsToCap([
+    Directory(p.join(home, 'site_icons')),
+  ], siteIconCapBytes);
+  await _pruneDirsToCap([
+    Directory(p.join(home, 'event_logs')),
+  ], eventLogCapBytes);
+
   final cutoff = DateTime.now().subtract(const Duration(days: 7));
+  final dayAgo = DateTime.now().subtract(const Duration(days: 1));
+  try {
+    final entries = await Directory(home).list(followLinks: false).toList();
+    DateTime? newestBackground;
+    for (final e in entries) {
+      if (e is File && p.basename(e.path).startsWith('home_background_')) {
+        try {
+          final m = (await e.stat()).modified;
+          if (newestBackground == null || m.isAfter(newestBackground)) {
+            newestBackground = m;
+          }
+        } on Object {
+          continue;
+        }
+      }
+    }
+    for (final e in entries) {
+      final name = p.basename(e.path);
+      if (name.startsWith('.backup-recovery.retired-')) {
+        await _deleteEntry(e);
+      } else if (name.startsWith('home_background_') && e is File) {
+        // Keep only the newest copy (the live background);
+        // re-pick orphans are full-size photos.
+        try {
+          final m = (await e.stat()).modified;
+          if (newestBackground != null && m.isBefore(newestBackground)) {
+            await _deleteEntry(e);
+          }
+        } on Object {
+          continue;
+        }
+      } else if (e is File &&
+          (name == 'GeoIP.dat' ||
+              name.endsWith('.old-source') ||
+              (name.startsWith('config.json.bak-')))) {
+        // combined35 legacy duplicates: GeoIP.dat is only read
+        // in geodata-mode, which the managed config keeps off
+        // (the core re-downloads it if ever enabled);
+        // *.old-source and dated config backups are superseded
+        // copies. config.json.bak (the live fallback) stays.
+        await _deleteEntry(e);
+      } else if ((name.startsWith('.backup-snapshot-') ||
+              name.startsWith('.profile-restore-')) &&
+          e is Directory) {
+        // Orphaned import transactions: the live journal is
+        // .backup-recovery; a snapshot/restore dir older than
+        // a day belongs to a killed import and only duplicates
+        // profiles/scripts.
+        try {
+          if ((await e.stat()).modified.isBefore(dayAgo)) {
+            await _deleteEntry(e);
+          }
+        } on Object {
+          continue;
+        }
+      } else if (e is File &&
+          name.startsWith('config.json.') &&
+          name.endsWith('.tmp')) {
+        try {
+          if ((await e.stat()).modified.isBefore(dayAgo)) {
+            await _deleteEntry(e);
+          }
+        } on Object {
+          continue;
+        }
+      }
+    }
+
+    // Relay hand-off files (scripted config / plaintext
+    // profile materializations) live for one core call; an
+    // hour-old one is crash residue.
+    try {
+      final hourAgo = DateTime.now().subtract(const Duration(hours: 1));
+      await for (final e in Directory(
+        p.join(home, 'relay'),
+      ).list(followLinks: false)) {
+        if (e is File) {
+          try {
+            if ((await e.stat()).modified.isBefore(hourAgo)) {
+              await e.delete();
+            }
+          } on Object {
+            continue;
+          }
+        }
+      }
+    } on Object {
+      // Best-effort.
+    }
+  } on Object {
+    // Best-effort.
+  }
+
   try {
     await for (final e in Directory(
       temp,
     ).list(recursive: true, followLinks: false)) {
       if (e is File) {
         try {
-          if ((await e.stat()).modified.isBefore(cutoff)) {
+          final name = p.basename(e.path).toLowerCase();
+          final modified = (await e.stat()).modified;
+          // A downloaded update package is dead weight an
+          // hour after download (installed or abandoned);
+          // it is the single largest temp file (~75MB).
+          final hourAgo = DateTime.now().subtract(const Duration(hours: 1));
+          if (modified.isBefore(cutoff) ||
+              (name.endsWith('.apk') && modified.isBefore(hourAgo))) {
             await e.delete();
           }
         } on Object {
@@ -145,22 +351,30 @@ Future<void> pruneStorageCaches() async {
 
 Future<void> clearIconCaches() async {
   final temp = await appPath.tempPath;
-  for (final name in ['icon_raw_cache', 'resized_icons']) {
-    try {
-      await Directory(p.join(temp, name)).delete(recursive: true);
-    } on Object {
-      continue;
-    }
+  final home = await appPath.homeDirPath;
+  for (final dir in [
+    Directory(p.join(temp, 'icon_raw_cache')),
+    Directory(p.join(temp, 'resized_icons')),
+    Directory(p.join(home, 'site_icons')),
+  ]) {
+    await _deleteEntry(dir);
   }
 }
 
-/// Explicit clear-cache action: icon caches plus temp files
-/// not touched in the last hour (in-use temp stays). The
-/// startup prune keeps its gentler 7-day rule; a user tap
-/// must visibly free space (2026-12-22: tap did nothing
-/// visible because only the icon cache was cleared).
-Future<void> clearTempCaches() async {
+/// Explicit clear-cache action. Clears everything
+/// regenerable on both sides so the data number moves:
+/// icon/site-icon caches, temp (not touched in the last
+/// hour), event logs except today's, relay config caches,
+/// and recovery-snapshot leftovers (the user tapped clear
+/// in the storage dialog where their size is shown).
+/// Profiles/scripts/geo/config stay.
+Future<void> clearTempCaches({String? currentProfileId}) async {
+  // combined36: the clear action must also fold/collect/cap
+  // the provider cache — it is the largest data-side term and
+  // the button previously never touched it.
+  await sweepStaleProviderCacheInAppData(currentProfileId: currentProfileId);
   final temp = await appPath.tempPath;
+  final home = await appPath.homeDirPath;
   final cutoff = DateTime.now().subtract(const Duration(hours: 1));
   try {
     await for (final e in Directory(
@@ -174,6 +388,50 @@ Future<void> clearTempCaches() async {
         } on Object {
           continue;
         }
+      }
+    }
+  } on Object {
+    // Best-effort.
+  }
+
+  // Event logs: keep today's files, drop retained history.
+  final today = DateTime.now();
+  bool isToday(DateTime d) =>
+      d.year == today.year && d.month == today.month && d.day == today.day;
+  try {
+    await for (final e in Directory(
+      p.join(home, 'event_logs'),
+    ).list(recursive: true, followLinks: false)) {
+      if (e is File) {
+        try {
+          if (!isToday((await e.stat()).modified)) await e.delete();
+        } on Object {
+          continue;
+        }
+      }
+    }
+  } on Object {
+    // Best-effort.
+  }
+
+  // Relay script-config caches regenerate on next setup.
+  try {
+    await for (final e in Directory(
+      p.join(home, 'relay'),
+    ).list(followLinks: false)) {
+      if (e is File && p.basename(e.path).startsWith('cache-')) {
+        await _deleteEntry(e);
+      }
+    }
+  } on Object {
+    // Best-effort.
+  }
+
+  // Recovery-snapshot leftovers.
+  try {
+    await for (final e in Directory(home).list(followLinks: false)) {
+      if (_isSnapshotName(p.basename(e.path))) {
+        await _deleteEntry(e);
       }
     }
   } on Object {
