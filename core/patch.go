@@ -4609,6 +4609,14 @@ var chinaRuleSetBundlePaths = map[string]string{
 	"private":        "geo/geosite/private.mrs",
 	"private_ip":     "geo/geoip/private.mrs",
 	"cn_ip":          "geo/geoip/cn.mrs",
+	// Converter skeleton's China service sets (2026-12-26
+	// count audit: these four were the only retargets on a
+	// converter profile — China traffic wearing a service
+	// name, direct by design, not a leak).
+	"games_cn":     "geo/geosite/category-games@cn.mrs",
+	"nvidia_cn":    "geo/geosite/nvidia@cn.mrs",
+	"apple_cn":     "geo/geosite/apple@cn.mrs",
+	"microsoft_cn": "geo/geosite/microsoft@cn.mrs",
 }
 
 // seededChinaRuleSet reports whether the named rule provider in

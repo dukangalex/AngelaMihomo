@@ -76,3 +76,36 @@ func TestValidateConfigReportBadProfile(t *testing.T) {
 		t.Fatal("bad profile must report a message, not a silent pass")
 	}
 }
+
+// 2026-12-26 count audit: a converter-skeleton profile must
+// report zero retargets. Its only direct-bound rules are the
+// China/private exception sets; the four China service sets
+// (games/nvidia/apple/microsoft @cn) were missing from the
+// seeded catalogue and counted as leaks.
+func TestConverterChinaServiceSetsNotRetargeted(t *testing.T) {
+	profile := `
+proxies:
+  - {name: NodeA, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-256-gcm, password: x}
+  - {name: CnDirect, type: direct}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+  - {name: DirectGroup, type: select, proxies: [CnDirect]}
+rule-providers:
+  games_cn: {type: http, behavior: domain, format: mrs, url: https://example.com/g.mrs, path: ./ruleset/g.mrs, path-in-bundle: geo/geosite/category-games@cn.mrs}
+  apple_cn: {type: http, behavior: domain, format: mrs, url: https://example.com/a.mrs, path: ./ruleset/a.mrs, path-in-bundle: geo/geosite/apple@cn.mrs}
+  forged_cn: {type: http, behavior: domain, format: mrs, url: https://example.com/f.mrs, path: ./ruleset/f.mrs, path-in-bundle: geo/geosite/apple@cn.mrs}
+rules:
+  - RULE-SET,games_cn,DirectGroup
+  - RULE-SET,apple_cn,DirectGroup
+  - RULE-SET,forged_cn,DirectGroup
+  - MATCH,Main
+`
+	raw := parsePatchProfile(t, profile)
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.directRulesRetargeted != 1 {
+		t.Fatalf("count = %d, want 1 (only the forged-name set)", report.directRulesRetargeted)
+	}
+}
