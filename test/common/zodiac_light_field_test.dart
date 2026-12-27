@@ -114,5 +114,42 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    // 2026-12-27 (user circled it on five pages): the glow
+    // spots fell off as a vertical light band at the same x
+    // on every page. The backdrop must paint no radial
+    // gradient at all — vertical background gradient only,
+    // horizontally uniform.
+    testWidgets('backdrop paints no radial glow band', (tester) async {
+      final def = zodiacThemes.first;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentPageLabelProvider.overrideWith(() => _FixedPageLabel()),
+          ],
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: def.dark.toColorScheme(Brightness.dark),
+              extensions: [ZodiacThemeExtension.of(def, Brightness.dark)],
+            ),
+            home: const ZodiacBackdrop(),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (final box in tester.widgetList<DecoratedBox>(
+        find.byType(DecoratedBox),
+      )) {
+        final decoration = box.decoration;
+        if (decoration is BoxDecoration) {
+          expect(
+            decoration.gradient,
+            isNot(isA<RadialGradient>()),
+            reason: 'radial glow = vertical band on every page',
+          );
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 }

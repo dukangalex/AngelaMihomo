@@ -883,153 +883,150 @@ class AppSidebarContainer extends ConsumerWidget {
       );
     }
 
-    final washColor = context.colorScheme.surfaceContainer;
     return _SidebarOverlay(
-      child: _WashBackground(
-        washColor: washColor,
-        child: Material(
-          color: Colors.transparent,
-          child: _SidebarExpandScope(
-            collapsed: isCollapsed,
-            builder: (context, expandT) => Stack(
-              children: [
-                Row(
-                  children: [
-                    RepaintBoundary(
-                      child: Stack(
-                        alignment: Alignment.topRight,
-                        children: [
-                          _buildBackground(
-                            context: context,
-                            expandT: expandT,
-                            expandedWidth: expandedWidth,
-                            leftInset: leftInset,
-                            child: SafeArea(
-                              left: true,
-                              top: needSafeArea,
-                              right: false,
-                              bottom: needSafeArea,
-                              child: Column(
-                                children: [
-                                  SizedBox(height: _headerHeight),
-                                  Expanded(
-                                    child: ScrollConfiguration(
-                                      behavior: HiddenBarScrollBehavior(),
-                                      child: CallbackShortcuts(
-                                        bindings: <ShortcutActivator, VoidCallback>{
-                                          const SingleActivator(
-                                            LogicalKeyboardKey.arrowUp,
-                                          ): () {
-                                            if (currentIndex > 0) {
-                                              globalState.appController.toPage(
-                                                navigationItems[currentIndex -
-                                                        1]
-                                                    .label,
-                                              );
-                                            }
-                                          },
-                                          const SingleActivator(
-                                            LogicalKeyboardKey.arrowDown,
-                                          ): () {
-                                            if (currentIndex <
-                                                navigationItems.length - 1) {
-                                              globalState.appController.toPage(
-                                                navigationItems[currentIndex +
-                                                        1]
-                                                    .label,
-                                              );
-                                            }
-                                          },
-                                          const SingleActivator(
-                                            LogicalKeyboardKey.select,
-                                          ): () {},
-                                          const SingleActivator(
-                                            LogicalKeyboardKey.enter,
-                                          ): () {},
+      // 2026-12-27: no radial shell wash — its left-edge light
+      // fell off as a vertical band on every page (user circled
+      // it on five pages). The zodiac backdrop gradient alone
+      // is the window background, horizontally uniform.
+      child: Material(
+        color: Colors.transparent,
+        child: _SidebarExpandScope(
+          collapsed: isCollapsed,
+          builder: (context, expandT) => Stack(
+            children: [
+              Row(
+                children: [
+                  RepaintBoundary(
+                    child: Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        _buildBackground(
+                          context: context,
+                          expandT: expandT,
+                          expandedWidth: expandedWidth,
+                          leftInset: leftInset,
+                          child: SafeArea(
+                            left: true,
+                            top: needSafeArea,
+                            right: false,
+                            bottom: needSafeArea,
+                            child: Column(
+                              children: [
+                                SizedBox(height: _headerHeight),
+                                Expanded(
+                                  child: ScrollConfiguration(
+                                    behavior: HiddenBarScrollBehavior(),
+                                    child: CallbackShortcuts(
+                                      bindings: <ShortcutActivator, VoidCallback>{
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.arrowUp,
+                                        ): () {
+                                          if (currentIndex > 0) {
+                                            globalState.appController.toPage(
+                                              navigationItems[currentIndex - 1]
+                                                  .label,
+                                            );
+                                          }
                                         },
-                                        child: Focus(
-                                          autofocus: true,
-                                          child: ListView.separated(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal:
-                                                  StarRailSpace.navInset,
-                                              vertical: StarRailSpace.xs,
-                                            ),
-                                            itemCount: hasBottomItem
-                                                ? navigationItems.length - 1
-                                                : navigationItems.length,
-                                            separatorBuilder: (_, _) =>
-                                                const SizedBox(
-                                                  height:
-                                                      StarRailSpace.navItemGap,
-                                                ),
-                                            itemBuilder: (_, index) =>
-                                                buildItem(index),
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.arrowDown,
+                                        ): () {
+                                          if (currentIndex <
+                                              navigationItems.length - 1) {
+                                            globalState.appController.toPage(
+                                              navigationItems[currentIndex + 1]
+                                                  .label,
+                                            );
+                                          }
+                                        },
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.select,
+                                        ): () {},
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.enter,
+                                        ): () {},
+                                      },
+                                      child: Focus(
+                                        autofocus: true,
+                                        child: ListView.separated(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: StarRailSpace.navInset,
+                                            vertical: StarRailSpace.xs,
                                           ),
+                                          itemCount: hasBottomItem
+                                              ? navigationItems.length - 1
+                                              : navigationItems.length,
+                                          separatorBuilder: (_, _) =>
+                                              const SizedBox(
+                                                height:
+                                                    StarRailSpace.navItemGap,
+                                              ),
+                                          itemBuilder: (_, index) =>
+                                              buildItem(index),
                                         ),
                                       ),
                                     ),
                                   ),
-                                  if (hasBottomItem)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: StarRailSpace.navInset,
-                                        vertical: StarRailSpace.xs,
-                                      ),
-                                      child: buildItem(
-                                        navigationItems.length - 1,
-                                      ),
+                                ),
+                                if (hasBottomItem)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: StarRailSpace.navInset,
+                                      vertical: StarRailSpace.xs,
                                     ),
-                                  const SizedBox(height: StarRailSpace.sm),
-                                ],
-                              ),
+                                    child: buildItem(
+                                      navigationItems.length - 1,
+                                    ),
+                                  ),
+                                const SizedBox(height: StarRailSpace.sm),
+                              ],
                             ),
                           ),
-                          _buildLoading(
-                            isCollapsed: isCollapsed,
-                            needSafeArea: needSafeArea,
-                          ),
-                        ],
-                      ),
+                        ),
+                        _buildLoading(
+                          isCollapsed: isCollapsed,
+                          needSafeArea: needSafeArea,
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      flex: 1,
-                      child: RepaintBoundary(
-                        child: ClipRect(
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            removeLeft: true,
-                            removeTop: system.isMacOS,
-                            child: child,
-                          ),
+                  ),
+                  Expanded(
+                    flex: 1,
+                    child: RepaintBoundary(
+                      child: ClipRect(
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeLeft: true,
+                          removeTop: system.isMacOS,
+                          child: child,
                         ),
                       ),
                     ),
-                  ],
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  width: expandedWidth + leftInset,
-                  height:
-                      _headerHeight +
-                      (needSafeArea ? MediaQuery.paddingOf(context).top : 0),
-                  child: RepaintBoundary(
-                    child: SafeArea(
-                      left: true,
-                      top: needSafeArea,
-                      right: false,
-                      bottom: false,
-                      child: _buildHeader(
-                        context,
-                        onToggle: onToggle,
-                        expandT: expandT,
-                      ),
+                  ),
+                ],
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                width: expandedWidth + leftInset,
+                height:
+                    _headerHeight +
+                    (needSafeArea ? MediaQuery.paddingOf(context).top : 0),
+                child: RepaintBoundary(
+                  child: SafeArea(
+                    left: true,
+                    top: needSafeArea,
+                    right: false,
+                    bottom: false,
+                    child: _buildHeader(
+                      context,
+                      onToggle: onToggle,
+                      expandT: expandT,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1333,44 +1330,6 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
         onEnter: (_) => _handleEnter(),
         onExit: (_) => _handleExit(),
         child: Listener(onPointerDown: (_) => _hide(), child: widget.child),
-      ),
-    );
-  }
-}
-
-class _WashBackground extends StatelessWidget {
-  final Color washColor;
-  final Widget child;
-
-  const _WashBackground({required this.washColor, required this.child});
-
-  Decoration _wash(Alignment center, double radius) {
-    return BoxDecoration(
-      gradient: RadialGradient(
-        center: center,
-        radius: radius,
-        stops: const [0, 0.25, 0.5, 0.75, 1],
-        colors: [
-          for (final alpha in const [1.0, 0.8, 0.45, 0.14, 0.0])
-            washColor.withValues(alpha: alpha),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // The zodiac backdrop at the app root is the single window
-    // background (T123). This shell wash used to lay an opaque
-    // ColoredBox over it, which is why desktop main pages rendered
-    // flat while pushed pages (carrying their own backdrop) showed
-    // the theme (T173). Only the radial light washes remain; they
-    // fade to full transparency and never hide the backdrop.
-    return DecoratedBox(
-      decoration: _wash(const Alignment(-1, -1), 1.2),
-      child: DecoratedBox(
-        decoration: _wash(const Alignment(-1, 1.1), 1),
-        child: child,
       ),
     );
   }
