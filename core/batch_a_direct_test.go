@@ -258,3 +258,51 @@ rules:
 		t.Errorf("bundle-seeded cn set lost its DIRECT exception: %v", raw.Rule)
 	}
 }
+
+// 2026-12-27 user ruling: the direct criteria must not rest on
+// names. A provider renamed arbitrarily but seeded from a China
+// bundle entry is exempt by content source; a provider wearing
+// a China-sounding name (ChinaDomain/direct/cn) with unverifiable
+// content is not. The count stops at the terminal MATCH.
+func TestDirectCriteriaNotNameBased(t *testing.T) {
+	raw := &config.RawConfig{RuleProvider: map[string]map[string]any{
+		"whatever-name": {"type": "file", "behavior": "domain", "format": "mrs", "path": "./ruleset/x.mrs", "path-in-bundle": "geo/geosite/geolocation-cn.mrs"},
+		"ChinaDomain":   {"type": "http", "behavior": "domain", "format": "text", "url": "https://example.com/china.txt"},
+		"direct":        {"type": "http", "behavior": "domain", "format": "text", "url": "https://example.com/direct.txt"},
+	}}
+	if !isDirectExceptionRule(parseRule("RULE-SET,whatever-name,DIRECT"), raw) {
+		t.Errorf("renamed bundle-seeded China set must be exempt by content source")
+	}
+	for _, rule := range []string{"RULE-SET,ChinaDomain,DIRECT", "RULE-SET,direct,DIRECT"} {
+		if isDirectExceptionRule(parseRule(rule), raw) {
+			t.Errorf("China-sounding name %q exempted without verifiable content", rule)
+		}
+	}
+}
+
+func TestDirectCountStopsAtTerminalMatch(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: NodeA, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - MATCH,Main
+  - DOMAIN-SUFFIX,example.org,DIRECT
+  - DOMAIN-SUFFIX,example.net,DIRECT
+`)
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report == nil || report.directRulesRetargeted != 1 {
+		t.Fatalf("retargeted count = %v, want 1 (rules behind MATCH are unreachable)", report)
+	}
+	// Unreachable rules are still rewritten, just not counted.
+	for _, rule := range raw.Rule {
+		if strings.Contains(rule, "example.") && strings.HasSuffix(rule, ",DIRECT") {
+			t.Errorf("direct rule survived rewrite: %q", rule)
+		}
+	}
+}

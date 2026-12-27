@@ -4250,10 +4250,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Fixed {count} rules that sent foreign traffic direct — now via proxy`
+  /// `{count} direct rules now go via proxy; China traffic still goes direct`
   String directRulesRetargeted(Object count) {
     return Intl.message(
-      'Fixed $count rules that sent foreign traffic direct — now via proxy',
+      '$count direct rules now go via proxy; China traffic still goes direct',
       name: 'directRulesRetargeted',
       desc: '',
       args: [count],

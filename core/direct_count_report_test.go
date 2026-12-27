@@ -105,7 +105,11 @@ rules:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.directRulesRetargeted != 1 {
-		t.Fatalf("count = %d, want 1 (only the forged-name set)", report.directRulesRetargeted)
+	// 2026-12-27: criteria rest on content source, not names —
+	// forged_cn is seeded from the genuine apple@cn bundle
+	// entry, so its content is the China set whatever it is
+	// called, and it is exempt too.
+	if report.directRulesRetargeted != 0 {
+		t.Fatalf("count = %d, want 0 (all three seeded from China bundle entries)", report.directRulesRetargeted)
 	}
 }

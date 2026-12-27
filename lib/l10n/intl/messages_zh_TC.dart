@@ -56,7 +56,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "確定刪除目前的 ${label} 嗎？";
 
-  static String m17(count) => "已修正 ${count} 條會讓國外流量直連的規則，改走代理";
+  static String m17(count) => "已將 ${count} 條直連規則改走代理，中國流量仍直連";
 
   static String m18(reason) => "Fake-IP · ${reason}：將返回真實 IP";
 

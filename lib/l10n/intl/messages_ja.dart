@@ -58,7 +58,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "選択した ${label} を削除しますか？";
 
   static String m17(count) =>
-      "国外トラフィックを直接接続させていたルール ${count} 件を修正し、プロキシ経由にしました";
+      "直接接続ルール ${count} 件をプロキシ経由にしました。中国向けトラフィックは直接接続のままです";
 
   static String m18(reason) => "Fake-IP · ${reason}：実 IP を返します";
 

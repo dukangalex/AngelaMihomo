@@ -59,7 +59,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "Удалить текущий ${label}?";
 
   static String m17(count) =>
-      "Исправлено правил, отправлявших зарубежный трафик напрямую: ${count} — теперь через прокси";
+      "Правил прямого подключения перенаправлено через прокси: ${count}; трафик Китая по-прежнему идёт напрямую";
 
   static String m18(reason) =>
       "Fake-IP · ${reason}: будет возвращён реальный IP";
