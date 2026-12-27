@@ -1106,7 +1106,7 @@ _PanelLayout _phoneLayout(
     // the panel stands only ~4 taller and the
     // one-screen account holds.
     1 => (
-      heroH: 164.0,
+      heroH: 170.0,
       subH: 142.0,
       groupH: 49.0,
       nodeH: 45.0,
@@ -1114,7 +1114,7 @@ _PanelLayout _phoneLayout(
       themeH: 108.0,
     ),
     2 => (
-      heroH: 158.0,
+      heroH: 164.0,
       subH: 136.0,
       groupH: 47.0,
       nodeH: 43.0,
@@ -1122,7 +1122,7 @@ _PanelLayout _phoneLayout(
       themeH: 104.0,
     ),
     _ => (
-      heroH: 172.0,
+      heroH: 178.0,
       subH: 150.0,
       groupH: 52.0,
       nodeH: 48.0,
@@ -1195,8 +1195,15 @@ _PanelLayout _phoneLayout(
   const rBlock = 20.0;
   const knobH = 10.5;
   const kwCap = 23.0;
-  // T623: inter-module air 8 -> 11 (funded by the
-  // subscription zone's give-back above).
+  // Margin rhythm (2026-12-26, user: 边距是否一致):
+  // one 18-unit content line inside every wide
+  // card (hero, switch pair, mode cabin,
+  // subscription chain, theme), 8-unit top/bottom
+  // insets on the start and subscription cards,
+  // inter-card air 9 against the tile gutter's 8.
+  // The six small cards keep 12: at 14 their long
+  // footnotes wrap and the tile scales down
+  // (bench-proven), breaking title alignment.
   // Fullness stretch (2026-12-22, lower quarter blank
   // on a tall phone): when the fit is width-bound the
   // solver hands the surplus height here and every
@@ -1218,7 +1225,7 @@ _PanelLayout _phoneLayout(
   }
   final tileExtra = extra * 0.30;
   final themeExtra = extra * 0.20;
-  final rowGap = 11 * gapScale + extra * 0.04 / 3;
+  final rowGap = 9 * gapScale + extra * 0.04 / 3;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1300,9 +1307,9 @@ _PanelLayout _phoneLayout(
     ),
   );
   final cabinRect = Rect.fromLTWH(
-    marginX + 12,
+    marginX + 18,
     hubTop + hubH - cabinH - 8,
-    innerW - 24,
+    innerW - 36,
     cabinH,
   );
   shells.add(
@@ -1383,7 +1390,7 @@ _PanelLayout _phoneLayout(
   const tileGap = 8.0;
   final rowH = step.tileH - 12; // 48 / 45 / 42
   final baseBandH = 6 * rowH + 5 * tileGap;
-  final sixH = baseBandH - 11 * gapScale - step.themeH + tileExtra;
+  final sixH = baseBandH - 9 * gapScale - step.themeH + tileExtra;
   final bandH = sixH + rowGap + step.themeH + themeExtra;
   // User ruling 2026-12-17 late: six cards as 3 columns x 2 rows
   // of horizontal cards, replacing the six vertical cards.
@@ -4825,8 +4832,13 @@ class _PieceContent extends StatelessWidget {
                     SizedBox(height: u(24)),
                     Row(
                       children: [
-                        ink.iconWidget(Icons.schedule, 40, ink.aux),
-                        SizedBox(width: u(14)),
+                        SizedBox(
+                          width: u(44),
+                          child: Center(
+                            child: ink.iconWidget(Icons.schedule, 40, ink.aux),
+                          ),
+                        ),
+                        SizedBox(width: u(18)),
                         SizedBox(width: u(282), child: _durationFit(66)),
                       ],
                     ),
@@ -4871,7 +4883,8 @@ class _PieceContent extends StatelessWidget {
     final well = stack
         ? (size.height - 16).clamp(96.0, 118.0)
         : (tall ? 84.0 : 78.0);
-    final avail = size.height - 36; // above the switch row
+    final avail =
+        size.height - 42; // above the switch row, under the 8 top margin
     final f = stack ? (avail / 92).clamp(0.82, 1.12) : 1.0;
     final rhythm = stack ? 12 * f + math.max(0.0, avail - 92 * f) : 6.0;
     return _net(
@@ -4884,7 +4897,7 @@ class _PieceContent extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: u(stack ? 2 : 0)),
+                padding: EdgeInsets.only(top: u(stack ? 8 : 0)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4934,12 +4947,17 @@ class _PieceContent extends StatelessWidget {
                     SizedBox(height: u(rhythm)),
                     Row(
                       children: [
-                        ink.iconWidget(
-                          Icons.schedule,
-                          stack ? 21 * f : 15,
-                          ink.aux,
+                        SizedBox(
+                          width: u(stack ? 28 * f : (tall ? 20 : 19)),
+                          child: Center(
+                            child: ink.iconWidget(
+                              Icons.schedule,
+                              stack ? 21 * f : 15,
+                              ink.aux,
+                            ),
+                          ),
                         ),
-                        SizedBox(width: u(stack ? 7 : 5)),
+                        SizedBox(width: u(stack ? 8 : 6)),
                         // The figure takes the column's
                         // remaining width and shrink-fits
                         // inside it: a fixed 196*f slot
@@ -5452,7 +5470,11 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(desktop ? 12 : 8)),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(
+              desktop ? 12 : (kind == HomeLayoutKind.stack ? 0 : 8),
+            ),
+          ),
           child: capsule,
         ),
         alignment: Alignment.center,
@@ -7817,7 +7839,7 @@ extension _PieceContentBlocks on _PieceContent {
         u(18),
         u(tight ? 5 : 8),
         u(18),
-        u(tight ? 4 : 7),
+        u(tight ? 4 : 8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

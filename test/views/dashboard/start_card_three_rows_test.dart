@@ -218,6 +218,16 @@ void _assertThreeRows(
     expect(wellRect.top, greaterThanOrEqualTo(4));
     expect(sysRect.right, lessThan(wellRect.left + 1));
     expect(wellRect.bottom, lessThan(segRects[0].top));
+    // Margin rhythm (2026-12-26, user: 边距是否一致):
+    // one 18-unit content line inside every wide
+    // card (panel margin 8 + 18 = 26 at scale 1),
+    // an 8-unit top margin matching the cabin's
+    // bottom inset, and the status/duration words
+    // sharing one left edge (equal icon seats).
+    expect(vpnRect.left, closeTo(26, 1.5));
+    expect(statusRect.left, closeTo(durationRect.left, 1.5));
+    expect(wellRect.top, closeTo(8, 1.5));
+    expect(wellRect.right, closeTo(panelWidth - 26, 1.5));
   }
 }
 
