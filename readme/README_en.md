@@ -46,9 +46,9 @@
 
 The project rests on six foundation pillars of equal rank, and no trade-off may sacrifice one to serve another: privacy, data security, efficiency, stability, explicit capabilities, and out-of-the-box usability. Privacy details: [PRIVACY-GUIDELINES.md](../PRIVACY-GUIDELINES.md).
 
-### chain.36 release highlights
+### chain.37 release highlights
 
-chain.36 is currently a trial build (kernel synced to Mihomo v1.19.36): a trial package goes out for acceptance first, and the formal release follows once acceptance passes; download the topmost release on the Releases page. What this build carries:
+chain.37 is formally released (kernel Mihomo v1.19.36), same version on four platforms, 20 release assets; download the topmost release on the Releases page. On top of chain.36: Bettbox-style three-line profile cards with a slimmer current card, Apple-style grouped layout across the app (four enhance-tool categories), shared rule-provider store and automatic cleanup cutting storage without removing capability, layout-settings blank-page fix, and consistent per-profile direct-rule correction counts with plain wording. The chain.36 points below still apply:
 
 - **Tailscale networking**: a built-in entry (self-maintained from official Tailscale 1.106.7) joins your own device network without installing the Tailscale app. Off by default and forced off at every launch until you turn it on; direct connection first, with automatic proxy racing fallback if direct has not landed in about 800 ms. Operation is a switch plus pasting an auth key or browser sign-in; rules and the device name are generated automatically. Every setting carries a guide — tap ⓘ to land on its section — and the exit-node authorisation text is copyable. Keys stay on the device only, never enter subscription exports, and are masked in logs.
 - **Rust rule matching by default on every platform**: Android, Windows, macOS, Linux and the lite builds alike run first-hit rule decisions on the Rust engine by default. After each config apply, a differential probe runs against the Go engine; only a zero-mismatch probe installs Rust as the hot decider. Any guard trip or probe mismatch falls back whole-set to Go with the reason logged — never partial, never approximate. See [docs/rust-rule-shadow.md](../docs/rust-rule-shadow.md).
