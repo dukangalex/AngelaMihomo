@@ -62,10 +62,11 @@ bool systemHighContrastRequested(BuildContext context) =>
 /// edition (user 2026-12-14): with a zodiac theme in scope the
 /// module face is the active sign's own surface shade —
 /// background hue stepped down in dark, near-porcelain lift in
-/// light — held thick-translucent (dark 0.90 / light 0.94,
-/// 2026-12-27 去漏光 ruling) and
-/// thickened toward solid (0.97) while the system asks for
-/// higher contrast. Without a zodiac theme (isolated tests)
+/// light — held fully opaque and even-toned
+/// (2026-12-27 每页漏光 ruling: any translucency lets the
+/// backdrop glow band print through every page as a vertical
+/// light leak and makes the module tone uneven; float comes
+/// from the lightness step and rim, never from show-through). Without a zodiac theme (isolated tests)
 /// the porcelain content tier stands in.
 Color contentFillFor(BuildContext context) {
   final brightness = Theme.of(context).colorScheme.brightness;
@@ -88,13 +89,7 @@ Color contentFillFor(BuildContext context) {
   final face = brightness == Brightness.dark
       ? Color.alphaBlend(const Color(0x1AFFF0E1), surface)
       : surface;
-  return face.withValues(
-    alpha: systemHighContrastRequested(context)
-        ? 0.97
-        : brightness == Brightness.dark
-        ? 0.90
-        : 0.94,
-  );
+  return face.withValues(alpha: 1.0);
 }
 
 /// The floating-layer fill for [context]: the sheet tier

@@ -222,7 +222,7 @@ class CommonCard extends StatelessWidget {
     // emphasis tier thickens the same shade.
     final zodiac = context.zodiac;
     final fill = emphasis && zodiac != null
-        ? zodiac.variant.surface.withValues(alpha: 0.94)
+        ? zodiac.variant.surface.withValues(alpha: 1.0)
         : contentFillFor(context);
     var base = isSelected
         ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.10), fill)
@@ -324,36 +324,6 @@ class CommonCard extends StatelessWidget {
         fit: StackFit.passthrough,
         children: [
           card,
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(actualRadius),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0x18FFF0E1), Color(0x00FFF0E1)],
-                    stops: [0.0, 0.45],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(actualRadius),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0x1A000000)],
-                    stops: [0.72, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
           // Liquid-glass specular rim (combined31,
           // strengthened 2026-12-27 for the floating
           // read): mirror top edge + shoulder bright
@@ -361,7 +331,7 @@ class CommonCard extends StatelessWidget {
           // (the blur budget is the bottom bar and
           // the start card).
           Positioned.fill(
-            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.55),
+            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.7),
           ),
         ],
       );

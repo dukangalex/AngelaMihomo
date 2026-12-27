@@ -736,10 +736,10 @@ class _ZodiacBackdropField extends StatelessWidget {
                     center: spot.pos == ZodiacGlowPos.topRight
                         ? const Alignment(0.85, -0.85)
                         : const Alignment(-0.9, 0.1),
-                    radius: 0.9,
+                    radius: 1.6,
                     colors: [
                       dehazedColor(spot.color).withValues(
-                        alpha: spot.color.a * (desktopField ? 0.55 : 1.0),
+                        alpha: spot.color.a * (desktopField ? 0.30 : 0.45),
                       ),
                       spot.color.withValues(alpha: 0),
                     ],

@@ -133,8 +133,8 @@ void main() {
               ? Color.alphaBlend(
                   const Color(0x1AFFF0E1),
                   variant.surface,
-                ).withValues(alpha: 0.90)
-              : variant.surface.withValues(alpha: 0.94),
+                ).withValues(alpha: 1.0)
+              : variant.surface.withValues(alpha: 1.0),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.
