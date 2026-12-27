@@ -1682,6 +1682,45 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("Выход"),
+    "exitHealthConsistency": MessageLookupByLibrary.simpleMessage(
+      "Согласованность выхода",
+    ),
+    "exitHealthConsistent": MessageLookupByLibrary.simpleMessage("Согласовано"),
+    "exitHealthDesc": MessageLookupByLibrary.simpleMessage(
+      "Для проверки выхода приложение обращается только к trace-эндпоинтам Cloudflare и ip.sb; ASN и страна определяются по локальным базам на устройстве. Данные выхода не отправляются сторонним сервисам проверки. Проверка запускается только по нажатию.",
+    ),
+    "exitHealthFailed": MessageLookupByLibrary.simpleMessage(
+      "Проверка не удалась: ни один зонд не ответил. Проверьте подключение и повторите.",
+    ),
+    "exitHealthInconsistent": MessageLookupByLibrary.simpleMessage(
+      "Не согласовано (источники видят разные страны)",
+    ),
+    "exitHealthIpv4Exit": MessageLookupByLibrary.simpleMessage("Выход IPv4"),
+    "exitHealthIpv6Exit": MessageLookupByLibrary.simpleMessage("Выход IPv6"),
+    "exitHealthIpv6Leak": MessageLookupByLibrary.simpleMessage("Утечка IPv6"),
+    "exitHealthLeakConfirmed": MessageLookupByLibrary.simpleMessage(
+      "Утечка (выход IPv6 в другом ASN и другой стране)",
+    ),
+    "exitHealthNoAnswer": MessageLookupByLibrary.simpleMessage("Нет ответа"),
+    "exitHealthNoIpv4": MessageLookupByLibrary.simpleMessage(
+      "Нет выхода IPv4 для сравнения",
+    ),
+    "exitHealthNoIpv6": MessageLookupByLibrary.simpleMessage("Выхода IPv6 нет"),
+    "exitHealthNoLeak": MessageLookupByLibrary.simpleMessage(
+      "Утечки нет (тот же ASN, что у выхода IPv4)",
+    ),
+    "exitHealthRun": MessageLookupByLibrary.simpleMessage("Запустить проверку"),
+    "exitHealthSourceCloudflare": MessageLookupByLibrary.simpleMessage(
+      "Видит Cloudflare",
+    ),
+    "exitHealthSourceIpSb": MessageLookupByLibrary.simpleMessage("Видит ip.sb"),
+    "exitHealthSuspicious": MessageLookupByLibrary.simpleMessage(
+      "Подозрительно (другой ASN, та же страна)",
+    ),
+    "exitHealthTitle": MessageLookupByLibrary.simpleMessage("Проверка выхода"),
+    "exitHealthUnknown": MessageLookupByLibrary.simpleMessage(
+      "Нельзя определить (нет ASN или страны)",
+    ),
     "expand": MessageLookupByLibrary.simpleMessage("Максимальная"),
     "experimental": MessageLookupByLibrary.simpleMessage("Экспериментальное"),
     "experimentalDesc": MessageLookupByLibrary.simpleMessage(
@@ -4307,6 +4346,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "stop": MessageLookupByLibrary.simpleMessage("Остановка"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Остановка VPN"),
+    "storageAuditFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось измерить. Повторите попытку.",
+    ),
+    "storageAuditing": MessageLookupByLibrary.simpleMessage(
+      "Измерение хранилища…",
+    ),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo-данные"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Кэш значков"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Журналы"),
@@ -4322,6 +4367,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("Временные файлы"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("Очистка…"),
+    "storageEmpty": MessageLookupByLibrary.simpleMessage(
+      "Пока нет измеримого использования хранилища",
+    ),
+    "storageTotal": MessageLookupByLibrary.simpleMessage("Итого"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("Состав хранилища"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
       "Размеры по категориям; кэш очищается",

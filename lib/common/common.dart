@@ -50,6 +50,7 @@ export 'launch.dart';
 export 'link.dart';
 export 'managed_script.dart';
 export 'managed_script_update.dart';
+export 'exit_health.dart';
 export 'media_unlock_checker.dart';
 export 'media_unlock_state.dart';
 export 'data_integrity.dart';

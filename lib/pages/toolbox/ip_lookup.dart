@@ -92,6 +92,11 @@ class _IpLookupPageState extends ConsumerState<IpLookupPage>
   bool _searching = false;
   int _serial = 0;
   int _mineSerial = 0;
+  // combined38: exit health runs only on tap — no probe
+  // leaves the device when the page opens.
+  ExitHealthReport? _healthReport;
+  bool _healthRunning = false;
+  int _healthSerial = 0;
 
   @override
   void initState() {
@@ -147,6 +152,19 @@ class _IpLookupPageState extends ConsumerState<IpLookupPage>
         _domesticExit = domestic;
       }
       _mineLoading = false;
+    });
+  }
+
+  Future<void> _runExitHealth() async {
+    final serial = ++_healthSerial;
+    setState(() => _healthRunning = true);
+    final report = await request.checkExitHealth(
+      timeout: const Duration(seconds: 8),
+    );
+    if (!mounted || serial != _healthSerial) return;
+    setState(() {
+      _healthReport = report;
+      _healthRunning = false;
     });
   }
 
@@ -301,6 +319,12 @@ class _IpLookupPageState extends ConsumerState<IpLookupPage>
                         const SizedBox(height: 12),
                       ],
                       _LocalNetworkCard(info: localNetwork),
+                      const SizedBox(height: 12),
+                      ExitHealthCard(
+                        report: _healthReport,
+                        running: _healthRunning,
+                        onRun: _runExitHealth,
+                      ),
                     ],
                   ),
           ),
@@ -695,6 +719,200 @@ class _LocalNetworkCard extends StatelessWidget {
                 label: appLocalizations.systemDns,
                 value: info.dns.join('\n'),
               ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// combined38: native exit health — IPv6 leak and exit
+/// consistency, judged locally from Cloudflare / ip.sb trace
+/// echoes. The card states its destinations up front and
+/// probes only when the button is tapped; evidence rows show
+/// country and ASN, not addresses.
+class ExitHealthCard extends StatelessWidget {
+  final ExitHealthReport? report;
+  final bool running;
+  final VoidCallback onRun;
+
+  const ExitHealthCard({
+    super.key,
+    required this.report,
+    required this.running,
+    required this.onRun,
+  });
+
+  String _leakText(Ipv6LeakVerdict verdict) => switch (verdict) {
+    Ipv6LeakVerdict.noLeakSameAsn => appLocalizations.exitHealthNoLeak,
+    Ipv6LeakVerdict.leakConfirmed => appLocalizations.exitHealthLeakConfirmed,
+    Ipv6LeakVerdict.suspicious => appLocalizations.exitHealthSuspicious,
+    Ipv6LeakVerdict.noIpv6 => appLocalizations.exitHealthNoIpv6,
+    Ipv6LeakVerdict.noIpv4 => appLocalizations.exitHealthNoIpv4,
+    Ipv6LeakVerdict.unknown => appLocalizations.exitHealthUnknown,
+  };
+
+  String _consistencyText(ExitConsistencyVerdict verdict) => switch (verdict) {
+    ExitConsistencyVerdict.consistent => appLocalizations.exitHealthConsistent,
+    ExitConsistencyVerdict.suspicious => appLocalizations.exitHealthSuspicious,
+    ExitConsistencyVerdict.inconsistent =>
+      appLocalizations.exitHealthInconsistent,
+    ExitConsistencyVerdict.unknown => appLocalizations.exitHealthUnknown,
+  };
+
+  IconData _leakIcon(Ipv6LeakVerdict verdict) => switch (verdict) {
+    Ipv6LeakVerdict.noLeakSameAsn ||
+    Ipv6LeakVerdict.noIpv6 => Icons.verified_user_rounded,
+    Ipv6LeakVerdict.leakConfirmed => Icons.warning_amber_rounded,
+    Ipv6LeakVerdict.suspicious => Icons.help_outline_rounded,
+    Ipv6LeakVerdict.noIpv4 ||
+    Ipv6LeakVerdict.unknown => Icons.help_outline_rounded,
+  };
+
+  IconData _consistencyIcon(ExitConsistencyVerdict verdict) =>
+      switch (verdict) {
+        ExitConsistencyVerdict.consistent => Icons.verified_user_rounded,
+        ExitConsistencyVerdict.inconsistent => Icons.warning_amber_rounded,
+        ExitConsistencyVerdict.suspicious ||
+        ExitConsistencyVerdict.unknown => Icons.help_outline_rounded,
+      };
+
+  Widget _verdictRow(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required String value,
+    required bool alarm,
+  }) {
+    final colorScheme = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              icon,
+              size: 15,
+              color: alarm ? colorScheme.error : colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: context.textTheme.labelMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: alarm ? colorScheme.error : null,
+                fontWeight: alarm ? FontWeight.w600 : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _evidenceRow(String label, ExitProbe? probe) {
+    return ToolKeyValue(
+      icon: Icons.travel_explore_rounded,
+      label: label,
+      value: probe == null || probe.evidence.isEmpty
+          ? appLocalizations.exitHealthNoAnswer
+          : probe.evidence,
+      leading: toolFlag(probe?.countryCode ?? ''),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final report = this.report;
+    return ToolSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Text(
+                appLocalizations.exitHealthTitle,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: running ? null : onRun,
+                icon: running
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.health_and_safety_outlined, size: 16),
+                label: Text(appLocalizations.exitHealthRun),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            appLocalizations.exitHealthDesc,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (running)
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: LinearProgressIndicator(minHeight: 2),
+            )
+          else if (report != null) ...[
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            const SizedBox(height: 6),
+            if (!report.anyProbeAnswered)
+              ToolNote(
+                icon: Icons.error_outline_rounded,
+                text: appLocalizations.exitHealthFailed,
+                color: colorScheme.error,
+              )
+            else ...[
+              _verdictRow(
+                context,
+                icon: _leakIcon(report.ipv6Leak),
+                label: appLocalizations.exitHealthIpv6Leak,
+                value: _leakText(report.ipv6Leak),
+                alarm: report.ipv6Leak == Ipv6LeakVerdict.leakConfirmed,
+              ),
+              _evidenceRow(appLocalizations.exitHealthIpv4Exit, report.ipv4),
+              _evidenceRow(appLocalizations.exitHealthIpv6Exit, report.ipv6),
+              _verdictRow(
+                context,
+                icon: _consistencyIcon(report.consistency),
+                label: appLocalizations.exitHealthConsistency,
+                value: _consistencyText(report.consistency),
+                alarm:
+                    report.consistency == ExitConsistencyVerdict.inconsistent,
+              ),
+              _evidenceRow(
+                appLocalizations.exitHealthSourceCloudflare,
+                report.cloudflare,
+              ),
+              _evidenceRow(appLocalizations.exitHealthSourceIpSb, report.ipSb),
+            ],
           ],
         ],
       ),

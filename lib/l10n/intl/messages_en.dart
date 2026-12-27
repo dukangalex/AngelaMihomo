@@ -1616,6 +1616,49 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("Exit"),
+    "exitHealthConsistency": MessageLookupByLibrary.simpleMessage(
+      "Exit consistency",
+    ),
+    "exitHealthConsistent": MessageLookupByLibrary.simpleMessage("Consistent"),
+    "exitHealthDesc": MessageLookupByLibrary.simpleMessage(
+      "Only contacts the Cloudflare and ip.sb trace echo endpoints to see the exit; ASN and country are judged from local databases on this device. Your exit is never sent to a third-party checkup site. Runs only when tapped.",
+    ),
+    "exitHealthFailed": MessageLookupByLibrary.simpleMessage(
+      "Check failed: no probe answered. Make sure you are connected, then retry.",
+    ),
+    "exitHealthInconsistent": MessageLookupByLibrary.simpleMessage(
+      "Inconsistent (sources see different countries)",
+    ),
+    "exitHealthIpv4Exit": MessageLookupByLibrary.simpleMessage("IPv4 exit"),
+    "exitHealthIpv6Exit": MessageLookupByLibrary.simpleMessage("IPv6 exit"),
+    "exitHealthIpv6Leak": MessageLookupByLibrary.simpleMessage("IPv6 leak"),
+    "exitHealthLeakConfirmed": MessageLookupByLibrary.simpleMessage(
+      "Leaking (IPv6 exit in another ASN and country)",
+    ),
+    "exitHealthNoAnswer": MessageLookupByLibrary.simpleMessage("No answer"),
+    "exitHealthNoIpv4": MessageLookupByLibrary.simpleMessage(
+      "No IPv4 exit to compare against",
+    ),
+    "exitHealthNoIpv6": MessageLookupByLibrary.simpleMessage("No IPv6 exit"),
+    "exitHealthNoLeak": MessageLookupByLibrary.simpleMessage(
+      "No leak (same ASN as the IPv4 exit)",
+    ),
+    "exitHealthRun": MessageLookupByLibrary.simpleMessage("Run check"),
+    "exitHealthSourceCloudflare": MessageLookupByLibrary.simpleMessage(
+      "Seen by Cloudflare",
+    ),
+    "exitHealthSourceIpSb": MessageLookupByLibrary.simpleMessage(
+      "Seen by ip.sb",
+    ),
+    "exitHealthSuspicious": MessageLookupByLibrary.simpleMessage(
+      "Suspicious (different ASN, same country)",
+    ),
+    "exitHealthTitle": MessageLookupByLibrary.simpleMessage(
+      "Exit health check",
+    ),
+    "exitHealthUnknown": MessageLookupByLibrary.simpleMessage(
+      "Cannot judge (ASN or country missing)",
+    ),
     "expand": MessageLookupByLibrary.simpleMessage("Standard"),
     "experimental": MessageLookupByLibrary.simpleMessage("Experimental"),
     "experimentalDesc": MessageLookupByLibrary.simpleMessage(
@@ -4085,6 +4128,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "stop": MessageLookupByLibrary.simpleMessage("Stop"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("Stopping..."),
+    "storageAuditFailed": MessageLookupByLibrary.simpleMessage(
+      "Measurement failed. Please retry.",
+    ),
+    "storageAuditing": MessageLookupByLibrary.simpleMessage(
+      "Measuring storage…",
+    ),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo data"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("Icon cache"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("Logs"),
@@ -4100,6 +4149,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("Temp files"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("Clearing…"),
+    "storageEmpty": MessageLookupByLibrary.simpleMessage(
+      "No measurable storage use yet",
+    ),
+    "storageTotal": MessageLookupByLibrary.simpleMessage("Total"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("Storage usage"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
       "Sizes by category; caches clearable",

@@ -1405,6 +1405,45 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage("最近のタスク履歴からアプリを隠す"),
     "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("終了"),
+    "exitHealthConsistency": MessageLookupByLibrary.simpleMessage("出口の一貫性"),
+    "exitHealthConsistent": MessageLookupByLibrary.simpleMessage("一致"),
+    "exitHealthDesc": MessageLookupByLibrary.simpleMessage(
+      "出口の確認には Cloudflare と ip.sb の trace エコー端点にのみ接続し、ASN と国は端末内のローカルデータベースで判定します。出口情報が第三者の診断サイトへ送られることはありません。タップしたときだけ実行します。",
+    ),
+    "exitHealthFailed": MessageLookupByLibrary.simpleMessage(
+      "チェック失敗：プローブが応答しません。接続を確認して再試行してください。",
+    ),
+    "exitHealthInconsistent": MessageLookupByLibrary.simpleMessage(
+      "不一致（2 つのソースで国が異なる）",
+    ),
+    "exitHealthIpv4Exit": MessageLookupByLibrary.simpleMessage("IPv4 出口"),
+    "exitHealthIpv6Exit": MessageLookupByLibrary.simpleMessage("IPv6 出口"),
+    "exitHealthIpv6Leak": MessageLookupByLibrary.simpleMessage("IPv6 リーク"),
+    "exitHealthLeakConfirmed": MessageLookupByLibrary.simpleMessage(
+      "リークあり（IPv6 出口が別の ASN・別の国）",
+    ),
+    "exitHealthNoAnswer": MessageLookupByLibrary.simpleMessage("応答なし"),
+    "exitHealthNoIpv4": MessageLookupByLibrary.simpleMessage(
+      "比較する IPv4 出口がありません",
+    ),
+    "exitHealthNoIpv6": MessageLookupByLibrary.simpleMessage("IPv6 出口なし"),
+    "exitHealthNoLeak": MessageLookupByLibrary.simpleMessage(
+      "リークなし（IPv4 出口と同じ ASN）",
+    ),
+    "exitHealthRun": MessageLookupByLibrary.simpleMessage("チェック開始"),
+    "exitHealthSourceCloudflare": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare から見た出口",
+    ),
+    "exitHealthSourceIpSb": MessageLookupByLibrary.simpleMessage(
+      "ip.sb から見た出口",
+    ),
+    "exitHealthSuspicious": MessageLookupByLibrary.simpleMessage(
+      "要注意（別の ASN、同じ国）",
+    ),
+    "exitHealthTitle": MessageLookupByLibrary.simpleMessage("出口ヘルスチェック"),
+    "exitHealthUnknown": MessageLookupByLibrary.simpleMessage(
+      "判定不可（ASN または国が不足）",
+    ),
     "expand": MessageLookupByLibrary.simpleMessage("標準"),
     "experimental": MessageLookupByLibrary.simpleMessage("実験的機能"),
     "experimentalDesc": MessageLookupByLibrary.simpleMessage(
@@ -3482,6 +3521,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "statusDesc": MessageLookupByLibrary.simpleMessage("オフにするとシステムDNSを使用します"),
     "stop": MessageLookupByLibrary.simpleMessage("停止"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("停止中..."),
+    "storageAuditFailed": MessageLookupByLibrary.simpleMessage(
+      "計測に失敗しました。再試行してください。",
+    ),
+    "storageAuditing": MessageLookupByLibrary.simpleMessage("ストレージを計測中…"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo データ"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("アイコンキャッシュ"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("ログ"),
@@ -3493,6 +3536,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("一時ファイル"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("消去中…"),
+    "storageEmpty": MessageLookupByLibrary.simpleMessage(
+      "計測できるストレージ使用量はまだありません",
+    ),
+    "storageTotal": MessageLookupByLibrary.simpleMessage("合計"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("ストレージ内訳"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
       "項目ごとの容量、キャッシュ削除可",

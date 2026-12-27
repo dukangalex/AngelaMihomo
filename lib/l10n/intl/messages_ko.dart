@@ -1407,6 +1407,45 @@ class MessageLookup extends MessageLookupByLibrary {
     "excludeDesc": MessageLookupByLibrary.simpleMessage("최근 실행 앱 목록에서 앱 숨기기"),
     "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("종료"),
+    "exitHealthConsistency": MessageLookupByLibrary.simpleMessage("출구 일관성"),
+    "exitHealthConsistent": MessageLookupByLibrary.simpleMessage("일치"),
+    "exitHealthDesc": MessageLookupByLibrary.simpleMessage(
+      "출구 확인을 위해 Cloudflare와 ip.sb의 trace 에코 엔드포인트에만 연결하며, ASN과 국가는 기기 내 로컬 데이터베이스로 판정합니다. 출구 정보가 제3자 점검 사이트로 전송되지 않습니다. 탭할 때만 실행됩니다.",
+    ),
+    "exitHealthFailed": MessageLookupByLibrary.simpleMessage(
+      "점검 실패: 프로브가 응답하지 않습니다. 연결을 확인한 뒤 다시 시도하세요.",
+    ),
+    "exitHealthInconsistent": MessageLookupByLibrary.simpleMessage(
+      "불일치(두 소스가 보는 국가가 다름)",
+    ),
+    "exitHealthIpv4Exit": MessageLookupByLibrary.simpleMessage("IPv4 출구"),
+    "exitHealthIpv6Exit": MessageLookupByLibrary.simpleMessage("IPv6 출구"),
+    "exitHealthIpv6Leak": MessageLookupByLibrary.simpleMessage("IPv6 유출"),
+    "exitHealthLeakConfirmed": MessageLookupByLibrary.simpleMessage(
+      "유출됨(IPv6 출구가 다른 ASN, 다른 국가)",
+    ),
+    "exitHealthNoAnswer": MessageLookupByLibrary.simpleMessage("응답 없음"),
+    "exitHealthNoIpv4": MessageLookupByLibrary.simpleMessage(
+      "비교할 IPv4 출구가 없습니다",
+    ),
+    "exitHealthNoIpv6": MessageLookupByLibrary.simpleMessage("IPv6 출구 없음"),
+    "exitHealthNoLeak": MessageLookupByLibrary.simpleMessage(
+      "유출 없음(IPv4 출구와 같은 ASN)",
+    ),
+    "exitHealthRun": MessageLookupByLibrary.simpleMessage("점검 시작"),
+    "exitHealthSourceCloudflare": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare에서 본 출구",
+    ),
+    "exitHealthSourceIpSb": MessageLookupByLibrary.simpleMessage(
+      "ip.sb에서 본 출구",
+    ),
+    "exitHealthSuspicious": MessageLookupByLibrary.simpleMessage(
+      "의심됨(다른 ASN, 같은 국가)",
+    ),
+    "exitHealthTitle": MessageLookupByLibrary.simpleMessage("출구 상태 점검"),
+    "exitHealthUnknown": MessageLookupByLibrary.simpleMessage(
+      "판정 불가(ASN 또는 국가 누락)",
+    ),
     "expand": MessageLookupByLibrary.simpleMessage("표준"),
     "experimental": MessageLookupByLibrary.simpleMessage("실험적 기능"),
     "experimentalDesc": MessageLookupByLibrary.simpleMessage(
@@ -3472,6 +3511,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "statusDesc": MessageLookupByLibrary.simpleMessage("끄면 시스템 DNS를 사용합니다"),
     "stop": MessageLookupByLibrary.simpleMessage("정지"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("정지 중..."),
+    "storageAuditFailed": MessageLookupByLibrary.simpleMessage(
+      "측정에 실패했습니다. 다시 시도하세요.",
+    ),
+    "storageAuditing": MessageLookupByLibrary.simpleMessage("저장 공간 측정 중…"),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("Geo 데이터"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("아이콘 캐시"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("로그"),
@@ -3483,6 +3526,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("임시 파일"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("지우는 중…"),
+    "storageEmpty": MessageLookupByLibrary.simpleMessage(
+      "아직 측정할 저장 공간 사용량이 없습니다",
+    ),
+    "storageTotal": MessageLookupByLibrary.simpleMessage("합계"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("저장 공간 구성"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
       "항목별 용량, 캐시 삭제 가능",
