@@ -661,7 +661,7 @@ void main() {
     final through = samples[samples.length ~/ 2];
     expect(
       through,
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.0, 0.01),
       reason: 'dark tile show-through $through (2026-12-27 去漏光 thick tier, not solid)',
     );
     expect(tester.takeException(), isNull);

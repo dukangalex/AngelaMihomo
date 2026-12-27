@@ -157,7 +157,7 @@ void main() {
           const {},
         );
         expect(selectedFill, isNot(PorcelainSurface.fillFor(brightness)));
-        expect(selectedFill!.a, lessThan(1.0));
+        expect(selectedFill!.a, 1.0); // 2026-12-27 opaque, no leak
       });
     }
   });

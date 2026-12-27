@@ -356,8 +356,8 @@ void main() {
           const Color(0xFF413B4C),
           const Color(0xFF282132),
         ));
-        expect(palette.moduleInsetAlpha, 0.80);
-        expect(palette.glazeOp, 0.17);
+        expect(palette.moduleInsetAlpha, 1.0);
+        expect(palette.glazeOp, 0.05);
       } else {
         expect(palette.moduleGradient, (
           const Color(0xFFFAFAFA),
@@ -367,8 +367,8 @@ void main() {
           const Color(0xFFECEBF0),
           const Color(0xFFD4D3D6),
         ));
-        expect(palette.moduleInsetAlpha, 0.78);
-        expect(palette.glazeOp, 0.18);
+        expect(palette.moduleInsetAlpha, 1.0);
+        expect(palette.glazeOp, 0.05);
       }
       double dyOf(String text) => tester.getTopLeft(find.text(text).first).dy;
       final subDy = dyOf('当前订阅');
