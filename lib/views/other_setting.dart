@@ -1087,7 +1087,9 @@ class _StorageDialogState extends State<_StorageDialog> {
       _failed = false;
     });
     try {
-      final categories = await widget.audit();
+      final categories = await widget.audit().timeout(
+        const Duration(seconds: 30),
+      );
       if (!mounted) return;
       setState(() {
         _categories = categories;

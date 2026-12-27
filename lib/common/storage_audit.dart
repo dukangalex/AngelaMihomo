@@ -128,6 +128,13 @@ bool _isSnapshotName(String name) =>
 Future<List<StorageCategory>> storageAudit() async {
   final home = await appPath.homeDirPath;
   final temp = await appPath.tempPath;
+  return storageAuditIn(home, temp);
+}
+
+/// The audit itself, over explicit roots so the reconciliation
+/// (every byte under home+temp lands in exactly one category,
+/// category total == tree total) is unit-testable.
+Future<List<StorageCategory>> storageAuditIn(String home, String temp) async {
   final totals = <String, int>{
     'logs': 0,
     'profiles': 0,
@@ -215,7 +222,7 @@ Future<List<StorageCategory>> storageAudit() async {
 }
 
 /// LRU-prune [dirs] to [capBytes] total, oldest first.
-Future<void> _pruneDirsToCap(List<Directory> dirs, int capBytes) async {
+Future<void> pruneDirsToCap(List<Directory> dirs, int capBytes) async {
   final stats = <(File, DateTime, int)>[];
   var total = 0;
   for (final dir in dirs) {
@@ -267,13 +274,13 @@ Future<void> pruneStorageCaches() async {
   // resized_icons is a legacy double-store: nothing writes it
   // any more (icons render from icon_raw_cache with ResizeImage).
   await _deleteEntry(Directory(p.join(temp, 'resized_icons')));
-  await _pruneDirsToCap([
+  await pruneDirsToCap([
     Directory(p.join(temp, 'icon_raw_cache')),
   ], iconCacheCapBytes);
-  await _pruneDirsToCap([
+  await pruneDirsToCap([
     Directory(p.join(home, 'site_icons')),
   ], siteIconCapBytes);
-  await _pruneDirsToCap([
+  await pruneDirsToCap([
     Directory(p.join(home, 'event_logs')),
   ], eventLogCapBytes);
 
