@@ -124,17 +124,17 @@ void main() {
           ),
         );
         final context = tester.element(find.byType(CommonCard));
-        // Warm frosted ruling (2026-12-19): the dark
+        // Thick-module ruling (2026-12-27, superseding warm frosted 2026-12-19): the dark
         // card face steps up toward cream-white at
-        // alpha 0.66; light keeps the shade at 0.88.
+        // alpha 0.90; light keeps the shade at 0.94.
         expect(
           card.getBackgroundColor(context, const {}),
           brightness == Brightness.dark
               ? Color.alphaBlend(
-                  const Color(0x14FFF0E1),
+                  const Color(0x24FFF0E1),
                   variant.surface,
-                ).withValues(alpha: 0.66)
-              : variant.surface.withValues(alpha: 0.88),
+                ).withValues(alpha: 0.90)
+              : variant.surface.withValues(alpha: 0.94),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.

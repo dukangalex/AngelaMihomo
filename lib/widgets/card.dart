@@ -307,11 +307,19 @@ class CommonCard extends StatelessWidget {
         child: childWidget,
       );
 
-      // Warm frosted sheen (2026-12-19 sample): a faint
-      // cream light falling from the top-left over the
-      // translucent face — glass, not a flat slab. Painted
-      // behind the button so content and ink are untouched;
-      // no border is drawn (borderless ruling).
+      // Warm sheen + foot shade (2026-12-19 sample;
+      // strengthened 2026-12-27 模块饱满厚实去漏光、
+      // 加强悬浮感）: cream light falling from the
+      // top-left over the now-thick face, and a soft
+      // shade gathering at the foot — the crown/foot
+      // lightness split is what makes the module read
+      // as a raised, full body instead of a flat film,
+      // still with no drop shadow and no border.
+      // Painted over the button fill, under nothing
+      // interactive; content and ink sit in the button
+      // child and are only warmed, never dimmed at
+      // their anchors (the shade lives in the bottom
+      // fifth).
       card = Stack(
         fit: StackFit.passthrough,
         children: [
@@ -324,20 +332,36 @@ class CommonCard extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0x14FFF0E1), Color(0x00FFF0E1)],
-                    stops: [0.0, 0.55],
+                    colors: [Color(0x26FFF0E1), Color(0x00FFF0E1)],
+                    stops: [0.0, 0.45],
                   ),
                 ),
               ),
             ),
           ),
-          // Liquid-glass specular rim (combined31):
-          // mirror top edge + shoulder bright spot,
-          // static stroke only — cards never blur
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(actualRadius),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0x1A000000)],
+                    stops: [0.72, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Liquid-glass specular rim (combined31,
+          // strengthened 2026-12-27 for the floating
+          // read): mirror top edge + shoulder bright
+          // spot, static stroke only — cards never blur
           // (the blur budget is the bottom bar and
           // the start card).
           Positioned.fill(
-            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.34),
+            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.55),
           ),
         ],
       );

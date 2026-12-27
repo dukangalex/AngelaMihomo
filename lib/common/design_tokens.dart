@@ -144,7 +144,9 @@ abstract final class PorcelainSurface {
   /// content). [sheetAlphaFor] reports the alpha each
   /// brightness paints at: the glass alpha in dark, the
   /// porcelain alpha in light.
-  static const double sheetGlassAlpha = 0.92;
+  // 2026-12-27 去漏光： floating tier thickens with the
+  // content tier (0.92 -> 0.96).
+  static const double sheetGlassAlpha = 0.96;
 
   static double sheetAlphaFor(
     Brightness brightness, [
@@ -181,8 +183,8 @@ abstract final class PorcelainSurface {
   /// content tier — the porcelain identity is untouched, and
   /// the current card gains exactly the hierarchy step HIG
   /// prescribes for a thick element over a regular field.
-  static const double emphasisGlassAlpha = 0.88;
-  static const double emphasisLightAlpha = 0.88;
+  static const double emphasisGlassAlpha = 0.93;
+  static const double emphasisLightAlpha = 0.93;
 
   static Color emphasisFillFor(Brightness brightness) {
     if (brightness == Brightness.dark) {

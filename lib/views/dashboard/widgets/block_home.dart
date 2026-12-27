@@ -610,13 +610,20 @@ class BlockPalette {
   // way in both brightnesses — tier/inset fills
   // denser, glaze and foot shade stronger; every hue
   // and the layout stay exactly as they were.
+  // 2026-12-27 (user: 模块饱满厚实去漏光、加强悬浮感）:
+  // the decisive step — tier fills 0.84–0.92 so the
+  // backdrop no longer leaks through the module body,
+  // inset/glaze/sheen/foot-shade all a step stronger,
+  // and the grounding back shade deepens so the raised
+  // body separates from the field. Hues and layout
+  // unchanged; float is still lightness, no shadow.
   static const BlockPalette dark = BlockPalette._(
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
-    backAlpha: 0.20,
-    mainAlpha: 0.72,
-    subAlpha: 0.63,
-    zodiacAlpha: 0.59,
+    backAlpha: 0.30,
+    mainAlpha: 0.90,
+    subAlpha: 0.86,
+    zodiacAlpha: 0.84,
     // Representative-colour edition: the no-zodiac
     // fallback is the default sign's (sagittarius royal
     // purple) module shade — surface 1F1B27 stepped
@@ -626,15 +633,15 @@ class BlockPalette {
     // through withThemeColors.
     moduleGradient: (Color(0xFF35323D), Color(0xFF1C1823)),
     moduleInsetGradient: (Color(0xFF413B4C), Color(0xFF282132)),
-    moduleInsetAlpha: 0.56,
-    glazeOp: 0.12,
+    moduleInsetAlpha: 0.80,
+    glazeOp: 0.17,
     title: Color(0xFFF4F3F6),
     aux: Color(0xFFDDDBE1),
     off: Color(0xFF9A94A8),
     icon: Color(0xFFDDDBE1),
     accent: Color(0xFFA28CCF),
-    plumpSheenOp: 0.17,
-    plumpShadeOp: 0.23,
+    plumpSheenOp: 0.25,
+    plumpShadeOp: 0.32,
     valueColor: Color(0xFFA28CCF),
     switchTrack: Color(0xFFA28CCF),
     switchThumb: Color(0xFFFFFFFF),
@@ -647,24 +654,24 @@ class BlockPalette {
   static const BlockPalette light = BlockPalette._(
     brightness: Brightness.light,
     backFill: Color(0xFFFFFFFF),
-    backAlpha: 0.18,
-    mainAlpha: 0.74,
-    subAlpha: 0.67,
-    zodiacAlpha: 0.63,
+    backAlpha: 0.26,
+    mainAlpha: 0.92,
+    subAlpha: 0.88,
+    zodiacAlpha: 0.86,
     // Representative-colour edition: sagittarius light
     // module F9F9F9 (near-porcelain lift) and inner
     // EBEAEE, crown/foot stepped as the dark pair.
     moduleGradient: (Color(0xFFFAFAFA), Color(0xFFE0E0E0)),
     moduleInsetGradient: (Color(0xFFECEBF0), Color(0xFFD4D3D6)),
-    moduleInsetAlpha: 0.52,
-    glazeOp: 0.14,
+    moduleInsetAlpha: 0.78,
+    glazeOp: 0.18,
     title: Color(0xFF262130),
     aux: Color(0xFF464054),
     off: Color(0xFF7A7388),
     icon: Color(0xFF464054),
     accent: Color(0xFF4F3681),
-    plumpSheenOp: 0.38,
-    plumpShadeOp: 0.12,
+    plumpSheenOp: 0.44,
+    plumpShadeOp: 0.18,
     valueColor: Color(0xFF4F3681),
     switchTrack: Color(0xFF4F3681),
     switchThumb: Color(0xFFFFFFFF),

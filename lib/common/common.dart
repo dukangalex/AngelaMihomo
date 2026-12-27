@@ -77,6 +77,7 @@ export 'package.dart';
 export 'path.dart';
 export 'picker.dart';
 export 'preferences.dart';
+export 'blank_screen_guard.dart';
 export 'print.dart';
 export 'profile_file.dart';
 export 'process_icon.dart';

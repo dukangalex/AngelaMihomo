@@ -92,14 +92,14 @@ void main() {
     }
   });
 
-  // Warm frosted ruling (2026-12-19, contentFillFor): the dark
-  // module face steps up toward cream-white (0x14FFF0E1 blend,
-  // float by lightness, no shadow) at alpha 0.66; the earlier
+  // Thick-module ruling (2026-12-27, superseding warm frosted 2026-12-19, contentFillFor): the dark
+  // module face steps up toward cream-white (0x24FFF0E1 blend,
+  // float by lightness, no shadow) at alpha 0.90; the earlier
   // flat alpha 0.80 shade read as a solid slab.
   Color moduleFill(ZodiacThemeDef def) => Color.alphaBlend(
-    const Color(0x14FFF0E1),
+    const Color(0x24FFF0E1),
     def.dark.surface,
-  ).withValues(alpha: 0.66);
+  ).withValues(alpha: 0.90);
 
   group('every theme paints glass cards', () {
     for (final def in zodiacThemes) {
