@@ -332,7 +332,7 @@ class CommonCard extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0x26FFF0E1), Color(0x00FFF0E1)],
+                    colors: [Color(0x18FFF0E1), Color(0x00FFF0E1)],
                     stops: [0.0, 0.45],
                   ),
                 ),

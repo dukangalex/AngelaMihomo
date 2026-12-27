@@ -86,7 +86,7 @@ Color contentFillFor(BuildContext context) {
   // stronger lightness step is what lifts it off the
   // field. Light thickens the same way.
   final face = brightness == Brightness.dark
-      ? Color.alphaBlend(const Color(0x24FFF0E1), surface)
+      ? Color.alphaBlend(const Color(0x1AFFF0E1), surface)
       : surface;
   return face.withValues(
     alpha: systemHighContrastRequested(context)

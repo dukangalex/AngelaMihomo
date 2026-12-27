@@ -60,7 +60,7 @@ void main() {
     final context = tester.element(find.byType(CommonCard));
     final fill = card.getBackgroundColor(context, const {});
     // Thick-module ruling (2026-12-27, superseding warm frosted 2026-12-19, contentFillFor): the
-    // module shade steps up toward cream-white (0x24FFF0E1
+    // module shade steps up toward cream-white (0x1AFFF0E1
     // blend, float by lightness, no shadow) and is held at
     // alpha 0.90 so the backdrop no longer leaks through; the earlier
     // 0.80 flat shade read as a solid slab. This expectation
@@ -69,7 +69,7 @@ void main() {
     expect(
       fill,
       Color.alphaBlend(
-        const Color(0x24FFF0E1),
+        const Color(0x1AFFF0E1),
         def.dark.surface,
       ).withValues(alpha: 0.90),
     );

@@ -131,7 +131,7 @@ void main() {
           card.getBackgroundColor(context, const {}),
           brightness == Brightness.dark
               ? Color.alphaBlend(
-                  const Color(0x24FFF0E1),
+                  const Color(0x1AFFF0E1),
                   variant.surface,
                 ).withValues(alpha: 0.90)
               : variant.surface.withValues(alpha: 0.94),

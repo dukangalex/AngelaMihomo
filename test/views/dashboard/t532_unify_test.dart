@@ -352,8 +352,8 @@ void main() {
     );
     expect(
       hero,
-      inInclusiveRange(0.16, 0.40),
-      reason: 'hero main tier show-through $hero (layered shell ≈0.21)',
+      inInclusiveRange(0.05, 0.18),
+      reason: 'hero main tier show-through $hero (2026-12-27 去漏光 thick tier ≈0.11, not solid)',
     );
     // Sub tier (connections block, lower band, clear of the
     // group block's drop shadow). T559: the phone stack
@@ -377,8 +377,8 @@ void main() {
       conn,
       // Subscription chain shell (main tier) bottom
       // band under the node row.
-      inInclusiveRange(0.16, 0.40),
-      reason: 'chain main tier show-through $conn',
+      inInclusiveRange(0.05, 0.18),
+      reason: 'chain main tier show-through $conn (去漏光 thick tier)',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
     // old scan band (designY 445) now crosses the
@@ -408,8 +408,8 @@ void main() {
     );
     expect(
       zod,
-      inInclusiveRange(0.16, 0.40),
-      reason: 'zodiac tier show-through $zod (elevator card)',
+      inInclusiveRange(0.05, 0.18),
+      reason: 'zodiac tier show-through $zod (elevator card, 去漏光 thick tier)',
     );
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
