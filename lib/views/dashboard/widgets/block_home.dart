@@ -1200,7 +1200,7 @@ _PanelLayout _phoneLayout(
   // card (hero, switch pair, mode cabin,
   // subscription chain, theme), 8-unit top/bottom
   // insets on the start and subscription cards,
-  // inter-card air 9 against the tile gutter's 8.
+  // inter-card air 8, the tile gutter's own 8.
   // The six small cards keep 12: at 14 their long
   // footnotes wrap and the tile scales down
   // (bench-proven), breaking title alignment.
@@ -1225,7 +1225,7 @@ _PanelLayout _phoneLayout(
   }
   final tileExtra = extra * 0.30;
   final themeExtra = extra * 0.20;
-  final rowGap = 9 * gapScale + extra * 0.04 / 3;
+  final rowGap = 8 * gapScale + extra * 0.04 / 3;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1390,7 +1390,7 @@ _PanelLayout _phoneLayout(
   const tileGap = 8.0;
   final rowH = step.tileH - 12; // 48 / 45 / 42
   final baseBandH = 6 * rowH + 5 * tileGap;
-  final sixH = baseBandH - 9 * gapScale - step.themeH + tileExtra;
+  final sixH = baseBandH - 8 * gapScale - step.themeH + tileExtra;
   final bandH = sixH + rowGap + step.themeH + themeExtra;
   // User ruling 2026-12-17 late: six cards as 3 columns x 2 rows
   // of horizontal cards, replacing the six vertical cards.

@@ -341,11 +341,11 @@ void main() {
     // tabs of the row below (which paint over the hero's
     // bottom band and would double the composite there).
     // Start-card shell band below the mode cabin
-    // inset (hub 0..172, cabin 126..164): the
+    // inset (hub 0..178, cabin 134..170): the
     // shell's own main-tier fill, clear of controls.
     final hero = await _showThrough(
       tester,
-      designY: 168,
+      designY: 174,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -414,7 +414,7 @@ void main() {
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 168,
+      designY: 174,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -433,7 +433,7 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 168,
+      designY: 174,
       fromX: 150,
       toX: 230,
       brightness: Brightness.light,
