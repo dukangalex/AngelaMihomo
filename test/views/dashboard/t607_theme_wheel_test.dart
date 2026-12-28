@@ -195,7 +195,14 @@ Future<void> _pumpPanel(
           data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
           child: RepaintBoundary(
             key: key ?? GlobalKey(),
-            child: BlockHomePanel(data: data),
+            // Combined46: this harness pins the wide
+            // grid's theme-wheel geometry; hand the kind
+            // down as production does (the fill-based
+            // choice seats a reflow on squarer windows).
+            child: BlockHomePanel(
+              data: data,
+              layoutKindOverride: HomeLayoutKind.wide,
+            ),
           ),
         ),
       ),

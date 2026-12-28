@@ -499,6 +499,7 @@ void main() {
                       data: _data(),
                       gapScaleOverride: 1.0,
                       layoutKindOverride: kind,
+                      extraHeightOverride: fit.extraHeight,
                     ),
                   ),
                 ),
@@ -531,8 +532,11 @@ void main() {
         brightness: brightness,
         key: key,
         surface: const Size(1280, 900),
-        availWidth: 1200,
-        heightBudget: 820,
+        // Production account (combined46): avail is
+        // the window minus page padding, budget the
+        // window minus header/toolbar/dock/padding.
+        availWidth: 1256,
+        heightBudget: 682,
         kind: HomeLayoutKind.wide,
       );
       await _capture(tester, key, '$_prefix-$tag');

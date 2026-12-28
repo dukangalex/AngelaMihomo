@@ -128,9 +128,8 @@ ThemeData _theme() => ThemeData(
   ],
 );
 
-Finder _switchFinder() => find.byWidgetPredicate(
-  (w) => w.runtimeType.toString() == '_BlockSwitch',
-);
+Finder _switchFinder() =>
+    find.byWidgetPredicate((w) => w.runtimeType.toString() == '_BlockSwitch');
 
 Future<void> _pumpPanel(
   WidgetTester tester,
@@ -206,7 +205,11 @@ Future<void> _contract(
     2,
     reason: 'system proxy long-press lands as the body tap',
   );
-  expect(counts.sysToggle, 1, reason: 'system proxy long-press toggles nothing');
+  expect(
+    counts.sysToggle,
+    1,
+    reason: 'system proxy long-press toggles nothing',
+  );
   expect(tester.takeException(), isNull);
 }
 
@@ -241,7 +244,15 @@ void main() {
 
   testWidgets('wide: tap opens sheets, switch toggles', (tester) async {
     final counts = _Counts();
-    await _pumpPanel(tester, counts, viewSize: const Size(1800, 1200));
+    // Combined46: hand the wide kind down explicitly
+    // (as production does) — this squarer surface now
+    // seats the duo reflow by fill.
+    await _pumpPanel(
+      tester,
+      counts,
+      viewSize: const Size(1800, 1200),
+      kind: HomeLayoutKind.wide,
+    );
     await _contract(tester, counts, tunBodyLabel: '虚拟网卡');
   });
 }

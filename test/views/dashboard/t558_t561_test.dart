@@ -362,7 +362,10 @@ const _surfaces = <_Surface>[
     height: 720,
     topPad: 0,
     reserve: 84,
-    availWidth: 1086,
+    // Combined46: production account — window minus
+    // page padding (the old 1086 sidebar/cap account
+    // is retired; the panel takes the full width).
+    availWidth: 1256,
     textScaler: 1.0,
     // 2026-12-12 equal blocks: the 2x2 grid stands
     // 1219 design units tall (was 1470), so a 720p
@@ -377,7 +380,7 @@ const _surfaces = <_Surface>[
     height: 768,
     topPad: 0,
     reserve: 84,
-    availWidth: 1086,
+    availWidth: 1342,
     textScaler: 1.0,
     kind: HomeLayoutKind.wide,
   ),
@@ -388,7 +391,7 @@ const _surfaces = <_Surface>[
     height: 1080,
     topPad: 0,
     reserve: 84,
-    availWidth: 1088,
+    availWidth: 1896,
     textScaler: 1.0,
     kind: HomeLayoutKind.wide,
   ),
@@ -524,6 +527,7 @@ void main() {
                             data: _fixture(),
                             gapScaleOverride: fit.gapScale,
                             layoutKindOverride: fit.kind,
+                            extraHeightOverride: fit.extraHeight,
                           ),
                         ),
                       ),

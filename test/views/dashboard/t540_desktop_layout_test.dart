@@ -244,7 +244,20 @@ Future<GlobalKey> _pumpDesktop(
                 Center(
                   child: SizedBox(
                     width: 1088,
-                    child: Stack(children: [BlockHomePanel(data: data)]),
+                    child: Stack(
+                      children: [
+                        // Combined46: this harness pins the
+                        // wide grid's geometry; the fill-based
+                        // kind choice would seat the duo
+                        // reflow in this 1088x800 box, so
+                        // hand the panel its kind the way
+                        // the production hero does.
+                        BlockHomePanel(
+                          data: data,
+                          layoutKindOverride: HomeLayoutKind.wide,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
