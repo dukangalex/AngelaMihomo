@@ -46,9 +46,9 @@
 
 The project rests on six foundation pillars of equal rank, and no trade-off may sacrifice one to serve another: privacy, data security, efficiency, stability, explicit capabilities, and out-of-the-box usability. Privacy details: [PRIVACY-GUIDELINES.md](../PRIVACY-GUIDELINES.md).
 
-### v1.20.1 patch highlights
+### v1.20.1-chain.36 patch highlights
 
-v1.20.1 is formally released (kernel Mihomo v1.19.36), same version on four platforms, 20 release assets; download the topmost release on the Releases page. This patch fixes the blank-screen root cause (navigation stack invariant guard, safePop checks, transition watchdog blind spots) plus full-audit fixes: Rust GEOIP source alignment, atomic geo writes and invalidation, Tailscale exit fallback review, restart resume, and privacy-render plaintext cache cleanup. The chain.38 points below still apply:
+v1.20.1-chain.36 is formally released (kernel Mihomo v1.19.36), same version on four platforms, 20 release assets; download the topmost release on the Releases page. This patch fixes the blank-screen root cause (navigation stack invariant guard, safePop checks, transition watchdog blind spots) plus full-audit fixes: Rust GEOIP source alignment, atomic geo writes and invalidation, Tailscale exit fallback review, restart resume, and privacy-render plaintext cache cleanup. The chain.38 points below still apply:
 
 ### chain.38 release highlights
 
