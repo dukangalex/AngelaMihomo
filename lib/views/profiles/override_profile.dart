@@ -776,6 +776,10 @@ class AddRuleDialog extends StatefulWidget {
 /// and the target list matches the connection entry —
 /// DIRECT/REJECT plus every group, GLOBAL last.
 class _AddRuleDialogState extends State<AddRuleDialog> {
+  // Submit/cancel/back race across the keyboard await; the
+  // package picker can also cover this dialog meanwhile, so
+  // the pop is claimed once and identity-checked by safePop.
+  final _popGuard = PopOnceGuard();
   late RuleEditorController _editor;
   late List<String> _targets;
   late List<String> _ruleProviders;
@@ -838,9 +842,11 @@ class _AddRuleDialogState extends State<AddRuleDialog> {
     final rule = targetRule != null
         ? targetRule.copyWith(value: parsed.value)
         : Rule.value(parsed.value);
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    Navigator.of(context).pop(rule);
+    await _popGuard.popAfter(
+      context,
+      () => context.dismissKeyboard(),
+      result: rule,
+    );
   }
 
   Future<void> _pickPackage() async {
@@ -855,9 +861,7 @@ class _AddRuleDialogState extends State<AddRuleDialog> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        await context.dismissKeyboard();
-        if (!context.mounted) return;
-        Navigator.of(context).pop();
+        await _popGuard.popAfter(context, () => context.dismissKeyboard());
       },
       // One-page sheet, same host as the connection entry
       // (Bettbox form, user 2026-12-24).
@@ -866,8 +870,7 @@ class _AddRuleDialogState extends State<AddRuleDialog> {
             ? appLocalizations.edit
             : appLocalizations.addRule,
         onCancel: () async {
-          await context.dismissKeyboard();
-          if (context.mounted) Navigator.of(context).pop();
+          await _popGuard.popAfter(context, () => context.dismissKeyboard());
         },
         onConfirm: _handleSubmit,
         child: RuleEditorForm(

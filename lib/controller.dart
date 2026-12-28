@@ -3345,80 +3345,117 @@ class AppController {
     final downloadHandle = PausableDownloadHandle();
     final verifying = ValueNotifier<bool>(false);
     var dialogOpen = true;
+    // Identity of this dialog's own route, captured when it
+    // builds. closeDialog must close exactly this route: a
+    // plain Navigator.pop takes whatever is on top when the
+    // download finishes, which may no longer be the dialog
+    // (another dialog/page pushed over it) — popping that
+    // instead is the extra-pop blank screen.
+    Route<dynamic>? dialogRoute;
     void closeDialog() {
-      if (dialogOpen && dialogContext.mounted) {
-        Navigator.of(dialogContext).pop();
-      }
+      if (!dialogOpen) return;
       dialogOpen = false;
+      final route = dialogRoute;
+      if (route == null) {
+        // Not built yet: the builder sees dialogOpen == false
+        // and closes itself on its first frame.
+        return;
+      }
+      closeRouteByIdentity(globalState.navigatorKey.currentState, route);
     }
 
     unawaited(
       showDialog<void>(
         context: dialogContext,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text(appLocalizations.discoverNewVersion),
-          content: ValueListenableBuilder<bool>(
-            valueListenable: verifying,
-            builder: (context, isVerifying, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Lucian UX/UI Prompt #082 · MIT License — the
-                // update downloads over the app icon itself: a
-                // veil sweeps away clockwise with the transfer,
-                // tapping the icon pauses / resumes it for real
-                // (stream backpressure), and at 100% the icon
-                // hops as verification takes over.
-                ValueListenableBuilder<bool>(
-                  valueListenable: paused,
-                  builder: (context, isPaused, _) => ValueListenableBuilder<double?>(
-                    valueListenable: progress,
-                    builder: (context, value, _) =>
-                        ValueListenableBuilder<(int, int)>(
-                          valueListenable: progressBytes,
-                          builder: (context, bytes, _) {
-                            final (received, total) = bytes;
-                            final meta = total > 0
-                                ? '${TrafficValue(value: received).show} / ${TrafficValue(value: total).show}'
-                                : null;
-                            return IconSweepProgress(
-                              icon: Image.asset('assets/images/icon.png'),
-                              progress: isVerifying ? 1 : value,
-                              paused: isPaused,
-                              done: isVerifying,
-                              metaText: isPaused && meta != null
-                                  ? '${appLocalizations.updatePaused} · $meta'
-                                  : meta,
-                              onTap: isVerifying
-                                  ? null
-                                  : () {
-                                      downloadHandle.toggle();
-                                      paused.value = downloadHandle.isPaused;
-                                    },
-                            );
-                          },
-                        ),
+        builder: (context) {
+          dialogRoute ??= ModalRoute.of(context);
+          if (!dialogOpen) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              closeRouteByIdentity(
+                globalState.navigatorKey.currentState,
+                dialogRoute,
+              );
+            });
+          }
+          return AlertDialog(
+            title: Text(appLocalizations.discoverNewVersion),
+            content: ValueListenableBuilder<bool>(
+              valueListenable: verifying,
+              builder: (context, isVerifying, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Lucian UX/UI Prompt #082 · MIT License — the
+                  // update downloads over the app icon itself: a
+                  // veil sweeps away clockwise with the transfer,
+                  // tapping the icon pauses / resumes it for real
+                  // (stream backpressure), and at 100% the icon
+                  // hops as verification takes over.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: paused,
+                    builder: (context, isPaused, _) => ValueListenableBuilder<double?>(
+                      valueListenable: progress,
+                      builder: (context, value, _) =>
+                          ValueListenableBuilder<(int, int)>(
+                            valueListenable: progressBytes,
+                            builder: (context, bytes, _) {
+                              final (received, total) = bytes;
+                              final meta = total > 0
+                                  ? '${TrafficValue(value: received).show} / ${TrafficValue(value: total).show}'
+                                  : null;
+                              return IconSweepProgress(
+                                icon: Image.asset(
+                                  'assets/images/icon.png',
+                                  cacheWidth:
+                                      (104 *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .ceil(),
+                                  cacheHeight:
+                                      (104 *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .ceil(),
+                                ),
+                                progress: isVerifying ? 1 : value,
+                                paused: isPaused,
+                                done: isVerifying,
+                                metaText: isPaused && meta != null
+                                    ? '${appLocalizations.updatePaused} · $meta'
+                                    : meta,
+                                onTap: isVerifying
+                                    ? null
+                                    : () {
+                                        downloadHandle.toggle();
+                                        paused.value = downloadHandle.isPaused;
+                                      },
+                              );
+                            },
+                          ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  isVerifying
-                      ? appLocalizations.updateVerifying
-                      : appLocalizations.updateDownloading,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    isVerifying
+                        ? appLocalizations.updateVerifying
+                        : appLocalizations.updateDownloading,
+                  ),
+                ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                cancelToken.cancel('user');
-                closeDialog();
-              },
-              child: Text(appLocalizations.cancel),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  cancelToken.cancel('user');
+                  closeDialog();
+                },
+                child: Text(appLocalizations.cancel),
+              ),
+            ],
+          );
+        },
       ).whenComplete(() => dialogOpen = false),
     );
 
@@ -3618,10 +3655,9 @@ class AppController {
   }
 
   Future<void> init() async {
-    // Blank-screen guard: UI errors land in the runtime log
-    // (throttled, redacted) and the error surface is visible
-    // and recoverable, instead of a silent purple backdrop.
-    BlankScreenGuard.install();
+    // The blank-screen guard installs in main() before
+    // runApp; by controller init the first frames (and any
+    // error in them) are already past.
 
     vpn_service.service?.addNativeEventCallback((method, arguments) async {
       if (method == 'vpnStartFailed') {

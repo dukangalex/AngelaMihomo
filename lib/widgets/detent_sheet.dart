@@ -91,6 +91,8 @@ class _DetentSheetState extends State<DetentSheet>
   int _detent = 1;
   double _dragVelocity = 0;
   DateTime? _lastDragEnd;
+  double _maxHeight = 0;
+  bool _dragging = false;
 
   @override
   void initState() {
@@ -98,7 +100,16 @@ class _DetentSheetState extends State<DetentSheet>
     _detent = widget.initialDetent.clamp(0, detentFractions.length - 1);
     _spring = AnimationController.unbounded(vsync: this)
       ..addListener(() {
-        if (_topY != null) setState(() => _topY = _spring.value);
+        // Clamp the spring's overshoot to the frame: the sheet
+        // top never leaves [0, maxHeight], so a hard fling
+        // cannot throw it off-screen or above the top edge.
+        if (_topY != null) {
+          setState(
+            () => _topY = _maxHeight > 0
+                ? _spring.value.clamp(0.0, _maxHeight)
+                : _spring.value,
+          );
+        }
       });
   }
 
@@ -144,8 +155,9 @@ class _DetentSheetState extends State<DetentSheet>
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxHeight = constraints.maxHeight;
+        _maxHeight = maxHeight;
         final tops = _detentTops(maxHeight);
-        _topY ??= tops[_detent];
+        _topY = (_topY ?? tops[_detent]).clamp(0.0, maxHeight);
         final topY = _topY!;
         // Backdrop progress: 0 at half, 1 at full (spec --p).
         final p = ((tops[1] - topY) / (tops[1] - tops[2])).clamp(0.0, 1.0);
@@ -153,7 +165,7 @@ class _DetentSheetState extends State<DetentSheet>
           children: [
             Positioned.fill(
               child: GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
+                onTap: () => safePop(context),
                 child: ColoredBox(
                   color: Colors.black.withValues(alpha: 0.4 * p),
                 ),
@@ -192,20 +204,47 @@ class _DetentSheetState extends State<DetentSheet>
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onVerticalDragStart: (_) {
+                              _dragging = true;
                               _spring.stop();
                               _dragVelocity = 0;
                             },
                             onVerticalDragUpdate: (details) {
                               _dragVelocity = details.delta.dy;
                               setState(() {
+                                // Rubber-band past the detents,
+                                // clamped to the frame so the
+                                // sheet can never be dragged
+                                // fully off-screen.
                                 _topY = rubberBand(
                                   topY + details.delta.dy,
                                   tops.last,
                                   tops.first,
-                                );
+                                ).clamp(0.0, maxHeight);
                               });
                             },
+                            onVerticalDragCancel: () {
+                              // A cancelled drag (pointer taken
+                              // by another recognizer, route
+                              // covered) must still land on a
+                              // detent, not hang wherever the
+                              // finger left it. A tap also
+                              // cancels the drag recognizer, but
+                              // never started a drag — that path
+                              // belongs to onTap's cycle.
+                              if (!_dragging) return;
+                              _dragging = false;
+                              _lastDragEnd = DateTime.now();
+                              _snapTo(
+                                nearestDetent(
+                                  topY: topY,
+                                  velocityY: 0,
+                                  detentTops: tops,
+                                ),
+                                maxHeight,
+                              );
+                            },
                             onVerticalDragEnd: (details) {
+                              _dragging = false;
                               _lastDragEnd = DateTime.now();
                               final velocity =
                                   details.primaryVelocity ?? _dragVelocity;

@@ -263,8 +263,7 @@ class AdaptiveSheetScaffold extends StatelessWidget {
           : (didPop, result) {
               if (didPop) return;
               if (dismissTvInputFocus()) return;
-              if (ModalRoute.of(context)?.isCurrent != true) return;
-              Navigator.of(context).pop();
+              safePop(context);
             },
       child: CommonScaffold(
         appBar: appBar,
@@ -339,6 +338,10 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
   late final AnimationController _controller;
   late final CurvedAnimation _curve;
   late final AnimationController _dismissController;
+  // One dismissal pop per sheet: settle can be re-entered
+  // (scroll-end after drag-end, fling after threshold) and
+  // the second pop would take the page beneath.
+  final _popGuard = PopOnceGuard();
   double _dragStartY = 0.0;
   double _dragStartValue = 0.0;
   double _dragStartDismiss = 0.0;
@@ -414,6 +417,15 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     _isExpanded ? _collapse() : _expand();
   }
 
+  /// The sheet's one dismissal pop, identity-checked by
+  /// [safePop] (own route still current) and claimed once:
+  /// a settle that arrives after another path already
+  /// dismissed the sheet must not pop the page beneath.
+  void _popSheet() {
+    if (!_popGuard.claim()) return;
+    if (!safePop(context)) _popGuard.release();
+  }
+
   /// Settles a pull-down that is in progress: past the threshold (or a
   /// fast downward fling) the sheet is dismissed; otherwise it springs
   /// back to rest.
@@ -421,7 +433,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     if (!mounted) return;
     final offset = _dismissController.value * travelPx;
     if (velocityY > 250 || offset > _dismissThresholdPx) {
-      Navigator.of(context).pop();
+      _popSheet();
     } else if (_dismissController.value > 0) {
       _dismissController.animateTo(
         0,
@@ -537,7 +549,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
                 if (_dragStartValue > 0.5) {
                   _collapse();
                 } else {
-                  Navigator.of(context).pop();
+                  _popSheet();
                 }
               } else if (expandTravel > 0) {
                 _controller.value >= 0.4 ? _expand() : _collapse();
@@ -683,8 +695,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
         }
         if (isTv) {
           if (dismissTvInputFocus()) return;
-          if (ModalRoute.of(context)?.isCurrent != true) return;
-          Navigator.of(context).pop();
+          _popSheet();
         }
       },
       child: Padding(

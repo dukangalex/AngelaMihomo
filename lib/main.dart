@@ -27,6 +27,12 @@ ReceivePort? _messageReceiverPort;
 Future<void> main(List<String> args) async {
   globalState.isService = false;
   WidgetsFlutterBinding.ensureInitialized();
+  // Blank-screen guard first, before any init work and long
+  // before runApp: UI errors land in the log (on disk even
+  // before the app controller exists), the error surface is
+  // visible, and the frame heartbeat is watching from the
+  // first frame instead of from controller init.
+  BlankScreenGuard.install();
 
   if (system.isDesktop &&
       (args.contains('--exit') || args.contains('--restart'))) {
