@@ -8513,6 +8513,8 @@ class HomeWatermarkStrip extends StatelessWidget {
       height: seatHeight,
       child: OverflowBox(
         alignment: Alignment.topRight,
+        minWidth: 0,
+        minHeight: 0,
         maxWidth: watermarkArtWidth(media.size.width),
         maxHeight: watermarkArtHeight(media.size.width),
         child: ZodiacGuardianWatermark(themeId: themeId),

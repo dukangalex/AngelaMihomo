@@ -390,7 +390,12 @@ const _surfaces = <_Surface>[
     reserve: 84,
     availWidth: 1088,
     textScaler: 1.0,
-    kind: HomeLayoutKind.wide,
+    // Combined46 fill rule: on this legacy 1088-wide
+    // account the wide grid cannot fill the height
+    // budget, so the duo reflow stands full instead.
+    // (Production 1920 account: availWidth 1896, wide
+    // stands — home_fill_combined46_test.)
+    kind: HomeLayoutKind.duo,
   ),
 ];
 
@@ -611,12 +616,15 @@ void main() {
             home: RepaintBoundary(
               key: key,
               child: Scaffold(
-                body: Align(
-                  alignment: Alignment.bottomRight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
-                  ),
+                body: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned(
+                      right: 0,
+                      top: -watermarkArtTopBleed(411),
+                      child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -631,20 +639,20 @@ void main() {
       expect(tester.takeException(), isNull);
       final figureWidget = find.byType(ZodiacGuardianFigure);
       expect(figureWidget, findsOneWidget);
-      // An ImageFiltered blur wraps the figure, and the
-      // presence opacity is the T624 value.
+      // Combined46: watercolor art, presence baked into
+      // the asset alpha — no blur, no opacity wrapper.
       expect(
-        find.descendant(of: figureWidget, matching: find.byType(ImageFiltered)),
+        find.descendant(of: figureWidget, matching: find.byType(Image)),
         findsOneWidget,
       );
-      final opacity = tester.widget<Opacity>(
-        find.descendant(of: figureWidget, matching: find.byType(Opacity)),
+      expect(
+        find.descendant(of: figureWidget, matching: find.byType(ImageFiltered)),
+        findsNothing,
       );
       expect(
-        opacity.opacity,
-        closeTo(brightness == Brightness.dark ? 0.26 : 0.32, 1e-9),
+        tester.getSize(figureWidget).width,
+        closeTo(watermarkArtWidth(411), 1.5),
       );
-      expect(tester.getSize(figureWidget).width, closeTo(411 / 3, 1.5));
       expect(find.byType(Text), findsNothing);
       await _capture(tester, key, 't624-watermark-${brightness.name}');
     }

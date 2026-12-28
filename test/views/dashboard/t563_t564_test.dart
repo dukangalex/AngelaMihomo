@@ -481,10 +481,12 @@ void main() {
                           ),
                       ],
                     ),
-                    const Positioned(
-                      right: kWatermarkSideMargin,
-                      bottom: 96,
-                      child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
+                    Positioned(
+                      right: 0,
+                      top: -watermarkArtTopBleed(411),
+                      child: const ZodiacGuardianWatermark(
+                        themeId: 'sagittarius',
+                      ),
                     ),
                   ],
                 ),
@@ -500,27 +502,24 @@ void main() {
 
       final watermark = find.byType(ZodiacGuardianWatermark);
       expect(watermark, findsOneWidget);
-      // T624: one blur, one presence, line art only.
-      final filters = find.descendant(
-        of: watermark,
-        matching: find.byType(ImageFiltered),
+      // Combined46: watercolor art only, presence baked
+      // into the asset alpha — no blur, no opacity.
+      expect(
+        find.descendant(of: watermark, matching: find.byType(Image)),
+        findsOneWidget,
       );
-      expect(filters, findsOneWidget);
+      expect(
+        find.descendant(of: watermark, matching: find.byType(ImageFiltered)),
+        findsNothing,
+      );
       expect(
         find.descendant(of: watermark, matching: find.byType(Text)),
         findsNothing,
       );
-      final expected = watermarkPresenceOpacity(brightness);
-      final figureOpacity = tester.widget<Opacity>(
-        find.descendant(
-          of: find.byType(ZodiacGuardianFigure),
-          matching: find.byType(Opacity),
-        ),
-      );
-      expect(figureOpacity.opacity, closeTo(expected, 1e-9));
       final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
-      expect(figureRect.width, closeTo(411 / 3, 1.5));
-      expect(figureRect.right, closeTo(411 - kWatermarkSideMargin, 1.5));
+      expect(figureRect.width, closeTo(watermarkArtWidth(411), 1.5));
+      expect(figureRect.right, closeTo(411, 1.5));
+      expect(figureRect.top, closeTo(-watermarkArtTopBleed(411), 1.5));
       expect(tester.takeException(), isNull);
     });
   }

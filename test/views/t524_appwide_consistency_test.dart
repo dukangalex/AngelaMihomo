@@ -230,16 +230,17 @@ void main() {
       );
       await tester.pump();
       final overlayTrio = tester.getRect(find.byType(ZodiacGuardianWatermark));
-      // Same seat; the two layout paths (column flow
-      // vs positioned overlay) can differ by a float
-      // epsilon, so compare edges with tolerance.
-      expect(overlayTrio.left, closeTo(stripTrio.left, 0.001));
-      expect(overlayTrio.top, closeTo(stripTrio.top, 0.001));
+      // Combined46: both seats carry the same art at
+      // the same size and right edge; the overlay
+      // anchors it top-right (sample A), the in-page
+      // strip keeps its flow seat for benches.
+      expect(overlayTrio.width, closeTo(stripTrio.width, 0.001));
+      expect(overlayTrio.height, closeTo(stripTrio.height, 0.001));
       expect(overlayTrio.right, closeTo(stripTrio.right, 0.001));
-      expect(overlayTrio.bottom, closeTo(stripTrio.bottom, 0.001));
+      expect(overlayTrio.top, lessThan(0));
     });
 
-    testWidgets('overlay paints line art whole above opaque content', (
+    testWidgets('overlay paints watercolor top-right', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -268,13 +269,11 @@ void main() {
       expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
       final size = tester.getSize(find.byType(Scaffold));
       final rect = tester.getRect(find.byType(ZodiacGuardianWatermark));
-      // T624: the unified anchor is the RIGHT margin.
-      expect(rect.right, closeTo(size.width - kWatermarkSideMargin, 0.001));
-      expect(rect.width, closeTo(size.width / 3, 0.001));
-      final reserve = getFloatingBottomBarReserveHeight(
-        tester.element(find.byType(ZodiacWatermarkOverlay)),
-      );
-      expect(rect.bottom, closeTo(size.height - reserve, 0.001));
+      // Combined46 sample A: right edge on the screen
+      // edge, crown bleeding above the top.
+      expect(rect.right, closeTo(size.width, 0.001));
+      expect(rect.width, closeTo(watermarkArtWidth(size.width), 0.001));
+      expect(rect.top, closeTo(-watermarkArtTopBleed(size.width), 0.001));
       expect(tester.takeException(), isNull);
     });
   });

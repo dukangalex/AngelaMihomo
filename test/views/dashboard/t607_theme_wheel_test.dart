@@ -195,7 +195,13 @@ Future<void> _pumpPanel(
           data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
           child: RepaintBoundary(
             key: key ?? GlobalKey(),
-            child: BlockHomePanel(data: data),
+            child: BlockHomePanel(
+              data: data,
+              // Combined46 fill rule may seat a reflow
+              // on squarer windows; this bench checks
+              // the wide desktop form.
+              layoutKindOverride: HomeLayoutKind.wide,
+            ),
           ),
         ),
       ),

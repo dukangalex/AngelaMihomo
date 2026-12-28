@@ -241,7 +241,15 @@ void main() {
 
   testWidgets('wide: tap opens sheets, switch toggles', (tester) async {
     final counts = _Counts();
-    await _pumpPanel(tester, counts, viewSize: const Size(1800, 1200));
+    await _pumpPanel(
+      tester,
+      counts,
+      viewSize: const Size(1800, 1200),
+      // Combined46 fill rule seats the duo reflow on
+      // this squarer surface; pin the wide form whose
+      // contract this bench checks.
+      kind: HomeLayoutKind.wide,
+    );
     await _contract(tester, counts, tunBodyLabel: '虚拟网卡');
   });
 }

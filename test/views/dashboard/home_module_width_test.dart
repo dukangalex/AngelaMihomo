@@ -388,13 +388,13 @@ void main() {
                     ),
                   ],
                 ),
-                // Watermark seat: lower-right, the
-                // width-stepped side margin (16 phone /
-                // 40 wide desktop), bottom on the
-                // reserve line.
+                // Watermark seat (combined46 sample A):
+                // top-right large art, crown bleeding
+                // above the top, under the modules in
+                // production.
                 Positioned(
-                  right: watermarkSideMarginFor(window.width),
-                  bottom: barReserve,
+                  right: 0,
+                  top: -watermarkArtTopBleed(window.width),
                   child: const ZodiacGuardianWatermark(themeId: 'sagittarius'),
                 ),
               ],
@@ -417,28 +417,18 @@ void main() {
       expect(panel.right, lessThanOrEqualTo(window.width), reason: name);
       final bar = tester.getRect(find.byKey(const Key('bottom-bar')));
       expect(panel.bottom, lessThanOrEqualTo(bar.top), reason: name);
-      // Watermark complete inside the window's right
-      // edge at its own margin — the wider modules
-      // never push it out (it is viewport-anchored).
-      // Overflow-feel pass: on the wide desktop the
-      // ink caps at 460 and the margin steps to 40,
-      // so the whole figure sits inside one screen
-      // with air at the rim; the phone is untouched.
+      // Combined46: the watercolor's right edge is
+      // the window's right edge, its crown bleeds
+      // above the top, width is the art seat (1.2x
+      // window, capped 780).
       final watermark = tester.getRect(find.byType(ZodiacGuardianWatermark));
+      expect(watermark.right, closeTo(window.width, 1), reason: name);
       expect(
-        watermark.right,
-        closeTo(window.width - watermarkSideMarginFor(window.width), 1),
+        watermark.width,
+        closeTo(watermarkArtWidth(window.width), 1),
+        reason: name,
       );
-      expect(watermark.width, lessThanOrEqualTo(460 + 1), reason: name);
-      if (desktop) {
-        expect(watermarkSideMarginFor(window.width), 40, reason: name);
-        expect(watermark.top, greaterThan(panel.top), reason: name);
-      }
-      expect(watermark.left, greaterThanOrEqualTo(0));
-      expect(
-        watermark.bottom,
-        lessThanOrEqualTo(window.height - barReserve + 1),
-      );
+      expect(watermark.top, lessThan(0), reason: name);
       // Long names: exact text found (no ellipsis
       // substitution), painted inside the panel.
       for (final text in [_longSubscription, _longNode, _longGroup]) {

@@ -604,10 +604,8 @@ void main() {
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pump();
       final watermark = tester.getRect(find.byType(ZodiacGuardianWatermark));
-      final capsule = tester.getRect(find.byType(CapsuleTabBar));
-      expect(watermark.right, closeTo(411 - kWatermarkSideMargin, 1));
-      expect(watermark.width, closeTo(411 / 3, 1));
-      expect(watermark.bottom, lessThanOrEqualTo(capsule.top - 8));
+      expect(watermark.right, closeTo(411, 1));
+      expect(watermark.width, closeTo(watermarkArtWidth(411), 1));
       expect(watermark.height, greaterThanOrEqualTo(80));
       expect(tester.takeException(), isNull);
     });
