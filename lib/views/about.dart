@@ -115,6 +115,12 @@ class AboutView extends StatelessWidget {
                           'assets/images/icon.png',
                           width: 48,
                           height: 48,
+                          cacheWidth:
+                              (48 * MediaQuery.devicePixelRatioOf(context))
+                                  .ceil(),
+                          cacheHeight:
+                              (48 * MediaQuery.devicePixelRatioOf(context))
+                                  .ceil(),
                         ),
                       ),
                       Column(

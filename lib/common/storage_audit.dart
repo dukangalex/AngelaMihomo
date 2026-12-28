@@ -427,7 +427,7 @@ Future<void> clearIconCaches() async {
 /// Explicit clear-cache action. Clears everything
 /// regenerable on both sides so the data number moves:
 /// icon/site-icon caches, temp (not touched in the last
-/// hour), event logs except today's, relay config caches,
+/// hour), event logs except today's, relay hand-off files,
 /// and recovery-snapshot leftovers (the user tapped clear
 /// in the storage dialog where their size is shown).
 /// Profiles/scripts/geo/config stay.

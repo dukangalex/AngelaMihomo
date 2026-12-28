@@ -623,7 +623,9 @@ double _textWidth(
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
   )..layout();
-  return painter.width;
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 /// T373: the badge pills' width — the shared pill geometry

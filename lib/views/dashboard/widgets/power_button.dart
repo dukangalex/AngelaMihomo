@@ -224,7 +224,7 @@ class PowerButtonWell extends StatefulWidget {
 }
 
 class _PowerButtonWellState extends State<PowerButtonWell>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   // One full clockwise hop cycle: four beats.
   late final AnimationController _loop = AnimationController(
     vsync: this,
@@ -271,10 +271,34 @@ class _PowerButtonWellState extends State<PowerButtonWell>
 
   bool get _looping => widget.state == PowerButtonState.starting;
 
+  // Timer gate: the 600ms flash timer must not run while
+  // the app is backgrounded/hidden or this subtree's
+  // tickers are muted (off-screen page) — a periodic timer
+  // waking the isolate for an unseen mark is pure drain.
+  bool _foreground = true;
+
   bool get _shouldFlash =>
       widget.state == PowerButtonState.connected &&
       widget.weakNetwork &&
+      _foreground &&
+      TickerMode.valuesOf(context).enabled &&
       !context.reducedMotion;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (foreground == _foreground) return;
+    _foreground = foreground;
+    if (mounted) _syncFlash();
+  }
 
   @override
   void didChangeDependencies() {
@@ -312,12 +336,16 @@ class _PowerButtonWellState extends State<PowerButtonWell>
     } else if (_flashTimer != null) {
       _flashTimer?.cancel();
       _flashTimer = null;
-      _flashWhite = false;
+      if (_flashWhite) {
+        _flashWhite = false;
+        if (mounted && _foreground) setState(() {});
+      }
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _loop.dispose();
     _shake.dispose();
     _press.dispose();

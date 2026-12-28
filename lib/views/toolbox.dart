@@ -773,7 +773,9 @@ class _TileTitle extends StatelessWidget {
               textScaler: scaler,
               maxLines: 1,
             )..layout();
-            return painter.width <= constraints.maxWidth;
+            final fits = painter.width <= constraints.maxWidth;
+            painter.dispose();
+            return fits;
           }
 
           var guard = 0;
@@ -838,8 +840,11 @@ class _TileSummary extends StatelessWidget {
               textScaler: scaler,
               maxLines: 2,
             )..layout(maxWidth: constraints.maxWidth);
-            return !painter.didExceedMaxLines &&
+            final fits =
+                !painter.didExceedMaxLines &&
                 painter.height <= constraints.maxHeight - 1.0;
+            painter.dispose();
+            return fits;
           }
 
           var guard = 0;

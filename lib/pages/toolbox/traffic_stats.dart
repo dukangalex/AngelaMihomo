@@ -9,6 +9,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/connection/item.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -780,6 +781,7 @@ class _TrendPainter extends CustomPainter {
           .clamp(0.0, math.max(size.width - painter.width, 0.0))
           .toDouble();
       painter.paint(canvas, Offset(x, chartHeight + 4));
+      painter.dispose();
     }
   }
 
@@ -789,7 +791,9 @@ class _TrendPainter extends CustomPainter {
       oldDelegate.selected != selected ||
       oldDelegate.upColor != upColor ||
       oldDelegate.downColor != downColor ||
-      oldDelegate.trackColor != trackColor;
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.labelStyle != labelStyle ||
+      !listEquals(oldDelegate.labels, labels);
 }
 
 class _TonalIcon extends StatelessWidget {

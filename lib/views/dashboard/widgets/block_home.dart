@@ -3033,7 +3033,9 @@ class _FitText extends StatelessWidget {
             textScaler: MediaQuery.textScalerOf(context),
             maxLines: 1,
           )..layout();
-          if (painter.width > constraints.maxWidth && painter.width > 0) {
+          final measuredWidth = painter.width;
+          painter.dispose();
+          if (measuredWidth > constraints.maxWidth && measuredWidth > 0) {
             // The 0.97 factor covers the metric noise
             // between the measuring painter and the real
             // paragraph (hinting at the reduced size, CJK
@@ -3075,7 +3077,7 @@ class _FitText extends StatelessWidget {
               // (fixed seat height), so the 62%
               // threshold only guards non-wrap seats.
               final oneLine =
-                  size * constraints.maxWidth / painter.width * 0.97;
+                  size * constraints.maxWidth / measuredWidth * 0.97;
               final oneLineFloor = wrap ? floor : math.max(floor, size * 0.62);
               if (oneLine >= oneLineFloor) {
                 size = math.max(floor, oneLine);
@@ -3098,10 +3100,12 @@ class _FitText extends StatelessWidget {
                     textScaler: MediaQuery.textScalerOf(context),
                     maxLines: maxLines,
                   )..layout(maxWidth: constraints.maxWidth);
-                  if (!wrappedPainter.didExceedMaxLines &&
+                  final wrappedFits =
+                      !wrappedPainter.didExceedMaxLines &&
                       (!constraints.hasBoundedHeight ||
-                          wrappedPainter.height <=
-                              constraints.maxHeight + 0.5)) {
+                          wrappedPainter.height <= constraints.maxHeight + 0.5);
+                  wrappedPainter.dispose();
+                  if (wrappedFits) {
                     break;
                   }
                   size = math.max(floor, size * 0.92);
@@ -3110,13 +3114,13 @@ class _FitText extends StatelessWidget {
             } else {
               size = math.max(
                 floor,
-                size * constraints.maxWidth / painter.width * 0.97,
+                size * constraints.maxWidth / measuredWidth * 0.97,
               );
               // At the hard floor the line may still be
               // wider than its slot: wrap there instead
               // of clipping.
               if (wrap &&
-                  painter.width * size / style.fontSize! >
+                  measuredWidth * size / style.fontSize! >
                       constraints.maxWidth) {
                 wrapped = true;
               }
@@ -7321,7 +7325,7 @@ extension _PieceContentBlocks on _PieceContent {
     return style.copyWith(fontSize: design * ink.fontScale * ink.scale);
   }
 
-  TextPainter _measure(
+  ({double width, bool didExceedMaxLines, int lines}) _measure(
     BuildContext context,
     String value,
     double design,
@@ -7340,7 +7344,13 @@ extension _PieceContentBlocks on _PieceContent {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: maxLines,
     )..layout(maxWidth: maxWidth ?? double.infinity);
-    return painter;
+    final result = (
+      width: painter.width,
+      didExceedMaxLines: painter.didExceedMaxLines,
+      lines: painter.computeLineMetrics().length,
+    );
+    painter.dispose();
+    return result;
   }
 
   /// T605 batch 5 (item 4, the stress spec): the
@@ -7368,7 +7378,7 @@ extension _PieceContentBlocks on _PieceContent {
         maxLines: maxLines,
         nameStyle: true,
       );
-      final lines = painter.computeLineMetrics().length;
+      final lines = painter.lines;
       if (!painter.didExceedMaxLines && lines <= maxLines) {
         return (size, lines);
       }
@@ -7388,12 +7398,7 @@ extension _PieceContentBlocks on _PieceContent {
     // capped line metrics alone never exceed the cap,
     // so the caller's deeper retry (desktop three
     // lines) could never fire and the name clipped.
-    return (
-      floor,
-      painter.didExceedMaxLines
-          ? maxLines + 1
-          : painter.computeLineMetrics().length,
-    );
+    return (floor, painter.didExceedMaxLines ? maxLines + 1 : painter.lines);
   }
 
   String get _ratesText {

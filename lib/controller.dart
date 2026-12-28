@@ -908,62 +908,78 @@ class AppController {
     final params = (await globalState.getSetupParams(
       pathConfig: realPatchConfig,
     )).copyWith(force: force, reason: reason);
-    _cancelDelayTests();
-    var result = await clashCore.setupConfig(params);
-    var message = result.message;
-    if (message.isNotEmpty && params.scriptedConfig.isNotEmpty) {
-      commonPrint.error('[Core] Scripted setup config failed: $message');
-      appEventLog.record(
-        'core',
-        'scripted setup config failed for profile '
-            '${currentProfile.id}: $message',
-      );
-      globalState.showNotifier(
-        appLocalizations.profileParseErrorDesc,
-        kind: ToastKind.error,
-        detail: redactDialTargets(redactSensitiveText(message)),
-      );
-      final fallbackScripted =
-          currentProfile.runsManagedScript &&
-              ManagedScript.syncedVersion(globalState.config.managedProps) !=
-                  null
-          ? await globalState.writeBundledManagedConfig(currentProfile)
-          : '';
-      result = await clashCore.setupConfig(
-        params.copyWith(scriptedConfig: fallbackScripted),
-      );
-      message = result.message;
-    }
-    if (message.isNotEmpty) {
-      commonPrint.error('[Core] Setup config failed: $message');
-      appEventLog.record(
-        'core',
-        'setup config failed for profile '
-            '${currentProfile.id}: $message',
-      );
-      await _rollbackTunOnFailure(message);
-      if (message.contains('previous configuration restored')) {
-        globalState.showNotifier(
-          appLocalizations.configRollbackNotice,
-          kind: ToastKind.error,
+    // Privacy P1: the scripted relay file is a plaintext
+    // full config; the core reads it during setupConfig
+    // only, so delete it (and any fallback) as soon as
+    // setup returns or throws — never leave it in relay
+    // for the periodic sweep to find.
+    var fallbackScripted = '';
+    try {
+      _cancelDelayTests();
+      var result = await clashCore.setupConfig(params);
+      var message = result.message;
+      if (message.isNotEmpty && params.scriptedConfig.isNotEmpty) {
+        commonPrint.error('[Core] Scripted setup config failed: $message');
+        appEventLog.record(
+          'core',
+          'scripted setup config failed for profile '
+              '${currentProfile.id}: $message',
         );
+        globalState.showNotifier(
+          appLocalizations.profileParseErrorDesc,
+          kind: ToastKind.error,
+          detail: redactDialTargets(redactSensitiveText(message)),
+        );
+        fallbackScripted =
+            currentProfile.runsManagedScript &&
+                ManagedScript.syncedVersion(globalState.config.managedProps) !=
+                    null
+            ? await globalState.writeBundledManagedConfig(currentProfile)
+            : '';
+        result = await clashCore.setupConfig(
+          params.copyWith(scriptedConfig: fallbackScripted),
+        );
+        message = result.message;
       }
-      throw SetupConfigFailure(message, applied: result.applied);
+      if (message.isNotEmpty) {
+        commonPrint.error('[Core] Setup config failed: $message');
+        appEventLog.record(
+          'core',
+          'setup config failed for profile '
+              '${currentProfile.id}: $message',
+        );
+        await _rollbackTunOnFailure(message);
+        if (message.contains('previous configuration restored')) {
+          globalState.showNotifier(
+            appLocalizations.configRollbackNotice,
+            kind: ToastKind.error,
+          );
+        }
+        throw SetupConfigFailure(message, applied: result.applied);
+      }
+      _applyGlobalSelection(result.global);
+      _recordDirectRulesRetargeted(result.directRulesRetargeted);
+      _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
+      _loadedProfileId = currentProfile.id;
+      if (system.isDesktop) {
+        final prefs = await preferences.sharedPreferencesCompleter.future;
+        await prefs?.setBool('is_tun_running', realTunEnable);
+      }
+      lastProfileModified = await _ref.read(
+        currentProfileProvider.select((state) => state?.profileLastModified),
+      );
+      _setupGeneration = _coreGeneration;
+      _patchSetupPending = false;
+      return true;
+    } finally {
+      for (final path in [params.scriptedConfig, fallbackScripted]) {
+        if (path.isEmpty) continue;
+        try {
+          final file = File(path);
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
     }
-    _applyGlobalSelection(result.global);
-    _recordDirectRulesRetargeted(result.directRulesRetargeted);
-    _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
-    _loadedProfileId = currentProfile.id;
-    if (system.isDesktop) {
-      final prefs = await preferences.sharedPreferencesCompleter.future;
-      await prefs?.setBool('is_tun_running', realTunEnable);
-    }
-    lastProfileModified = await _ref.read(
-      currentProfileProvider.select((state) => state?.profileLastModified),
-    );
-    _setupGeneration = _coreGeneration;
-    _patchSetupPending = false;
-    return true;
   }
 
   void _applyGlobalSelection(String global) {
@@ -4498,9 +4514,22 @@ class AppController {
       // audit P1-5). Names carry microseconds so two
       // backups in the same millisecond cannot collide.
       final tempFiles = <File>[];
+      // Privacy P1: plaintext backup staging (config and
+      // decrypted profiles) lives under the app data
+      // directory, never the shared system temp — other
+      // local users/processes must not be able to read or
+      // pre-plant these files. One unique subdir per
+      // backup, removed whole in the finally below.
+      final tempDir = Directory(
+        join(
+          homeDirPath,
+          'backup-temp',
+          '${DateTime.now().microsecondsSinceEpoch}',
+        ),
+      );
       try {
+        await tempDir.create(recursive: true);
         // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
-        final tempDir = Directory.systemTemp;
         final tempZipPath = join(
           tempDir.path,
           'angelamihomo_backup_${DateTime.now().microsecondsSinceEpoch}.zip',
@@ -4596,6 +4625,11 @@ class AppController {
             if (await f.exists()) await f.delete();
           } catch (_) {}
         }
+        try {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        } catch (_) {}
       }
     });
   }

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'utils.dart';
+import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 
 /// Entry binding fingerprint: entry name + leaf-shape hash
 /// (combined22). The credential's pinned endpoint key is bound
@@ -229,7 +230,9 @@ class WarpRelayStore {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_key);
     } on Object catch (e) {
-      debugPrint('[APP] WARP relay credential removal failed: $e');
+      debugPrint(
+        redactSensitiveText('[APP] WARP relay credential removal failed: $e'),
+      );
     }
     debugPrint(
       '[APP] WARP relay credential invalidated by runtime pin failure'
@@ -312,7 +315,9 @@ class WarpRelayStore {
     } on Object catch (e) {
       // A corrupt store must not break chain assembly: no
       // credential simply means the next need re-registers.
-      debugPrint('[APP] WARP relay credential load failed: $e');
+      debugPrint(
+        redactSensitiveText('[APP] WARP relay credential load failed: $e'),
+      );
     } finally {
       _loaded = true;
     }
@@ -422,7 +427,9 @@ class WarpRelayStore {
       // Latch this entry: no periodic re-registration, and
       // this is the one log line for the failure episode.
       _failedFingerprint = fingerprint ?? '';
-      debugPrint('[APP] WARP relay registration failed: $e');
+      debugPrint(
+        redactSensitiveText('[APP] WARP relay registration failed: $e'),
+      );
       return null;
     }
   }
@@ -446,7 +453,9 @@ class WarpRelayStore {
       // persist failure only costs a re-registration next launch.
       // It is logged, never silently swallowed, and the credential
       // itself is never written in plaintext as a fallback.
-      debugPrint('[APP] WARP relay credential persist failed: $e');
+      debugPrint(
+        redactSensitiveText('[APP] WARP relay credential persist failed: $e'),
+      );
     }
   }
 }

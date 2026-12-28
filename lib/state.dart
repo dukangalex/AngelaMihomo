@@ -1170,33 +1170,18 @@ class GlobalState {
     final relayPath = await appPath.relayPath;
     final separator = Platform.pathSeparator;
     final file = File('$relayPath${separator}scripted-$stamp.json');
-    final stem =
-        '$relayPath${separator}cache-${profile.id}${managed ? '-managed' : ''}';
     return _scriptEvaluateLock.synchronized(() async {
       unawaited(_sweepRelay(relayPath));
-      final cacheFile = File('$stem.json');
-      final cacheKey = File('$stem.key');
-      String? content;
-      var digest = script.digest;
-      var volatile = script.volatile;
-      if (digest == null || volatile == null) {
-        content = await script.readContent();
-        digest = content.toMd5();
-        volatile = volatileScriptPattern.hasMatch(content);
-      }
-      final key = !cache || volatile
-          ? null
-          : await _scriptedCacheKey(profile, script, digest, managed: managed);
+      // Privacy P1: the scripted output is a full plaintext
+      // config (node credentials included), so it is never
+      // persisted as a relay cache — every call regenerates
+      // it into a one-shot relay file the caller deletes
+      // after setup/read. Legacy cache-* files from older
+      // builds are swept by _sweepRelay below. The [cache]
+      // parameter is retained for call-site compatibility
+      // and no longer enables persistence.
       final exported = File('$relayPath${separator}profile-$stamp.json');
       try {
-        if (!refresh &&
-            key != null &&
-            await cacheFile.exists() &&
-            await cacheKey.exists() &&
-            await cacheKey.readAsString() == key) {
-          await cacheFile.copy(file.path);
-          return file.path;
-        }
         await _exportProfileConfig(
           profile,
           exported.path,
@@ -1204,20 +1189,13 @@ class GlobalState {
           refresh: refresh,
         );
         await JavaScriptRuntimeManager.evaluateScriptFile(
-          scriptContent: content ?? await script.readContent(),
+          scriptContent: await script.readContent(),
           inputPath: exported.path,
           outputPath: file.path,
           customOptions: script.customOptions,
         );
         if (managed) {
           await _reportDroppedDialerProxies(exported.path, file.path);
-        }
-        if (key != null) {
-          if (await cacheKey.exists()) {
-            await cacheKey.delete();
-          }
-          await file.copy(cacheFile.path);
-          await cacheKey.writeAsString(key, flush: true);
         }
         return file.path;
       } finally {
@@ -1269,7 +1247,12 @@ class GlobalState {
       await for (final entity in Directory(relayPath).list()) {
         if (entity is! File) continue;
         final name = entity.uri.pathSegments.last;
-        if (name.startsWith('cache-')) continue;
+        // Legacy relay caches are plaintext configs: delete
+        // on sight, never honour the 10-minute grace below.
+        if (name.startsWith('cache-')) {
+          await entity.delete();
+          continue;
+        }
         final stamp = _relayStampPattern.firstMatch(name)?.group(1);
         final created = stamp == null
             ? (await entity.stat()).modified
@@ -1278,36 +1261,6 @@ class GlobalState {
         await entity.delete();
       }
     } catch (_) {}
-  }
-
-  Future<String?> _scriptedCacheKey(
-    Profile profile,
-    Script script,
-    String digest, {
-    required bool managed,
-  }) async {
-    final profileFile = File(await appPath.getProfilePath(profile.id));
-    if (!await profileFile.exists()) {
-      return null;
-    }
-    if (managed) {
-      final providers = Directory(
-        '${await appPath.getProvidersDirPath(profile.id)}${Platform.pathSeparator}proxies',
-      );
-      if (await providers.exists() && !await providers.list().isEmpty) {
-        return null;
-      }
-    }
-    final stat = await profileFile.stat();
-    return [
-      packageInfo.version,
-      packageInfo.buildNumber,
-      stat.modified.microsecondsSinceEpoch,
-      stat.size,
-      profile.ageSecretKey ?? '',
-      digest,
-      json.encode(script.customOptions ?? const <String, bool>{}),
-    ].join('\n').toMd5();
   }
 
   Future<void> _exportProfileConfig(

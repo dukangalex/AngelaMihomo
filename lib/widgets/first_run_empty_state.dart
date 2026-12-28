@@ -388,5 +388,11 @@ class _ConstellationPainter extends CustomPainter {
   bool shouldRepaint(_ConstellationPainter oldDelegate) =>
       oldDelegate.twinkle != twinkle ||
       oldDelegate.shadowAlpha != shadowAlpha ||
-      oldDelegate.accent != accent;
+      oldDelegate.shadowScale != shadowScale ||
+      oldDelegate.accent != accent ||
+      oldDelegate.accentSoft != accentSoft ||
+      oldDelegate.surface != surface ||
+      oldDelegate.line != line ||
+      oldDelegate.mint != mint ||
+      oldDelegate.warn != warn;
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:flutter/foundation.dart';
+import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 
 /// Runs [func] and surfaces sync/async failures instead of
 /// swallowing them (c31 audit): a debounced apply/setup that
@@ -27,7 +28,9 @@ void _runGuarded(
             if (onError != null) {
               onError(error, stackTrace);
             } else {
-              debugPrint('[APP] debounced task failed: $error');
+              debugPrint(
+                redactSensitiveText('[APP] debounced task failed: $error'),
+              );
             }
           },
         ),
@@ -37,7 +40,7 @@ void _runGuarded(
     if (onError != null) {
       onError(error, stackTrace);
     } else {
-      debugPrint('[APP] debounced task failed: $error');
+      debugPrint(redactSensitiveText('[APP] debounced task failed: $error'));
     }
   }
 }
