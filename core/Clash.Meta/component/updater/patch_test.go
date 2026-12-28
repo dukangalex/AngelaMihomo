@@ -25,3 +25,27 @@ func TestGeoFileUnchanged(t *testing.T) {
 		t.Fatal("missing file must read as changed")
 	}
 }
+
+// Geo installs are atomic renames: the target is replaced
+// whole and no temp file is left beside it.
+func TestSaveFileAtomicReplace(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "geoip.metadb")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveFile([]byte("new-bytes"), path); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "new-bytes" {
+		t.Fatalf("saved = %q err=%v", data, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("temp residue beside target: %v", entries)
+	}
+}

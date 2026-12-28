@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -29,5 +31,29 @@ func TestIsTransientReadError(t *testing.T) {
 		if got := isTransientReadError(c.err); got != c.want {
 			t.Errorf("isTransientReadError(%v)=%v want %v", c.err, got, c.want)
 		}
+	}
+}
+
+// Vehicle writes (geo auto-update, providers) replace the
+// target atomically and leave no temp residue.
+func TestSafeWriteAtomicReplace(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "GeoSite.dat")
+	if err := os.WriteFile(path, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := safeWrite(path, []byte("new-bytes")); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "new-bytes" {
+		t.Fatalf("saved = %q err=%v", data, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("temp residue beside target: %v", entries)
 	}
 }

@@ -113,15 +113,34 @@ func handleInitClash(paramsString string) bool {
 	return isInit
 }
 
+// listenerStartUnixMilli is when the listeners last came up
+// (0 = stopped). Desktop getRunTime had no handler at all —
+// only the Android TUN path answered it — so the app's
+// desktop runtime sync read an empty start time after a core
+// restart and marked a running core stopped.
+var listenerStartUnixMilli atomic.Int64
+
+func handleGetListenerRunTime() string {
+	if start := listenerStartUnixMilli.Load(); start > 0 && isRunning.Load() {
+		return strconv.FormatInt(start, 10)
+	}
+	return ""
+}
+
 func handleStartListener() bool {
 	runLock.Lock()
 	defer runLock.Unlock()
+	wasRunning := isRunning.Load()
 	isRunning.Store(true)
 	if err := updateListeners(); err != nil {
 		isRunning.Store(false)
+		listenerStartUnixMilli.Store(0)
 		listener.StopListener()
 		log.Errorln("[APP] listener start failed: %v", err)
 		return false
+	}
+	if !wasRunning || listenerStartUnixMilli.Load() == 0 {
+		listenerStartUnixMilli.Store(time.Now().UnixMilli())
 	}
 	resolver.ResetConnection()
 	return true
@@ -134,6 +153,7 @@ var stopReclaimInFlight atomic.Bool
 func handleStopListener() bool {
 	runLock.Lock()
 	isRunning.Store(false)
+	listenerStartUnixMilli.Store(0)
 	listener.StopListener()
 	toolbox.FlushTrafficStats()
 	runLock.Unlock()
@@ -181,6 +201,7 @@ func handleForceGc(forceFreeOSMemory, purge bool) {
 }
 
 func handleShutdown() bool {
+	listenerStartUnixMilli.Store(0)
 	toolbox.FlushTrafficStats()
 	toolbox.FlushKvStore()
 	stopListeners()
@@ -756,6 +777,10 @@ func handleUpdateGeoData(geoType string, geoName string, fn func(value string)) 
 			return
 		}
 		if changed {
+			// The Rust engines hold the old geo database;
+			// drop and re-probe them against the new file
+			// instead of splitting classification with Go.
+			invalidateRustForGeoUpdate()
 			fn("changed")
 		} else {
 			fn("unchanged")

@@ -232,13 +232,7 @@ func resolveTailscaleFrontProxy(raw *config.RawConfig, ts *PatchTailscale, name 
 		}
 		return front
 	}
-	target := ""
-	for _, rule := range raw.Rule {
-		parsed := parseRule(rule)
-		if parsed.action == "MATCH" && parsed.hasTarget {
-			target = strings.TrimSpace(parsed.target)
-		}
-	}
+	target := tailscaleFirstMatchTarget(raw.Rule)
 	if target == "" || target == "DIRECT" || target == "REJECT" || target == "PASS" {
 		return ""
 	}
@@ -246,6 +240,23 @@ func resolveTailscaleFrontProxy(raw *config.RawConfig, ts *PatchTailscale, name 
 		return ""
 	}
 	return target
+}
+
+// tailscaleFirstMatchTarget returns the target of the first terminal
+// MATCH rule. Later MATCH rules are unreachable, so taking
+// the last one (the old scan) picked a fallback/front path
+// the profile never actually routes to. MATCH,PASS is not
+// terminal — the Go scan falls through it — so it is skipped.
+func tailscaleFirstMatchTarget(rules []string) string {
+	for _, rule := range rules {
+		parsed := parseRule(rule)
+		if parsed.action == "MATCH" && parsed.hasTarget {
+			if target := strings.TrimSpace(parsed.target); target != "PASS" {
+				return target
+			}
+		}
+	}
+	return ""
 }
 
 func tailscaleFrontExists(raw *config.RawConfig, target string) bool {
@@ -447,16 +458,22 @@ func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchT
 // selection. With no usable MATCH target (none, or it
 // already names the outbound) there is nothing to fall
 // back to and MATCH keeps pointing at the outbound itself.
+// A direct-only MATCH target is replaced by REJECT (see
+// below), never used as the pre-evidence default.
 func tailscaleExitSelectorGroup(raw *config.RawConfig, rules []string, name string) (string, string) {
-	fallback := ""
-	for _, rule := range rules {
-		parsed := parseRule(rule)
-		if parsed.action == "MATCH" && parsed.hasTarget {
-			fallback = strings.TrimSpace(parsed.target)
-		}
-	}
+	fallback := tailscaleFirstMatchTarget(rules)
 	if fallback == "" || fallback == name {
 		return name, fallback
+	}
+	// Fallback review: the selector defaults to the fallback
+	// until exit evidence lands, so a direct-only fallback
+	// (MATCH,DIRECT, a direct leaf, a direct-only group) sent
+	// all MATCH traffic direct while the exit was merely
+	// unproven — the exact leak selecting an exit must not
+	// open. Fail closed on REJECT instead; a mixed select
+	// group keeps the user's visible selection.
+	if directOnlyTarget(fallback, newProxyChoiceIndex(raw, raw.ProxyGroup)) {
+		fallback = "REJECT"
 	}
 	taken := make(map[string]bool)
 	for _, proxy := range raw.Proxy {

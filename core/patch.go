@@ -1897,6 +1897,48 @@ func disableGroups(groups []map[string]any, disabled map[string]bool) []map[stri
 			}
 		}
 	}
+	// Selector repair: removing disabled members left
+	// default-selected / empty-fallback pointing at groups
+	// that no longer exist (the hidden Tailscale exit
+	// selector defaults to the profile MATCH target; when
+	// that group is disabled the selector's default dangled
+	// and the kernel's pick was undefined). Repoint a
+	// dangling default at the first surviving member, drop
+	// it when no static member survives, and fail an
+	// empty-fallback naming a disabled group closed.
+	for _, group := range groups {
+		name, ok := groupName(group)
+		if !ok || disabled[name] {
+			continue
+		}
+		members := []string{}
+		if proxies, ok := group["proxies"].([]any); ok {
+			for _, proxy := range proxies {
+				if value, ok := proxy.(string); ok {
+					members = append(members, value)
+				}
+			}
+		}
+		if selected, ok := group["default-selected"].(string); ok && selected != "" {
+			kept := false
+			for _, member := range members {
+				if member == selected {
+					kept = true
+					break
+				}
+			}
+			if disabled[selected] || (!kept && len(members) > 0) {
+				if len(members) > 0 {
+					group["default-selected"] = members[0]
+				} else {
+					delete(group, "default-selected")
+				}
+			}
+		}
+		if fallback, ok := group["empty-fallback"].(string); ok && disabled[fallback] {
+			group["empty-fallback"] = "REJECT"
+		}
+	}
 	return filterGroups(groups, func(name string) bool {
 		return !disabled[name]
 	})

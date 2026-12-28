@@ -121,4 +121,16 @@ void main() {
     await pruneDirsToCap([dir], 1024);
     expect(await File(p.join(dir.path, 'keep')).exists(), isTrue);
   });
+
+  test('prune deletes geoip.dat in any case, keeps live geo', () async {
+    await write('home/geoip.dat', 10);
+    await write('home/GeoIP.dat', 10);
+    await write('home/geoip.metadb', 10);
+    await write('home/GeoSite.dat', 10);
+    await pruneStorageCachesIn(home.path, temp.path);
+    expect(await File(p.join(home.path, 'geoip.dat')).exists(), isFalse);
+    expect(await File(p.join(home.path, 'GeoIP.dat')).exists(), isFalse);
+    expect(await File(p.join(home.path, 'geoip.metadb')).exists(), isTrue);
+    expect(await File(p.join(home.path, 'GeoSite.dat')).exists(), isTrue);
+  });
 }

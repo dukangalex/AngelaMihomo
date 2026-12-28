@@ -506,3 +506,68 @@ func TestTailscaleUnderlayRulesNarrowForwardingFallsThrough(t *testing.T) {
 		t.Error("blanket process rule must not be a direct exception")
 	}
 }
+
+// First terminal MATCH wins: a later MATCH is unreachable, so
+// neither the front proxy nor the exit fallback may take it.
+// A direct-only first MATCH must not become the exit
+// selector's pre-evidence default (all MATCH traffic direct
+// while the exit is merely unproven); it fails closed.
+func TestTailscaleFirstMatchAndDirectFallbackReview(t *testing.T) {
+	rules := []string{"MATCH,PASS", "MATCH,DIRECT", "MATCH,MainSelect"}
+	if got := tailscaleFirstMatchTarget(rules); got != "DIRECT" {
+		t.Fatalf("tailscaleFirstMatchTarget = %q, want DIRECT", got)
+	}
+	raw := &config.RawConfig{ProxyGroup: []map[string]any{
+		{"name": "MainSelect", "type": "select", "proxies": []any{"node-a"}},
+	}}
+	raw.Proxy = []map[string]any{{"name": "node-a", "type": "ss"}}
+	selector, fallback := tailscaleExitSelectorGroup(raw, rules, "Tailscale")
+	if fallback != "REJECT" {
+		t.Fatalf("direct fallback = %q, want REJECT", fallback)
+	}
+	var group map[string]any
+	for _, g := range raw.ProxyGroup {
+		if g["name"] == selector {
+			group = g
+		}
+	}
+	if group == nil || group["default-selected"] != "REJECT" {
+		t.Fatalf("exit selector default = %v, want REJECT group", group)
+	}
+	// Front proxy likewise reads the first MATCH only: here it
+	// is DIRECT, so no proxy leg is invented from the
+	// unreachable second MATCH.
+	raw.Rule = rules
+	ts := &PatchTailscale{Enabled: true}
+	if got := resolveTailscaleFrontProxy(raw, ts, "Tailscale"); got != "" {
+		t.Fatalf("front proxy = %q, want direct (first MATCH is DIRECT)", got)
+	}
+}
+
+// disableGroups must repair selectors whose default or
+// empty-fallback named a removed group.
+func TestDisableGroupsRepairsSelector(t *testing.T) {
+	groups := []map[string]any{
+		{"name": "MainSelect", "type": "select", "proxies": []any{"node-a"}},
+		{"name": "Exit", "type": "select", "proxies": []any{"MainSelect", "Tailscale"}, "default-selected": "MainSelect", "empty-fallback": "MainSelect"},
+		{"name": "Other", "type": "select", "proxies": []any{"MainSelect"}, "default-selected": "MainSelect"},
+	}
+	got := disableGroups(groups, map[string]bool{"MainSelect": true})
+	byName := map[string]map[string]any{}
+	for _, g := range got {
+		byName[g["name"].(string)] = g
+	}
+	if _, ok := byName["MainSelect"]; ok {
+		t.Fatal("disabled group kept")
+	}
+	if byName["Exit"]["default-selected"] != "Tailscale" {
+		t.Fatalf("exit default-selected = %v, want Tailscale", byName["Exit"]["default-selected"])
+	}
+	if byName["Exit"]["empty-fallback"] != "REJECT" {
+		t.Fatalf("exit empty-fallback = %v, want REJECT", byName["Exit"]["empty-fallback"])
+	}
+	// Other emptied out and cascaded away entirely.
+	if _, ok := byName["Other"]; ok {
+		t.Fatal("emptied group kept")
+	}
+}

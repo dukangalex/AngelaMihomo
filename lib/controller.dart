@@ -102,6 +102,14 @@ class AppController {
   /// the core comes up, through the core's proxy.
   bool _updateRecheckAfterCoreStart = false;
 
+  // Set when a restart that had stopped a running core then
+  // failed before resuming it: the was-running fact must
+  // survive the failure, or the next restart reads the
+  // stopped mirrors, concludes nothing was running, and
+  // leaves the core down after an otherwise successful
+  // restart. Consumed by the next _restartCore.
+  bool _pendingRestartResumeRunning = false;
+
   final BuildContext context;
   final WidgetRef _ref;
   WidgetRef get ref => _ref;
@@ -463,73 +471,122 @@ class AppController {
     _invalidateCoreReads();
     _cancelDelayTests();
 
-    final wasRunning = resumeRunning ?? await _isServiceRunning();
-    // T628: prepare and apply the configuration while the VPN
-    // still runs, so the stop window below contains only the
-    // switch itself — not the ~1.5-1.9 s parse/preload that
-    // used to run with the tunnel down (the profile-switch
-    // full rebuild included). The rebuild decision is deferred
-    // because this restart stops and starts regardless; the
-    // post-stop setup then skips as unchanged. A prepare-stage
-    // failure aborts the restart with the old configuration
-    // and VPN untouched.
-    var preparedWhileRunning = false;
-    if (wasRunning && setupConfig && system.isAndroid) {
-      preparedWhileRunning = await _setupCoreConfig(
-        reason: 'restart-prepare',
-        deferVpnRebuild: true,
-      );
-    }
-    // UI run time may already be cleared after a failed transition. Resolve
-    // that native cleanup obligation before init/restart can mutate the core.
-    if (wasRunning ||
-        (system.isAndroid &&
-            (globalState.isStart || globalState.vpnTransitionUnconfirmed))) {
-      // T641: this stop is half of a restart — mark it so core
-      // dials park through the stopped phase instead of bursting
-      // transitioning errors (subscription-switch full rebuild).
-      await globalState.handleStop(true, wasRunning);
-      _ref.read(runTimeProvider.notifier).value = null;
-    }
-    if (system.isAndroid) {
-      await clashCore.closeConnections();
-      await clashCore.flushFakeIP();
-      await clashCore.flushDnsCache();
-      await clashCore.requestGc(forceFreeOSMemory: true);
-      if (wasRunning) {
-        await Future.delayed(const Duration(milliseconds: 500));
+    final wasRunning =
+        resumeRunning ??
+        (_pendingRestartResumeRunning || await _isServiceRunning());
+    _pendingRestartResumeRunning = false;
+    var stoppedForRestart = false;
+    var configured = false;
+    try {
+      // T628: prepare and apply the configuration while the VPN
+      // still runs, so the stop window below contains only the
+      // switch itself — not the ~1.5-1.9 s parse/preload that
+      // used to run with the tunnel down (the profile-switch
+      // full rebuild included). The rebuild decision is deferred
+      // because this restart stops and starts regardless; the
+      // post-stop setup then skips as unchanged. A prepare-stage
+      // failure aborts the restart with the old configuration
+      // and VPN untouched.
+      var preparedWhileRunning = false;
+      if (wasRunning && setupConfig && system.isAndroid) {
+        preparedWhileRunning = await _setupCoreConfig(
+          reason: 'restart-prepare',
+          deferVpnRebuild: true,
+        );
       }
-    }
-    if (system.isDesktop) {
-      lastProfileModified = null;
-      await clashService!.reStart();
-    }
-    await _initCore();
+      // UI run time may already be cleared after a failed transition. Resolve
+      // that native cleanup obligation before init/restart can mutate the core.
+      if (wasRunning ||
+          (system.isAndroid &&
+              (globalState.isStart || globalState.vpnTransitionUnconfirmed))) {
+        // T641: this stop is half of a restart — mark it so core
+        // dials park through the stopped phase instead of bursting
+        // transitioning errors (subscription-switch full rebuild).
+        await globalState.handleStop(true, wasRunning);
+        stoppedForRestart = wasRunning;
+        _ref.read(runTimeProvider.notifier).value = null;
+      }
+      if (system.isAndroid) {
+        await clashCore.closeConnections();
+        await clashCore.flushFakeIP();
+        await clashCore.flushDnsCache();
+        await clashCore.requestGc(forceFreeOSMemory: true);
+        if (wasRunning) {
+          await Future.delayed(const Duration(milliseconds: 500));
+        }
+      }
+      if (system.isDesktop) {
+        lastProfileModified = null;
+        await clashService!.reStart();
+      }
+      await _initCore();
 
-    final configured = setupConfig
-        ? await _setupCoreConfig(
-            // Already applied above while running: let the
-            // unchanged-config skip make this a no-op. Without
-            // that preparation (desktop process restart, VPN
-            // was stopped) the setup must really run.
-            force: !preparedWhileRunning,
-            reason: 'core-restart',
-          )
-        : false;
-    if (setupConfig && !configured) {
-      throw StateError('Core configuration was not applied during restart');
-    }
-    if (refreshData && configured) {
-      await _updateGroups();
-      await updateProviders();
-      scheduleIdleGc();
-    }
+      configured = setupConfig
+          ? await _setupCoreConfig(
+              // Already applied above while running: let the
+              // unchanged-config skip make this a no-op. Without
+              // that preparation (desktop process restart, VPN
+              // was stopped) the setup must really run.
+              force: !preparedWhileRunning,
+              reason: 'core-restart',
+            )
+          : false;
+      if (setupConfig && !configured) {
+        throw StateError('Core configuration was not applied during restart');
+      }
+      if (refreshData && configured) {
+        await _updateGroups();
+        await updateProviders();
+        scheduleIdleGc();
+      }
 
-    if (wasRunning) {
-      await globalState.handleStart([updateRunTime, updateTraffic]);
-      _scheduleCheckIpRefresh();
-      _backgroundLoad();
+      if (wasRunning) {
+        await _resumeAfterRestart();
+      }
+    } catch (_) {
+      if (wasRunning && stoppedForRestart && !globalState.isStart) {
+        // The restart stopped a running core and failed before
+        // resuming it. If the configuration did land, one
+        // immediate resume attempt restores the running state
+        // the user had; either way the was-running fact is
+        // preserved for the next restart instead of being
+        // lost with the stopped mirrors.
+        var resumed = false;
+        if (configured || !setupConfig) {
+          try {
+            await _resumeAfterRestart();
+            resumed = globalState.isStart;
+          } catch (_) {
+            resumed = false;
+          }
+        }
+        if (!resumed) {
+          _pendingRestartResumeRunning = true;
+          _ref.read(runTimeProvider.notifier).value = null;
+          rethrow;
+        }
+        commonPrint.warn(
+          'core restart recovered by resuming the running state',
+        );
+        return;
+      }
+      rethrow;
     }
+  }
+
+  /// Resume the running state after a restart stop and restore
+  /// the run-time mirror. handleStart's update task is
+  /// background-gated (desktop tray/minimized), so without the
+  /// explicit restore a desktop restart left runTime null and
+  /// every running-state reader reported stopped over a live
+  /// core.
+  Future<void> _resumeAfterRestart() async {
+    await globalState.handleStart([updateRunTime, updateTraffic]);
+    if (_ref.read(runTimeProvider) == null) {
+      _ref.read(runTimeProvider.notifier).value = 0;
+    }
+    _scheduleCheckIpRefresh();
+    _backgroundLoad();
   }
 
   /// T647 M7: returns whether the requested state was actually
