@@ -317,6 +317,18 @@ class ApplicationState extends ConsumerState<Application>
     }
     globalState.backgroundMode.addListener(_syncAutoUpdateTasks);
     _syncAutoUpdateTasks();
+    // Stack-invariant restorer: if an extra pop ever empties
+    // the navigator or takes home, the watchdog re-pushes
+    // home through this callback instead of importing the
+    // home page itself (that would be an import cycle).
+    routeAnimationWatchdog.homeRestorer = (navigator) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/'),
+          builder: (_) => const HomePage(),
+        ),
+      );
+    };
     globalState.appController = AppController(context, ref);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_initApp());

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/constant/features"
@@ -52,6 +53,7 @@ var Path = func() *path {
 }()
 
 type path struct {
+	mu              sync.RWMutex
 	homeDir         string
 	configFile      string
 	allowUnsafePath bool
@@ -60,19 +62,27 @@ type path struct {
 
 // SetHomeDir is used to set the configuration path
 func SetHomeDir(root string) {
+	Path.mu.Lock()
+	defer Path.mu.Unlock()
 	Path.homeDir = root
 }
 
 // SetConfig is used to set the configuration file
 func SetConfig(file string) {
+	Path.mu.Lock()
+	defer Path.mu.Unlock()
 	Path.configFile = file
 }
 
 func (p *path) HomeDir() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.homeDir
 }
 
 func (p *path) Config() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return p.configFile
 }
 
@@ -101,7 +111,7 @@ func (p *path) IsSafePath(path string) bool {
 }
 
 func (p *path) SafePaths() []string {
-	return append([]string{p.homeDir}, p.safePaths...) // add homedir to safePaths
+	return append([]string{p.HomeDir()}, p.safePaths...) // add homedir to safePaths
 }
 
 func (p *path) ErrNotSafePath(path string) error {
@@ -124,7 +134,7 @@ func (p *path) GetPathByHash(prefix, name string) string {
 }
 
 func (p *path) MMDB() string {
-	files, err := os.ReadDir(p.homeDir)
+	files, err := os.ReadDir(p.HomeDir())
 	if err != nil {
 		return ""
 	}
@@ -137,15 +147,15 @@ func (p *path) MMDB() string {
 				strings.EqualFold(fi.Name(), "geoip.db") ||
 				strings.EqualFold(fi.Name(), "geoip.metadb") {
 				GeoipName = fi.Name()
-				return P.Join(p.homeDir, fi.Name())
+				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
 	}
-	return P.Join(p.homeDir, "geoip.metadb")
+	return P.Join(p.HomeDir(), "geoip.metadb")
 }
 
 func (p *path) ASN() string {
-	files, err := os.ReadDir(p.homeDir)
+	files, err := os.ReadDir(p.HomeDir())
 	if err != nil {
 		return ""
 	}
@@ -156,15 +166,15 @@ func (p *path) ASN() string {
 		} else {
 			if strings.EqualFold(fi.Name(), "ASN.mmdb") {
 				ASNName = fi.Name()
-				return P.Join(p.homeDir, fi.Name())
+				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
 	}
-	return P.Join(p.homeDir, ASNName)
+	return P.Join(p.HomeDir(), ASNName)
 }
 
 func (p *path) BundleMRS() string {
-	files, err := os.ReadDir(p.homeDir)
+	files, err := os.ReadDir(p.HomeDir())
 	if err != nil {
 		return ""
 	}
@@ -175,23 +185,23 @@ func (p *path) BundleMRS() string {
 		} else {
 			if strings.EqualFold(fi.Name(), "BundleMRS.7z") {
 				BundleMRSName = fi.Name()
-				return P.Join(p.homeDir, fi.Name())
+				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
 	}
-	return P.Join(p.homeDir, BundleMRSName)
+	return P.Join(p.HomeDir(), BundleMRSName)
 }
 
 func (p *path) OldCache() string {
-	return P.Join(p.homeDir, ".cache")
+	return P.Join(p.HomeDir(), ".cache")
 }
 
 func (p *path) Cache() string {
-	return P.Join(p.homeDir, "cache.db")
+	return P.Join(p.HomeDir(), "cache.db")
 }
 
 func (p *path) GeoIP() string {
-	files, err := os.ReadDir(p.homeDir)
+	files, err := os.ReadDir(p.HomeDir())
 	if err != nil {
 		return ""
 	}
@@ -202,15 +212,15 @@ func (p *path) GeoIP() string {
 		} else {
 			if strings.EqualFold(fi.Name(), "GeoIP.dat") {
 				GeoipName = fi.Name()
-				return P.Join(p.homeDir, fi.Name())
+				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
 	}
-	return P.Join(p.homeDir, "GeoIP.dat")
+	return P.Join(p.HomeDir(), "GeoIP.dat")
 }
 
 func (p *path) GeoSite() string {
-	files, err := os.ReadDir(p.homeDir)
+	files, err := os.ReadDir(p.HomeDir())
 	if err != nil {
 		return ""
 	}
@@ -221,15 +231,15 @@ func (p *path) GeoSite() string {
 		} else {
 			if strings.EqualFold(fi.Name(), "GeoSite.dat") {
 				GeositeName = fi.Name()
-				return P.Join(p.homeDir, fi.Name())
+				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
 	}
-	return P.Join(p.homeDir, "GeoSite.dat")
+	return P.Join(p.HomeDir(), "GeoSite.dat")
 }
 
 func (p *path) GetAssetLocation(file string) string {
-	return P.Join(p.homeDir, file)
+	return P.Join(p.HomeDir(), file)
 }
 
 func (p *path) GetExecutableFullPath() string {

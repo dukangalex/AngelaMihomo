@@ -584,55 +584,60 @@ class Preferences {
     // its id and proxy, its dialer-proxy is lifted out of the
     // map and becomes the initial binding for the profile
     // that is current at migration time — no stored node and
-    // no front designation is lost. The legacy key is left in
-    // place; the flag makes this run exactly once, so nodes
-    // deleted in the new library never resurrect.
-    if (preferences?.getBool(nodeLibraryMigratedKey) != true) {
-      if (selected != null) {
-        try {
-          final raw = preferences?.getString('nodeLibrary.v1');
-          final decoded = raw == null ? null : json.decode(raw);
-          if (decoded is Map && decoded['nodes'] is List) {
-            final existingIds = {for (final node in selected.nodes) node.id};
-            final migrated = <ProxyNode>[];
-            for (final item in decoded['nodes'] as List) {
-              if (item is! Map) continue;
-              final id = item['id'];
-              final rawProxy = item['proxy'];
-              if (id is! String ||
-                  rawProxy is! Map ||
-                  existingIds.contains(id)) {
-                continue;
-              }
-              final proxy = Map<String, dynamic>.from(rawProxy);
-              final front = proxy.remove('dialer-proxy');
-              final currentId = selected.currentProfileId;
-              migrated.add(
-                ProxyNode(
-                  id: id,
-                  proxy: proxy,
-                  bindings: {
-                    if (front is String &&
-                        front.isNotEmpty &&
-                        currentId != null)
-                      currentId: NodeBinding(front: front),
-                  },
-                ),
-              );
+    // no front designation is lost. Privacy P1: the legacy
+    // key holds plaintext node credentials, so it is deleted
+    // as soon as migration has run (and on any later start
+    // that finds it left behind by an older build); the flag
+    // makes migration run exactly once, so nodes deleted in
+    // the new library never resurrect.
+    if (preferences?.getBool(nodeLibraryMigratedKey) == true) {
+      // Already migrated by an older build that left the
+      // plaintext legacy store behind: delete it now.
+      await preferences?.remove('nodeLibrary.v1');
+    } else if (selected != null) {
+      try {
+        final raw = preferences?.getString('nodeLibrary.v1');
+        final decoded = raw == null ? null : json.decode(raw);
+        if (decoded is Map && decoded['nodes'] is List) {
+          final existingIds = {for (final node in selected.nodes) node.id};
+          final migrated = <ProxyNode>[];
+          for (final item in decoded['nodes'] as List) {
+            if (item is! Map) continue;
+            final id = item['id'];
+            final rawProxy = item['proxy'];
+            if (id is! String || rawProxy is! Map || existingIds.contains(id)) {
+              continue;
             }
-            if (migrated.isNotEmpty) {
-              selected = selected.copyWith(
-                nodes: [...selected.nodes, ...migrated],
-              );
-            }
+            final proxy = Map<String, dynamic>.from(rawProxy);
+            final front = proxy.remove('dialer-proxy');
+            final currentId = selected.currentProfileId;
+            migrated.add(
+              ProxyNode(
+                id: id,
+                proxy: proxy,
+                bindings: {
+                  if (front is String && front.isNotEmpty && currentId != null)
+                    currentId: NodeBinding(front: front),
+                },
+              ),
+            );
           }
-        } catch (_) {
-          // A broken legacy store migrates as an empty
-          // library; it must never block startup.
+          if (migrated.isNotEmpty) {
+            selected = selected.copyWith(
+              nodes: [...selected.nodes, ...migrated],
+            );
+          }
         }
+      } catch (_) {
+        // A broken legacy store migrates as an empty
+        // library; it must never block startup.
       }
+      await preferences?.remove('nodeLibrary.v1');
       await preferences?.setBool(nodeLibraryMigratedKey, true);
     }
+    // No config yet (selected == null): leave both the
+    // legacy store and the flag for the first start that
+    // has a config to migrate into.
 
     // AngelaMihomo (2026-12-19 user ruling): Tailscale is
     // default off on every start, even when fully configured

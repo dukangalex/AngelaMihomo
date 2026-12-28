@@ -51,3 +51,23 @@ func TestStartListenerWithoutConfigFails(t *testing.T) {
 		t.Fatal("no configuration reported running")
 	}
 }
+
+// Desktop getRunTime reads the listener start; stopped reads
+// empty so the app sync cannot resurrect a stopped core.
+func TestListenerRunTime(t *testing.T) {
+	savedRunning := isRunning.Load()
+	savedStart := listenerStartUnixMilli.Load()
+	defer func() {
+		isRunning.Store(savedRunning)
+		listenerStartUnixMilli.Store(savedStart)
+	}()
+	isRunning.Store(true)
+	listenerStartUnixMilli.Store(123456789)
+	if got := handleGetListenerRunTime(); got != "123456789" {
+		t.Fatalf("running runTime = %q", got)
+	}
+	isRunning.Store(false)
+	if got := handleGetListenerRunTime(); got != "" {
+		t.Fatalf("stopped runTime = %q, want empty", got)
+	}
+}

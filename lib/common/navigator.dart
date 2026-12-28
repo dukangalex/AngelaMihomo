@@ -344,6 +344,15 @@ abstract class _RouteGestureController {
   NavigatorState get navigator;
   void dragUpdate(double delta, double totalDx, double totalDy);
   void dragEnd(double velocity);
+
+  /// The detector was disposed mid-drag (route replaced,
+  /// page torn down under the finger): settle whatever the
+  /// drag was driving back to rest and close the
+  /// user-gesture bookkeeping. Without this the route value
+  /// stays mid-flight with nothing animating it — a half
+  /// page over the backdrop — and userGestureInProgress
+  /// stays latched, which also blinds the watchdog.
+  void settleOnDispose();
 }
 
 /// T537: the framework's `_CupertinoBackGestureDetector` with the
@@ -388,15 +397,18 @@ class _FullWidthBackGestureDetectorState
 
   @override
   void dispose() {
+    // Capture before the recognizer goes: disposing it may
+    // fire onCancel, which settles through dragEnd and nulls
+    // the field — in that case there is nothing left to do.
+    final controller = _backGestureController;
     _recognizer.dispose();
-
-    // If this is disposed during a drag, call navigator.didStopUserGesture.
-    if (_backGestureController != null) {
+    if (controller != null && identical(_backGestureController, controller)) {
+      _backGestureController = null;
+      // Post-frame: starting a settle animation (and the
+      // observer notifications didStopUserGesture fires) from
+      // inside unmount would fight the teardown in progress.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_backGestureController?.navigator.mounted ?? false) {
-          _backGestureController?.navigator.didStopUserGesture();
-        }
-        _backGestureController = null;
+        controller.settleOnDispose();
       });
     }
     super.dispose();
@@ -537,7 +549,7 @@ class _FullWidthBackGestureController implements _RouteGestureController {
   /// chain controller only.
   @override
   void dragUpdate(double delta, double totalDx, double totalDy) {
-    controller.value -= delta;
+    controller.value = (controller.value - delta).clamp(0.0, 1.0);
   }
 
   /// The drag gesture has ended with a horizontal motion of
@@ -599,6 +611,39 @@ class _FullWidthBackGestureController implements _RouteGestureController {
       late AnimationStatusListener animationStatusCallback;
       animationStatusCallback = (AnimationStatus status) {
         navigator.didStopUserGesture();
+        controller.removeStatusListener(animationStatusCallback);
+      };
+      controller.addStatusListener(animationStatusCallback);
+    } else {
+      navigator.didStopUserGesture();
+    }
+  }
+
+  /// Disposed mid-drag: drive the page back to fully in
+  /// (or fully out, if it was already leaving) instead of
+  /// abandoning it mid-flight, then close the gesture
+  /// bookkeeping exactly like dragEnd does. Never pops —
+  /// a dispose is not a user decision to leave.
+  @override
+  void settleOnDispose() {
+    if (!navigator.mounted) return;
+    if (!getIsCurrent() && !getIsActive()) {
+      // The route itself is gone (removed/replaced under the
+      // finger): its controller may already be disposed, and
+      // there is no page left to settle — only the gesture
+      // bookkeeping to close.
+      navigator.didStopUserGesture();
+      return;
+    }
+    controller.animateTo(
+      1.0,
+      duration: const Duration(milliseconds: 350),
+      curve: AppCurves.pageRoute,
+    );
+    if (controller.isAnimating) {
+      late AnimationStatusListener animationStatusCallback;
+      animationStatusCallback = (AnimationStatus status) {
+        if (navigator.mounted) navigator.didStopUserGesture();
         controller.removeStatusListener(animationStatusCallback);
       };
       controller.addStatusListener(animationStatusCallback);
@@ -1099,6 +1144,43 @@ class _ChainGestureController implements _RouteGestureController {
       target.addStatusListener(listener);
     } else {
       after?.call();
+    }
+  }
+
+  /// Disposed mid-drag: settle the move back to its start
+  /// (a committed replace still lands — its guest is already
+  /// the current station) and close the gesture bookkeeping.
+  /// The abort paths already end in _stop; a still-pending
+  /// or parked drag has nothing driven, so it stops here.
+  @override
+  void settleOnDispose() {
+    if (_stopped) return;
+    if (!navigator.mounted || (!route.isActive && !route.isCurrent)) {
+      // Stack torn down under the finger: nothing left to
+      // settle, and the controllers may already be disposed.
+      _stop();
+      return;
+    }
+    switch (_mode) {
+      case _ChainDragMode.pendingBackReplace ||
+          _ChainDragMode.pendingForwardReplace ||
+          _ChainDragMode.inert ||
+          null:
+        _stop();
+      case _ChainDragMode.backPop ||
+          _ChainDragMode.backShift ||
+          _ChainDragMode.backReplace ||
+          _ChainDragMode.forwardReplace ||
+          _ChainDragMode.forwardExit ||
+          _ChainDragMode.resist:
+        if (_vetoed) {
+          // The veto abort is already settling; its completion
+          // stops. Only a parked inert mode can be left
+          // unstopped, and that is handled above.
+          return;
+        }
+        _abortMove();
+        _vetoed = true;
     }
   }
 

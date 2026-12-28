@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 
 enum ProfileChainIssue {
   incomplete,
@@ -342,7 +343,9 @@ class ProfileChainStore {
       // drag the whole app graph into this low-level store (and its
       // tests). The recorded error above is what carries the failure
       // to the user; this line is the log-side trace.
-      debugPrint('[APP] Failed to load chain settings: $e');
+      debugPrint(
+        redactSensitiveText('[APP] Failed to load chain settings: $e'),
+      );
     }
   }
 

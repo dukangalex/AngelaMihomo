@@ -1232,6 +1232,7 @@ class _GaugePainter extends CustomPainter {
         canvas,
         labelCenter - Offset(painter.width / 2, painter.height / 2),
       );
+      painter.dispose();
     }
 
     if (!showNeedle) return;

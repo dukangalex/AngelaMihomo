@@ -531,7 +531,7 @@ impl CountryDb {
             path,
             "geoip.metadb",
             format!(
-                "GEOIP rule needs GeoIP.dat or geoip.metadb in data dir ({})",
+                "GEOIP rule needs geoip.metadb in data dir ({})",
                 path.display()
             ),
         )?;

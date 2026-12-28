@@ -54,8 +54,10 @@ package main
 //     exhaustive proof: a bounded probe set (fixed corpus plus
 //     rule/provider-derived hosts, IPs and process names) must
 //     agree with Go before install, and every hot decision is
-//     additionally validated against the single Go rule Rust
-//     picked. Logs say "sampled probe" accordingly.
+//     additionally validated against Go: every rule before
+//     the picked index must miss (PASS aside) and the picked
+//     rule must match with the same target. Logs say
+//     "sampled probe" accordingly.
 //   - Queries cross the FFI field-wise (acrm_match_fields), no
 //     per-connection JSON.
 //   - fake-ip-filter in rule mode reuses the same engine under
@@ -200,7 +202,7 @@ func reportRustActive(scope string) {
 // active engine log Info with counters, as before.
 func rustReasonTransient(reason string) bool {
 	switch reason {
-	case "config changed", "rule provider updated",
+	case "config changed", "rule provider updated", "geo data updated",
 		"fake-ip-filter not in rule mode",
 		"fake-ip-filter below threshold":
 		return true
@@ -876,9 +878,41 @@ var shadowReclaimer = &reclaimGate{run: func() {
 	log.Infoln("[RUST-SHADOW] post-probe memory reclaim done")
 }}
 
-// shadowKey covers rules, sub-rules, fake-ip-filter and the
-// referenced providers' content generations, so a provider
-// update alone re-probes even on an unchanged config.
+// geoFingerprint identifies the geo databases Rust reads
+// (GeoSite.dat, geoip.metadb, ASN.mmdb) by name, size and
+// mtime. A geo refresh swaps the file under an unchanged
+// config; without this in the shadow key the installed Rust
+// engine kept classifying from the old database until some
+// unrelated config change re-probed. GeoIP.dat is excluded:
+// geodata-mode is off, neither Go nor Rust reads it as a
+// GEOIP source. Stat-only, so the apply hook stays cheap.
+func geoFingerprint() string {
+	home := C.Path.HomeDir()
+	var b strings.Builder
+	for _, names := range [][2]string{
+		{"GeoSite.dat", "geosite.dat"},
+		{"geoip.metadb", "GeoIP.metadb"},
+		{"ASN.mmdb", "asn.mmdb"},
+	} {
+		found := false
+		for _, name := range names {
+			if info, err := os.Stat(home + "/" + name); err == nil {
+				fmt.Fprintf(&b, "%s=%d/%d;", name, info.Size(), info.ModTime().UnixNano())
+				found = true
+				break
+			}
+		}
+		if !found {
+			fmt.Fprintf(&b, "%s=missing;", names[0])
+		}
+	}
+	return b.String()
+}
+
+// shadowKey covers rules, sub-rules, fake-ip-filter, the
+// referenced providers' content generations and the geo
+// databases' fingerprint, so a provider or geo update alone
+// re-probes even on an unchanged config.
 func shadowKey(rawCfg *config.RawConfig, cfg *config.Config) string {
 	h := sha256.New()
 	writeLines := func(lines []string) {
@@ -901,6 +935,8 @@ func shadowKey(rawCfg *config.RawConfig, cfg *config.Config) string {
 	}
 	h.Write([]byte{byte(rawCfg.DNS.FakeIPFilterMode)})
 	writeLines(rawCfg.DNS.FakeIPFilter)
+	h.Write([]byte(geoFingerprint()))
+	h.Write([]byte{1})
 	if cfg != nil {
 		names := make([]string, 0, len(cfg.RuleProviders))
 		for name := range cfg.RuleProviders {
@@ -955,6 +991,27 @@ func registerProviderCallback() {
 			}
 		})
 	})
+}
+
+// invalidateRustForGeoUpdate drops the installed Rust
+// engines after a geo database file actually changed and
+// re-probes from the last applied config. The engines hold
+// the old database in memory (GeoSite patterns, metadb
+// reader); Go reloads its side on update, so leaving Rust
+// installed would split classification between the two
+// engines until the next config apply. The shadowKey geo
+// fingerprint covers applies; this covers the update itself.
+func invalidateRustForGeoUpdate() {
+	shadowGen.Add(1)
+	clearRustHot("geo data updated")
+	clearRustFakeIP("geo data updated")
+	shadowLastKey.Store("")
+	shadowMu.Lock()
+	raw, cfg := lastRawCfg, lastCfg
+	shadowMu.Unlock()
+	if raw != nil && cfg != nil {
+		enqueueShadow(raw, cfg)
+	}
 }
 
 func enqueueShadow(rawCfg *config.RawConfig, cfg *config.Config) {
@@ -1320,9 +1377,20 @@ func rustHotMatch(metadata *C.Metadata, helper C.RuleMatchHelper) (string, int, 
 			hot.fallbacks.Add(1)
 			return "", -1, false
 		}
-		// Differential guard: the single Go rule Rust picked must
-		// agree. One rule check is cheap; disagreement disables
-		// the hot engine whole-set (never partial trust).
+		// Differential guard: Go must agree Rust picked the
+		// FIRST hit. Checking only the picked rule cannot see
+		// Rust skipping an earlier rule that Go would have
+		// hit (a stale geo source did exactly that), so every
+		// earlier rule must miss first — PASS aside, which the
+		// Go scan falls through. Disagreement disables the
+		// hot engine whole-set (never partial trust).
+		for i := 0; i < idx; i++ {
+			if matched, ada := hot.rules[i].Match(metadata, helper); matched && ada != "PASS" {
+				log.Warnln("[RUST-HOT] validation mismatch earlier-rule=%d go-target=%s rust-rule=%d rust-target=%s", i, ada, idx, target)
+				clearRustHot("validation mismatch")
+				return "", -1, false
+			}
+		}
 		if matched, ada := hot.rules[idx].Match(metadata, helper); !matched || ada != target {
 			log.Warnln("[RUST-HOT] validation mismatch rule=%d rust-target=%s go-matched=%v go-target=%s", idx, target, matched, ada)
 			clearRustHot("validation mismatch")

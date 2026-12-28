@@ -1087,3 +1087,87 @@ func TestRustHotActivationRequiresZeroMismatch(t *testing.T) {
 		t.Fatal("zero-mismatch probe must install the hot engine")
 	}
 }
+
+// shadowKey must move when a geo database file changes, so a
+// geo refresh re-probes Rust instead of leaving the old
+// database installed under an unchanged config.
+func TestShadowKeyIncludesGeoFingerprint(t *testing.T) {
+	dir := t.TempDir()
+	previousHome := C.Path.HomeDir()
+	C.SetHomeDir(dir)
+	defer C.SetHomeDir(previousHome)
+	raw := &config.RawConfig{Rule: []string{"GEOIP,CN,DIRECT", "MATCH,PROXY"}}
+	cfg := &config.Config{}
+	before := shadowKey(raw, cfg)
+	if err := os.WriteFile(filepath.Join(dir, "geoip.metadb"), []byte("v1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	after := shadowKey(raw, cfg)
+	if before == after {
+		t.Fatal("shadowKey unchanged after geoip.metadb appeared")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "geoip.metadb"), []byte("v2-longer"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if shadowKey(raw, cfg) == after {
+		t.Fatal("shadowKey unchanged after geoip.metadb changed")
+	}
+	// GeoIP.dat is not a source in geodata-mode=false; its
+	// presence must not churn the key.
+	stable := shadowKey(raw, cfg)
+	if err := os.WriteFile(filepath.Join(dir, "GeoIP.dat"), []byte("stale"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if shadowKey(raw, cfg) != stable {
+		t.Fatal("shadowKey moved for GeoIP.dat, which neither engine reads")
+	}
+}
+
+type fixedRustEngine struct {
+	idx    int
+	target string
+}
+
+func (f fixedRustEngine) matchFields(rustQuery) (int, string, error) {
+	return f.idx, f.target, nil
+}
+func (f fixedRustEngine) firstResolveIndex() int { return -1 }
+func (f fixedRustEngine) ruleCount() int         { return 2 }
+func (f fixedRustEngine) close()                 {}
+
+// Validation must check rules before the picked index: Rust
+// skipping an earlier Go hit is a mismatch even when the
+// picked rule itself matches.
+func TestRustHotValidateChecksEarlierRules(t *testing.T) {
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	rustHot.Store(&rustHotEngine{
+		engine: fixedRustEngine{idx: 1, target: "PROXY"},
+		rules:  cfg.Rules, key: "test-earlier", firstResolve: -1, firstProcess: -1,
+	})
+	defer clearRustHot("test done")
+	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	_, _, ok := rustHotMatch(&C.Metadata{Host: "www.example.com", DstPort: 443}, helper)
+	if ok {
+		t.Fatal("Rust decision accepted although rule 0 hits first in Go")
+	}
+	if rustHot.Load() != nil {
+		t.Fatal("hot engine not disabled after earlier-rule mismatch")
+	}
+}

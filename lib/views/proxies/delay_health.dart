@@ -970,7 +970,11 @@ class _TrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrendPainter old) =>
-      old.samples != samples || old.color != color || old.filled != filled;
+      old.samples != samples ||
+      old.color != color ||
+      old.failColor != failColor ||
+      old.gridColor != gridColor ||
+      old.filled != filled;
 }
 
 /// Current-exit reachability (unlock suite verdicts) shown

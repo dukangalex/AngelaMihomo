@@ -272,6 +272,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
       textDirection: Directionality.of(context),
     )..layout();
     final miniWidth = labelPainter.width + 76;
+    labelPainter.dispose();
 
     return ModalPushDim(
       alignment: Alignment.bottomCenter,

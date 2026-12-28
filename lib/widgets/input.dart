@@ -46,7 +46,9 @@ class OptionsDialog<T> extends StatelessWidget {
               subtitle: subtitleBuilder?.call(option),
               selected: value == option,
               onTap: () {
-                Navigator.of(context).pop(option);
+                // safePop: a second tap during the exit
+                // transition must not pop the page beneath.
+                safePop(context, result: option);
               },
             ),
         ],
@@ -222,6 +224,9 @@ class InputDialog extends StatefulWidget {
 
 class _InputDialogState extends State<InputDialog> with IdleAutofocusMixin {
   final _formKey = GlobalKey<FormState>();
+  // Submit/reset/back race each other across the keyboard
+  // dismissal await; only the first may pop.
+  final _popGuard = PopOnceGuard();
 
   late TextEditingController textController;
   late bool _obscure = widget.obscureText ?? false;
@@ -252,9 +257,11 @@ class _InputDialogState extends State<InputDialog> with IdleAutofocusMixin {
       return;
     }
     final text = textController.value.text;
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    Navigator.of(context).pop<String>(text);
+    await _popGuard.popAfter<String>(
+      context,
+      () => context.dismissKeyboard(),
+      result: text,
+    );
   }
 
   Future<void> _handleReset() async {
@@ -262,9 +269,11 @@ class _InputDialogState extends State<InputDialog> with IdleAutofocusMixin {
     if (resetVal == null) {
       return;
     }
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    Navigator.of(context).pop<String>(resetVal);
+    await _popGuard.popAfter<String>(
+      context,
+      () => context.dismissKeyboard(),
+      result: resetVal,
+    );
   }
 
   @override
@@ -273,9 +282,9 @@ class _InputDialogState extends State<InputDialog> with IdleAutofocusMixin {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        await context.dismissKeyboard();
-        if (!context.mounted) return;
-        Navigator.of(context).pop();
+        // isCurrent + re-entry checked inside: a back press
+        // racing submit/cancel pops nothing extra.
+        await _popGuard.popAfter(context, () => context.dismissKeyboard());
       },
       child: CommonDialog(
         title: title,
@@ -694,6 +703,7 @@ class AddDialog extends StatefulWidget {
 }
 
 class _AddDialogState extends State<AddDialog> with IdleAutofocusMixin {
+  final _popGuard = PopOnceGuard();
   TextEditingController? keyController;
   late TextEditingController valueController;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -723,14 +733,18 @@ class _AddDialogState extends State<AddDialog> with IdleAutofocusMixin {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    await context.dismissKeyboard();
-    if (!mounted) return;
     if (keyField != null) {
-      Navigator.of(context).pop<MapEntry<String, String>>(
-        MapEntry(keyController!.text, valueController.text),
+      await _popGuard.popAfter<MapEntry<String, String>>(
+        context,
+        () => context.dismissKeyboard(),
+        result: MapEntry(keyController!.text, valueController.text),
       );
     } else {
-      Navigator.of(context).pop<String>(valueController.text);
+      await _popGuard.popAfter<String>(
+        context,
+        () => context.dismissKeyboard(),
+        result: valueController.text,
+      );
     }
   }
 
@@ -740,9 +754,9 @@ class _AddDialogState extends State<AddDialog> with IdleAutofocusMixin {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        await context.dismissKeyboard();
-        if (!context.mounted) return;
-        Navigator.of(context).pop();
+        // isCurrent + re-entry checked inside: a back press
+        // racing submit/cancel pops nothing extra.
+        await _popGuard.popAfter(context, () => context.dismissKeyboard());
       },
       child: CommonDialog(
         title: widget.title,

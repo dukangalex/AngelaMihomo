@@ -38,16 +38,38 @@ func SetETag(b bool) {
 	etag = b
 }
 
+// safeWrite installs buf at path atomically: sibling temp
+// file, fsync, rename. Geo databases and provider payloads
+// are read by other goroutines (and mmap) while updates land;
+// truncating in place exposed torn bytes to readers and left
+// a corrupt file behind on crash/kill mid-write.
 func safeWrite(path string, buf []byte) error {
 	dir := filepath.Dir(path)
-
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		if err := os.MkdirAll(dir, dirMode); err != nil {
-			return err
-		}
+	if err := os.MkdirAll(dir, dirMode); err != nil {
+		return err
 	}
-
-	return os.WriteFile(path, buf, fileMode)
+	tmp, err := os.CreateTemp(dir, ".write-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	defer os.Remove(tmpPath)
+	if _, err := tmp.Write(buf); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(fileMode); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, path)
 }
 
 type FileVehicle struct {

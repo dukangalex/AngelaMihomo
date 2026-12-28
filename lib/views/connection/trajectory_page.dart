@@ -47,7 +47,9 @@ double _bandTextWidth(BuildContext context, String text, TextStyle? style) {
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
   )..layout();
-  return painter.width;
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
@@ -798,96 +800,120 @@ class _ChainPathTabState extends ConsumerState<_ChainPathTab> {
     final bottomReserve = FloatingBottomBarScope.has(context)
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
-    return ListView(
+    // Lazy builder: group/recent cards build only as they
+    // scroll into view instead of all upfront on every
+    // 1s refresh tick.
+    final recentItems = recent.reversed.take(50).toList();
+    final userItems = userPaths.isEmpty ? 1 : userPaths.length;
+    final internalItems = internalPaths.isEmpty ? 0 : 2 + internalPaths.length;
+    final recentCount = recentItems.isEmpty ? 1 : recentItems.length;
+    // header, spacer, live title, user..., [internal...],
+    // spacer, recent title, recent...
+    final itemCount = 3 + userItems + internalItems + 2 + recentCount;
+    return ListView.builder(
       padding: EdgeInsets.fromLTRB(
         16,
         16 + floatingTopBarReserve(context),
         16,
         16 + bottomReserve,
       ),
-      children: [
-        // Reconciliation with the band and the connections
-        // tab: one total, split the same way the sections
-        // below split it, with the snapshot time.
-        Text(
-          '${appLocalizations.connectionsActive} ${live.length}'
-          '  \u00b7  ${appLocalizations.chainUserTraffic} $userCount'
-          '  \u00b7  ${appLocalizations.internalTraffic} $internalCount'
-          '${_updatedAt == null ? '' : '  \u00b7  ${appLocalizations.chainUpdatedAt(_clockText(_updatedAt!))}'}',
-          style: secondaryStyle,
-        ),
-        const SizedBox(height: 14),
-        _sectionTitle(context, appLocalizations.chainLivePaths),
-        if (userPaths.isEmpty)
-          _emptyCard(context, appLocalizations.chainNoActive)
-        else
-          for (final group in userPaths)
-            _groupCard(
+      itemCount: itemCount,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          // Reconciliation with the band and the connections
+          // tab: one total, split the same way the sections
+          // below split it, with the snapshot time.
+          return Text(
+            '${appLocalizations.connectionsActive} ${live.length}'
+            '  \u00b7  ${appLocalizations.chainUserTraffic} $userCount'
+            '  \u00b7  ${appLocalizations.internalTraffic} $internalCount'
+            '${_updatedAt == null ? '' : '  \u00b7  ${appLocalizations.chainUpdatedAt(_clockText(_updatedAt!))}'}',
+            style: secondaryStyle,
+          );
+        }
+        if (index == 1) return const SizedBox(height: 14);
+        if (index == 2) {
+          return _sectionTitle(context, appLocalizations.chainLivePaths);
+        }
+        var cursor = 3;
+        if (index < cursor + userItems) {
+          if (userPaths.isEmpty) {
+            return _emptyCard(context, appLocalizations.chainNoActive);
+          }
+          return _groupCard(
+            context,
+            userPaths[index - cursor],
+            secondaryStyle,
+            typeByName: typeByName,
+            nowByGroup: nowByGroup,
+          );
+        }
+        cursor += userItems;
+        if (internalPaths.isNotEmpty) {
+          if (index == cursor) return const SizedBox(height: 14);
+          if (index == cursor + 1) {
+            return _sectionTitle(context, appLocalizations.internalTraffic);
+          }
+          if (index < cursor + internalItems) {
+            return _groupCard(
               context,
-              group,
+              internalPaths[index - cursor - 2],
               secondaryStyle,
               typeByName: typeByName,
               nowByGroup: nowByGroup,
-            ),
-        if (internalPaths.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          _sectionTitle(context, appLocalizations.internalTraffic),
-          for (final group in internalPaths)
-            _groupCard(
-              context,
-              group,
-              secondaryStyle,
-              typeByName: typeByName,
-              nowByGroup: nowByGroup,
-            ),
-        ],
-        const SizedBox(height: 14),
-        _sectionTitle(
-          context,
-          '${appLocalizations.chainRecentRecords}'
-          ' \u00b7 ${appLocalizations.connectionsClosed} ${recent.length}',
-        ),
-        if (recent.isEmpty)
-          _emptyCard(context, appLocalizations.chainNoRecent)
-        else
-          for (final item in recent.reversed.take(50))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: CommonCard(
-                type: CommonCardType.filled,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      MaskedText(
-                        _pathText(
-                          chainPathOf(item),
-                          internal: isInternalConnection(item),
-                        ),
-                        style: context.textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${appLocalizations.connectionsClosed}'
-                        '  \u00b7  ${_clockText(item.start)}'
-                        '  \u00b7  ${_trafficText(item.download, item.upload)}',
-                        style: secondaryStyle,
-                      ),
-                      if (item.metadata.host.isNotEmpty ||
-                          item.metadata.destinationIP.isNotEmpty)
-                        MaskedText(
-                          item.metadata.host.isNotEmpty
-                              ? item.metadata.host
-                              : item.metadata.destinationIP,
-                          style: secondaryStyle,
-                        ),
-                    ],
+            );
+          }
+          cursor += internalItems;
+        }
+        if (index == cursor) return const SizedBox(height: 14);
+        if (index == cursor + 1) {
+          return _sectionTitle(
+            context,
+            '${appLocalizations.chainRecentRecords}'
+            ' \u00b7 ${appLocalizations.connectionsClosed} ${recent.length}',
+          );
+        }
+        if (recentItems.isEmpty) {
+          return _emptyCard(context, appLocalizations.chainNoRecent);
+        }
+        final item = recentItems[index - cursor - 2];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: CommonCard(
+            type: CommonCardType.filled,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MaskedText(
+                    _pathText(
+                      chainPathOf(item),
+                      internal: isInternalConnection(item),
+                    ),
+                    style: context.textTheme.bodyLarge,
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${appLocalizations.connectionsClosed}'
+                    '  \u00b7  ${_clockText(item.start)}'
+                    '  \u00b7  ${_trafficText(item.download, item.upload)}',
+                    style: secondaryStyle,
+                  ),
+                  if (item.metadata.host.isNotEmpty ||
+                      item.metadata.destinationIP.isNotEmpty)
+                    MaskedText(
+                      item.metadata.host.isNotEmpty
+                          ? item.metadata.host
+                          : item.metadata.destinationIP,
+                      style: secondaryStyle,
+                    ),
+                ],
               ),
             ),
-      ],
+          ),
+        );
+      },
     );
   }
 }

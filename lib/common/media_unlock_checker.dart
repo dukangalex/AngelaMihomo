@@ -476,7 +476,6 @@ class MediaUnlockChecker {
   }
 
   static const _telegramDcHost = '91.108.56.100';
-  static const _telegramDcPort = 80;
 
   MediaUnlockResult _telegramResult(int latency) {
     return MediaUnlockResult(
@@ -488,26 +487,6 @@ class MediaUnlockChecker {
     );
   }
 
-  bool _isCleartextBlocked(Object error) {
-    final raw = error is DioException ? (error.error ?? error) : error;
-    return raw.toString().toLowerCase().contains('insecure http');
-  }
-
-  Future<int?> _tcpConnectRtt(String host, int port) async {
-    if (proxy != null) return null;
-    final sw = Stopwatch()..start();
-    Socket? socket;
-    try {
-      socket = await Socket.connect(host, port, timeout: _timeout);
-      final rtt = sw.elapsedMilliseconds;
-      return rtt > 0 ? rtt : 1;
-    } catch (_) {
-      return null;
-    } finally {
-      socket?.destroy();
-    }
-  }
-
   Future<MediaUnlockResult> checkTelegram() async {
     final sw = Stopwatch()..start();
     final dio = _createDio();
@@ -516,11 +495,14 @@ class MediaUnlockChecker {
       if ((res.statusCode ?? 0) > 0) {
         return _telegramResult(sw.elapsedMilliseconds);
       }
-    } catch (e) {
-      if (_isCleartextBlocked(e)) {
-        final rtt = await _tcpConnectRtt(_telegramDcHost, _telegramDcPort);
-        if (rtt != null) return _telegramResult(rtt);
-      }
+    } catch (_) {
+      // Privacy P1: no direct TCP fallback. The old
+      // Socket.connect probe bypassed the core entirely
+      // (real egress IP to the DC, core stopped or not).
+      // This check dials only through _createDio — the
+      // explicit core proxy route when set, else the
+      // app-wide fail-closed findProxy — and a cleartext
+      // block simply reports failed.
     } finally {
       dio.close(force: true);
     }

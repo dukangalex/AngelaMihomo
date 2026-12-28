@@ -98,8 +98,9 @@ class TrackerInfoItem extends ConsumerWidget {
         : '';
     if (showSpeed) {
       final upSpeed = TrafficValue(value: trackerInfo.uploadSpeed).toString();
-      final downSpeed = TrafficValue(value: trackerInfo.downloadSpeed)
-          .toString();
+      final downSpeed = TrafficValue(
+        value: trackerInfo.downloadSpeed,
+      ).toString();
       return '$progress$upSpeed/s↑ $downSpeed/s↓';
     }
     final up = TrafficValue(value: trackerInfo.upload).toString();
@@ -410,6 +411,8 @@ class _ConnectionProcessIconState extends State<ConnectionProcessIcon> {
                         iconBytes,
                         width: 38,
                         height: 38,
+                        cacheWidth: cacheSize,
+                        cacheHeight: cacheSize,
                         filterQuality: FilterQuality.medium,
                         gaplessPlayback: true,
                       );

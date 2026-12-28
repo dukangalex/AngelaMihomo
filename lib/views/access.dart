@@ -970,6 +970,9 @@ class PackagePickerPanel extends ConsumerStatefulWidget {
 }
 
 class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
+  // Back vs package-tap race across the keyboard await:
+  // only the first pop may land.
+  final _popGuard = PopOnceGuard();
   bool _ready = false;
   bool _denied = false;
   String _query = '';
@@ -1099,9 +1102,7 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        await context.dismissKeyboard();
-        if (!context.mounted) return;
-        Navigator.of(context).pop();
+        await _popGuard.popAfter(context, () => context.dismissKeyboard());
       },
       child: Column(
         children: [
@@ -1189,9 +1190,11 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
                                 )
                               : null,
                           onTap: () async {
-                            await context.dismissKeyboard();
-                            if (!context.mounted) return;
-                            Navigator.of(context).pop(package.packageName);
+                            await _popGuard.popAfter(
+                              context,
+                              () => context.dismissKeyboard(),
+                              result: package.packageName,
+                            );
                           },
                         ),
                       );
@@ -1364,6 +1367,10 @@ class AccessControlPanel extends ConsumerStatefulWidget {
 }
 
 class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
+  // Copy/paste/intelligent-select each pop after an await;
+  // a double tap must not pop the page beneath the panel.
+  final _popGuard = PopOnceGuard();
+
   IconData _getIconWithAccessControlMode(AccessControlMode mode) {
     return switch (mode) {
       AccessControlMode.acceptSelected => Icons.adjust_outlined,
@@ -1540,7 +1547,7 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
       return true;
     });
     if (!mounted) return;
-    Navigator.of(context).pop();
+    if (_popGuard.claim() && !safePop(context)) _popGuard.release();
     if (ok == true) {
       globalState.showNotifier(
         appLocalizations.copiedToClipboard,
@@ -1590,7 +1597,7 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
           );
     });
     if (!mounted) return;
-    Navigator.of(context).pop();
+    if (_popGuard.claim() && !safePop(context)) _popGuard.release();
   }
 
   List<Widget> _buildActionSetting() {
@@ -1608,7 +1615,9 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
                 avatar: const Icon(Icons.auto_awesome),
                 label: appLocalizations.intelligentSelected,
                 onPressed: () {
-                  Navigator.of(context).pop(1);
+                  if (_popGuard.claim() && !safePop(context, result: 1)) {
+                    _popGuard.release();
+                  }
                 },
               ),
               CommonChip(

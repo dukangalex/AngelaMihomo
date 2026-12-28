@@ -271,6 +271,12 @@ Future<void> _deleteEntry(FileSystemEntity e) async {
 Future<void> pruneStorageCaches() async {
   final home = await appPath.homeDirPath;
   final temp = await appPath.tempPath;
+  await pruneStorageCachesIn(home, temp);
+}
+
+/// The prune itself, over explicit roots so the legacy-file
+/// sweep is unit-testable (same pattern as [storageAuditIn]).
+Future<void> pruneStorageCachesIn(String home, String temp) async {
   // resized_icons is a legacy double-store: nothing writes it
   // any more (icons render from icon_raw_cache with ResizeImage).
   await _deleteEntry(Directory(p.join(temp, 'resized_icons')));
@@ -317,12 +323,14 @@ Future<void> pruneStorageCaches() async {
           continue;
         }
       } else if (e is File &&
-          (name == 'GeoIP.dat' ||
+          (name.toLowerCase() == 'geoip.dat' ||
               name.endsWith('.old-source') ||
               (name.startsWith('config.json.bak-')))) {
-        // combined35 legacy duplicates: GeoIP.dat is only read
-        // in geodata-mode, which the managed config keeps off
-        // (the core re-downloads it if ever enabled);
+        // combined35 legacy duplicates: geoip.dat (any case —
+        // downloads land lowercase, the kernel name is GeoIP.dat,
+        // and a case-sensitive match kept the lowercase copy
+        // forever) is only read in geodata-mode, which the
+        // managed config keeps off;
         // *.old-source and dated config backups are superseded
         // copies. config.json.bak (the live fallback) stays.
         await _deleteEntry(e);
@@ -419,7 +427,7 @@ Future<void> clearIconCaches() async {
 /// Explicit clear-cache action. Clears everything
 /// regenerable on both sides so the data number moves:
 /// icon/site-icon caches, temp (not touched in the last
-/// hour), event logs except today's, relay config caches,
+/// hour), event logs except today's, relay hand-off files,
 /// and recovery-snapshot leftovers (the user tapped clear
 /// in the storage dialog where their size is shown).
 /// Profiles/scripts/geo/config stay.

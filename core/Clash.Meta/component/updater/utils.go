@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -142,6 +143,38 @@ func downloadForBytesOnce(url string, options ...mihomoHttp.Option) ([]byte, err
 
 const maxDownloadBytes int64 = 128 << 20
 
+// saveFile installs a downloaded geo database atomically:
+// write a sibling temp file, fsync, rename over the target.
+// Truncating the live file in place meant a crash or kill
+// mid-write left a corrupt database that every later load
+// choked on, and a concurrent reader could observe a torn
+// file. Rename within one directory is atomic on POSIX and
+// replace-existing on Windows.
 func saveFile(bytes []byte, path string) error {
-	return os.WriteFile(path, bytes, 0o644)
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".geo-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	defer os.Remove(tmpPath)
+	if _, err := tmp.Write(bytes); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, path)
 }

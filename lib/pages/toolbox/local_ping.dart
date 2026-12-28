@@ -843,7 +843,10 @@ class _ChartPainter extends CustomPainter {
   bool shouldRepaint(_ChartPainter oldDelegate) =>
       oldDelegate.replies.length != replies.length ||
       !identical(oldDelegate.replies.lastOrNull, replies.lastOrNull) ||
-      oldDelegate.okColor != okColor;
+      oldDelegate.okColor != okColor ||
+      oldDelegate.closedColor != closedColor ||
+      oldDelegate.lostColor != lostColor ||
+      oldDelegate.gridColor != gridColor;
 }
 
 class _ResultRings extends StatelessWidget {

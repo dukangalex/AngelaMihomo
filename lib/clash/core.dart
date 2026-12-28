@@ -104,7 +104,22 @@ class ClashCore {
         final geoFile = File(join(homePath, geoFileName));
         if (await geoFile.exists()) continue;
         final data = await rootBundle.load('assets/data/$geoFileName');
-        await geoFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
+        // Atomic seed: write beside the target and rename, so
+        // a kill mid-write cannot leave a truncated geo file
+        // that exists() then treats as seeded forever.
+        final tempFile = File(
+          '${geoFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+        );
+        try {
+          await tempFile.writeAsBytes(data.buffer.asUint8List(), flush: true);
+          await tempFile.rename(geoFile.path);
+        } finally {
+          if (await tempFile.exists()) {
+            try {
+              await tempFile.delete();
+            } catch (_) {}
+          }
+        }
       }
       await syncBundleMRS(homePath);
     } catch (e) {

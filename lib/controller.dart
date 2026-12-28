@@ -102,6 +102,14 @@ class AppController {
   /// the core comes up, through the core's proxy.
   bool _updateRecheckAfterCoreStart = false;
 
+  // Set when a restart that had stopped a running core then
+  // failed before resuming it: the was-running fact must
+  // survive the failure, or the next restart reads the
+  // stopped mirrors, concludes nothing was running, and
+  // leaves the core down after an otherwise successful
+  // restart. Consumed by the next _restartCore.
+  bool _pendingRestartResumeRunning = false;
+
   final BuildContext context;
   final WidgetRef _ref;
   WidgetRef get ref => _ref;
@@ -463,73 +471,122 @@ class AppController {
     _invalidateCoreReads();
     _cancelDelayTests();
 
-    final wasRunning = resumeRunning ?? await _isServiceRunning();
-    // T628: prepare and apply the configuration while the VPN
-    // still runs, so the stop window below contains only the
-    // switch itself — not the ~1.5-1.9 s parse/preload that
-    // used to run with the tunnel down (the profile-switch
-    // full rebuild included). The rebuild decision is deferred
-    // because this restart stops and starts regardless; the
-    // post-stop setup then skips as unchanged. A prepare-stage
-    // failure aborts the restart with the old configuration
-    // and VPN untouched.
-    var preparedWhileRunning = false;
-    if (wasRunning && setupConfig && system.isAndroid) {
-      preparedWhileRunning = await _setupCoreConfig(
-        reason: 'restart-prepare',
-        deferVpnRebuild: true,
-      );
-    }
-    // UI run time may already be cleared after a failed transition. Resolve
-    // that native cleanup obligation before init/restart can mutate the core.
-    if (wasRunning ||
-        (system.isAndroid &&
-            (globalState.isStart || globalState.vpnTransitionUnconfirmed))) {
-      // T641: this stop is half of a restart — mark it so core
-      // dials park through the stopped phase instead of bursting
-      // transitioning errors (subscription-switch full rebuild).
-      await globalState.handleStop(true, wasRunning);
-      _ref.read(runTimeProvider.notifier).value = null;
-    }
-    if (system.isAndroid) {
-      await clashCore.closeConnections();
-      await clashCore.flushFakeIP();
-      await clashCore.flushDnsCache();
-      await clashCore.requestGc(forceFreeOSMemory: true);
-      if (wasRunning) {
-        await Future.delayed(const Duration(milliseconds: 500));
+    final wasRunning =
+        resumeRunning ??
+        (_pendingRestartResumeRunning || await _isServiceRunning());
+    _pendingRestartResumeRunning = false;
+    var stoppedForRestart = false;
+    var configured = false;
+    try {
+      // T628: prepare and apply the configuration while the VPN
+      // still runs, so the stop window below contains only the
+      // switch itself — not the ~1.5-1.9 s parse/preload that
+      // used to run with the tunnel down (the profile-switch
+      // full rebuild included). The rebuild decision is deferred
+      // because this restart stops and starts regardless; the
+      // post-stop setup then skips as unchanged. A prepare-stage
+      // failure aborts the restart with the old configuration
+      // and VPN untouched.
+      var preparedWhileRunning = false;
+      if (wasRunning && setupConfig && system.isAndroid) {
+        preparedWhileRunning = await _setupCoreConfig(
+          reason: 'restart-prepare',
+          deferVpnRebuild: true,
+        );
       }
-    }
-    if (system.isDesktop) {
-      lastProfileModified = null;
-      await clashService!.reStart();
-    }
-    await _initCore();
+      // UI run time may already be cleared after a failed transition. Resolve
+      // that native cleanup obligation before init/restart can mutate the core.
+      if (wasRunning ||
+          (system.isAndroid &&
+              (globalState.isStart || globalState.vpnTransitionUnconfirmed))) {
+        // T641: this stop is half of a restart — mark it so core
+        // dials park through the stopped phase instead of bursting
+        // transitioning errors (subscription-switch full rebuild).
+        await globalState.handleStop(true, wasRunning);
+        stoppedForRestart = wasRunning;
+        _ref.read(runTimeProvider.notifier).value = null;
+      }
+      if (system.isAndroid) {
+        await clashCore.closeConnections();
+        await clashCore.flushFakeIP();
+        await clashCore.flushDnsCache();
+        await clashCore.requestGc(forceFreeOSMemory: true);
+        if (wasRunning) {
+          await Future.delayed(const Duration(milliseconds: 500));
+        }
+      }
+      if (system.isDesktop) {
+        lastProfileModified = null;
+        await clashService!.reStart();
+      }
+      await _initCore();
 
-    final configured = setupConfig
-        ? await _setupCoreConfig(
-            // Already applied above while running: let the
-            // unchanged-config skip make this a no-op. Without
-            // that preparation (desktop process restart, VPN
-            // was stopped) the setup must really run.
-            force: !preparedWhileRunning,
-            reason: 'core-restart',
-          )
-        : false;
-    if (setupConfig && !configured) {
-      throw StateError('Core configuration was not applied during restart');
-    }
-    if (refreshData && configured) {
-      await _updateGroups();
-      await updateProviders();
-      scheduleIdleGc();
-    }
+      configured = setupConfig
+          ? await _setupCoreConfig(
+              // Already applied above while running: let the
+              // unchanged-config skip make this a no-op. Without
+              // that preparation (desktop process restart, VPN
+              // was stopped) the setup must really run.
+              force: !preparedWhileRunning,
+              reason: 'core-restart',
+            )
+          : false;
+      if (setupConfig && !configured) {
+        throw StateError('Core configuration was not applied during restart');
+      }
+      if (refreshData && configured) {
+        await _updateGroups();
+        await updateProviders();
+        scheduleIdleGc();
+      }
 
-    if (wasRunning) {
-      await globalState.handleStart([updateRunTime, updateTraffic]);
-      _scheduleCheckIpRefresh();
-      _backgroundLoad();
+      if (wasRunning) {
+        await _resumeAfterRestart();
+      }
+    } catch (_) {
+      if (wasRunning && stoppedForRestart && !globalState.isStart) {
+        // The restart stopped a running core and failed before
+        // resuming it. If the configuration did land, one
+        // immediate resume attempt restores the running state
+        // the user had; either way the was-running fact is
+        // preserved for the next restart instead of being
+        // lost with the stopped mirrors.
+        var resumed = false;
+        if (configured || !setupConfig) {
+          try {
+            await _resumeAfterRestart();
+            resumed = globalState.isStart;
+          } catch (_) {
+            resumed = false;
+          }
+        }
+        if (!resumed) {
+          _pendingRestartResumeRunning = true;
+          _ref.read(runTimeProvider.notifier).value = null;
+          rethrow;
+        }
+        commonPrint.warn(
+          'core restart recovered by resuming the running state',
+        );
+        return;
+      }
+      rethrow;
     }
+  }
+
+  /// Resume the running state after a restart stop and restore
+  /// the run-time mirror. handleStart's update task is
+  /// background-gated (desktop tray/minimized), so without the
+  /// explicit restore a desktop restart left runTime null and
+  /// every running-state reader reported stopped over a live
+  /// core.
+  Future<void> _resumeAfterRestart() async {
+    await globalState.handleStart([updateRunTime, updateTraffic]);
+    if (_ref.read(runTimeProvider) == null) {
+      _ref.read(runTimeProvider.notifier).value = 0;
+    }
+    _scheduleCheckIpRefresh();
+    _backgroundLoad();
   }
 
   /// T647 M7: returns whether the requested state was actually
@@ -851,62 +908,78 @@ class AppController {
     final params = (await globalState.getSetupParams(
       pathConfig: realPatchConfig,
     )).copyWith(force: force, reason: reason);
-    _cancelDelayTests();
-    var result = await clashCore.setupConfig(params);
-    var message = result.message;
-    if (message.isNotEmpty && params.scriptedConfig.isNotEmpty) {
-      commonPrint.error('[Core] Scripted setup config failed: $message');
-      appEventLog.record(
-        'core',
-        'scripted setup config failed for profile '
-            '${currentProfile.id}: $message',
-      );
-      globalState.showNotifier(
-        appLocalizations.profileParseErrorDesc,
-        kind: ToastKind.error,
-        detail: redactDialTargets(redactSensitiveText(message)),
-      );
-      final fallbackScripted =
-          currentProfile.runsManagedScript &&
-              ManagedScript.syncedVersion(globalState.config.managedProps) !=
-                  null
-          ? await globalState.writeBundledManagedConfig(currentProfile)
-          : '';
-      result = await clashCore.setupConfig(
-        params.copyWith(scriptedConfig: fallbackScripted),
-      );
-      message = result.message;
-    }
-    if (message.isNotEmpty) {
-      commonPrint.error('[Core] Setup config failed: $message');
-      appEventLog.record(
-        'core',
-        'setup config failed for profile '
-            '${currentProfile.id}: $message',
-      );
-      await _rollbackTunOnFailure(message);
-      if (message.contains('previous configuration restored')) {
-        globalState.showNotifier(
-          appLocalizations.configRollbackNotice,
-          kind: ToastKind.error,
+    // Privacy P1: the scripted relay file is a plaintext
+    // full config; the core reads it during setupConfig
+    // only, so delete it (and any fallback) as soon as
+    // setup returns or throws — never leave it in relay
+    // for the periodic sweep to find.
+    var fallbackScripted = '';
+    try {
+      _cancelDelayTests();
+      var result = await clashCore.setupConfig(params);
+      var message = result.message;
+      if (message.isNotEmpty && params.scriptedConfig.isNotEmpty) {
+        commonPrint.error('[Core] Scripted setup config failed: $message');
+        appEventLog.record(
+          'core',
+          'scripted setup config failed for profile '
+              '${currentProfile.id}: $message',
         );
+        globalState.showNotifier(
+          appLocalizations.profileParseErrorDesc,
+          kind: ToastKind.error,
+          detail: redactDialTargets(redactSensitiveText(message)),
+        );
+        fallbackScripted =
+            currentProfile.runsManagedScript &&
+                ManagedScript.syncedVersion(globalState.config.managedProps) !=
+                    null
+            ? await globalState.writeBundledManagedConfig(currentProfile)
+            : '';
+        result = await clashCore.setupConfig(
+          params.copyWith(scriptedConfig: fallbackScripted),
+        );
+        message = result.message;
       }
-      throw SetupConfigFailure(message, applied: result.applied);
+      if (message.isNotEmpty) {
+        commonPrint.error('[Core] Setup config failed: $message');
+        appEventLog.record(
+          'core',
+          'setup config failed for profile '
+              '${currentProfile.id}: $message',
+        );
+        await _rollbackTunOnFailure(message);
+        if (message.contains('previous configuration restored')) {
+          globalState.showNotifier(
+            appLocalizations.configRollbackNotice,
+            kind: ToastKind.error,
+          );
+        }
+        throw SetupConfigFailure(message, applied: result.applied);
+      }
+      _applyGlobalSelection(result.global);
+      _recordDirectRulesRetargeted(result.directRulesRetargeted);
+      _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
+      _loadedProfileId = currentProfile.id;
+      if (system.isDesktop) {
+        final prefs = await preferences.sharedPreferencesCompleter.future;
+        await prefs?.setBool('is_tun_running', realTunEnable);
+      }
+      lastProfileModified = await _ref.read(
+        currentProfileProvider.select((state) => state?.profileLastModified),
+      );
+      _setupGeneration = _coreGeneration;
+      _patchSetupPending = false;
+      return true;
+    } finally {
+      for (final path in [params.scriptedConfig, fallbackScripted]) {
+        if (path.isEmpty) continue;
+        try {
+          final file = File(path);
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
     }
-    _applyGlobalSelection(result.global);
-    _recordDirectRulesRetargeted(result.directRulesRetargeted);
-    _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
-    _loadedProfileId = currentProfile.id;
-    if (system.isDesktop) {
-      final prefs = await preferences.sharedPreferencesCompleter.future;
-      await prefs?.setBool('is_tun_running', realTunEnable);
-    }
-    lastProfileModified = await _ref.read(
-      currentProfileProvider.select((state) => state?.profileLastModified),
-    );
-    _setupGeneration = _coreGeneration;
-    _patchSetupPending = false;
-    return true;
   }
 
   void _applyGlobalSelection(String global) {
@@ -3288,80 +3361,117 @@ class AppController {
     final downloadHandle = PausableDownloadHandle();
     final verifying = ValueNotifier<bool>(false);
     var dialogOpen = true;
+    // Identity of this dialog's own route, captured when it
+    // builds. closeDialog must close exactly this route: a
+    // plain Navigator.pop takes whatever is on top when the
+    // download finishes, which may no longer be the dialog
+    // (another dialog/page pushed over it) — popping that
+    // instead is the extra-pop blank screen.
+    Route<dynamic>? dialogRoute;
     void closeDialog() {
-      if (dialogOpen && dialogContext.mounted) {
-        Navigator.of(dialogContext).pop();
-      }
+      if (!dialogOpen) return;
       dialogOpen = false;
+      final route = dialogRoute;
+      if (route == null) {
+        // Not built yet: the builder sees dialogOpen == false
+        // and closes itself on its first frame.
+        return;
+      }
+      closeRouteByIdentity(globalState.navigatorKey.currentState, route);
     }
 
     unawaited(
       showDialog<void>(
         context: dialogContext,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: Text(appLocalizations.discoverNewVersion),
-          content: ValueListenableBuilder<bool>(
-            valueListenable: verifying,
-            builder: (context, isVerifying, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Lucian UX/UI Prompt #082 · MIT License — the
-                // update downloads over the app icon itself: a
-                // veil sweeps away clockwise with the transfer,
-                // tapping the icon pauses / resumes it for real
-                // (stream backpressure), and at 100% the icon
-                // hops as verification takes over.
-                ValueListenableBuilder<bool>(
-                  valueListenable: paused,
-                  builder: (context, isPaused, _) => ValueListenableBuilder<double?>(
-                    valueListenable: progress,
-                    builder: (context, value, _) =>
-                        ValueListenableBuilder<(int, int)>(
-                          valueListenable: progressBytes,
-                          builder: (context, bytes, _) {
-                            final (received, total) = bytes;
-                            final meta = total > 0
-                                ? '${TrafficValue(value: received).show} / ${TrafficValue(value: total).show}'
-                                : null;
-                            return IconSweepProgress(
-                              icon: Image.asset('assets/images/icon.png'),
-                              progress: isVerifying ? 1 : value,
-                              paused: isPaused,
-                              done: isVerifying,
-                              metaText: isPaused && meta != null
-                                  ? '${appLocalizations.updatePaused} · $meta'
-                                  : meta,
-                              onTap: isVerifying
-                                  ? null
-                                  : () {
-                                      downloadHandle.toggle();
-                                      paused.value = downloadHandle.isPaused;
-                                    },
-                            );
-                          },
-                        ),
+        builder: (context) {
+          dialogRoute ??= ModalRoute.of(context);
+          if (!dialogOpen) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              closeRouteByIdentity(
+                globalState.navigatorKey.currentState,
+                dialogRoute,
+              );
+            });
+          }
+          return AlertDialog(
+            title: Text(appLocalizations.discoverNewVersion),
+            content: ValueListenableBuilder<bool>(
+              valueListenable: verifying,
+              builder: (context, isVerifying, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Lucian UX/UI Prompt #082 · MIT License — the
+                  // update downloads over the app icon itself: a
+                  // veil sweeps away clockwise with the transfer,
+                  // tapping the icon pauses / resumes it for real
+                  // (stream backpressure), and at 100% the icon
+                  // hops as verification takes over.
+                  ValueListenableBuilder<bool>(
+                    valueListenable: paused,
+                    builder: (context, isPaused, _) => ValueListenableBuilder<double?>(
+                      valueListenable: progress,
+                      builder: (context, value, _) =>
+                          ValueListenableBuilder<(int, int)>(
+                            valueListenable: progressBytes,
+                            builder: (context, bytes, _) {
+                              final (received, total) = bytes;
+                              final meta = total > 0
+                                  ? '${TrafficValue(value: received).show} / ${TrafficValue(value: total).show}'
+                                  : null;
+                              return IconSweepProgress(
+                                icon: Image.asset(
+                                  'assets/images/icon.png',
+                                  cacheWidth:
+                                      (104 *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .ceil(),
+                                  cacheHeight:
+                                      (104 *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .ceil(),
+                                ),
+                                progress: isVerifying ? 1 : value,
+                                paused: isPaused,
+                                done: isVerifying,
+                                metaText: isPaused && meta != null
+                                    ? '${appLocalizations.updatePaused} · $meta'
+                                    : meta,
+                                onTap: isVerifying
+                                    ? null
+                                    : () {
+                                        downloadHandle.toggle();
+                                        paused.value = downloadHandle.isPaused;
+                                      },
+                              );
+                            },
+                          ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  isVerifying
-                      ? appLocalizations.updateVerifying
-                      : appLocalizations.updateDownloading,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    isVerifying
+                        ? appLocalizations.updateVerifying
+                        : appLocalizations.updateDownloading,
+                  ),
+                ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                cancelToken.cancel('user');
-                closeDialog();
-              },
-              child: Text(appLocalizations.cancel),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  cancelToken.cancel('user');
+                  closeDialog();
+                },
+                child: Text(appLocalizations.cancel),
+              ),
+            ],
+          );
+        },
       ).whenComplete(() => dialogOpen = false),
     );
 
@@ -3561,10 +3671,9 @@ class AppController {
   }
 
   Future<void> init() async {
-    // Blank-screen guard: UI errors land in the runtime log
-    // (throttled, redacted) and the error surface is visible
-    // and recoverable, instead of a silent purple backdrop.
-    BlankScreenGuard.install();
+    // The blank-screen guard installs in main() before
+    // runApp; by controller init the first frames (and any
+    // error in them) are already past.
 
     vpn_service.service?.addNativeEventCallback((method, arguments) async {
       if (method == 'vpnStartFailed') {
@@ -4405,9 +4514,22 @@ class AppController {
       // audit P1-5). Names carry microseconds so two
       // backups in the same millisecond cannot collide.
       final tempFiles = <File>[];
+      // Privacy P1: plaintext backup staging (config and
+      // decrypted profiles) lives under the app data
+      // directory, never the shared system temp — other
+      // local users/processes must not be able to read or
+      // pre-plant these files. One unique subdir per
+      // backup, removed whole in the finally below.
+      final tempDir = Directory(
+        join(
+          homeDirPath,
+          'backup-temp',
+          '${DateTime.now().microsecondsSinceEpoch}',
+        ),
+      );
       try {
+        await tempDir.create(recursive: true);
         // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
-        final tempDir = Directory.systemTemp;
         final tempZipPath = join(
           tempDir.path,
           'angelamihomo_backup_${DateTime.now().microsecondsSinceEpoch}.zip',
@@ -4503,6 +4625,11 @@ class AppController {
             if (await f.exists()) await f.delete();
           } catch (_) {}
         }
+        try {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        } catch (_) {}
       }
     });
   }

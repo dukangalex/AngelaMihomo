@@ -308,7 +308,8 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) {
-    return spinning != oldDelegate.spinning ||
+    return rotation != oldDelegate.rotation ||
+        spinning != oldDelegate.spinning ||
         trackColor != oldDelegate.trackColor ||
         colors != oldDelegate.colors;
   }

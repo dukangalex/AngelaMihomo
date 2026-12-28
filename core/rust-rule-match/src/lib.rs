@@ -240,7 +240,7 @@ pub struct ProviderSpec {
 /// Everything besides the rule list itself that loading may need.
 #[derive(Clone, Debug, Default)]
 pub struct LoadOptions {
-    /// Directory containing GeoSite.dat / GeoIP.dat / ASN.mmdb.
+    /// Directory containing GeoSite.dat / geoip.metadb / ASN.mmdb.
     pub data_dir: PathBuf,
     /// Named sub-rule sets for SUB-RULE, by set name.
     pub sub_rules: Vec<(String, Vec<String>)>,
@@ -1335,127 +1335,65 @@ fn load_geosite(data_dir: &Path, payload: &str) -> Res<GeoSiteMatcher> {
     })
 }
 
-enum GeoIpMatcher {
-    /// GeoIP.dat (geodata-mode) interval sets.
-    Ranges {
-        negate: bool,
-        v4: IntervalSet<u32>,
-        v6: IntervalSet<u128>,
-    },
-    /// geoip.metadb (default MMDB mode, same source as Go):
-    /// country-code lookup, file-backed, zero extra volume.
-    Mmdb {
-        negate: bool,
-        code: String,
-        db: std::sync::Arc<mmdb::CountryDb>,
-    },
+/// GEOIP matcher: geoip.metadb country-code lookup only.
+///
+/// The managed config pins geodata-mode=false, so the Go engine
+/// always resolves GEOIP through geoip.metadb
+/// (rules/common/geoip.go, mmdb LookupCode) and never reads
+/// GeoIP.dat. Rust must read the same source: preferring a
+/// stale GeoIP.dat left on disk made Rust classify by a
+/// different database than Go, and the per-decision guard only
+/// checked the rule Rust picked, so an earlier GEOIP rule Rust
+/// missed through the stale file was never caught. GeoIP.dat
+/// is therefore ignored entirely here; with no metadb the load
+/// fails and the whole set falls back to Go.
+struct GeoIpMatcher {
+    /// Raw payload as the lookup code. Go MMDB mode compares
+    /// the raw payload (including any '!') against lookup
+    /// codes, so GEOIP,!cn never matches there; negation only
+    /// exists in geodata-mode, which the managed config keeps
+    /// off. Mirroring that exactly is the point.
+    code: String,
+    db: std::sync::Arc<mmdb::CountryDb>,
 }
 
 impl GeoIpMatcher {
     fn matches(&self, ip: Ip) -> bool {
-        match self {
-            GeoIpMatcher::Ranges { negate, v4, v6 } => {
-                let hit = match ip.fam {
-                    4 => v4.contains(ip.v as u32),
-                    6 => v6.contains(ip.v),
-                    _ => false,
-                };
-                hit != *negate
-            }
-            GeoIpMatcher::Mmdb { negate, code, db } => {
-                if ip.fam == 0 {
-                    return false;
-                }
-                let hit = db.lookup_codes(ip).iter().any(|c| c == code);
-                hit != *negate
-            }
+        if ip.fam == 0 {
+            return false;
         }
+        self.db.lookup_codes(ip).iter().any(|c| c == &self.code)
     }
 }
 
 /// 解析 GEOIP payload（已小写、非 "lan"）并加载 matcher。
-/// Go 语义：[!]country，取反在 matcher 外层；dat 中 reverse_match 字段
-/// 被 mihomo 忽略，这里同样忽略。
+/// 恒走 geoip.metadb（见 GeoIpMatcher），不读 GeoIP.dat。
 fn load_geoip(
     data_dir: &Path,
     payload_lower: &str,
     country_db: &mut Option<std::sync::Arc<mmdb::CountryDb>>,
 ) -> Res<GeoIpMatcher> {
-    if payload_lower.is_empty() {
+    if payload_lower.is_empty() || payload_lower == "!" {
         return err("geoip: country code could not be empty");
     }
-    let (negate, code) = match payload_lower.strip_prefix('!') {
-        Some(r) => (true, r),
-        None => (false, payload_lower),
+    let metadb = geo_file_path(data_dir, "geoip.metadb", "GeoIP.metadb");
+    if !metadb.exists() {
+        return err(format!(
+            "geoip: geoip.metadb not found in {} (geodata-mode is off; GeoIP.dat is not a GEOIP source)",
+            data_dir.display()
+        ));
+    }
+    let db = match country_db {
+        Some(db) => db.clone(),
+        None => {
+            let db = std::sync::Arc::new(mmdb::CountryDb::load(&metadb)?);
+            *country_db = Some(db.clone());
+            db
+        }
     };
-    if code.is_empty() {
-        return err("geoip: country code could not be empty");
-    }
-    let path = geo_file_path(data_dir, "GeoIP.dat", "geoip.dat");
-    if !path.exists() {
-        // No GeoIP.dat: host runs MMDB mode (geodata-mode off, the
-        // default) with geoip.metadb already on disk. Read the same
-        // file Go reads instead of whole-set fallback.
-        let metadb = geo_file_path(data_dir, "geoip.metadb", "GeoIP.metadb");
-        if metadb.exists() {
-            let db = match country_db {
-                Some(db) => db.clone(),
-                None => {
-                    let db = std::sync::Arc::new(mmdb::CountryDb::load(&metadb)?);
-                    *country_db = Some(db.clone());
-                    db
-                }
-            };
-            // Mirror Go MMDB mode exactly: it compares the raw
-            // payload (including any '!') against lookup codes,
-            // so GEOIP,!cn never matches there. Negation only
-            // exists in geodata-mode (GeoIP.dat path above).
-            let _ = negate;
-            return Ok(GeoIpMatcher::Mmdb {
-                negate: false,
-                code: payload_lower.to_string(),
-                db,
-            });
-        }
-    }
-    let entry = load_geo_entry(&path, code)?;
-    let mut v4_ranges: Vec<(u32, u32)> = Vec::new();
-    let mut v6_ranges: Vec<(u128, u128)> = Vec::new();
-    proto_fields(&entry, |field, _wire, payload_bytes, _v| {
-        if field != 2 {
-            return Ok(()); // repeated CIDR cidr = 2（reverse_match=3 忽略）
-        }
-        let mut ip_bytes: &[u8] = b"";
-        let mut prefix: u64 = 0;
-        proto_fields(payload_bytes, |f2, _w2, p2, v2| {
-            match f2 {
-                1 => ip_bytes = p2,
-                2 => prefix = v2,
-                _ => {}
-            }
-            Ok(())
-        })?;
-        let ip = match ip_bytes.len() {
-            4 => Ip::v4(u32::from_be_bytes(ip_bytes.try_into().unwrap())),
-            16 => Ip::v6(u128::from_be_bytes(ip_bytes.try_into().unwrap())),
-            n => return err(format!("geoip: invalid IP length {n}")),
-        };
-        let max = if ip.fam == 4 { 32 } else { 128 };
-        if prefix > max {
-            return err(format!("geoip: prefix {prefix} out of range"));
-        }
-        let (s, e) = prefix_range(ip, prefix as u8);
-        if ip.fam == 4 {
-            v4_ranges.push((s as u32, e as u32));
-        } else {
-            v6_ranges.push((s, e));
-        }
-        Ok(())
-    })?;
-    Ok(GeoIpMatcher::Ranges {
-        negate,
-        v4: <IntervalSet<u32>>::build(v4_ranges),
-        v6: <IntervalSet<u128>>::build(v6_ranges),
+    Ok(GeoIpMatcher {
+        code: payload_lower.to_string(),
+        db,
     })
 }
 
@@ -3518,7 +3456,7 @@ mod tests {
         assert_eq!(idx.get(b"nope.net"), None);
     }
 
-    /// 构造最小 GeoSite.dat / GeoIP.dat 并验证 @attr AND 语义与取反。
+    /// 构造最小 GeoSite.dat 并验证 @attr AND 语义与取反；GeoIP.dat 须被忽略。
     #[test]
     fn geo_dat_roundtrip() {
         fn varint(mut v: u64, out: &mut Vec<u8>) {
@@ -3623,14 +3561,10 @@ mod tests {
         assert!(!m.matches(b"www.example.cn"));
         assert!(m.matches(b"www.other.org"));
 
-        let g = load_geoip(&dir, "cn", &mut None).unwrap();
-        assert!(g.matches(ip("1.0.0.99")));
-        assert!(!g.matches(ip("1.0.1.1")));
-        assert!(g.matches(ip("2001:db8::1")));
-        assert!(!g.matches(ip("::ffff:1.0.0.99"))); // v4 区间不含 4in6
-        let g = load_geoip(&dir, "!cn", &mut None).unwrap();
-        assert!(!g.matches(ip("1.0.0.99")));
-        assert!(g.matches(ip("8.8.8.8")));
+        // GeoIP.dat alone is not a GEOIP source: geodata-mode is
+        // off, Go reads geoip.metadb only, so Rust must refuse
+        // the stale .dat instead of classifying from it.
+        assert!(load_geoip(&dir, "cn", &mut None).is_err());
 
         std::fs::remove_dir_all(&dir).ok();
     }

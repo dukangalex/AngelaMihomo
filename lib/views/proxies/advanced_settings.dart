@@ -89,6 +89,7 @@ class _NodeExclusionDialog extends ConsumerStatefulWidget {
 
 class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog>
     with IdleAutofocusMixin {
+  final _popGuard = PopOnceGuard();
   late TextEditingController _controller;
   final _formKey = GlobalKey<FormState>();
 
@@ -116,9 +117,11 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog>
     final filter = _controller.text.trim();
     ref.read(nodeExcludeFilterProvider.notifier).value = filter;
     globalState.appController.applyProfileDebounce();
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    Navigator.of(context, rootNavigator: true).pop();
+    await _popGuard.popAfter(
+      context,
+      () => context.dismissKeyboard(),
+      rootNavigator: true,
+    );
   }
 
   @override
@@ -127,9 +130,11 @@ class _NodeExclusionDialogState extends ConsumerState<_NodeExclusionDialog>
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        await context.dismissKeyboard();
-        if (!context.mounted) return;
-        Navigator.of(context, rootNavigator: true).pop();
+        await _popGuard.popAfter(
+          context,
+          () => context.dismissKeyboard(),
+          rootNavigator: true,
+        );
       },
       child: CommonDialog(
         title: appLocalizations.nodeExclusion,
@@ -629,6 +634,7 @@ class _IconRuleSheet extends StatefulWidget {
 
 class _IconRuleSheetState extends State<_IconRuleSheet>
     with IdleAutofocusMixin {
+  final _popGuard = PopOnceGuard();
   late final _controller = TextEditingController(text: widget.item?.key);
   late String _icon = widget.item?.value ?? '';
 
@@ -656,15 +662,15 @@ class _IconRuleSheetState extends State<_IconRuleSheet>
   }
 
   Future<void> _handleConfirm() async {
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    Navigator.of(context).pop(MapEntry(_controller.text, _icon));
+    await _popGuard.popAfter<MapEntry<String, String>>(
+      context,
+      () => context.dismissKeyboard(),
+      result: MapEntry(_controller.text, _icon),
+    );
   }
 
   Future<void> _handleCancel() async {
-    await context.dismissKeyboard();
-    if (!mounted) return;
-    Navigator.of(context).pop();
+    await _popGuard.popAfter(context, () => context.dismissKeyboard());
   }
 
   @override
