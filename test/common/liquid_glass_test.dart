@@ -7,6 +7,8 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/widgets/sliding_segmented.dart';
+import 'dart:ui' as ui;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,6 +203,35 @@ void main() {
       findsNothing,
       reason: 'blur budget: bottom bar + start card only',
     );
+  });
+
+  test('specular rim paints no localised light patch (even tone)', () async {
+    // 2026-12-27: the top-left refraction spot stacked
+    // card over card into a vertical band at the same x
+    // on every page. The rim must be horizontally
+    // uniform inside the face.
+    const size = Size(360, 120);
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFF3E383E),
+    );
+    const SpecularEdgePainter(radius: 18, strength: 0.7).paint(canvas, size);
+    final image = await recorder.endRecording().toImage(360, 120);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    int lum(int x, int y) {
+      final i = (y * 360 + x) * 4;
+      return bytes!.getUint8(i) + bytes.getUint8(i + 1) + bytes.getUint8(i + 2);
+    }
+
+    for (final y in [8, 16, 30, 60]) {
+      final row = [for (var x = 30; x < 340; x += 20) lum(x, y)];
+      final spread = row.reduce((a, b) => a > b ? a : b) -
+          row.reduce((a, b) => a < b ? a : b);
+      expect(spread, lessThanOrEqualTo(3),
+          reason: 'row y=$y must be even across x: $row');
+    }
   });
 
   testWidgets('toast stack: error stays front over later success', (

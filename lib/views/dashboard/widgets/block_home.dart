@@ -2420,20 +2420,15 @@ class _BlockPainter extends CustomPainter {
   /// worn by every homepage module (outer shells,
   /// tiles, theme card, and the control cabin at a
   /// quieter [strength]). Two soft gradients, no
-  /// blur, no animation: a broad diagonal specular
-  /// band rolling from the top-left shoulder, as
-  /// light rolls over glazed ceramic, over a gentle
-  /// crown falloff from the top edge. The band is
-  /// wide and low-contrast — glaze, never a mirror
-  /// stripe or plastic shine — and it paints under
-  /// the content, clipped by the module's own
+  /// blur, no animation: a gentle crown falloff from
+  /// the top edge, horizontally uniform. (The broad
+  /// diagonal specular band that used to roll from the
+  /// top-left shoulder was removed 2026-12-27: stacked
+  /// module over module its peak read as a vertical
+  /// light band at the same x on every page.) It paints
+  /// under the content, clipped by the module's own
   /// continuous-corner outline, so text contrast
   /// and containment are untouched.
-  /// T623 round 2: the roll broadens and softens —
-  /// peak alpha down (1.0 -> 0.72 of glazeOp), the
-  /// falloff stretched across the whole face — so
-  /// it reads as one wide roll of light over glaze,
-  /// never a diagonal stripe with an edge.
   void _paintGlaze(Canvas canvas, Path path, Rect rect, {double strength = 1}) {
     final peak = palette.glazeOp * strength;
     canvas.drawPath(
@@ -2449,21 +2444,13 @@ class _BlockPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = LinearGradient(
-          begin: const Alignment(-1, -1),
-          end: const Alignment(1, 1),
-          stops: const [0, 0.38, 0.62, 1],
-          colors: [
-            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.30),
-            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.72),
-            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.30),
-            const Color(0xFFFFFFFF).withValues(alpha: 0),
-          ],
-        ).createShader(rect),
-    );
+    // No diagonal specular band (2026-12-27, user: every
+    // page uneven at the same x): the diagonal roll peaked
+    // around x=30% of every module and, stacked down the
+    // page, read as the same vertical light band as the
+    // card refraction spot. Only the crown falloff above
+    // remains — horizontally uniform at every y, so the
+    // module tone is even while the top edge still lifts.
   }
 
   void _paintSurface(Canvas canvas, _PieceLayout piece) {
@@ -2534,8 +2521,7 @@ class _BlockPainter extends CustomPainter {
     // Liquid-glass specular rim (combined31, sample
     // ruling superseding the matte borderless pass):
     // a mirror highlight along the top edge fading
-    // down the sides to a dim foot, plus the
-    // top-left refraction shoulder. One static
+    // down the sides to a dim foot. One static
     // stroke in the painter — the six tiles wear it
     // quieter and never blur; only the start card
     // (and the bottom bar) carry a backdrop filter.
@@ -2558,25 +2544,12 @@ class _BlockPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    canvas.save();
-    canvas.clipPath(path);
-    final spot = Rect.fromLTWH(
-      rect.left + rect.width * 0.04,
-      rect.top - rect.height * 0.28,
-      rect.width * 0.52,
-      rect.height * 0.55,
-    );
-    canvas.drawOval(
-      spot,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.15 * rimStrength),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ).createShader(spot),
-    );
-    canvas.restore();
+    // No top-left refraction spot (2026-12-27): stacked
+    // over every module it read as a vertical light band
+    // at the same x on every page. Even module tone —
+    // the horizontally uniform rim above stays, localised
+    // light patches on module faces are banned (same
+    // ruling as SpecularEdgePainter in liquid_glass.dart).
   }
 
   @override
