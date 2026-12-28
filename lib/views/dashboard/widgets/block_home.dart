@@ -610,13 +610,20 @@ class BlockPalette {
   // way in both brightnesses — tier/inset fills
   // denser, glaze and foot shade stronger; every hue
   // and the layout stay exactly as they were.
+  // 2026-12-27 (user: 模块饱满厚实去漏光、加强悬浮感）:
+  // the decisive step — tier fills 0.84–0.92 so the
+  // backdrop no longer leaks through the module body,
+  // inset/glaze/sheen/foot-shade all a step stronger,
+  // and the grounding back shade deepens so the raised
+  // body separates from the field. Hues and layout
+  // unchanged; float is still lightness, no shadow.
   static const BlockPalette dark = BlockPalette._(
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
-    backAlpha: 0.20,
-    mainAlpha: 0.72,
-    subAlpha: 0.63,
-    zodiacAlpha: 0.59,
+    backAlpha: 0.30,
+    mainAlpha: 1.0,
+    subAlpha: 1.0,
+    zodiacAlpha: 1.0,
     // Representative-colour edition: the no-zodiac
     // fallback is the default sign's (sagittarius royal
     // purple) module shade — surface 1F1B27 stepped
@@ -626,15 +633,15 @@ class BlockPalette {
     // through withThemeColors.
     moduleGradient: (Color(0xFF35323D), Color(0xFF1C1823)),
     moduleInsetGradient: (Color(0xFF413B4C), Color(0xFF282132)),
-    moduleInsetAlpha: 0.56,
-    glazeOp: 0.12,
+    moduleInsetAlpha: 1.0,
+    glazeOp: 0.05,
     title: Color(0xFFF4F3F6),
     aux: Color(0xFFDDDBE1),
     off: Color(0xFF9A94A8),
     icon: Color(0xFFDDDBE1),
     accent: Color(0xFFA28CCF),
-    plumpSheenOp: 0.17,
-    plumpShadeOp: 0.23,
+    plumpSheenOp: 0.10,
+    plumpShadeOp: 0.14,
     valueColor: Color(0xFFA28CCF),
     switchTrack: Color(0xFFA28CCF),
     switchThumb: Color(0xFFFFFFFF),
@@ -647,24 +654,24 @@ class BlockPalette {
   static const BlockPalette light = BlockPalette._(
     brightness: Brightness.light,
     backFill: Color(0xFFFFFFFF),
-    backAlpha: 0.18,
-    mainAlpha: 0.74,
-    subAlpha: 0.67,
-    zodiacAlpha: 0.63,
+    backAlpha: 0.26,
+    mainAlpha: 1.0,
+    subAlpha: 1.0,
+    zodiacAlpha: 1.0,
     // Representative-colour edition: sagittarius light
     // module F9F9F9 (near-porcelain lift) and inner
     // EBEAEE, crown/foot stepped as the dark pair.
     moduleGradient: (Color(0xFFFAFAFA), Color(0xFFE0E0E0)),
     moduleInsetGradient: (Color(0xFFECEBF0), Color(0xFFD4D3D6)),
-    moduleInsetAlpha: 0.52,
-    glazeOp: 0.14,
+    moduleInsetAlpha: 1.0,
+    glazeOp: 0.05,
     title: Color(0xFF262130),
     aux: Color(0xFF464054),
     off: Color(0xFF7A7388),
     icon: Color(0xFF464054),
     accent: Color(0xFF4F3681),
-    plumpSheenOp: 0.38,
-    plumpShadeOp: 0.12,
+    plumpSheenOp: 0.12,
+    plumpShadeOp: 0.08,
     valueColor: Color(0xFF4F3681),
     switchTrack: Color(0xFF4F3681),
     switchThumb: Color(0xFFFFFFFF),
@@ -757,9 +764,9 @@ class BlockPalette {
       brightness: brightness,
       backFill: backFill,
       backAlpha: backAlpha,
-      mainAlpha: dark ? 0.80 : 0.82,
-      subAlpha: dark ? 0.72 : 0.74,
-      zodiacAlpha: dark ? 0.68 : 0.70,
+      mainAlpha: 1.0,
+      subAlpha: 1.0,
+      zodiacAlpha: 1.0,
       moduleGradient: deepen(
         moduleGradient,
         dark ? 0.22 : 0.05,
@@ -770,7 +777,7 @@ class BlockPalette {
         dark ? 0.14 : 0.04,
         dark ? 0.20 : 0.07,
       ),
-      moduleInsetAlpha: dark ? 0.62 : 0.58,
+      moduleInsetAlpha: 1.0,
       glazeOp: glazeOp * 0.55,
       title: title,
       aux: aux,
@@ -1106,7 +1113,7 @@ _PanelLayout _phoneLayout(
     // the panel stands only ~4 taller and the
     // one-screen account holds.
     1 => (
-      heroH: 164.0,
+      heroH: 170.0,
       subH: 142.0,
       groupH: 49.0,
       nodeH: 45.0,
@@ -1114,7 +1121,7 @@ _PanelLayout _phoneLayout(
       themeH: 108.0,
     ),
     2 => (
-      heroH: 158.0,
+      heroH: 164.0,
       subH: 136.0,
       groupH: 47.0,
       nodeH: 43.0,
@@ -1122,7 +1129,7 @@ _PanelLayout _phoneLayout(
       themeH: 104.0,
     ),
     _ => (
-      heroH: 172.0,
+      heroH: 178.0,
       subH: 150.0,
       groupH: 52.0,
       nodeH: 48.0,
@@ -1195,8 +1202,15 @@ _PanelLayout _phoneLayout(
   const rBlock = 20.0;
   const knobH = 10.5;
   const kwCap = 23.0;
-  // T623: inter-module air 8 -> 11 (funded by the
-  // subscription zone's give-back above).
+  // Margin rhythm (2026-12-26, user: 边距是否一致):
+  // one 18-unit content line inside every wide
+  // card (hero, switch pair, mode cabin,
+  // subscription chain, theme), 8-unit top/bottom
+  // insets on the start and subscription cards,
+  // inter-card air 8, the tile gutter's own 8.
+  // The six small cards keep 12: at 14 their long
+  // footnotes wrap and the tile scales down
+  // (bench-proven), breaking title alignment.
   // Fullness stretch (2026-12-22, lower quarter blank
   // on a tall phone): when the fit is width-bound the
   // solver hands the surplus height here and every
@@ -1218,7 +1232,7 @@ _PanelLayout _phoneLayout(
   }
   final tileExtra = extra * 0.30;
   final themeExtra = extra * 0.20;
-  final rowGap = 11 * gapScale + extra * 0.04 / 3;
+  final rowGap = 8 * gapScale + extra * 0.04 / 3;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1300,9 +1314,9 @@ _PanelLayout _phoneLayout(
     ),
   );
   final cabinRect = Rect.fromLTWH(
-    marginX + 12,
+    marginX + 18,
     hubTop + hubH - cabinH - 8,
-    innerW - 24,
+    innerW - 36,
     cabinH,
   );
   shells.add(
@@ -1383,7 +1397,7 @@ _PanelLayout _phoneLayout(
   const tileGap = 8.0;
   final rowH = step.tileH - 12; // 48 / 45 / 42
   final baseBandH = 6 * rowH + 5 * tileGap;
-  final sixH = baseBandH - 11 * gapScale - step.themeH + tileExtra;
+  final sixH = baseBandH - 8 * gapScale - step.themeH + tileExtra;
   final bandH = sixH + rowGap + step.themeH + themeExtra;
   // User ruling 2026-12-17 late: six cards as 3 columns x 2 rows
   // of horizontal cards, replacing the six vertical cards.
@@ -2406,20 +2420,15 @@ class _BlockPainter extends CustomPainter {
   /// worn by every homepage module (outer shells,
   /// tiles, theme card, and the control cabin at a
   /// quieter [strength]). Two soft gradients, no
-  /// blur, no animation: a broad diagonal specular
-  /// band rolling from the top-left shoulder, as
-  /// light rolls over glazed ceramic, over a gentle
-  /// crown falloff from the top edge. The band is
-  /// wide and low-contrast — glaze, never a mirror
-  /// stripe or plastic shine — and it paints under
-  /// the content, clipped by the module's own
+  /// blur, no animation: a gentle crown falloff from
+  /// the top edge, horizontally uniform. (The broad
+  /// diagonal specular band that used to roll from the
+  /// top-left shoulder was removed 2026-12-27: stacked
+  /// module over module its peak read as a vertical
+  /// light band at the same x on every page.) It paints
+  /// under the content, clipped by the module's own
   /// continuous-corner outline, so text contrast
   /// and containment are untouched.
-  /// T623 round 2: the roll broadens and softens —
-  /// peak alpha down (1.0 -> 0.72 of glazeOp), the
-  /// falloff stretched across the whole face — so
-  /// it reads as one wide roll of light over glaze,
-  /// never a diagonal stripe with an edge.
   void _paintGlaze(Canvas canvas, Path path, Rect rect, {double strength = 1}) {
     final peak = palette.glazeOp * strength;
     canvas.drawPath(
@@ -2435,21 +2444,13 @@ class _BlockPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = LinearGradient(
-          begin: const Alignment(-1, -1),
-          end: const Alignment(1, 1),
-          stops: const [0, 0.38, 0.62, 1],
-          colors: [
-            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.30),
-            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.72),
-            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.30),
-            const Color(0xFFFFFFFF).withValues(alpha: 0),
-          ],
-        ).createShader(rect),
-    );
+    // No diagonal specular band (2026-12-27, user: every
+    // page uneven at the same x): the diagonal roll peaked
+    // around x=30% of every module and, stacked down the
+    // page, read as the same vertical light band as the
+    // card refraction spot. Only the crown falloff above
+    // remains — horizontally uniform at every y, so the
+    // module tone is even while the top edge still lifts.
   }
 
   void _paintSurface(Canvas canvas, _PieceLayout piece) {
@@ -2520,8 +2521,7 @@ class _BlockPainter extends CustomPainter {
     // Liquid-glass specular rim (combined31, sample
     // ruling superseding the matte borderless pass):
     // a mirror highlight along the top edge fading
-    // down the sides to a dim foot, plus the
-    // top-left refraction shoulder. One static
+    // down the sides to a dim foot. One static
     // stroke in the painter — the six tiles wear it
     // quieter and never blur; only the start card
     // (and the bottom bar) carry a backdrop filter.
@@ -2544,25 +2544,12 @@ class _BlockPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    canvas.save();
-    canvas.clipPath(path);
-    final spot = Rect.fromLTWH(
-      rect.left + rect.width * 0.04,
-      rect.top - rect.height * 0.28,
-      rect.width * 0.52,
-      rect.height * 0.55,
-    );
-    canvas.drawOval(
-      spot,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.15 * rimStrength),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ).createShader(spot),
-    );
-    canvas.restore();
+    // No top-left refraction spot (2026-12-27): stacked
+    // over every module it read as a vertical light band
+    // at the same x on every page. Even module tone —
+    // the horizontally uniform rim above stays, localised
+    // light patches on module faces are banned (same
+    // ruling as SpecularEdgePainter in liquid_glass.dart).
   }
 
   @override
@@ -4825,8 +4812,13 @@ class _PieceContent extends StatelessWidget {
                     SizedBox(height: u(24)),
                     Row(
                       children: [
-                        ink.iconWidget(Icons.schedule, 40, ink.aux),
-                        SizedBox(width: u(14)),
+                        SizedBox(
+                          width: u(44),
+                          child: Center(
+                            child: ink.iconWidget(Icons.schedule, 40, ink.aux),
+                          ),
+                        ),
+                        SizedBox(width: u(18)),
                         SizedBox(width: u(282), child: _durationFit(66)),
                       ],
                     ),
@@ -4871,7 +4863,8 @@ class _PieceContent extends StatelessWidget {
     final well = stack
         ? (size.height - 16).clamp(96.0, 118.0)
         : (tall ? 84.0 : 78.0);
-    final avail = size.height - 36; // above the switch row
+    final avail =
+        size.height - 42; // above the switch row, under the 8 top margin
     final f = stack ? (avail / 92).clamp(0.82, 1.12) : 1.0;
     final rhythm = stack ? 12 * f + math.max(0.0, avail - 92 * f) : 6.0;
     return _net(
@@ -4884,7 +4877,7 @@ class _PieceContent extends StatelessWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(top: u(stack ? 2 : 0)),
+                padding: EdgeInsets.only(top: u(stack ? 8 : 0)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -4934,12 +4927,17 @@ class _PieceContent extends StatelessWidget {
                     SizedBox(height: u(rhythm)),
                     Row(
                       children: [
-                        ink.iconWidget(
-                          Icons.schedule,
-                          stack ? 21 * f : 15,
-                          ink.aux,
+                        SizedBox(
+                          width: u(stack ? 28 * f : (tall ? 20 : 19)),
+                          child: Center(
+                            child: ink.iconWidget(
+                              Icons.schedule,
+                              stack ? 21 * f : 15,
+                              ink.aux,
+                            ),
+                          ),
                         ),
-                        SizedBox(width: u(stack ? 7 : 5)),
+                        SizedBox(width: u(stack ? 8 : 6)),
                         // The figure takes the column's
                         // remaining width and shrink-fits
                         // inside it: a fixed 196*f slot
@@ -5452,7 +5450,11 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(desktop ? 12 : 8)),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(
+              desktop ? 12 : (kind == HomeLayoutKind.stack ? 0 : 8),
+            ),
+          ),
           child: capsule,
         ),
         alignment: Alignment.center,
@@ -7817,7 +7819,7 @@ extension _PieceContentBlocks on _PieceContent {
         u(18),
         u(tight ? 5 : 8),
         u(18),
-        u(tight ? 4 : 7),
+        u(tight ? 4 : 8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

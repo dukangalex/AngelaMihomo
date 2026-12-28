@@ -988,8 +988,20 @@ class _OtherSettingViewState extends State<OtherSettingView>
 
 /// Storage composition (2026-12-22): per-category sizes with
 /// capped, clearable caches — visible in settings, not buried.
+///
+/// combined38: the tap opens the dialog immediately and the
+/// audit runs inside it with a loading state. The old shape
+/// awaited the full-tree audit before showing anything, with
+/// no feedback and no error path — on a large tree the tap
+/// looked dead ("storage composition won't open").
 class StorageUsageItem extends StatelessWidget {
-  const StorageUsageItem({super.key});
+  /// Test seams: drive the dialog against a fake audit/clear
+  /// instead of the real filesystem. Production never sets
+  /// these.
+  final Future<List<StorageCategory>> Function()? auditOverride;
+  final Future<void> Function()? clearOverride;
+
+  const StorageUsageItem({super.key, this.auditOverride, this.clearOverride});
 
   String _fmt(int bytes) {
     if (bytes >= 1024 * 1024) {
@@ -1018,16 +1030,19 @@ class StorageUsageItem extends StatelessWidget {
       title: Text(appLocalizations.storageUsage),
       subtitle: Text(appLocalizations.storageUsageDesc),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () async {
-        final categories = await storageAudit();
-        if (!context.mounted) return;
+      onTap: () {
         // CommonDialog supplies the surface, title bar and
         // body text style; a bare Column handed to
         // showCommonDialog renders full-screen with the
         // fallback giant red text style (spare-phone
         // screenshot, 2026-12-22).
-        await globalState.showCommonDialog<void>(
-          child: _StorageDialog(initial: categories, label: _label, fmt: _fmt),
+        globalState.showCommonDialog<void>(
+          child: _StorageDialog(
+            audit: auditOverride ?? storageAudit,
+            clear: clearOverride,
+            label: _label,
+            fmt: _fmt,
+          ),
         );
       },
     );
@@ -1035,11 +1050,13 @@ class StorageUsageItem extends StatelessWidget {
 }
 
 class _StorageDialog extends StatefulWidget {
-  final List<StorageCategory> initial;
+  final Future<List<StorageCategory>> Function() audit;
+  final Future<void> Function()? clear;
   final String Function(String) label;
   final String Function(int) fmt;
   const _StorageDialog({
-    required this.initial,
+    required this.audit,
+    required this.clear,
     required this.label,
     required this.fmt,
   });
@@ -1049,40 +1066,111 @@ class _StorageDialog extends StatefulWidget {
 }
 
 class _StorageDialogState extends State<_StorageDialog> {
-  late List<StorageCategory> _categories = widget.initial;
+  List<StorageCategory>? _categories;
+  var _loading = true;
+  var _failed = false;
   var _clearing = false;
   String? _result;
 
-  int get _total => _categories.fold(0, (sum, c) => sum + c.bytes);
+  int get _total =>
+      (_categories ?? const []).fold(0, (sum, c) => sum + c.bytes);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final categories = await widget.audit().timeout(
+        const Duration(seconds: 30),
+      );
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _loading = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _failed = true;
+      });
+    }
+  }
 
   Future<void> _clear() async {
-    if (_clearing) return;
+    if (_clearing || _loading) return;
     final before = _total;
     setState(() {
       _clearing = true;
       _result = null;
     });
-    await clearIconCaches();
-    await clearTempCaches();
-    await pruneStorageCaches();
-    final after = await storageAudit();
-    if (!mounted) return;
-    setState(() {
-      _categories = after;
-      _clearing = false;
-      _result = appLocalizations.storageCleared(
-        widget.fmt(before - _total > 0 ? before - _total : 0),
-      );
-    });
+    try {
+      final clear = widget.clear;
+      if (clear != null) {
+        await clear();
+      } else {
+        await clearIconCaches();
+        await clearTempCaches();
+        await pruneStorageCaches();
+      }
+      final after = await widget.audit();
+      if (!mounted) return;
+      setState(() {
+        _categories = after;
+        _clearing = false;
+        _result = appLocalizations.storageCleared(
+          widget.fmt(before - _total > 0 ? before - _total : 0),
+        );
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _clearing = false;
+        _result = appLocalizations.storageAuditFailed;
+      });
+    }
+  }
+
+  Widget _row(String label, String value, {bool bold = false}) {
+    final style = bold ? const TextStyle(fontWeight: FontWeight.w600) : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          const SizedBox(width: 12),
+          Text(value, style: style),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final categories = _categories;
     return CommonDialog(
       title: appLocalizations.storageUsage,
+      // combined38: an explicit close action that stays enabled
+      // in every state (loading, clearing, failed) — the dialog
+      // previously offered no close button at all, so with the
+      // clear button disabled mid-clear the only exits were
+      // barrier/back, which read as "cannot exit".
       actions: [
         TextButton(
-          onPressed: _clearing ? null : _clear,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(appLocalizations.close),
+        ),
+        if (_failed)
+          TextButton(onPressed: _load, child: Text(appLocalizations.retry)),
+        TextButton(
+          onPressed: _clearing || _loading || _failed ? null : _clear,
           child: Text(
             _clearing
                 ? appLocalizations.storageClearing
@@ -1090,27 +1178,64 @@ class _StorageDialogState extends State<_StorageDialog> {
           ),
         ),
       ],
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final c in _categories)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      // No nested SingleChildScrollView: CommonDialog already
+      // scrolls its content, and the nested same-axis scroll
+      // fought it during clear (overlap/flicker report).
+      child: _loading
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(widget.label(c.key)),
-                  Text(widget.fmt(c.bytes)),
+                  const LinearProgressIndicator(minHeight: 2),
+                  const SizedBox(height: 12),
+                  Text(appLocalizations.storageAuditing),
                 ],
               ),
+            )
+          : _failed
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(appLocalizations.storageAuditFailed),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (categories == null || categories.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(appLocalizations.storageEmpty),
+                  )
+                else ...[
+                  for (final c in categories)
+                    _row(widget.label(c.key), widget.fmt(c.bytes)),
+                  const Divider(height: 16),
+                  _row(
+                    appLocalizations.storageTotal,
+                    widget.fmt(_total),
+                    bold: true,
+                  ),
+                ],
+                // Reserved slot: progress and result share one
+                // fixed-height line so the dialog neither jumps
+                // nor flickers while clearing, and the rows stay
+                // put until fresh numbers replace them.
+                SizedBox(
+                  height: 28,
+                  child: _clearing
+                      ? const Align(
+                          alignment: Alignment.centerLeft,
+                          child: LinearProgressIndicator(minHeight: 2),
+                        )
+                      : _result != null
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(_result!),
+                        )
+                      : null,
+                ),
+              ],
             ),
-          if (_result != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_result!),
-            ),
-        ],
-      ),
     );
   }
 }

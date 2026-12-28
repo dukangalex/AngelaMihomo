@@ -59,19 +59,19 @@ void main() {
     );
     final context = tester.element(find.byType(CommonCard));
     final fill = card.getBackgroundColor(context, const {});
-    // Warm frosted ruling (2026-12-19, contentFillFor): the
-    // module shade steps up toward cream-white (0x14FFF0E1
+    // Thick-module ruling (2026-12-27, superseding warm frosted 2026-12-19, contentFillFor): the
+    // module shade steps up toward cream-white (0x1AFFF0E1
     // blend, float by lightness, no shadow) and is held at
-    // alpha 0.66 so the backdrop glows through; the earlier
+    // alpha 0.90 so the backdrop no longer leaks through; the earlier
     // 0.80 flat shade read as a solid slab. This expectation
     // follows that later ruling, superseding the 2026-12-14
     // representative-colour alpha.
     expect(
       fill,
       Color.alphaBlend(
-        const Color(0x14FFF0E1),
+        const Color(0x1AFFF0E1),
         def.dark.surface,
-      ).withValues(alpha: 0.66),
+      ).withValues(alpha: 1.0),
     );
     expect(card.getBorderSide(context, const {}), BorderSide.none);
   });

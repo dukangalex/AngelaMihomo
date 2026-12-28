@@ -36,22 +36,63 @@ const int iconCacheCapBytes = 16 * 1024 * 1024;
 const int siteIconCapBytes = 8 * 1024 * 1024;
 const int eventLogCapBytes = 16 * 1024 * 1024;
 
-Future<int> _dirBytes(Directory dir) async {
+Future<int> _filesBytes(List<File> files) async {
   var total = 0;
+  // Chunked parallel length(): the old one-await-per-file walk
+  // made the storage dialog take so long to appear on a large
+  // icon/provider tree that the tap looked dead (combined38).
+  const chunk = 64;
+  for (var i = 0; i < files.length; i += chunk) {
+    final slice = files.sublist(
+      i,
+      i + chunk > files.length ? files.length : i + chunk,
+    );
+    final sizes = await Future.wait([
+      for (final f in slice) f.length().then<int>((v) => v, onError: (_) => 0),
+    ]);
+    for (final size in sizes) {
+      total += size;
+    }
+  }
+  return total;
+}
+
+Future<int> _dirBytes(Directory dir) async {
+  final files = <File>[];
   try {
     await for (final e in dir.list(recursive: true, followLinks: false)) {
-      if (e is File) {
-        try {
-          total += await e.length();
-        } on Object {
-          // Racing deletion: skip.
-        }
+      if (e is File) files.add(e);
+    }
+  } on Object {
+    // Measured so far.
+  }
+  return _filesBytes(files);
+}
+
+/// One walk of profiles/, split into the providers subtree and
+/// everything else — the old audit walked the whole tree twice
+/// (providers, then all of profiles again).
+Future<({int profiles, int providers})> _profilesBytes(Directory dir) async {
+  final providersPrefix = p.join(dir.path, 'providers') + p.separator;
+  final profileFiles = <File>[];
+  final providerFiles = <File>[];
+  try {
+    await for (final e in dir.list(recursive: true, followLinks: false)) {
+      if (e is! File) continue;
+      if (e.path.startsWith(providersPrefix)) {
+        providerFiles.add(e);
+      } else {
+        profileFiles.add(e);
       }
     }
   } on Object {
-    return total;
+    // Measured so far.
   }
-  return total;
+  final sizes = await Future.wait([
+    _filesBytes(profileFiles),
+    _filesBytes(providerFiles),
+  ]);
+  return (profiles: sizes[0], providers: sizes[1]);
 }
 
 Future<int> _entryBytes(FileSystemEntity e) async {
@@ -87,6 +128,13 @@ bool _isSnapshotName(String name) =>
 Future<List<StorageCategory>> storageAudit() async {
   final home = await appPath.homeDirPath;
   final temp = await appPath.tempPath;
+  return storageAuditIn(home, temp);
+}
+
+/// The audit itself, over explicit roots so the reconciliation
+/// (every byte under home+temp lands in exactly one category,
+/// category total == tree total) is unit-testable.
+Future<List<StorageCategory>> storageAuditIn(String home, String temp) async {
   final totals = <String, int>{
     'logs': 0,
     'profiles': 0,
@@ -100,41 +148,47 @@ Future<List<StorageCategory>> storageAudit() async {
   };
   void add(String key, int bytes) => totals[key] = totals[key]! + bytes;
 
+  // Top-level entries are measured in parallel: serially
+  // awaiting each tree (profiles, providers, icon caches…)
+  // before the dialog could open was the combined38
+  // "tap does nothing" report.
   try {
-    await for (final e in Directory(home).list(followLinks: false)) {
-      final name = p.basename(e.path);
-      switch (name) {
-        case 'event_logs':
-        case 'logs':
-          add('logs', await _entryBytes(e));
-        case 'profiles':
-          if (e is Directory) {
-            final providers = await _dirBytes(
-              Directory(p.join(e.path, 'providers')),
-            );
-            add('providers', providers);
-            add('profiles', await _dirBytes(e) - providers);
-          } else {
-            add('profiles', await _entryBytes(e));
+    final entries = await Directory(home).list(followLinks: false).toList();
+    await Future.wait([
+      for (final e in entries)
+        () async {
+          final name = p.basename(e.path);
+          switch (name) {
+            case 'event_logs':
+            case 'logs':
+              add('logs', await _entryBytes(e));
+            case 'profiles':
+              if (e is Directory) {
+                final split = await _profilesBytes(e);
+                add('providers', split.providers);
+                add('profiles', split.profiles);
+              } else {
+                add('profiles', await _entryBytes(e));
+              }
+            case 'scripts':
+              add('scripts', await _entryBytes(e));
+            case 'ruleset':
+            case 'rules':
+            case 'ui':
+              add('geo', await _entryBytes(e));
+            case 'site_icons':
+              add('iconCache', await _entryBytes(e));
+            default:
+              if (_isSnapshotName(name)) {
+                add('snapshots', await _entryBytes(e));
+              } else if (e is File && _isGeoFile(name)) {
+                add('geo', await _entryBytes(e));
+              } else {
+                add('other', await _entryBytes(e));
+              }
           }
-        case 'scripts':
-          add('scripts', await _entryBytes(e));
-        case 'ruleset':
-        case 'rules':
-        case 'ui':
-          add('geo', await _entryBytes(e));
-        case 'site_icons':
-          add('iconCache', await _entryBytes(e));
-        default:
-          if (_isSnapshotName(name)) {
-            add('snapshots', await _entryBytes(e));
-          } else if (e is File && _isGeoFile(name)) {
-            add('geo', await _entryBytes(e));
-          } else {
-            add('other', await _entryBytes(e));
-          }
-      }
-    }
+        }(),
+    ]);
   } on Object {
     // Shown as measured so far.
   }
@@ -145,12 +199,13 @@ Future<List<StorageCategory>> storageAudit() async {
   var tempTotal = 0;
   var tempIcons = 0;
   try {
-    await for (final e in Directory(temp).list(followLinks: false)) {
-      final bytes = await _entryBytes(e);
-      tempTotal += bytes;
-      final name = p.basename(e.path);
+    final entries = await Directory(temp).list(followLinks: false).toList();
+    final sizes = await Future.wait([for (final e in entries) _entryBytes(e)]);
+    for (var i = 0; i < entries.length; i++) {
+      tempTotal += sizes[i];
+      final name = p.basename(entries[i].path);
       if (name == 'icon_raw_cache' || name == 'resized_icons') {
-        tempIcons += bytes;
+        tempIcons += sizes[i];
       }
     }
   } on Object {
@@ -167,7 +222,7 @@ Future<List<StorageCategory>> storageAudit() async {
 }
 
 /// LRU-prune [dirs] to [capBytes] total, oldest first.
-Future<void> _pruneDirsToCap(List<Directory> dirs, int capBytes) async {
+Future<void> pruneDirsToCap(List<Directory> dirs, int capBytes) async {
   final stats = <(File, DateTime, int)>[];
   var total = 0;
   for (final dir in dirs) {
@@ -219,13 +274,13 @@ Future<void> pruneStorageCaches() async {
   // resized_icons is a legacy double-store: nothing writes it
   // any more (icons render from icon_raw_cache with ResizeImage).
   await _deleteEntry(Directory(p.join(temp, 'resized_icons')));
-  await _pruneDirsToCap([
+  await pruneDirsToCap([
     Directory(p.join(temp, 'icon_raw_cache')),
   ], iconCacheCapBytes);
-  await _pruneDirsToCap([
+  await pruneDirsToCap([
     Directory(p.join(home, 'site_icons')),
   ], siteIconCapBytes);
-  await _pruneDirsToCap([
+  await pruneDirsToCap([
     Directory(p.join(home, 'event_logs')),
   ], eventLogCapBytes);
 

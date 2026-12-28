@@ -4363,6 +4363,19 @@ func retargetDirectRules(rules []string, raw *config.RawConfig, disabled map[str
 // MATCH to the tail guard. Returns the retarget count.
 func retargetDirectRuleList(rules []string, raw *config.RawConfig, idx *proxyChoiceIndex, disabled map[string]bool, target string, includeMatch bool) int {
 	count := 0
+	// Rules behind a terminal MATCH are unreachable: they are
+	// still rewritten (defence in depth) but never counted —
+	// the user-facing number counts only rules that could
+	// actually have sent traffic direct. MATCH,PASS is not
+	// terminal (PASS falls through to the next rule).
+	terminal := len(rules)
+	for i, rule := range rules {
+		if parsed := parseRule(rule); parsed.hasTarget &&
+			parsed.action == "MATCH" && parsed.target != "PASS" {
+			terminal = i
+			break
+		}
+	}
 	for i, rule := range rules {
 		parsed := parseRule(rule)
 		if !parsed.hasTarget {
@@ -4385,7 +4398,9 @@ func retargetDirectRuleList(rules []string, raw *config.RawConfig, idx *proxyCho
 		}
 		parsed.target = target
 		rules[i] = parsed.String()
-		count++
+		if i <= terminal {
+			count++
+		}
 	}
 	return count
 }
@@ -4583,41 +4598,44 @@ func (idx *proxyChoiceIndex) canLandDirect(name string, visiting map[string]bool
 	return false
 }
 
-// China/private rule sets by the project's own catalogue (the
-// converter skeleton's direct-bound sets), bound to the bundle
-// entry that seeds each one. T647 C9: exact whole names only — a
-// subscription set that merely contains a cn/private/lan token
-// (cn-proxy-all, my-lan-rules) is arbitrary content wearing an
-// exception's name and stays retargetable. Batch A (3): the name
-// alone is not trusted either — a subscription could define its
-// own provider under a catalogue name (cn, private, ...) with
-// arbitrary content. The exemption therefore also requires the
-// provider to be seeded from the signed bundle with exactly the
-// catalogue entry for that name: bundle-seeded bytes are
+// China/private rule-set content seeded from the signed bundle,
+// identified by bundle path alone — never by provider/policy
+// name (2026-12-27 user ruling: the direct criteria must not
+// rest on names). A subscription may call its set anything:
+// "cn" with arbitrary content earns nothing, and a renamed
+// provider seeded from a China bundle entry is the genuine
+// catalogue set whatever it is called. Bundle-seeded bytes are
 // verified/restored from BundleMRS.7z at setup (T609) and a
 // seeded http provider is rewritten to a plain file provider
 // before rules are retargeted (patchProviderPaths), so even a
 // forged path-in-bundle marker makes the set's content the
 // genuine catalogue set, never the subscription's. An inline
 // provider never qualifies — its payload is authored inline and
-// the bundle preload does not touch it.
-var chinaRuleSetBundlePaths = map[string]string{
-	"bilibili":       "geo/geosite/bilibili.mrs",
-	"cn":             "geo/geosite/cn.mrs",
-	"cn-domain":      "geo/geosite/cn.mrs",
-	"geolocation-cn": "geo/geosite/geolocation-cn.mrs",
-	"private":        "geo/geosite/private.mrs",
-	"private_ip":     "geo/geoip/private.mrs",
-	"cn_ip":          "geo/geoip/cn.mrs",
+// the bundle preload does not touch it. Third-party China sets
+// (ChinaDomain, direct, ...) are likewise judged by content
+// source, not name: unverifiable content is not exempt, and
+// China traffic stays direct via the explicit
+// GEOSITE geolocation-cn + GEOIP CN pair inserted ahead.
+var chinaRuleSetBundlePaths = map[string]bool{
+	"geo/geosite/bilibili.mrs":          true,
+	"geo/geosite/cn.mrs":                true,
+	"geo/geosite/geolocation-cn.mrs":    true,
+	"geo/geosite/private.mrs":           true,
+	"geo/geoip/private.mrs":             true,
+	"geo/geoip/cn.mrs":                  true,
+	"geo/geosite/category-games@cn.mrs": true,
+	"geo/geosite/nvidia@cn.mrs":         true,
+	"geo/geosite/apple@cn.mrs":          true,
+	"geo/geosite/microsoft@cn.mrs":      true,
 }
 
 // seededChinaRuleSet reports whether the named rule provider in
-// raw is the catalogue China/private set seeded from the bundle
-// (see chinaRuleSetBundlePaths). The provider is looked up by the
-// exact name the rule references, as the kernel resolves it.
+// raw is seeded from a China/private bundle entry (see
+// chinaRuleSetBundlePaths). The name only locates the provider
+// definition, as the kernel resolves it; the verdict rests
+// entirely on the seeded content path.
 func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
-	expected, ok := chinaRuleSetBundlePaths[strings.ToLower(strings.TrimSpace(name))]
-	if !ok || raw == nil {
+	if raw == nil {
 		return false
 	}
 	provider, ok := raw.RuleProvider[strings.TrimSpace(name)]
@@ -4630,7 +4648,7 @@ func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
 		return false
 	}
 	seeded, _ := provider["path-in-bundle"].(string)
-	return path.Clean(filepath.ToSlash(strings.TrimSpace(seeded))) == expected
+	return chinaRuleSetBundlePaths[path.Clean(filepath.ToSlash(strings.TrimSpace(seeded)))]
 }
 
 // isNarrowTailscaleUnderlayRule reports the generated

@@ -144,15 +144,16 @@ abstract final class PorcelainSurface {
   /// content). [sheetAlphaFor] reports the alpha each
   /// brightness paints at: the glass alpha in dark, the
   /// porcelain alpha in light.
-  static const double sheetGlassAlpha = 0.92;
+  // 2026-12-27 去漏光： floating tier thickens with the
+  // content tier (0.92 -> 0.96).
+  static const double sheetGlassAlpha = 1.0;
 
   static double sheetAlphaFor(
     Brightness brightness, [
     double setting = defaultSetting,
   ]) {
     if (brightness == Brightness.dark) return sheetGlassAlpha;
-    final premium = 0.39;
-    return (contentAlphaFor(brightness, setting) + premium).clamp(0.0, 0.92);
+    return 1.0; // 2026-12-27: floating tier opaque, no leak
   }
 
   static Color sheetFillFor(
@@ -181,8 +182,8 @@ abstract final class PorcelainSurface {
   /// content tier — the porcelain identity is untouched, and
   /// the current card gains exactly the hierarchy step HIG
   /// prescribes for a thick element over a regular field.
-  static const double emphasisGlassAlpha = 0.88;
-  static const double emphasisLightAlpha = 0.88;
+  static const double emphasisGlassAlpha = 1.0;
+  static const double emphasisLightAlpha = 1.0;
 
   static Color emphasisFillFor(Brightness brightness) {
     if (brightness == Brightness.dark) {
@@ -218,7 +219,7 @@ abstract final class PorcelainSurface {
   /// home-layout opacity setting is never consulted or
   /// overridden by this path (system preferences seed and
   /// assist, manual settings win — T523 doctrine).
-  static const double highContrastLightAlpha = 0.95;
+  static const double highContrastLightAlpha = 1.0;
 
   static Color highContrastFillFor(Brightness brightness) {
     if (brightness == Brightness.dark) {

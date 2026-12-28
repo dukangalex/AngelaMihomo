@@ -58,7 +58,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "آیا از حذف ${label} اطمینان دارید؟";
 
   static String m17(count) =>
-      "${count} قانون که ترافیک خارجی را مستقیم می‌فرستاد اصلاح شد — اکنون از طریق پروکسی";
+      "${count} قانون اتصال مستقیم اکنون از طریق پروکسی می‌رود؛ ترافیک چین همچنان مستقیم است";
 
   static String m18(reason) => "Fake-IP · ${reason}: IP واقعی برگردانده می‌شود";
 
@@ -1611,6 +1611,51 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "existsTip": m24,
     "exit": MessageLookupByLibrary.simpleMessage("خروج"),
+    "exitHealthConsistency": MessageLookupByLibrary.simpleMessage(
+      "سازگاری خروجی",
+    ),
+    "exitHealthConsistent": MessageLookupByLibrary.simpleMessage("سازگار"),
+    "exitHealthDesc": MessageLookupByLibrary.simpleMessage(
+      "برای دیدن خروجی فقط به نقاط پایانی trace در Cloudflare و ip.sb متصل می‌شود و ASN و کشور با پایگاه‌های داده محلی روی همین دستگاه سنجیده می‌شوند. اطلاعات خروجی هرگز به سایت بررسی شخص ثالث فرستاده نمی‌شود. فقط با ضربه شما اجرا می‌شود.",
+    ),
+    "exitHealthFailed": MessageLookupByLibrary.simpleMessage(
+      "بررسی ناموفق بود: هیچ کاوشگری پاسخ نداد. اتصال را بررسی و دوباره تلاش کنید.",
+    ),
+    "exitHealthInconsistent": MessageLookupByLibrary.simpleMessage(
+      "ناسازگار (دو منبع کشورهای متفاوتی می‌بینند)",
+    ),
+    "exitHealthIpv4Exit": MessageLookupByLibrary.simpleMessage("خروجی IPv4"),
+    "exitHealthIpv6Exit": MessageLookupByLibrary.simpleMessage("خروجی IPv6"),
+    "exitHealthIpv6Leak": MessageLookupByLibrary.simpleMessage("نشت IPv6"),
+    "exitHealthLeakConfirmed": MessageLookupByLibrary.simpleMessage(
+      "نشت دارد (خروجی IPv6 در ASN و کشور دیگر)",
+    ),
+    "exitHealthNoAnswer": MessageLookupByLibrary.simpleMessage("پاسخی نیست"),
+    "exitHealthNoIpv4": MessageLookupByLibrary.simpleMessage(
+      "خروجی IPv4 برای مقایسه وجود ندارد",
+    ),
+    "exitHealthNoIpv6": MessageLookupByLibrary.simpleMessage(
+      "خروجی IPv6 وجود ندارد",
+    ),
+    "exitHealthNoLeak": MessageLookupByLibrary.simpleMessage(
+      "نشتی نیست (همان ASN خروجی IPv4)",
+    ),
+    "exitHealthRun": MessageLookupByLibrary.simpleMessage("شروع بررسی"),
+    "exitHealthSourceCloudflare": MessageLookupByLibrary.simpleMessage(
+      "دیده‌شده توسط Cloudflare",
+    ),
+    "exitHealthSourceIpSb": MessageLookupByLibrary.simpleMessage(
+      "دیده‌شده توسط ip.sb",
+    ),
+    "exitHealthSuspicious": MessageLookupByLibrary.simpleMessage(
+      "مشکوک (ASN متفاوت، کشور یکسان)",
+    ),
+    "exitHealthTitle": MessageLookupByLibrary.simpleMessage(
+      "بررسی سلامت خروجی",
+    ),
+    "exitHealthUnknown": MessageLookupByLibrary.simpleMessage(
+      "قابل قضاوت نیست (ASN یا کشور موجود نیست)",
+    ),
     "expand": MessageLookupByLibrary.simpleMessage("استاندارد"),
     "experimental": MessageLookupByLibrary.simpleMessage("ویژگی‌های آزمایشی"),
     "experimentalDesc": MessageLookupByLibrary.simpleMessage(
@@ -4108,6 +4153,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "stop": MessageLookupByLibrary.simpleMessage("توقف"),
     "stopVpn": MessageLookupByLibrary.simpleMessage("در حال توقف..."),
+    "storageAuditFailed": MessageLookupByLibrary.simpleMessage(
+      "اندازه‌گیری ناموفق بود. دوباره تلاش کنید.",
+    ),
+    "storageAuditing": MessageLookupByLibrary.simpleMessage(
+      "در حال اندازه‌گیری فضای ذخیره‌سازی…",
+    ),
     "storageCatGeo": MessageLookupByLibrary.simpleMessage("داده geo"),
     "storageCatIconCache": MessageLookupByLibrary.simpleMessage("کش نمادها"),
     "storageCatLogs": MessageLookupByLibrary.simpleMessage("لاگ‌ها"),
@@ -4123,6 +4174,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageCatTemp": MessageLookupByLibrary.simpleMessage("فایل‌های موقت"),
     "storageCleared": m117,
     "storageClearing": MessageLookupByLibrary.simpleMessage("در حال پاک‌سازی…"),
+    "storageEmpty": MessageLookupByLibrary.simpleMessage(
+      "هنوز استفاده قابل اندازه‌گیری از ذخیره‌سازی وجود ندارد",
+    ),
+    "storageTotal": MessageLookupByLibrary.simpleMessage("مجموع"),
     "storageUsage": MessageLookupByLibrary.simpleMessage("ترکیب ذخیره‌سازی"),
     "storageUsageDesc": MessageLookupByLibrary.simpleMessage(
       "حجم بر اساس دسته، کش قابل پاک‌سازی",

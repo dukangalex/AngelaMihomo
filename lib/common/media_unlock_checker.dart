@@ -47,7 +47,12 @@ class MediaUnlockChecker {
 
   final String? proxy;
 
-  MediaUnlockChecker({this.proxy});
+  /// Test seam: lets the Bilibili parallel-timing tests drive
+  /// [checkBilibili] against a fake adapter. Production code
+  /// never sets this.
+  final Dio Function({bool followRedirects})? dioFactoryOverride;
+
+  MediaUnlockChecker({this.proxy, this.dioFactoryOverride});
 
   bool get _useUnifiedDelay => globalState.config.patchClashConfig.unifiedDelay;
 
@@ -96,6 +101,8 @@ class MediaUnlockChecker {
   }
 
   Dio _createDio({bool followRedirects = false}) {
+    final override = dioFactoryOverride;
+    if (override != null) return override(followRedirects: followRedirects);
     final dio = Dio(
       BaseOptions(
         connectTimeout: _timeout,
@@ -1290,64 +1297,93 @@ class MediaUnlockChecker {
     }
   }
 
+  /// Bilibili verdict from the three probe answers, pure so the
+  /// parallel rewrite keeps the exact old semantics:
+  /// CN playurl code 0 → unlocked (region defaults CN);
+  /// else TW playurl code 0 → unlocked (region defaults TW);
+  /// else a reachable zone endpoint → limited; else blocked.
+  /// [twCode] is only probed when the CN playurl did not unlock.
+  static ({MediaUnlockStatus status, String? region}) bilibiliVerdict({
+    required String? zoneRegion,
+    required int? playCode,
+    required int? twCode,
+    required bool zoneOk,
+  }) {
+    if (playCode == 0) {
+      return (status: MediaUnlockStatus.unlocked, region: zoneRegion ?? 'CN');
+    }
+    if (twCode == 0) {
+      return (status: MediaUnlockStatus.unlocked, region: zoneRegion ?? 'TW');
+    }
+    if (zoneOk) {
+      return (status: MediaUnlockStatus.limited, region: zoneRegion);
+    }
+    return (status: MediaUnlockStatus.blocked, region: zoneRegion);
+  }
+
+  static String? _bilibiliZoneRegion(Map<String, dynamic>? zoneJson) {
+    if (zoneJson == null || zoneJson['code'] != 0) return null;
+    final data = zoneJson['data'];
+    if (data is! Map<String, dynamic>) return null;
+    final code = data['country_code']?.toString();
+    final country = data['country']?.toString() ?? '';
+    if (code == '86' || country.contains('中国')) return 'CN';
+    if (code == '886' ||
+        country.contains('台湾') ||
+        country.contains('台灣') ||
+        country.contains('中華民國') ||
+        country.contains('中华民国')) {
+      return 'TW';
+    }
+    if (code == '852' || country.contains('香港')) return 'HK';
+    if (code == '853' || country.contains('澳门')) return 'MO';
+    return null;
+  }
+
   Future<MediaUnlockResult> checkBilibili() async {
     final sw = Stopwatch()..start();
     final dio = _createDio(followRedirects: true);
     try {
-      String? region;
-      MediaUnlockStatus status = MediaUnlockStatus.blocked;
+      // combined38: zone and CN playurl are independent, so
+      // they run in parallel and latency is the wall clock of
+      // the pair instead of the old serial sum (which made
+      // Bilibili look ~2x slower than single-request checks).
+      // Failure semantics are unchanged: if either request
+      // throws, Future.wait throws and the whole check reports
+      // failed, exactly as the serial version did. The TW
+      // fallback still runs serially, only after the CN
+      // playurl fails to unlock.
+      final pair = await Future.wait([
+        dio.get<dynamic>('https://api.bilibili.com/x/web-interface/zone'),
+        dio.get<dynamic>(
+          'https://api.bilibili.com/pgc/player/web/playurl?avid=82846771&qn=0&type=&otype=json&ep_id=307247&fourk=1&fnver=0&fnval=16&module=bangumi',
+        ),
+      ]);
+      final resZone = pair[0];
+      final resPlay = pair[1];
+      final zoneRegion = _bilibiliZoneRegion(_parseJson(resZone.data));
+      final playRaw = _parseJson(resPlay.data)?['code'];
+      final playCode = playRaw is int ? playRaw : null;
 
-      final resZone = await dio.get<dynamic>(
-        'https://api.bilibili.com/x/web-interface/zone',
-      );
-      final zoneJson = _parseJson(resZone.data);
-      if (zoneJson != null && zoneJson['code'] == 0) {
-        final data = zoneJson['data'];
-        if (data is Map<String, dynamic>) {
-          final code = data['country_code']?.toString();
-          final country = data['country']?.toString() ?? '';
-          if (code == '86' || country.contains('中国')) {
-            region = 'CN';
-          } else if (code == '886' ||
-              country.contains('台湾') ||
-              country.contains('台灣') ||
-              country.contains('中華民國') ||
-              country.contains('中华民国')) {
-            region = 'TW';
-          } else if (code == '852' || country.contains('香港')) {
-            region = 'HK';
-          } else if (code == '853' || country.contains('澳门')) {
-            region = 'MO';
-          }
-        }
-      }
-
-      final resPlay = await dio.get<dynamic>(
-        'https://api.bilibili.com/pgc/player/web/playurl?avid=82846771&qn=0&type=&otype=json&ep_id=307247&fourk=1&fnver=0&fnval=16&module=bangumi',
-      );
-      final playJson = _parseJson(resPlay.data);
-      final playCode = playJson?['code'];
-
-      if (playCode == 0) {
-        status = MediaUnlockStatus.unlocked;
-        region ??= 'CN';
-      } else {
+      int? twCode;
+      if (playCode != 0) {
         final resTw = await dio.get<dynamic>(
           'https://api.bilibili.com/pgc/player/web/playurl?avid=18281381&cid=29892777&qn=0&type=&otype=json&ep_id=183799&fourk=1&fnver=0&fnval=16&module=bangumi',
         );
-        final twJson = _parseJson(resTw.data);
-        if (twJson?['code'] == 0) {
-          status = MediaUnlockStatus.unlocked;
-          region ??= 'TW';
-        } else if (resZone.statusCode == 200) {
-          status = MediaUnlockStatus.limited;
-        }
+        final twRaw = _parseJson(resTw.data)?['code'];
+        twCode = twRaw is int ? twRaw : null;
       }
 
+      final verdict = bilibiliVerdict(
+        zoneRegion: zoneRegion,
+        playCode: playCode,
+        twCode: twCode,
+        zoneOk: resZone.statusCode == 200,
+      );
       return MediaUnlockResult(
         platform: MediaPlatform.bilibili,
-        status: status,
-        region: region,
+        status: verdict.status,
+        region: verdict.region,
         latency: sw.elapsedMilliseconds,
       );
     } catch (_) {

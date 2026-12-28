@@ -4250,10 +4250,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Fixed {count} rules that sent foreign traffic direct — now via proxy`
+  /// `{count} direct rules now go via proxy; China traffic still goes direct`
   String directRulesRetargeted(Object count) {
     return Intl.message(
-      'Fixed $count rules that sent foreign traffic direct — now via proxy',
+      '$count direct rules now go via proxy; China traffic still goes direct',
       name: 'directRulesRetargeted',
       desc: '',
       args: [count],
@@ -20771,6 +20771,226 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Exit health check`
+  String get exitHealthTitle {
+    return Intl.message(
+      'Exit health check',
+      name: 'exitHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only contacts the Cloudflare and ip.sb trace echo endpoints to see the exit; ASN and country are judged from local databases on this device. Your exit is never sent to a third-party checkup site. Runs only when tapped.`
+  String get exitHealthDesc {
+    return Intl.message(
+      'Only contacts the Cloudflare and ip.sb trace echo endpoints to see the exit; ASN and country are judged from local databases on this device. Your exit is never sent to a third-party checkup site. Runs only when tapped.',
+      name: 'exitHealthDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Run check`
+  String get exitHealthRun {
+    return Intl.message('Run check', name: 'exitHealthRun', desc: '', args: []);
+  }
+
+  /// `IPv6 leak`
+  String get exitHealthIpv6Leak {
+    return Intl.message(
+      'IPv6 leak',
+      name: 'exitHealthIpv6Leak',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit consistency`
+  String get exitHealthConsistency {
+    return Intl.message(
+      'Exit consistency',
+      name: 'exitHealthConsistency',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No leak (same ASN as the IPv4 exit)`
+  String get exitHealthNoLeak {
+    return Intl.message(
+      'No leak (same ASN as the IPv4 exit)',
+      name: 'exitHealthNoLeak',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leaking (IPv6 exit in another ASN and country)`
+  String get exitHealthLeakConfirmed {
+    return Intl.message(
+      'Leaking (IPv6 exit in another ASN and country)',
+      name: 'exitHealthLeakConfirmed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Suspicious (different ASN, same country)`
+  String get exitHealthSuspicious {
+    return Intl.message(
+      'Suspicious (different ASN, same country)',
+      name: 'exitHealthSuspicious',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No IPv6 exit`
+  String get exitHealthNoIpv6 {
+    return Intl.message(
+      'No IPv6 exit',
+      name: 'exitHealthNoIpv6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No IPv4 exit to compare against`
+  String get exitHealthNoIpv4 {
+    return Intl.message(
+      'No IPv4 exit to compare against',
+      name: 'exitHealthNoIpv4',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cannot judge (ASN or country missing)`
+  String get exitHealthUnknown {
+    return Intl.message(
+      'Cannot judge (ASN or country missing)',
+      name: 'exitHealthUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Consistent`
+  String get exitHealthConsistent {
+    return Intl.message(
+      'Consistent',
+      name: 'exitHealthConsistent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inconsistent (sources see different countries)`
+  String get exitHealthInconsistent {
+    return Intl.message(
+      'Inconsistent (sources see different countries)',
+      name: 'exitHealthInconsistent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv4 exit`
+  String get exitHealthIpv4Exit {
+    return Intl.message(
+      'IPv4 exit',
+      name: 'exitHealthIpv4Exit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv6 exit`
+  String get exitHealthIpv6Exit {
+    return Intl.message(
+      'IPv6 exit',
+      name: 'exitHealthIpv6Exit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Seen by Cloudflare`
+  String get exitHealthSourceCloudflare {
+    return Intl.message(
+      'Seen by Cloudflare',
+      name: 'exitHealthSourceCloudflare',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Seen by ip.sb`
+  String get exitHealthSourceIpSb {
+    return Intl.message(
+      'Seen by ip.sb',
+      name: 'exitHealthSourceIpSb',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No answer`
+  String get exitHealthNoAnswer {
+    return Intl.message(
+      'No answer',
+      name: 'exitHealthNoAnswer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check failed: no probe answered. Make sure you are connected, then retry.`
+  String get exitHealthFailed {
+    return Intl.message(
+      'Check failed: no probe answered. Make sure you are connected, then retry.',
+      name: 'exitHealthFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Measuring storage…`
+  String get storageAuditing {
+    return Intl.message(
+      'Measuring storage…',
+      name: 'storageAuditing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Measurement failed. Please retry.`
+  String get storageAuditFailed {
+    return Intl.message(
+      'Measurement failed. Please retry.',
+      name: 'storageAuditFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No measurable storage use yet`
+  String get storageEmpty {
+    return Intl.message(
+      'No measurable storage use yet',
+      name: 'storageEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total`
+  String get storageTotal {
+    return Intl.message('Total', name: 'storageTotal', desc: '', args: []);
   }
 }
 

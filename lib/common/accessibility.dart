@@ -62,9 +62,11 @@ bool systemHighContrastRequested(BuildContext context) =>
 /// edition (user 2026-12-14): with a zodiac theme in scope the
 /// module face is the active sign's own surface shade —
 /// background hue stepped down in dark, near-porcelain lift in
-/// light — held translucent (dark 0.80 / light 0.88) and
-/// thickened toward solid (0.94) while the system asks for
-/// higher contrast. Without a zodiac theme (isolated tests)
+/// light — held fully opaque and even-toned
+/// (2026-12-27 每页漏光 ruling: any translucency lets the
+/// backdrop glow band print through every page as a vertical
+/// light leak and makes the module tone uneven; float comes
+/// from the lightness step and rim, never from show-through). Without a zodiac theme (isolated tests)
 /// the porcelain content tier stands in.
 Color contentFillFor(BuildContext context) {
   final brightness = Theme.of(context).colorScheme.brightness;
@@ -77,20 +79,17 @@ Color contentFillFor(BuildContext context) {
   // No-shadow ruling (2026-12-19): float by lightness —
   // the dark face steps up toward cream-white so the
   // module lifts off the background with no shadow.
+  // 2026-12-27 (user: 模块饱满厚实去漏光、加强悬浮感）:
+  // the cream step deepens and the face thickens — the
+  // frosted 0.66 leaked backdrop light through the module
+  // and read thin; 0.90 keeps a breath of translucency
+  // while the module body is plainly there, and the
+  // stronger lightness step is what lifts it off the
+  // field. Light thickens the same way.
   final face = brightness == Brightness.dark
-      ? Color.alphaBlend(const Color(0x14FFF0E1), surface)
+      ? Color.alphaBlend(const Color(0x1AFFF0E1), surface)
       : surface;
-  return face.withValues(
-    alpha: systemHighContrastRequested(context)
-        ? 0.94
-        : brightness == Brightness.dark
-        // Warm frosted ruling (2026-12-19): 0.80 read as a
-        // solid slab; 0.66 lets the warm backdrop glow
-        // through the module face (frosted glass) while
-        // cream ink keeps its contrast margin.
-        ? 0.66
-        : 0.88,
-  );
+  return face.withValues(alpha: 1.0);
 }
 
 /// The floating-layer fill for [context]: the sheet tier

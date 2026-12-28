@@ -109,27 +109,15 @@ class SpecularEdgePainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-    // Refraction bright spot on the top-left shoulder,
-    // clipped to the rim's own outline.
-    canvas.save();
-    canvas.clipRRect(rrect);
-    final spot = Rect.fromLTWH(
-      size.width * 0.04,
-      -size.height * 0.28,
-      size.width * 0.52,
-      size.height * 0.55,
-    );
-    canvas.drawOval(
-      spot,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.16 * strength),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ).createShader(spot),
-    );
-    canvas.restore();
+    // No refraction bright spot (2026-12-27, user five
+    // pages circled, still there after the backdrop glow
+    // removal): the top-left oval spot (4%..56% of card
+    // width) stacked card over card into a vertical light
+    // band down every page at the same x — pixel-verified
+    // inside card faces while the background gaps were
+    // already uniform. Module tone must be even: the rim
+    // stroke above is horizontally uniform and stays;
+    // any localised light patch on a card face is banned.
   }
 
   @override

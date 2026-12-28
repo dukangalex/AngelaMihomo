@@ -792,6 +792,100 @@ class Request {
     return _enrichLocally(res);
   }
 
+  // combined38: native exit health check. Four trace-echo
+  // probes run in parallel, only when the user taps the check
+  // on the IP lookup page: forced-IPv4 and forced-IPv6
+  // Cloudflare trace literals (the address family of the
+  // literal pins the family of the connection, so the echoed
+  // IP is that family's exit), plus the two independent
+  // sources the exit detection already uses (cloudflare.com
+  // and ip.sb) for the consistency verdict. Same fail-closed
+  // proxy directive as every other probe: core down means the
+  // probes fail, never a direct egress. ASN/country come from
+  // the core's local databases via _enrichLocally; judgement
+  // is the pure functions in exit_health.dart. Endpoints are
+  // registered in DATA-FLOW.md §7.
+  static const _exitHealthIpv4Probe = 'https://1.1.1.1/cdn-cgi/trace';
+  static const _exitHealthIpv6Probe =
+      'https://[2606:4700:4700::1111]/cdn-cgi/trace';
+  static const _exitHealthCloudflareProbe =
+      'https://www.cloudflare.com/cdn-cgi/trace';
+  static const _exitHealthIpSbProbe = 'https://ip.sb/cdn-cgi/trace';
+
+  Future<ExitProbe?> _exitHealthProbe(
+    Dio dio,
+    String url,
+    CancelToken? cancelToken,
+  ) async {
+    try {
+      final res = await dio.get<Uint8List>(
+        url,
+        cancelToken: cancelToken,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      if (res.statusCode != HttpStatus.ok || res.data == null) return null;
+      final text = utf8
+          .decode(
+            _decompressIfNeeded(_bytesFromResponse(res), res.headers),
+            allowMalformed: true,
+          )
+          .trim();
+      final info = text.startsWith('{')
+          ? IpInfo.fromJson(json.decode(text) as Map<String, dynamic>)
+          : IpInfo.fromCloudflareTrace(text);
+      if (info.ip.isEmpty) return null;
+      final enriched = await _enrichLocally(Result.success(info));
+      final merged = enriched.data ?? info;
+      return ExitProbe(
+        ip: merged.ip,
+        countryCode: merged.countryCode,
+        asn: merged.asn,
+        asName: merged.asName,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ExitHealthReport> checkExitHealth({
+    CancelToken? cancelToken,
+    Duration? timeout,
+  }) async {
+    final effectiveTimeout = timeout ?? const Duration(seconds: 8);
+    final dio = Dio(
+      BaseOptions(
+        receiveTimeout: effectiveTimeout,
+        connectTimeout: effectiveTimeout,
+        sendTimeout: effectiveTimeout,
+      ),
+    );
+    dio.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () {
+        final client = HttpClient();
+        client.autoUncompress = false;
+        client.connectionTimeout = effectiveTimeout;
+        client.findProxy = AngelaHttpOverrides.handleFindProxy;
+        return client;
+      },
+    );
+    try {
+      final probes = await Future.wait([
+        _exitHealthProbe(dio, _exitHealthIpv4Probe, cancelToken),
+        _exitHealthProbe(dio, _exitHealthIpv6Probe, cancelToken),
+        _exitHealthProbe(dio, _exitHealthCloudflareProbe, cancelToken),
+        _exitHealthProbe(dio, _exitHealthIpSbProbe, cancelToken),
+      ]);
+      return ExitHealthReport(
+        ipv4: probes[0],
+        ipv6: probes[1],
+        cloudflare: probes[2],
+        ipSb: probes[3],
+      );
+    } finally {
+      dio.close(force: true);
+    }
+  }
+
   /// The detection engine's source lists, exposed for tests
   /// and diagnostics. (T388's per-target walk of these lists
   /// left with the connectivity page section in T418; the

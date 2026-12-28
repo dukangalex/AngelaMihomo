@@ -3561,11 +3561,10 @@ class AppController {
   }
 
   Future<void> init() async {
-    FlutterError.onError = (details) {
-      if (kDebugMode) {
-        FlutterError.dumpErrorToConsole(details);
-      }
-    };
+    // Blank-screen guard: UI errors land in the runtime log
+    // (throttled, redacted) and the error surface is visible
+    // and recoverable, instead of a silent purple backdrop.
+    BlankScreenGuard.install();
 
     vpn_service.service?.addNativeEventCallback((method, arguments) async {
       if (method == 'vpnStartFailed') {

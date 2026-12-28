@@ -721,32 +721,17 @@ class _ZodiacBackdropField extends StatelessWidget {
                 : null,
           ),
         ),
-        // T339 (light scheme, DESIGN-LANGUAGE section six): on
-        // light fields the top-right colour spot is not painted —
-        // the purple cast it threw over the light background is
-        // gone; light keeps only its soft centre-left ambience.
-        // Dark fields paint every spot as before.
-        for (final spot in variant.glows)
-          if (!(Theme.of(context).brightness == Brightness.light &&
-              spot.pos == ZodiacGlowPos.topRight))
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: spot.pos == ZodiacGlowPos.topRight
-                        ? const Alignment(0.85, -0.85)
-                        : const Alignment(-0.9, 0.1),
-                    radius: 0.9,
-                    colors: [
-                      dehazedColor(spot.color).withValues(
-                        alpha: spot.color.a * (desktopField ? 0.55 : 1.0),
-                      ),
-                      spot.color.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+        // 2026-12-27 (user, five pages circled): the glow spots
+        // are NOT painted any more. The centre-left radial spot
+        // (centre off the left edge) fell off as a vertical
+        // light band down every page at the same x — through
+        // the gaps between the now-opaque modules it read as
+        // uneven tone / light leak, and widening/weakening it
+        // (combined42) did not remove it. The field is the
+        // vertical background gradient only: horizontally
+        // uniform at every y, modules float on it by lightness.
+        // variant.glows data is retained for theme identity /
+        // other surfaces; the backdrop must not paint it.
         // Every painted artwork layer in the backdrop is softly
         // blurred (T187, family-wide rule): backgrounds set the
         // mood, they never compete with the content. All artwork

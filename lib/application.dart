@@ -709,7 +709,12 @@ class ApplicationState extends ConsumerState<Application>
             return MaterialApp(
               debugShowCheckedModeBanner: false,
               navigatorKey: globalState.navigatorKey,
-              navigatorObservers: [routeIdleObserver],
+              navigatorObservers: [
+                routeIdleObserver,
+                // Settles a route transition frozen mid-flight
+                // instead of leaving the backdrop bare.
+                routeAnimationWatchdog,
+              ],
               localizationsDelegates: const [
                 AppLocalizations.delegate,
                 ...GlobalMaterialLocalizations.delegates,
