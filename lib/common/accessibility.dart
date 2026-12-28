@@ -44,6 +44,33 @@ bool get systemReduceTransparencyRequested => false;
 double homeLayoutOpacityFirstDefault() =>
     systemReduceTransparencyRequested ? 1.0 : homeLayoutOpacityFactoryDefault;
 
+/// Carries the live 版面透明度 setting to every page's
+/// module faces (user 2026-12-28: 每一页都要透,且可以
+/// 通过这里统一调). Installed once at the app root from
+/// the stored setting; [contentFillFor] and
+/// [floatingFillFor] resolve through it, so moving the
+/// slider repaints modules on every page, not just home.
+/// Absent in isolated tests: the factory default stands in.
+class ModuleOpacityScope extends InheritedWidget {
+  final double setting;
+
+  const ModuleOpacityScope({
+    super.key,
+    required this.setting,
+    required super.child,
+  });
+
+  static double settingOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ModuleOpacityScope>()
+          ?.setting ??
+      homeLayoutOpacityFactoryDefault;
+
+  @override
+  bool updateShouldNotify(ModuleOpacityScope oldWidget) =>
+      oldWidget.setting != setting;
+}
+
 /// Whether the system currently asks for higher contrast.
 ///
 /// Unlike reduced transparency, this signal IS readable from
@@ -71,10 +98,11 @@ bool systemHighContrastRequested(BuildContext context) =>
 Color contentFillFor(BuildContext context) {
   final brightness = Theme.of(context).colorScheme.brightness;
   final surface = context.zodiac?.variant.surface;
+  final setting = ModuleOpacityScope.settingOf(context);
   if (surface == null) {
     return systemHighContrastRequested(context)
         ? PorcelainSurface.highContrastFillFor(brightness)
-        : PorcelainSurface.fillFor(brightness);
+        : PorcelainSurface.fillFor(brightness, setting);
   }
   // No-shadow ruling (2026-12-19): float by lightness —
   // the dark face steps up toward cream-white so the
@@ -89,7 +117,15 @@ Color contentFillFor(BuildContext context) {
   final face = brightness == Brightness.dark
       ? Color.alphaBlend(const Color(0x1AFFF0E1), surface)
       : surface;
-  return face.withValues(alpha: 1.0);
+  // 2026-12-28 (user: 每一页都要透,版面透明度统一调):
+  // the face alpha is the slider's module curve on every
+  // page; a system high-contrast request still thickens
+  // to solid (the seed-only doctrine above).
+  return face.withValues(
+    alpha: systemHighContrastRequested(context)
+        ? 1.0
+        : PorcelainSurface.moduleAlphaFor(setting),
+  );
 }
 
 /// The floating-layer fill for [context]: the sheet tier
@@ -107,5 +143,8 @@ Color floatingFillFor(BuildContext context) {
         ? StarRailColors.surfacePurple
         : PorcelainSurface.lightColor;
   }
-  return PorcelainSurface.sheetFillFor(brightness);
+  return PorcelainSurface.sheetFillFor(
+    brightness,
+    ModuleOpacityScope.settingOf(context),
+  );
 }

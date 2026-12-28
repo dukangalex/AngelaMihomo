@@ -86,6 +86,24 @@ abstract final class PorcelainSurface {
   static Color colorFor(Brightness brightness) =>
       brightness == Brightness.dark ? darkColor : lightColor;
 
+  /// The module-face alpha the 版面透明度 slider drives on
+  /// EVERY page (user 2026-12-28: 每一页都要透,且可以通过
+  /// 这里统一调; 现版面透明度调节不起作用，修真生效).
+  /// The stored setting keeps its historical direction
+  /// (0 = the approved translucent default, 1 = thickest):
+  /// 0 resolves to the sampled 0.72 face (watercolour
+  /// watermark reads through, ink still clear), 1 to a
+  /// near-solid 0.98. Every module tier below derives
+  /// from this one curve so the slider moves the whole
+  /// app together; nothing may pin a module face opaque
+  /// again (the combined42 opaque ruling is superseded:
+  /// it was aimed at the backdrop glow band, since
+  /// removed, and it silently killed this slider).
+  static double moduleAlphaFor([double setting = defaultSetting]) {
+    final v = setting.clamp(0.0, 1.0);
+    return 0.72 + v * 0.26;
+  }
+
   /// The band's alpha mapping (T521): even the lowest stop stays
   /// plainly translucent-but-there, never invisible, never opaque.
   /// This curve is the home band's own and is not the page tier's
@@ -118,9 +136,9 @@ abstract final class PorcelainSurface {
   static Color fillFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) =>
-      colorFor(brightness)
-          .withValues(alpha: contentAlphaFor(brightness, setting));
+  ]) => colorFor(
+    brightness,
+  ).withValues(alpha: contentAlphaFor(brightness, setting));
 
   /// The floating-layer tier (T530 item 8, user ruling
   /// 2026-12-05): sheets and dialogs float over busy page
@@ -134,7 +152,7 @@ abstract final class PorcelainSurface {
   /// dark field, so no premium on it can let the words win.
   /// The dark floating tier therefore changes material: a deep
   /// glass in the skeleton's own surface violet
-  /// ([StarRailColors.surfacePurple]) at [sheetGlassAlpha] —
+  /// ([StarRailColors.surfacePurple]) at [sheetAlphaFor] —
   /// still translucent (the page ghosts through over bright
   /// content), but dark enough that both inks clear the floor
   /// over every measured background, custom images included.
@@ -144,27 +162,26 @@ abstract final class PorcelainSurface {
   /// content). [sheetAlphaFor] reports the alpha each
   /// brightness paints at: the glass alpha in dark, the
   /// porcelain alpha in light.
-  // 2026-12-27 去漏光： floating tier thickens with the
-  // content tier (0.92 -> 0.96).
-  static const double sheetGlassAlpha = 1.0;
-
+  // 2026-12-28: the floating tier rides the same slider,
+  // one step thicker than the module face so sheet text
+  // still wins over the page behind it.
   static double sheetAlphaFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) {
-    if (brightness == Brightness.dark) return sheetGlassAlpha;
-    return 1.0; // 2026-12-27: floating tier opaque, no leak
-  }
+  ]) => (moduleAlphaFor(setting) + 0.08).clamp(0.0, 1.0);
 
   static Color sheetFillFor(
     Brightness brightness, [
     double setting = defaultSetting,
   ]) {
     if (brightness == Brightness.dark) {
-      return StarRailColors.surfacePurple.withValues(alpha: sheetGlassAlpha);
+      return StarRailColors.surfacePurple.withValues(
+        alpha: sheetAlphaFor(brightness, setting),
+      );
     }
-    return colorFor(brightness)
-        .withValues(alpha: sheetAlphaFor(brightness, setting));
+    return colorFor(
+      brightness,
+    ).withValues(alpha: sheetAlphaFor(brightness, setting));
   }
 
   /// The emphasis tier (T543, residual 2 — the Apple "thick
@@ -175,21 +192,26 @@ abstract final class PorcelainSurface {
   /// anchor (dark desktop) on the content tier — the fill, not
   /// the ink, was the ceiling, and no ink change can beat a
   /// mid-grey composite. Dark takes the sheet glass's own
-  /// violet one notch down ([emphasisGlassAlpha] against
-  /// [sheetGlassAlpha]): near-solid, same family, still a
-  /// breath of translucency. Light takes the porcelain at
-  /// [emphasisLightAlpha]. Every other page card keeps the
+  /// violet one step over the module face
+  /// ([emphasisAlphaFor]): same family, still translucent
+  /// and still on the slider. Light takes the porcelain
+  /// at the same alpha. Every other page card keeps the
   /// content tier — the porcelain identity is untouched, and
   /// the current card gains exactly the hierarchy step HIG
   /// prescribes for a thick element over a regular field.
-  static const double emphasisGlassAlpha = 1.0;
-  static const double emphasisLightAlpha = 1.0;
+  static double emphasisAlphaFor([double setting = defaultSetting]) =>
+      (moduleAlphaFor(setting) + 0.06).clamp(0.0, 1.0);
 
-  static Color emphasisFillFor(Brightness brightness) {
+  static Color emphasisFillFor(
+    Brightness brightness, [
+    double setting = defaultSetting,
+  ]) {
     if (brightness == Brightness.dark) {
-      return StarRailColors.surfacePurple.withValues(alpha: emphasisGlassAlpha);
+      return StarRailColors.surfacePurple.withValues(
+        alpha: emphasisAlphaFor(setting),
+      );
     }
-    return lightColor.withValues(alpha: emphasisLightAlpha);
+    return lightColor.withValues(alpha: emphasisAlphaFor(setting));
   }
 
   /// The modal barrier scrim per brightness (T546 D3): the
@@ -223,7 +245,7 @@ abstract final class PorcelainSurface {
 
   static Color highContrastFillFor(Brightness brightness) {
     if (brightness == Brightness.dark) {
-      return StarRailColors.surfacePurple.withValues(alpha: sheetGlassAlpha);
+      return StarRailColors.surfacePurple.withValues(alpha: 1.0);
     }
     return lightColor.withValues(alpha: highContrastLightAlpha);
   }

@@ -99,7 +99,7 @@ void main() {
   Color moduleFill(ZodiacThemeDef def) => Color.alphaBlend(
     const Color(0x1AFFF0E1),
     def.dark.surface,
-  ).withValues(alpha: 1.0);
+  ).withValues(alpha: 0.72);
 
   group('every theme paints glass cards', () {
     for (final def in zodiacThemes) {

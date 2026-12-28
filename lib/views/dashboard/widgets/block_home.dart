@@ -593,12 +593,6 @@ class BlockPalette {
     required this.track,
   });
 
-  double _tierAlpha(_BlockTier tier) => switch (tier) {
-    _BlockTier.main => mainAlpha,
-    _BlockTier.sub => subAlpha,
-    _BlockTier.zodiac => zodiacAlpha,
-  };
-
   // T565 (user amendment 2026-12-07, 模块再加点饱满）:
   // both palettes carry a touch more body than the
   // approved sample — tier fills a step denser, the
@@ -2501,8 +2495,12 @@ class _BlockPainter extends CustomPainter {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                insetTop.withValues(alpha: palette.moduleInsetAlpha),
-                insetBottom.withValues(alpha: palette.moduleInsetAlpha),
+                insetTop.withValues(
+                  alpha: (opacityRatio + 0.06).clamp(0.0, 1.0),
+                ),
+                insetBottom.withValues(
+                  alpha: (opacityRatio + 0.06).clamp(0.0, 1.0),
+                ),
               ],
             ).createShader(shell.rect),
         );
@@ -2591,26 +2589,21 @@ class _BlockPainter extends CustomPainter {
   void _paintSurface(Canvas canvas, _PieceLayout piece) {
     final path = _piecePath(piece);
     final rect = piece.rect;
-    // Backing, then the tier gradient. T532: the
-    // controlled quantity is the COMPOSITE alpha of
-    // the two layers, clamped to [0.30, 0.88] — the
-    // old path clamped the gradient alone at 0.97,
-    // which let a high user opacity setting (ratio
-    // up to 1.68) saturate the composite to ≈0.98:
-    // a literally solid block. Solving the gradient
-    // alpha back out of the clamped composite keeps
-    // every setting translucent-but-there.
+    // Backing, then the tier gradient. The controlled
+    // quantity is the COMPOSITE alpha of the two layers,
+    // and since 2026-12-28 it is exactly the 版面透明度
+    // slider's module curve (opacityRatio carries the
+    // target composite, 0.72..0.98): solving the
+    // gradient alpha back out of the composite makes
+    // every slider stop land where the curve says, on
+    // home exactly as on every other page.
     canvas.drawPath(
       path,
       Paint()..color = palette.backFill.withValues(alpha: palette.backAlpha),
     );
     final back = palette.backAlpha;
-    final rawGradient = (palette._tierAlpha(piece.tier) * opacityRatio).clamp(
-      0.0,
-      1.0,
-    );
-    final composite = (1 - (1 - back) * (1 - rawGradient)).clamp(0.30, 0.88);
-    final alpha = 1 - (1 - composite) / (1 - back);
+    final composite = opacityRatio.clamp(0.30, 0.98);
+    final alpha = (1 - (1 - composite) / (1 - back)).clamp(0.0, 1.0);
     final (c1, c2) = piece.surface == _ModuleSurface.inset
         ? palette.moduleInsetGradient
         : palette.moduleGradient;
@@ -4169,9 +4162,12 @@ class BlockHomePanel extends StatelessWidget {
         icon: zodiac.variant.textSecondary,
       );
     }
-    final ratio =
-        PorcelainSurface.alphaFor(brightness, data.opacitySetting) /
-        PorcelainSurface.alphaFor(brightness, PorcelainSurface.defaultSetting);
+    // 2026-12-28: the slider's module curve IS the home
+    // modules' composite alpha (0.72 at the default stop,
+    // 0.98 at the thickest) — the old ratio against the
+    // band curve saturated the painter's composite clamp,
+    // so the slider visibly did nothing.
+    final ratio = PorcelainSurface.moduleAlphaFor(data.opacitySetting);
     // T532 item 8: the switch state words are localized
     // strings like every other label on the panel. Resolve
     // them here — the one build that always has a context —

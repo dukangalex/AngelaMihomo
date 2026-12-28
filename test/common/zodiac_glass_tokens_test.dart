@@ -71,7 +71,7 @@ void main() {
       Color.alphaBlend(
         const Color(0x1AFFF0E1),
         def.dark.surface,
-      ).withValues(alpha: 1.0),
+      ).withValues(alpha: 0.72),
     );
     expect(card.getBorderSide(context, const {}), BorderSide.none);
   });
