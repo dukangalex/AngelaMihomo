@@ -5,7 +5,6 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // T400 — acceptance for the watermark restore: with the setting
@@ -94,28 +93,23 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 320.0]) {
-      testWidgets('migrated-on state seats line art right-side '
+      testWidgets('migrated-on state seats watercolor top-right '
           '($brightness, ${width}dp)', (tester) async {
         await pumpPage(tester, true, brightness: brightness, width: width);
         expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
-        expect(find.byType(SvgPicture), findsOneWidget);
+        expect(find.byType(Image), findsOneWidget);
+        // Combined46 sample A: large art, right edge on the
+        // screen's right edge, crown bleeding above the top.
         final watermarkRect = tester.getRect(
           find.byType(ZodiacGuardianWatermark),
         );
+        expect(watermarkRect.right, closeTo(width, 0.001));
+        expect(watermarkRect.top, closeTo(-watermarkArtTopBleed(width), 0.001));
+        expect(watermarkRect.width, closeTo(watermarkArtWidth(width), 0.001));
         expect(
-          watermarkRect.right,
-          closeTo(width - kWatermarkSideMargin, 0.001),
+          watermarkRect.height,
+          closeTo(watermarkArtHeight(width), 0.001),
         );
-        final reserve = getFloatingBottomBarReserveHeight(
-          tester.element(find.byType(ZodiacWatermarkOverlay)),
-        );
-        expect(watermarkRect.bottom, closeTo(844 - reserve, 0.001));
-        final guardian = zodiacGuardianForTheme(def.id)!;
-        final figureHeight = watermarkFigureHeight(guardian, width);
-        expect(watermarkRect.height, closeTo(figureHeight, 0.001));
-        final figureSize = tester.getSize(find.byType(ZodiacGuardianFigure));
-        expect(figureSize.width, closeTo(width / 3, 0.001));
-        expect(figureSize.height, closeTo(figureHeight, 0.001));
         expect(
           find.descendant(
             of: find.byType(ZodiacGuardianWatermark),
@@ -131,7 +125,7 @@ void main() {
   testWidgets('off state seats no watermark', (tester) async {
     await pumpPage(tester, false, brightness: Brightness.dark, width: 390);
     expect(find.byType(ZodiacGuardianWatermark), findsNothing);
-    expect(find.byType(SvgPicture), findsNothing);
+    expect(find.byType(Image), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

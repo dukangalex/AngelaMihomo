@@ -162,13 +162,13 @@ class _PageWithBackdrop extends StatelessWidget {
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
-        // T524: the guardian watermark rides above the page content at
-        // its unified anchor (ZodiacWatermarkOverlay), no longer
-        // inside the backdrop where card lists buried it.
+        // Combined46: the watercolor watermark seats
+        // between backdrop and content — under the
+        // modules, showing in the gaps (sample A).
         children: [
           const ZodiacBackdrop(),
-          child,
           if (showWatermark) const ZodiacWatermarkOverlay(),
+          child,
         ],
       ),
     );

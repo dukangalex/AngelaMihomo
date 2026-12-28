@@ -1468,7 +1468,18 @@ _PanelLayout _phoneLayout(
 /// retired, plump radii) and the band trims to 90
 /// to pay for the switch row's growth — the duo
 /// still stands 556.
-_PanelLayout _duoLayout(double gapScale) {
+_PanelLayout _duoLayout(double gapScale, {double extraHeight = 0}) {
+  // Fullness stretch (combined46): surplus height on a
+  // width-bound surface grows the bands instead of
+  // pooling as blank under the panel — band 1 (hero /
+  // subscription seats, whose content centres or
+  // spacer-absorbs) takes 52%, the theme band 45%
+  // (its ring scales with the seat), and the six-card
+  // row only 3% so its seat stays under the 115
+  // horizontal-form line and no tile content is
+  // net-scaled down. Text scale is untouched.
+  final extra = extraHeight.clamp(0.0, 273.0);
+  final band1Extra = extra * 0.52;
   // 2026-12-12 (user ruling): four equal blocks in a
   // 2x2 grid — subscription chain, status hub, the
   // six small cards tiled together (each still its
@@ -1512,7 +1523,7 @@ _PanelLayout _duoLayout(double gapScale) {
   // chain on the right.
   final subX = rx;
   final hubX = lx;
-  const blockH = 262.0;
+  final blockH = 262.0 + band1Extra;
 
   // Band 1 — the subscription chain and the status
   // hub share ONE height (2026-12-12, user: the
@@ -1533,11 +1544,11 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(hubX, 6, colW, 106),
+      Rect.fromLTWH(hubX, 6, colW, 106 + band1Extra),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(hubX + 18, 118, colW - 36, 134);
+  final cabinRect = Rect.fromLTWH(hubX + 18, 118 + band1Extra, colW - 36, 134);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1593,23 +1604,23 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(subX, 0, colW, 166),
+      Rect.fromLTWH(subX, 0, colW, 166 + band1Extra),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166 + band1Extra));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(subX, 167, colW, 48),
+      Rect.fromLTWH(subX, 167 + band1Extra, colW, 48),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215 + band1Extra));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(subX, 216, colW, 46),
+      Rect.fromLTWH(subX, 216 + band1Extra, colW, 46),
       tier: _BlockTier.main,
     ),
   );
@@ -1634,7 +1645,7 @@ _PanelLayout _duoLayout(double gapScale) {
   // line, never folded two-glyphs-a-line) and the freed height
   // goes to the theme card, whose keys stood too small under
   // the watermark. 106 < 115 seats the horizontal form.
-  const sixH = 106.0;
+  final sixH = 106.0 + extra * 0.03;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
     Rect.fromLTWH(lx + i * (tileW + tileGap), b2, tileW, sixH),
@@ -1653,13 +1664,13 @@ _PanelLayout _duoLayout(double gapScale) {
     lx,
     b2 + sixH + rowGap,
     innerW,
-    blockH - sixH - rowGap,
+    262.0 - 106.0 - rowGap + extra * 0.45,
   );
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
-    Size(width, b2 + blockH),
+    Size(width, b2 + 262.0 + extra * 0.48),
     pieces,
     shells: shells,
     dividers: dividers,
@@ -1688,7 +1699,14 @@ _PanelLayout _duoLayout(double gapScale) {
 /// keeps 8–14 with the stack's fuller tile heights;
 /// the non-cluster seams are gone here too. The
 /// total stands 346 at the standard gap.
-_PanelLayout _trioLayout(double gapScale) {
+_PanelLayout _trioLayout(double gapScale, {double extraHeight = 0}) {
+  // Fullness stretch (combined46): surplus height
+  // grows every column by the same total — the hub /
+  // subscription seats take the whole extra (centred /
+  // spacer-absorbing content), column C splits it
+  // between its three tile rows (54%) and the theme
+  // card (46%). Text scale is untouched.
+  final extra = extraHeight.clamp(0.0, 225.0);
   // T605 batch 5 (v6 sealed composition): the
   // short-wide reflow keeps three columns, now read
   // as clusters — column A the subscription chain,
@@ -1742,11 +1760,11 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(hubX, 6, colW, 110),
+      Rect.fromLTWH(hubX, 6, colW, 110 + extra),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(hubX + 18, 120, colW - 36, 132);
+  final cabinRect = Rect.fromLTWH(hubX + 18, 120 + extra, colW - 36, 132);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1792,7 +1810,7 @@ _PanelLayout _trioLayout(double gapScale) {
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(hubX, 0, colW, 262),
+      Rect.fromLTWH(hubX, 0, colW, 262 + extra),
       radius: r,
       tier: _BlockTier.main,
     ),
@@ -1806,29 +1824,29 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(subX, 0, colW, 166),
+      Rect.fromLTWH(subX, 0, colW, 166 + extra),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166 + extra));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(subX, 167, colW, 48),
+      Rect.fromLTWH(subX, 167 + extra, colW, 48),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215 + extra));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(subX, 216, colW, 46),
+      Rect.fromLTWH(subX, 216 + extra, colW, 46),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(subX, 0, colW, 262),
+      Rect.fromLTWH(subX, 0, colW, 262 + extra),
       radius: r,
       tier: _BlockTier.main,
     ),
@@ -1839,7 +1857,7 @@ _PanelLayout _trioLayout(double gapScale) {
   // theme card under it.
   const tileGap = 6.0;
   final tileW = (colW - tileGap) / 2;
-  const tileH = 52.0;
+  final tileH = 52.0 + extra * 0.18;
   _PieceLayout tile(BlockPiece piece, int col, int row) => _PieceLayout(
     piece,
     Rect.fromLTWH(
@@ -1860,12 +1878,12 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(tile(BlockPiece.unlock, 0, 2));
   pieces.add(tile(BlockPiece.toolbox, 1, 2));
   final zodTop = 3 * tileH + 2 * tileGap + rowGap;
-  final zodiacRect = Rect.fromLTWH(cx, zodTop, colW, 110);
+  final zodiacRect = Rect.fromLTWH(cx, zodTop, colW, 110 + extra * 0.46);
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
-    Size(width, zodTop + 110),
+    Size(width, zodTop + 110 + extra * 0.46),
     pieces,
     shells: shells,
     dividers: dividers,
@@ -1893,7 +1911,22 @@ _PanelLayout _trioLayout(double gapScale) {
 /// surfaces fall to the duo/trio kinds by the same
 /// solver rule as before — this grid is never
 /// squeezed into a surface it does not fit.
-_PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
+_PanelLayout _desktopLayout(
+  double gapScale, {
+  required bool subHasUsage,
+  double extraHeight = 0,
+}) {
+  // Fullness stretch (combined46): surplus height on
+  // a width-bound window grows the three bands —
+  // start/subscription 46% (hero centred, subscription
+  // spacer-absorbing, group/node rows anchored at the
+  // foot), six-card row 18% (centred tile groups, seat
+  // stays under the 320 desktop-tile line), trend /
+  // theme 36% (chart and ring fill their seats).
+  // Text scale is untouched; at the height-bound
+  // 1920x1080 fit extra is 0 and nothing moves.
+  final extra = extraHeight.clamp(0.0, 343.0);
+  final blockExtra = extra * 0.46;
   gapScale = gapScale.clamp(0.2, 1.75);
   // Desktop polish (2026-12-20): the wide grid
   // tightens toward the phone's rhythm — the row
@@ -1939,7 +1972,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   final gap = 32 * gapScale;
   final blockW = (width - gap) / 2;
   final rightX = blockW + gap;
-  const blockH = 512.0;
+  final blockH = 512.0 + blockExtra;
   final row2Y = blockH + gap;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
@@ -1970,23 +2003,32 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(rightX, 0, blockW, 304),
+      Rect.fromLTWH(rightX, 0, blockW, 304 + blockExtra),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 64, rightX + blockW - 64, 304));
+  dividers.add(
+    _DividerLayout(rightX + 64, rightX + blockW - 64, 304 + blockExtra),
+  );
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(rightX, 305, blockW, 98),
+      Rect.fromLTWH(rightX, 305 + blockExtra, blockW, 98),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(rightX + 64, rightX + blockW - 64, 403));
+  dividers.add(
+    _DividerLayout(rightX + 64, rightX + blockW - 64, 403 + blockExtra),
+  );
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(rightX, 404, blockW, blockH - 404),
+      Rect.fromLTWH(
+        rightX,
+        404 + blockExtra,
+        blockW,
+        blockH - 404 - blockExtra,
+      ),
       tier: _BlockTier.main,
     ),
   );
@@ -2016,11 +2058,11 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(0, 0, blockW, 262),
+      Rect.fromLTWH(0, 0, blockW, 262 + blockExtra),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(44, 274, blockW - 88, 228);
+  final cabinRect = Rect.fromLTWH(44, 274 + blockExtra, blockW - 88, 228);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -2083,7 +2125,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // the six cards stay strictly equal).
   const tileGap = 20.0;
   final tileW = (width - 5 * tileGap) / 6;
-  const sixH = 200.0;
+  final sixH = 200.0 + extra * 0.18;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
     Rect.fromLTWH(i * (tileW + tileGap), row2Y, tileW, sixH),
@@ -2102,7 +2144,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // Row 3 — today's traffic trend and the theme card side by
   // side, filling the width (desktop sample 2026-12-19:
   // trend wider, theme keys enlarged in their half).
-  const themeH = 320.0;
+  final themeH = 320.0 + extra * 0.36;
   final row3Y = row2Y + sixH + gap;
   final trendW = (width - gap) * 0.50;
   final trendRect = Rect.fromLTWH(0, row3Y, trendW, themeH);
@@ -2174,18 +2216,61 @@ _PanelLayout _layoutForKind(
     textScaler: textScaler,
     extraHeight: extraHeight,
   ),
-  HomeLayoutKind.duo => _duoLayout(gapScale),
-  HomeLayoutKind.trio => _trioLayout(gapScale),
-  HomeLayoutKind.wide => _desktopLayout(gapScale, subHasUsage: subHasUsage),
+  HomeLayoutKind.duo => _duoLayout(gapScale, extraHeight: extraHeight),
+  HomeLayoutKind.trio => _trioLayout(gapScale, extraHeight: extraHeight),
+  HomeLayoutKind.wide => _desktopLayout(
+    gapScale,
+    subHasUsage: subHasUsage,
+    extraHeight: extraHeight,
+  ),
 };
 
-/// Picks the layout kind for a surface. The wide
-/// layout stays while its smallest text (30 design
-/// units) renders at a readable 11.5 logical pixels or
-/// more; below that, whichever reflow paints larger
-/// (the roomier scale wins) — duo on tall surfaces,
-/// trio on wide-short ones. A phone-class surface
-/// always takes the stack.
+/// The fullness-stretch cap per kind, as a fraction
+/// of the kind's design height (combined46): how far
+/// the bands may grow to absorb surplus height on a
+/// width-bound surface before the growth itself would
+/// read as distortion. The phone stack keeps its
+/// established 240-unit cap; the wide grid grows least
+/// (its bands are already tall), the reflows most
+/// (their seats centre or spacer-absorb the growth).
+double _extraHeightCap(HomeLayoutKind kind, double designHeight) =>
+    switch (kind) {
+      HomeLayoutKind.stack => 240.0,
+      HomeLayoutKind.duo => designHeight * 0.50,
+      // The trio design is the shortest (290 units), so
+      // the same absolute growth the other kinds allow
+      // is a larger fraction of it — at the user's
+      // 910x620 window (gap 1.75) it needs ~225 units
+      // to reach the budget, and its seats centre or
+      // spacer-absorb the growth.
+      HomeLayoutKind.trio => designHeight * 0.75,
+      HomeLayoutKind.wide => designHeight * 0.30,
+    };
+
+/// Picks the layout kind for a surface.
+///
+/// Combined46 (desktop home blank-band fix): the old
+/// rule kept the wide grid whenever its smallest text
+/// (30 design units) rendered at 11.5 logical pixels
+/// or more, regardless of how much of the height
+/// budget the width-bound panel actually filled — on
+/// a squarer window it filled barely three fifths and
+/// the rest pooled as blank under the modules, and
+/// the duo/trio reflows had no fullness stretch at
+/// all. The kind is now chosen by the area it can
+/// actually fill after its capped fullness stretch
+/// (see [_extraHeightCap]): a height-bound kind fills
+/// the budget's height and leaves side margins, a
+/// width-bound kind fills the width and grows its
+/// bands toward the budget's height. The wide grid
+/// keeps its readability gate and a small preference
+/// margin — it alone carries the trend card and the
+/// desktop content form, so a reflow must fill
+/// clearly more of the surface to take its place —
+/// but on a surface it cannot fill, the reflow whose
+/// aspect matches the surface wins and the panel
+/// stands full instead of stranded at the top. A
+/// phone-class surface always takes the stack.
 HomeLayoutKind chooseHomeLayoutKind({
   required bool desktopClass,
   required double availWidth,
@@ -2194,11 +2279,35 @@ HomeLayoutKind chooseHomeLayoutKind({
   required bool subHasUsage,
 }) {
   if (!desktopClass) return HomeLayoutKind.stack;
-  double scaleOf(HomeLayoutKind kind) {
+
+  // The share of the availWidth x heightBudget surface
+  // the kind's panel covers once its fullness stretch
+  // has absorbed what surplus height it may, with the
+  // width/height fills that compose it.
+  ({double area, double fillWidth, double fillHeight, double scale}) metrics(
+    HomeLayoutKind kind,
+  ) {
     final layout = _layoutForKind(kind, gapScale, subHasUsage: subHasUsage);
-    return math.min(
+    final scale = math.min(
       availWidth / layout.size.width,
       heightBudget / layout.size.height,
+    );
+    final fillWidth = layout.size.width * scale / availWidth;
+    var fillHeight = layout.size.height * scale / heightBudget;
+    if (availWidth / layout.size.width <= heightBudget / layout.size.height) {
+      // Width-bound: the stretch grows the design
+      // height toward the budget, capped per kind.
+      final extra = (heightBudget / scale - layout.size.height).clamp(
+        0.0,
+        _extraHeightCap(kind, layout.size.height),
+      );
+      fillHeight = (layout.size.height + extra) * scale / heightBudget;
+    }
+    return (
+      area: fillWidth * fillHeight,
+      fillWidth: fillWidth,
+      fillHeight: fillHeight,
+      scale: scale,
     );
   }
 
@@ -2208,10 +2317,30 @@ HomeLayoutKind chooseHomeLayoutKind({
   // 11.76 for its smallest text, and pushing that
   // surface into the duo reflow would shrink its
   // module share, the opposite of the widening.
-  if (30 * scaleOf(HomeLayoutKind.wide) >= 11.5) return HomeLayoutKind.wide;
-  return scaleOf(HomeLayoutKind.trio) > scaleOf(HomeLayoutKind.duo)
-      ? HomeLayoutKind.trio
-      : HomeLayoutKind.duo;
+  final wide = metrics(HomeLayoutKind.wide);
+  final duoArea = metrics(HomeLayoutKind.duo).area;
+  final trioArea = metrics(HomeLayoutKind.trio).area;
+  final reflow = trioArea > duoArea ? HomeLayoutKind.trio : HomeLayoutKind.duo;
+  if (30 * wide.scale < 11.5) return reflow;
+  // The wide grid stands while it fills the surface
+  // in the dimension that binds it: height-bound with
+  // calm side margins (the ultrawide / laptop form —
+  // centred, never stretched), or width-bound with
+  // its stretched bands reaching the budget. Only a
+  // surface it genuinely cannot fill — a blank band
+  // under the modules, or a small island in a short
+  // ultrawide window — falls to the reflow, and then
+  // only when the reflow fills clearly more (the
+  // preference margin: the trend card and desktop
+  // form are worth a few points of fill, never a
+  // blank band).
+  final heightBound = wide.fillHeight >= 0.999;
+  if (heightBound && wide.fillWidth >= 0.70) return HomeLayoutKind.wide;
+  if (!heightBound && wide.fillHeight >= 0.90) return HomeLayoutKind.wide;
+  const widePreference = 0.06;
+  return wide.area + widePreference >= math.max(duoArea, trioArea)
+      ? HomeLayoutKind.wide
+      : reflow;
 }
 
 /// The density steps' target (T608): steps advance
@@ -2280,16 +2409,22 @@ solveBlockHomeFit({
       );
     }
   }
-  // Fullness stretch (2026-12-22): a width-bound phone
-  // stack leaves the surplus height as blank under the
-  // theme card. Hand it to the layout as proportional
+  // Fullness stretch (2026-12-22 phone stack;
+  // combined46 every kind): a width-bound panel
+  // leaves the surplus height as blank under the
+  // modules. Hand it to the layout as proportional
   // band growth so the modules fill the budget; the
   // painted height then meets the budget exactly
-  // (capped, so an extreme aspect keeps some air).
+  // (capped per kind, so an extreme aspect keeps
+  // some air instead of distorting the bands). The
+  // scale — and with it every font size — is the
+  // width-bound scale, untouched by the stretch.
   var extraHeight = 0.0;
-  if (kind == HomeLayoutKind.stack &&
-      availWidth / layout.size.width <= heightBudget / layout.size.height) {
-    extraHeight = (heightBudget / scale - layout.size.height).clamp(0.0, 240.0);
+  if (availWidth / layout.size.width <= heightBudget / layout.size.height) {
+    extraHeight = (heightBudget / scale - layout.size.height).clamp(
+      0.0,
+      _extraHeightCap(kind, layout.size.height),
+    );
     if (extraHeight > 0) {
       layout = _layoutForKind(
         kind,
@@ -8352,12 +8487,11 @@ extension _PieceContentBlocks on _PieceContent {
   }
 }
 
-/// The dashboard's in-page guardian watermark seat,
-/// lower-right. The composition itself is the shared
-/// [ZodiacGuardianWatermark]; this strip is only its
-/// dashboard seat, bottom-aligned inside the reserved
-/// figure height so its bottom edge stays the seat's
-/// bottom edge at any text scale.
+/// The dashboard's in-page watermark seat. Combined46:
+/// the shared [ZodiacGuardianWatermark] watercolor,
+/// top-right aligned; production pages seat it through
+/// the shell overlay under the modules, this strip keeps
+/// the same composition for in-page benches.
 class HomeWatermarkStrip extends StatelessWidget {
   final String themeId;
 
@@ -8377,15 +8511,11 @@ class HomeWatermarkStrip extends StatelessWidget {
     return SizedBox(
       key: const Key('home-watermark-strip'),
       height: seatHeight,
-      child: Align(
-        // T624: lower-right, mirroring the overlay anchor.
-        alignment: Alignment.bottomRight,
-        child: Padding(
-          padding: EdgeInsets.only(
-            right: watermarkSideMarginFor(MediaQuery.sizeOf(context).width),
-          ),
-          child: ZodiacGuardianWatermark(themeId: themeId),
-        ),
+      child: OverflowBox(
+        alignment: Alignment.topRight,
+        maxWidth: watermarkArtWidth(media.size.width),
+        maxHeight: watermarkArtHeight(media.size.width),
+        child: ZodiacGuardianWatermark(themeId: themeId),
       ),
     );
   }

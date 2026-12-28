@@ -41,7 +41,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _outDir = '${Directory.systemTemp.path}/t532_unify';
@@ -450,7 +449,7 @@ void main() {
 
   // Item 2 — the watermark trio, stacked composition, in the
   // dashboard strip seat (same harness shape as T530).
-  testWidgets('item2: watermark figure over text at quarter width', (
+  testWidgets('item2: watercolor watermark top-right large', (
     tester,
   ) async {
     await _loadFonts(tester);
@@ -497,32 +496,21 @@ void main() {
     final watermarkRect = tester.getRect(watermark);
     expect(
       watermarkRect.right,
-      closeTo(411 - kWatermarkSideMargin, 1.0),
-      reason: 'T624 lower-right anchor',
+      closeTo(411, 1.0),
+      reason: 'combined46 top-right anchor',
     );
-    // T624: ink one third of the screen width; the slot is
-    // the ink's own box and the square asset scales up
-    // behind its clip. No sign/date text.
     final figure = find.descendant(
       of: watermark,
       matching: find.byType(ZodiacGuardianFigure),
     );
     expect(figure, findsOneWidget);
-    final scorpio = zodiacGuardianForTheme('scorpio')!;
     final figureSize = tester.getSize(figure);
-    expect(figureSize.width, closeTo(411 / 3, 1.0));
+    expect(figureSize.width, closeTo(watermarkArtWidth(411), 1.0));
+    expect(figureSize.height, closeTo(watermarkArtHeight(411), 1.0));
     expect(
-      figureSize.height,
-      closeTo(411 / 3 * scorpio.ink.height / scorpio.ink.width, 1.0),
+      find.descendant(of: watermark, matching: find.byType(Image)),
+      findsOneWidget,
     );
-    final svg = find.descendant(
-      of: watermark,
-      matching: find.byType(SvgPicture),
-    );
-    expect(svg, findsOneWidget);
-    final svgSize = tester.getSize(svg);
-    expect(svgSize.width, closeTo(411 / 3 / scorpio.ink.width, 1.0));
-    expect(svgSize.height, closeTo(411 / 3 / scorpio.ink.width, 1.0));
     expect(
       find.descendant(of: watermark, matching: find.byType(Text)),
       findsNothing,
@@ -836,11 +824,9 @@ void main() {
       reason: 'nothing is painted behind the trio',
     );
     final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
-    // Anchor unchanged: bottom edge on the reserve line.
-    final reserve = getFloatingBottomBarReserveHeight(
-      tester.element(find.byType(ZodiacWatermarkOverlay)),
-    );
-    expect(trioRect.bottom, closeTo(914 - reserve, 0.001));
+    // Combined46 anchor: top-right, crown bleeding above.
+    expect(trioRect.right, closeTo(411, 0.001));
+    expect(trioRect.top, closeTo(-watermarkArtTopBleed(411), 0.001));
     expect(tester.takeException(), isNull);
   });
 }

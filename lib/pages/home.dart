@@ -485,7 +485,7 @@ class _HomePageState extends State<HomePage>
             // composed body (T524).
             bodyWidget = Stack(
               fit: StackFit.expand,
-              children: [bodyWidget, const ZodiacWatermarkOverlay()],
+              children: [const ZodiacWatermarkOverlay(), bodyWidget],
             );
           }
           // The zodiac backdrop is painted once at the app root (see
@@ -1518,7 +1518,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         return RepaintBoundary(
           child: Stack(
             fit: StackFit.expand,
-            children: [page, const ZodiacWatermarkOverlay()],
+            children: [const ZodiacWatermarkOverlay(), page],
           ),
         );
       },

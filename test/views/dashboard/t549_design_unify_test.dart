@@ -553,17 +553,18 @@ void main() {
     );
     final panelRect = tester.getRect(find.byType(BlockHomePanel));
     final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
-    // The clearance line: the top of the band's TEXT
-    // zone (the figure's foot) on every platform since
-    // T554 — the panel may pass under the faint figure,
-    // never through the words.
-    final clearanceLine = trioRect.top + surface.figure;
+    // Combined46: the watercolor seats top-right UNDER the
+    // modules; the panel owes it no clearance line and
+    // fills its surface (the desktop-fill fix).
     expect(
-      panelRect.bottom,
-      lessThanOrEqualTo(clearanceLine + 1.0),
-      reason:
-          '$name: panel bottom ${panelRect.bottom} must end above the '
-          'watermark clearance line $clearanceLine',
+      trioRect.right,
+      closeTo(surface.width, 1.0),
+      reason: '$name: watercolor right edge on the surface edge',
+    );
+    expect(
+      trioRect.top,
+      lessThan(0),
+      reason: '$name: watercolor crown bleeds above the top',
     );
     expect(
       panelRect.bottom,
