@@ -286,7 +286,7 @@ String parseNmcliSsid(String output) {
 /// sentence.
 String parseMacosAirportSsid(String output) {
   final match = RegExp(
-    r'Current Wi-Fi Network:\s*(.+?)\s*$',
+    r'Current Wi-Fi [Nn]etwork:\s*(.+?)\s*$',
     multiLine: true,
   ).firstMatch(output);
   return match == null ? '' : normalizeSsid(match.group(1)!);

@@ -239,7 +239,7 @@ void main() {
     );
     expect(parseNmcliSsid('no:Other\nyes:HomeWiFi\n'), 'HomeWiFi');
     expect(
-      parseMacosAirportSsid('Current Wi-Fi Network: HomeWiFi'),
+      parseMacosAirportSsid('Current Wi-Fi network: HomeWiFi'),
       'HomeWiFi',
     );
     expect(parseMacosAirportSsid('You are not associated'), '');
