@@ -265,11 +265,26 @@ class AdaptiveSheetScaffold extends StatelessWidget {
               if (dismissTvInputFocus()) return;
               safePop(context);
             },
-      child: CommonScaffold(
-        appBar: appBar,
-        backgroundColor: backgroundColor,
-        body: body,
-      ),
+      // Combined48 (每页包括子页孙页都要水印): side-sheet
+      // sub-pages carry the watermark under their content;
+      // page-type sheets already get it from the route.
+      child: sideSheet
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                const ZodiacWatermarkOverlay(),
+                CommonScaffold(
+                  appBar: appBar,
+                  backgroundColor: backgroundColor,
+                  body: body,
+                ),
+              ],
+            )
+          : CommonScaffold(
+              appBar: appBar,
+              backgroundColor: backgroundColor,
+              body: body,
+            ),
     );
   }
 }
@@ -673,6 +688,9 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
               child: Container(color: backgroundColor),
             ),
           ),
+          // Combined48: bottom-sheet sub-pages carry the
+          // watermark above the sheet fill, under content.
+          const Positioned.fill(child: ZodiacWatermarkOverlay()),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [

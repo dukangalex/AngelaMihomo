@@ -111,7 +111,7 @@ void main() {
 
   group('figure slot geometry', () {
     for (final id in zodiacGuardians.keys) {
-      testWidgets('$id: slot is ink-wide a third, ink-aspect tall', (
+      testWidgets('$id: watercolor slot is 1.2x screen, 3:4 tall', (
         tester,
       ) async {
         tester.view.devicePixelRatio = 2.0;
@@ -122,18 +122,22 @@ void main() {
             brightness: Brightness.dark,
             key: GlobalKey(),
             child: Align(
-              alignment: Alignment.topLeft,
-              child: ZodiacGuardianFigure(themeId: id),
+              alignment: Alignment.topRight,
+              child: OverflowBox(
+                alignment: Alignment.topRight,
+                maxWidth: watermarkArtWidth(411),
+                maxHeight: watermarkArtHeight(411),
+                child: ZodiacGuardianFigure(themeId: id),
+              ),
             ),
           ),
         );
         await tester.pump();
         final size = tester.getSize(find.byType(ZodiacGuardianFigure));
-        final g = zodiacGuardianForTheme(id)!;
-        expect(size.width, closeTo(411 / 3, 0.01), reason: id);
+        expect(size.width, closeTo(watermarkArtWidth(411), 0.01), reason: id);
         expect(
           size.height,
-          closeTo(watermarkFigureHeight(g, 411), 0.01),
+          closeTo(watermarkArtHeight(411), 0.01),
           reason: id,
         );
         expect(tester.takeException(), isNull);
@@ -147,7 +151,7 @@ void main() {
     // (within AA fringe) — a shifted or underscaled drawing
     // leaves an empty band at one edge.
     for (final id in ['sagittarius', 'scorpio', 'virgo']) {
-      testWidgets('$id: ink spans the third-wide slot', (tester) async {
+      testWidgets('$id: watercolor ink spans the art slot', (tester) async {
         tester.view.devicePixelRatio = 2.0;
         tester.view.physicalSize = const Size(411 * 2, 914 * 2);
         addTearDown(tester.view.reset);
@@ -157,10 +161,15 @@ void main() {
             home: Scaffold(
               backgroundColor: const Color(0xFF000000),
               body: Align(
-                alignment: Alignment.topLeft,
-                child: RepaintBoundary(
-                  key: key,
-                  child: ZodiacGuardianFigure(themeId: id),
+                alignment: Alignment.topRight,
+                child: OverflowBox(
+                  alignment: Alignment.topRight,
+                  maxWidth: watermarkArtWidth(411),
+                  maxHeight: watermarkArtHeight(411),
+                  child: RepaintBoundary(
+                    key: key,
+                    child: ZodiacGuardianFigure(themeId: id),
+                  ),
                 ),
               ),
             ),
@@ -201,25 +210,18 @@ void main() {
         final inkRight = (maxX + 1) / 2;
         final inkTop = minY / 2;
         final inkBottom = (maxY + 1) / 2;
-        final slotW = 411 / 3;
-        final slotH = watermarkFigureHeight(zodiacGuardianForTheme(id)!, 411);
-        expect(inkLeft, lessThanOrEqualTo(2.0), reason: '$id ink left edge');
-        expect(
-          inkRight,
-          greaterThanOrEqualTo(slotW - 3.5),
-          reason: '$id ink reaches the slot right edge',
-        );
-        expect(
-          inkRight - inkLeft,
-          inInclusiveRange(slotW - 3.5, slotW + 0.01),
-          reason: '$id ink width is the third',
-        );
+        final slotW = watermarkArtWidth(411);
+        final slotH = watermarkArtHeight(411);
+        // The composition's subject sits top-right and
+        // fades lower-left: ink must reach the top and
+        // right edges and span most of the slot.
+        expect(inkRight, greaterThanOrEqualTo(slotW - 3.5),
+            reason: '$id ink reaches the slot right edge');
+        expect(inkRight - inkLeft, greaterThan(slotW * 0.7),
+            reason: '$id ink spans most of the slot width');
         expect(inkTop, lessThanOrEqualTo(2.0), reason: '$id ink top edge');
-        expect(
-          inkBottom,
-          greaterThanOrEqualTo(slotH - 3.5),
-          reason: '$id ink reaches the slot bottom edge',
-        );
+        expect(inkBottom, greaterThan(slotH * 0.7),
+            reason: '$id ink spans most of the slot height');
         expect(tester.takeException(), isNull);
       });
     }

@@ -75,7 +75,10 @@ class ApplicationState extends ConsumerState<Application>
     ),
   );
 
-  final Map<Brightness, ((ColorScheme, String?, String, bool), ThemeData)>
+  final Map<
+    Brightness,
+    ((ColorScheme, String?, String, bool, double), ThemeData)
+  >
   _themeCache = {};
 
   ThemeData _themeOf(
@@ -83,17 +86,32 @@ class ApplicationState extends ConsumerState<Application>
     String? fontFamily,
     ZodiacThemeExtension zodiac, {
     bool pureBlack = false,
+    double opacitySetting = PorcelainSurface.defaultSetting,
   }) {
     // T610: pureBlack is part of the key — without it, toggling the
     // switch could hit a ThemeData built for the other state (the
     // colorScheme record alone does not separate them reliably,
     // since the scheme's surface composition rides the variant).
-    final key = (colorScheme, fontFamily, zodiac.themeId, pureBlack);
+    // opacitySetting is part of the key: the dialog/sheet/
+    // popup fills baked into ThemeData ride the 版面透明度
+    // slider, so a slider move must rebuild the theme.
+    final key = (
+      colorScheme,
+      fontFamily,
+      zodiac.themeId,
+      pureBlack,
+      opacitySetting,
+    );
     final cached = _themeCache[colorScheme.brightness];
     if (cached != null && cached.$1 == key) {
       return cached.$2;
     }
-    final theme = _buildTheme(colorScheme, fontFamily, zodiac);
+    final theme = _buildTheme(
+      colorScheme,
+      fontFamily,
+      zodiac,
+      opacitySetting: opacitySetting,
+    );
     _themeCache[colorScheme.brightness] = (key, theme);
     return theme;
   }
@@ -101,8 +119,9 @@ class ApplicationState extends ConsumerState<Application>
   ThemeData _buildTheme(
     ColorScheme colorScheme,
     String? fontFamily,
-    ZodiacThemeExtension zodiac,
-  ) {
+    ZodiacThemeExtension zodiac, {
+    double opacitySetting = PorcelainSurface.defaultSetting,
+  }) {
     final isLight = colorScheme.brightness == Brightness.light;
     final base = ThemeData(
       useMaterial3: true,
@@ -154,7 +173,10 @@ class ApplicationState extends ConsumerState<Application>
       // common dialog's (the side-sheet route's black26 fallback
       // measured primary 1.65 — the 版面设置 photo).
       dialogTheme: DialogThemeData(
-        backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+        backgroundColor: PorcelainSurface.sheetFillFor(
+          colorScheme.brightness,
+          opacitySetting,
+        ),
         surfaceTintColor: Colors.transparent,
         elevation: 10,
         shadowColor: Colors.black.withValues(alpha: isLight ? 0.3 : 0.6),
@@ -168,7 +190,10 @@ class ApplicationState extends ConsumerState<Application>
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+        backgroundColor: PorcelainSurface.sheetFillFor(
+          colorScheme.brightness,
+          opacitySetting,
+        ),
         modalBarrierColor: PorcelainSurface.modalBarrierFor(
           colorScheme.brightness,
         ),
@@ -180,7 +205,10 @@ class ApplicationState extends ConsumerState<Application>
         clipBehavior: Clip.antiAlias,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+        color: PorcelainSurface.sheetFillFor(
+          colorScheme.brightness,
+          opacitySetting,
+        ),
         shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.menu)),
         ),
@@ -708,6 +736,13 @@ class ApplicationState extends ConsumerState<Application>
             final locale = ref.watch(
               appSettingProvider.select((state) => state.locale),
             );
+            // 版面透明度 (user 2026-12-28): one slider drives
+            // module faces on every page — watched here so
+            // the theme fills and the ModuleOpacityScope
+            // below both move live with it.
+            final opacitySetting = ref.watch(
+              appSettingProvider.select((state) => state.homeLayoutOpacity),
+            );
             final themeProps = ref.watch(themeSettingProvider);
             final fontFamily = themeProps.useHarmonyFont ? 'NotoSansSC' : null;
             final zodiac = resolveAppTheme(
@@ -738,34 +773,37 @@ class ApplicationState extends ConsumerState<Application>
                 // (whose scaffolds are transparent by design) sit on it
                 // too instead of falling through to the window's black
                 // clear color.
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    // T159: the guardian figure and name plate are
-                    // composed inside ZodiacBackdrop itself (its two
-                    // top layers), so this root backdrop and every
-                    // page-carried backdrop alike include them — as
-                    // background, below all page content.
-                    const ZodiacBackdrop(),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: globalState.animationEnabled,
-                        builder: (_, enabled, _) {
-                          return TickerMode(
-                            enabled: enabled,
-                            child: PrivacyMaskScope(
-                              child: _buildApp(
-                                AppSidebarContainer(
-                                  child: _buildPlatformApp(child!),
+                return ModuleOpacityScope(
+                  setting: opacitySetting,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // T159: the guardian figure and name plate are
+                      // composed inside ZodiacBackdrop itself (its two
+                      // top layers), so this root backdrop and every
+                      // page-carried backdrop alike include them — as
+                      // background, below all page content.
+                      const ZodiacBackdrop(),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: globalState.animationEnabled,
+                          builder: (_, enabled, _) {
+                            return TickerMode(
+                              enabled: enabled,
+                              child: PrivacyMaskScope(
+                                child: _buildApp(
+                                  AppSidebarContainer(
+                                    child: _buildPlatformApp(child!),
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
               scrollBehavior: BaseScrollBehavior(),
@@ -784,12 +822,14 @@ class ApplicationState extends ConsumerState<Application>
                 fontFamily,
                 zodiac.toExtension(Brightness.dark),
                 pureBlack: themeProps.pureBlack,
+                opacitySetting: opacitySetting,
               ),
               darkTheme: _themeOf(
                 darkColorScheme,
                 fontFamily,
                 zodiac.toExtension(Brightness.dark),
                 pureBlack: themeProps.pureBlack,
+                opacitySetting: opacitySetting,
               ),
               home: child!,
             );

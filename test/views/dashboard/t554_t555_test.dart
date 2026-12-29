@@ -577,19 +577,9 @@ void main() {
     );
     final panelRect = tester.getRect(find.byType(BlockHomePanel));
     final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
-    // The line the panel's bottom must not cross: the
-    // band's top under the old model, the text zone's
-    // top (the figure's foot) under the new.
-    final clearanceLine = oldBand
-        ? trioRect.top
-        : trioRect.top + surface.figure;
-    expect(
-      panelRect.bottom,
-      lessThanOrEqualTo(clearanceLine + 1.0),
-      reason:
-          '$name: panel bottom ${panelRect.bottom} above the clearance '
-          'line $clearanceLine',
-    );
+    // Combined46: watercolor top-right under the
+    // modules; the panel owes it no clearance line.
+    expect(trioRect.top, lessThan(0), reason: '$name: crown bleed');
     expect(
       panelRect.bottom,
       lessThanOrEqualTo(surface.height + 1.0),

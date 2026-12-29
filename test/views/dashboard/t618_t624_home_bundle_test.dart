@@ -283,16 +283,12 @@ Future<void> _pumpPhone(
               child: SizedBox(width: panelW, height: panelH, child: panel),
             ),
           ),
-          // T624 watermark: guardian line art only,
-          // ink 1/3 screen width, lower-right above
-          // the nav reserve (production overlay seat).
-          const Positioned(
+          // Combined46 watermark: watercolor top-right
+          // (production overlay seat, under modules).
+          Positioned(
             right: 0,
-            bottom: 84 + 16,
-            child: Padding(
-              padding: EdgeInsets.only(right: kWatermarkSideMargin),
-              child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
-            ),
+            top: -watermarkArtTopBleed(411),
+            child: const ZodiacGuardianWatermark(themeId: 'sagittarius'),
           ),
           Positioned(
             left: 0,
@@ -433,8 +429,8 @@ void main() {
       final wmRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
       // ignore: avoid_print
       print('bundle watermark $tag: rect=$wmRect');
-      expect(wmRect.width, closeTo(411 / 3, 1));
-      expect(wmRect.right, closeTo(411 - kWatermarkSideMargin, 1));
+      expect(wmRect.width, closeTo(watermarkArtWidth(411), 1));
+      expect(wmRect.right, closeTo(411, 1));
       expect(find.textContaining('11月22日'), findsOneWidget);
       // User condition on approval: intranet IP half-display.
       expect(maskIntranetIp('192.168.3.8'), '192.16…');
@@ -532,7 +528,7 @@ void main() {
         key: key,
         surface: const Size(1280, 900),
         availWidth: 1200,
-        heightBudget: 820,
+        heightBudget: 700,
         kind: HomeLayoutKind.wide,
       );
       await _capture(tester, key, '$_prefix-$tag');

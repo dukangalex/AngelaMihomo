@@ -1,13 +1,9 @@
-import 'dart:ui' as ui;
-
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:angelamihomo/providers/config.dart';
 
-import 'constant.dart';
 import 'zodiac_themes.dart';
 
 /// The watermark artwork of one zodiac theme (T159; user spec
@@ -59,6 +55,13 @@ class ZodiacGuardian {
   /// files carry), derived from the dark edition by the
   /// SPEC's colour rules and verified byte-for-byte against the
   /// art set's own sagittarius pair.
+  /// Combined46: the watercolor watermark art (384x512
+  /// transparent PNG, one per sign, alpha baked at the
+  /// sample's 1.9x presence) that replaced the lower-right
+  /// guardian line art as the page watermark. The line art
+  /// above stays for the theme page's own preview.
+  String get watercolorAssetPath => 'assets/images/watermarks/$themeId.png';
+
   String assetPathFor(Brightness brightness) => brightness == Brightness.light
       ? assetPath.replaceFirst('svg/guardians_wm/', 'svg/guardians_wm_light/')
       : assetPath;
@@ -421,6 +424,29 @@ double watermarkFigureHeight(ZodiacGuardian guardian, double screenWidth) =>
 double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
     watermarkInkWidth(screenWidth) / guardian.ink.width;
 
+/// Combined46 watercolor seat (sample A, user-chosen
+/// 2026-12-28): one large art anchored top-right, painted
+/// UNDER the modules (the call sites seat the overlay
+/// between backdrop and content), so it shows in the gaps
+/// and above the first module and never over a card. The
+/// art is 384x512 (3:4); its width runs 1.2x the screen
+/// width on the phone — the composition's own subject
+/// sits top-right and fades to the lower-left, so the
+/// left bleed is the fade — capped at 780 on wide
+/// windows so a desktop does not get a wall-sized wash.
+/// Presence is baked into the asset alpha (1.9x the
+/// delivered art); no opacity or blur rides here.
+double watermarkArtWidth(double screenWidth) =>
+    screenWidth * 1.2 > 780 ? 780.0 : screenWidth * 1.2;
+
+double watermarkArtHeight(double screenWidth) =>
+    watermarkArtWidth(screenWidth) * 512 / 384;
+
+/// How far the art's top bleeds above the viewport top
+/// (sample A crops the composition's crown).
+double watermarkArtTopBleed(double screenWidth) =>
+    watermarkArtHeight(screenWidth) * 0.05;
+
 /// The watermark presence: one opacity per brightness
 /// and one blur for the guardian line art.
 const double kWatermarkBlurSigma = 1.1;
@@ -477,27 +503,15 @@ double watermarkTopClearanceFor(
   BuildContext context, {
   required bool watermarkOn,
 }) {
-  if (!watermarkOn) return 0;
-  final zodiac = context.zodiac;
-  if (zodiac == null || !zodiac.showGuardian) return 0;
-  if (_activeGuardian(context) == null) return 0;
-  final media = MediaQuery.of(context);
-  final strip = watermarkStripHeightFor(
-    media.size.width,
-    textScaler: media.textScaler.scale(1),
-    themeId: zodiac.themeId,
-  );
-  return isDesktopDockShell(context)
-      ? strip
-      : getFloatingBottomBarReserveHeight(context) + strip;
+  // Combined46: the watercolor seats top-right UNDER the
+  // modules; no scroll tail owes it clearance any more.
+  // The function stays so call sites keep one account.
+  return 0;
 }
 
-/// The guardian line art at the T536 measure: the slot
-/// is exactly the ink's box — [watermarkInkWidth] wide
-/// and the ink's own aspect tall — and the square asset
-/// is scaled up behind a hard clip, offset so the ink's
-/// top-left corner is the slot's own. What the eye lands
-/// on is the drawing itself, never viewBox whitespace.
+/// The watercolor watermark art at its combined46 seat
+/// size (see [watermarkArtWidth]). Alpha presence is
+/// baked into the asset; nothing dims or blurs it here.
 class ZodiacGuardianFigure extends StatelessWidget {
   final String themeId;
 
@@ -507,39 +521,13 @@ class ZodiacGuardianFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final guardian = zodiacGuardianForTheme(themeId);
     if (guardian == null) return const SizedBox.shrink();
-    final brightness = Theme.of(context).brightness;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final ink = guardian.ink;
-    final assetSize = watermarkAssetSize(guardian, screenWidth);
-    return SizedBox(
-      width: watermarkInkWidth(screenWidth),
-      height: watermarkFigureHeight(guardian, screenWidth),
-      child: ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(
-          sigmaX: kWatermarkBlurSigma,
-          sigmaY: kWatermarkBlurSigma,
-        ),
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              left: -ink.left * assetSize,
-              top: -ink.top * assetSize,
-              width: assetSize,
-              height: assetSize,
-              child: Opacity(
-                opacity: watermarkPresenceOpacity(brightness),
-                child: SvgPicture.asset(
-                  guardian.assetPathFor(brightness),
-                  width: assetSize,
-                  height: assetSize,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return Image.asset(
+      guardian.watercolorAssetPath,
+      width: watermarkArtWidth(screenWidth),
+      height: watermarkArtHeight(screenWidth),
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.medium,
     );
   }
 }
@@ -562,13 +550,12 @@ class ZodiacGuardianWatermark extends StatelessWidget {
   }
 }
 
-/// The guardian watermark as a shell overlay: painted
-/// above station-page content and below the bottom bar,
-/// bottom edge on the floating bottom bar's reserve
-/// line, anchored lower-right with
-/// [kWatermarkSideMargin]. The dashboardWatermark switch
-/// governs it. Pointer-transparent. Deep pages carry no
-/// watermark (T619).
+/// The watercolor watermark as a shell layer: anchored
+/// top-right (combined46 sample A) and seated by the call
+/// sites BETWEEN the backdrop and the page content, so
+/// the modules paint over it. The dashboardWatermark
+/// switch governs it. Pointer-transparent. Every page
+/// carries it (combined48: 每页都要水印).
 class ZodiacWatermarkOverlay extends ConsumerWidget {
   const ZodiacWatermarkOverlay({super.key});
 
@@ -596,30 +583,16 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
     }
     final active = _activeGuardian(context);
     if (active == null) return const SizedBox.shrink();
-    // No scrim behind the watermark (T536): it read as a
-    // dark smudge halo on the real phone.
-    // Static line art with a blur: cached layer, slides with
-    // its page without re-rastering.
+    final screenWidth = MediaQuery.sizeOf(context).width;
     return RepaintBoundary(
       child: IgnorePointer(
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // T624: lower-right anchor, side margin and
-            // reserve-line bottom edge.
             Positioned(
               right: 0,
-              bottom: getFloatingBottomBarReserveHeight(context),
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: watermarkSideMarginFor(
-                    MediaQuery.sizeOf(context).width,
-                  ),
-                ),
-                child: ZodiacGuardianWatermark(
-                  themeId: active.guardian.themeId,
-                ),
-              ),
+              top: -watermarkArtTopBleed(screenWidth),
+              child: ZodiacGuardianWatermark(themeId: active.guardian.themeId),
             ),
           ],
         ),

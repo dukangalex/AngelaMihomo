@@ -205,11 +205,15 @@ const _tiers = <_Tier>[
     kind: HomeLayoutKind.wide,
   ),
   (
+    // Combined46: with the rail charged, this surface
+    // is squarer than the wide grid can fill (82%
+    // after its stretch); the duo reflow fills it
+    // whole instead of pooling blank under the panel.
     name: 'tablet-1024x768',
     window: Size(1024, 768),
     availWidth: 916,
     heightBudget: 680,
-    kind: HomeLayoutKind.wide,
+    kind: HomeLayoutKind.duo,
   ),
 ];
 

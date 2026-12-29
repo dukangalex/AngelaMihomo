@@ -41,7 +41,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _outDir = '${Directory.systemTemp.path}/t532_unify';
@@ -352,7 +351,7 @@ void main() {
     );
     expect(
       hero,
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.18, 0.38),
       reason: 'hero main tier show-through $hero (2026-12-27 去漏光 thick tier ≈0.11, not solid)',
     );
     // Sub tier (connections block, lower band, clear of the
@@ -377,7 +376,7 @@ void main() {
       conn,
       // Subscription chain shell (main tier) bottom
       // band under the node row.
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.18, 0.38),
       reason: 'chain main tier show-through $conn (去漏光 thick tier)',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
@@ -408,7 +407,7 @@ void main() {
     );
     expect(
       zod,
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.18, 0.38),
       reason: 'zodiac tier show-through $zod (elevator card, 去漏光 thick tier)',
     );
     // Maximum user setting: clamped, never solid.
@@ -420,11 +419,16 @@ void main() {
       brightness: Brightness.dark,
       opacitySetting: 1.0,
     );
+    // Slider at its thickest stop: composite 0.98, so
+    // almost nothing shows through — and crucially far
+    // less than at the default stop, proving the slider
+    // really moves the face (2026-12-28).
     expect(
       maxed,
-      greaterThanOrEqualTo(0.10),
-      reason: 'even at setting 1.0 the fill is not solid ($maxed)',
+      lessThan(0.08),
+      reason: 'setting 1.0 thickens toward solid ($maxed)',
     );
+    expect(maxed, lessThan(hero - 0.10));
     expect(tester.takeException(), isNull);
   });
 
@@ -442,7 +446,7 @@ void main() {
     // the background shows through, never solid.
     expect(
       hero,
-      inInclusiveRange(0.06, 0.20),
+      inInclusiveRange(0.18, 0.38),
       reason: 'light main show-through $hero (T623 glaze)',
     );
     expect(tester.takeException(), isNull);
@@ -450,7 +454,7 @@ void main() {
 
   // Item 2 — the watermark trio, stacked composition, in the
   // dashboard strip seat (same harness shape as T530).
-  testWidgets('item2: watermark figure over text at quarter width', (
+  testWidgets('item2: watercolor watermark top-right large', (
     tester,
   ) async {
     await _loadFonts(tester);
@@ -497,32 +501,21 @@ void main() {
     final watermarkRect = tester.getRect(watermark);
     expect(
       watermarkRect.right,
-      closeTo(411 - kWatermarkSideMargin, 1.0),
-      reason: 'T624 lower-right anchor',
+      closeTo(411, 1.0),
+      reason: 'combined46 top-right anchor',
     );
-    // T624: ink one third of the screen width; the slot is
-    // the ink's own box and the square asset scales up
-    // behind its clip. No sign/date text.
     final figure = find.descendant(
       of: watermark,
       matching: find.byType(ZodiacGuardianFigure),
     );
     expect(figure, findsOneWidget);
-    final scorpio = zodiacGuardianForTheme('scorpio')!;
     final figureSize = tester.getSize(figure);
-    expect(figureSize.width, closeTo(411 / 3, 1.0));
+    expect(figureSize.width, closeTo(watermarkArtWidth(411), 1.0));
+    expect(figureSize.height, closeTo(watermarkArtHeight(411), 1.0));
     expect(
-      figureSize.height,
-      closeTo(411 / 3 * scorpio.ink.height / scorpio.ink.width, 1.0),
+      find.descendant(of: watermark, matching: find.byType(Image)),
+      findsOneWidget,
     );
-    final svg = find.descendant(
-      of: watermark,
-      matching: find.byType(SvgPicture),
-    );
-    expect(svg, findsOneWidget);
-    final svgSize = tester.getSize(svg);
-    expect(svgSize.width, closeTo(411 / 3 / scorpio.ink.width, 1.0));
-    expect(svgSize.height, closeTo(411 / 3 / scorpio.ink.width, 1.0));
     expect(
       find.descendant(of: watermark, matching: find.byType(Text)),
       findsNothing,
@@ -836,11 +829,9 @@ void main() {
       reason: 'nothing is painted behind the trio',
     );
     final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
-    // Anchor unchanged: bottom edge on the reserve line.
-    final reserve = getFloatingBottomBarReserveHeight(
-      tester.element(find.byType(ZodiacWatermarkOverlay)),
-    );
-    expect(trioRect.bottom, closeTo(914 - reserve, 0.001));
+    // Combined46 anchor: top-right, crown bleeding above.
+    expect(trioRect.right, closeTo(411, 0.001));
+    expect(trioRect.top, closeTo(-watermarkArtTopBleed(411), 0.001));
     expect(tester.takeException(), isNull);
   });
 }

@@ -309,9 +309,9 @@ void main() {
     }
   });
 
-  group('A: watermark tail clearance (list view)', () {
+  group('A: watermark under modules, tail reachable (list view)', () {
     for (final cardType in ProxyCardType.values) {
-      testWidgets('tail clears the trio (${cardType.name})', (tester) async {
+      testWidgets('tail reachable, watermark top-right (${cardType.name})', (tester) async {
         final key = GlobalKey();
         await _pumpList(
           tester,
@@ -339,16 +339,21 @@ void main() {
           'T545 A ${cardType.name}: trio=$trioRect lastHeader=$lastHeaderRect',
         );
         await _capture(tester, key, 'a-tail-${cardType.name}-dark');
+        // Combined46: the watercolor seats top-right
+        // under the modules; the tail owes it no
+        // clearance and simply scrolls into view.
+        expect(trioRect.top, lessThan(0));
         expect(
           lastHeaderRect.bottom,
-          lessThanOrEqualTo(trioRect.top + 0.5),
-          reason:
-              'the last group header must scroll fully above the watermark trio',
+          lessThanOrEqualTo(tester.view.physicalSize.height /
+                  tester.view.devicePixelRatio +
+              0.5),
+          reason: 'the last group header scrolls into the viewport',
         );
       });
     }
 
-    testWidgets('tail clears the trio (expand, light)', (tester) async {
+    testWidgets('tail reachable (expand, light)', (tester) async {
       final key = GlobalKey();
       await _pumpList(
         tester,
@@ -368,7 +373,13 @@ void main() {
         find.byKey(const ValueKey('header_Netflix & Disney+ Streaming Unlock')),
       );
       await _capture(tester, key, 'a-tail-expand-light');
-      expect(lastHeaderRect.bottom, lessThanOrEqualTo(trioRect.top + 0.5));
+      expect(trioRect.top, lessThan(0));
+      expect(
+        lastHeaderRect.bottom,
+        lessThanOrEqualTo(
+          tester.view.physicalSize.height / tester.view.devicePixelRatio + 0.5,
+        ),
+      );
     });
   });
 }

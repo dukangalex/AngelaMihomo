@@ -222,7 +222,11 @@ class CommonCard extends StatelessWidget {
     // emphasis tier thickens the same shade.
     final zodiac = context.zodiac;
     final fill = emphasis && zodiac != null
-        ? zodiac.variant.surface.withValues(alpha: 1.0)
+        ? zodiac.variant.surface.withValues(
+            alpha: PorcelainSurface.emphasisAlphaFor(
+              ModuleOpacityScope.settingOf(context),
+            ),
+          )
         : contentFillFor(context);
     var base = isSelected
         ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.10), fill)

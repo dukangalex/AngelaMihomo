@@ -190,95 +190,108 @@ class _DetentSheetState extends State<DetentSheet>
                   top: Radius.circular(26),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Column(
+                // Combined48: detent sub-pages carry the
+                // watermark above the fill, under content.
+                child: Stack(
                   children: [
-                    Semantics(
-                      button: true,
-                      label:
-                          AppLocalizations.maybeOf(context)?.bundleExpand ??
-                          'Expand',
-                      onTap: () => _cycleDetent(maxHeight),
-                      child: ExcludeSemantics(
-                        child: ExpandedHitArea(
-                          minWidth: 0,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onVerticalDragStart: (_) {
-                              _dragging = true;
-                              _spring.stop();
-                              _dragVelocity = 0;
-                            },
-                            onVerticalDragUpdate: (details) {
-                              _dragVelocity = details.delta.dy;
-                              setState(() {
-                                // Rubber-band past the detents,
-                                // clamped to the frame so the
-                                // sheet can never be dragged
-                                // fully off-screen.
-                                _topY = rubberBand(
-                                  topY + details.delta.dy,
-                                  tops.last,
-                                  tops.first,
-                                ).clamp(0.0, maxHeight);
-                              });
-                            },
-                            onVerticalDragCancel: () {
-                              // A cancelled drag (pointer taken
-                              // by another recognizer, route
-                              // covered) must still land on a
-                              // detent, not hang wherever the
-                              // finger left it. A tap also
-                              // cancels the drag recognizer, but
-                              // never started a drag — that path
-                              // belongs to onTap's cycle.
-                              if (!_dragging) return;
-                              _dragging = false;
-                              _lastDragEnd = DateTime.now();
-                              _snapTo(
-                                nearestDetent(
-                                  topY: topY,
-                                  velocityY: 0,
-                                  detentTops: tops,
-                                ),
-                                maxHeight,
-                              );
-                            },
-                            onVerticalDragEnd: (details) {
-                              _dragging = false;
-                              _lastDragEnd = DateTime.now();
-                              final velocity =
-                                  details.primaryVelocity ?? _dragVelocity;
-                              final target = nearestDetent(
-                                topY: topY,
-                                velocityY: velocity,
-                                detentTops: tops,
-                              );
-                              _snapTo(target, maxHeight, velocityY: velocity);
-                            },
-                            onTap: () => _cycleDetent(maxHeight),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Container(
-                                    width: 36,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.onSurfaceVariant
-                                          .withValues(alpha: 0.4),
-                                      borderRadius: BorderRadius.circular(3),
+                    const Positioned.fill(child: ZodiacWatermarkOverlay()),
+                    Column(
+                      children: [
+                        Semantics(
+                          button: true,
+                          label:
+                              AppLocalizations.maybeOf(context)?.bundleExpand ??
+                              'Expand',
+                          onTap: () => _cycleDetent(maxHeight),
+                          child: ExcludeSemantics(
+                            child: ExpandedHitArea(
+                              minWidth: 0,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onVerticalDragStart: (_) {
+                                  _dragging = true;
+                                  _spring.stop();
+                                  _dragVelocity = 0;
+                                },
+                                onVerticalDragUpdate: (details) {
+                                  _dragVelocity = details.delta.dy;
+                                  setState(() {
+                                    // Rubber-band past the detents,
+                                    // clamped to the frame so the
+                                    // sheet can never be dragged
+                                    // fully off-screen.
+                                    _topY = rubberBand(
+                                      topY + details.delta.dy,
+                                      tops.last,
+                                      tops.first,
+                                    ).clamp(0.0, maxHeight);
+                                  });
+                                },
+                                onVerticalDragCancel: () {
+                                  // A cancelled drag (pointer taken
+                                  // by another recognizer, route
+                                  // covered) must still land on a
+                                  // detent, not hang wherever the
+                                  // finger left it. A tap also
+                                  // cancels the drag recognizer, but
+                                  // never started a drag — that path
+                                  // belongs to onTap's cycle.
+                                  if (!_dragging) return;
+                                  _dragging = false;
+                                  _lastDragEnd = DateTime.now();
+                                  _snapTo(
+                                    nearestDetent(
+                                      topY: topY,
+                                      velocityY: 0,
+                                      detentTops: tops,
                                     ),
-                                  ),
+                                    maxHeight,
+                                  );
+                                },
+                                onVerticalDragEnd: (details) {
+                                  _dragging = false;
+                                  _lastDragEnd = DateTime.now();
+                                  final velocity =
+                                      details.primaryVelocity ?? _dragVelocity;
+                                  final target = nearestDetent(
+                                    topY: topY,
+                                    velocityY: velocity,
+                                    detentTops: tops,
+                                  );
+                                  _snapTo(
+                                    target,
+                                    maxHeight,
+                                    velocityY: velocity,
+                                  );
+                                },
+                                onTap: () => _cycleDetent(maxHeight),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Container(
+                                        width: 36,
+                                        height: 5,
+                                        decoration: BoxDecoration(
+                                          color: colorScheme.onSurfaceVariant
+                                              .withValues(alpha: 0.4),
+                                          borderRadius: BorderRadius.circular(
+                                            3,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    widget.header,
+                                  ],
                                 ),
-                                widget.header,
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        Expanded(child: widget.child),
+                      ],
                     ),
-                    Expanded(child: widget.child),
                   ],
                 ),
               ),
