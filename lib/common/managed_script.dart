@@ -75,15 +75,127 @@ Config? purgeLegacyBuiltinScript(Config config) {
 /// id, or null for no script at all.
 ///
 /// This is the single write behind every surface that binds a script
-/// to a profile — the scripts page per-profile picker and the profile
-/// card menu's managed-mode toggle — so the surfaces can never drift
-/// into parallel binding state: choosing the managed script sets
-/// [Profile.managed] and clears any library binding, choosing a
-/// library script clears the managed flag, choosing none clears both.
-Profile profileWithScriptChoice(Profile profile, String? choice) {
-  return profile.copyWith(
+/// to a profile — the scripts page per-profile picker and the edit
+/// page's managed switch (via [profileWithManagedSwitch]) — so the
+/// surfaces can never drift into parallel binding state. The routing
+/// authority is [Profile.autonomousRouting] resolved against
+/// [global]; [Profile.managed] is only its legacy mirror. A choice
+/// that changes whether this profile is managed therefore writes
+/// both together: turning managed on pins a managed base (keeping a
+/// custom layer's rules), turning it off pins an original base
+/// (keeping a profile custom layer, never reviving dormant rules).
+/// A choice that leaves managed-ness as it already effectively is
+/// touches only the script binding, so following the global default
+/// stays following it. Bundles keep their baked-in managed routing
+/// and choose a library script independently, as before.
+Profile profileWithScriptChoice(
+  Profile profile,
+  String? choice, {
+  AutonomousRouting global = const AutonomousRouting(),
+}) {
+  if (profile.bundle != null) {
+    return profile.copyWith(
+      managed: choice == managedScriptId,
+      scriptId: choice == null || choice == managedScriptId ? null : choice,
+    );
+  }
+  return _profileWithManagedChoice(
+    profile,
+    global,
     managed: choice == managedScriptId,
     scriptId: choice == null || choice == managedScriptId ? null : choice,
+  );
+}
+
+/// The edit page's managed switch: same single write as
+/// [profileWithScriptChoice], except turning managed off keeps
+/// any library script binding instead of clearing it.
+Profile profileWithManagedSwitch(
+  Profile profile,
+  AutonomousRouting global, {
+  required bool managed,
+}) {
+  if (profile.bundle != null) {
+    return profile.copyWith(managed: managed);
+  }
+  return _profileWithManagedChoice(
+    profile,
+    global,
+    managed: managed,
+    scriptId: managed ? null : profile.scriptId,
+  );
+}
+
+Profile _profileWithManagedChoice(
+  Profile profile,
+  AutonomousRouting global, {
+  required bool managed,
+  required String? scriptId,
+}) {
+  final effective = profile.effectiveRouting(global);
+  if (managed == effective.isManaged) {
+    // Already effectively so (explicit choice, legacy binding
+    // or the global default): only the script binding moves,
+    // and a follow-global profile keeps following. The legacy
+    // mirror is still brought in step for an explicit choice
+    // (a stale flag must not outlive it), but never set for a
+    // profile that is managed only through the global
+    // default — that would pin it against later global
+    // changes.
+    final explicit =
+        profile.autonomousRouting.mode != AutonomousRoutingMode.followGlobal;
+    return profile.copyWith(
+      managed: managed && (explicit || profile.managed),
+      scriptId: scriptId,
+    );
+  }
+  final routing = profile.autonomousRouting;
+  if (managed) {
+    if (routing.mode == AutonomousRoutingMode.custom) {
+      return profile.copyWith(
+        managed: true,
+        scriptId: null,
+        autonomousRouting: routing.copyWith(
+          baseMode: AutonomousRoutingMode.managed,
+        ),
+      );
+    }
+    if (routing.mode == AutonomousRoutingMode.followGlobal &&
+        global.mode == AutonomousRoutingMode.custom) {
+      // Custom rules come from the global layer: the legacy
+      // binding pins a managed base under them without
+      // reviving this profile's dormant rules.
+      return profile.copyWith(managed: true, scriptId: null);
+    }
+    return profile.copyWith(
+      managed: true,
+      scriptId: null,
+      autonomousRouting: routing.copyWith(
+        mode: AutonomousRoutingMode.managed,
+        baseMode: AutonomousRoutingMode.managed,
+      ),
+    );
+  }
+  if (routing.mode == AutonomousRoutingMode.custom) {
+    return profile.copyWith(
+      managed: false,
+      scriptId: scriptId,
+      autonomousRouting: routing.copyWith(
+        baseMode: AutonomousRoutingMode.original,
+      ),
+    );
+  }
+  // Managed came from the legacy binding, an explicit managed
+  // choice, or the global default (managed, or custom on a
+  // managed base). Pinning original is the visible opt-out;
+  // dormant rules stay dormant.
+  return profile.copyWith(
+    managed: false,
+    scriptId: scriptId,
+    autonomousRouting: routing.copyWith(
+      mode: AutonomousRoutingMode.original,
+      baseMode: AutonomousRoutingMode.original,
+    ),
   );
 }
 

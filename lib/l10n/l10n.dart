@@ -21253,6 +21253,16 @@ class AppLocalizations {
     );
   }
 
+  /// `{count} of your routing rules could not be applied (unknown target or rule set)`
+  String autonomousRulesNotApplied(int count) {
+    return Intl.message(
+      '$count of your routing rules could not be applied (unknown target or rule set)',
+      name: 'autonomousRulesNotApplied',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Imported {count} rules, {rejected} not recognised`
   String autonomousImported(int count, int rejected) {
     return Intl.message(
@@ -21383,30 +21393,30 @@ class AppLocalizations {
     );
   }
 
-  /// `Will adjust (foreign direct -> proxy)`
+  /// `Will adjust (direct-only rules -> proxy)`
   String get autonomousPreviewAdjust {
     return Intl.message(
-      'Will adjust (foreign direct -> proxy)',
+      'Will adjust (direct-only rules -> proxy)',
       name: 'autonomousPreviewAdjust',
       desc: '',
       args: [],
     );
   }
 
-  /// `Cannot verify (left alone)`
+  /// `Cannot verify here (may still be adjusted)`
   String get autonomousPreviewUncertain {
     return Intl.message(
-      'Cannot verify (left alone)',
+      'Cannot verify here (may still be adjusted)',
       name: 'autonomousPreviewUncertain',
       desc: '',
       args: [],
     );
   }
 
-  /// `Untouched (China direct, manual choices, nodes)`
+  /// `Untouched (China/private/intranet direct, reject/pass)`
   String get autonomousPreviewUntouched {
     return Intl.message(
-      'Untouched (China direct, manual choices, nodes)',
+      'Untouched (China/private/intranet direct, reject/pass)',
       name: 'autonomousPreviewUntouched',
       desc: '',
       args: [],
@@ -21478,6 +21488,276 @@ class AppLocalizations {
     return Intl.message(
       'Move down',
       name: 'autonomousMoveDown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the global default (currently: {mode})`
+  String autonomousFollowGlobalDesc(String mode) {
+    return Intl.message(
+      'Use the global default (currently: $mode)',
+      name: 'autonomousFollowGlobalDesc',
+      desc: '',
+      args: [mode],
+    );
+  }
+
+  /// `Managed routing, custom rules or the original subscription — your call`
+  String get autonomousSearchDesc {
+    return Intl.message(
+      'Managed routing, custom rules or the original subscription — your call',
+      name: 'autonomousSearchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing mode`
+  String get autonomousModeSection {
+    return Intl.message(
+      'Routing mode',
+      name: 'autonomousModeSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `These rules are dormant: they only run in Custom mode. Nothing is deleted.`
+  String get autonomousRulesDormant {
+    return Intl.message(
+      'These rules are dormant: they only run in Custom mode. Nothing is deleted.',
+      name: 'autonomousRulesDormant',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch to Custom`
+  String get autonomousActivateCustom {
+    return Intl.message(
+      'Switch to Custom',
+      name: 'autonomousActivateCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inherited from global (read-only)`
+  String get autonomousInheritedRules {
+    return Intl.message(
+      'Inherited from global (read-only)',
+      name: 'autonomousInheritedRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In Custom mode, global rules run after this profile's own rules. Edit them on the global page.`
+  String get autonomousInheritedRulesDesc {
+    return Intl.message(
+      'In Custom mode, global rules run after this profile\'s own rules. Edit them on the global page.',
+      name: 'autonomousInheritedRulesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The mode returns to as-authored and your {count} rules here are cleared. You can undo this from change history.`
+  String autonomousRestoreOriginalDesc(int count) {
+    return Intl.message(
+      'The mode returns to as-authored and your $count rules here are cleared. You can undo this from change history.',
+      name: 'autonomousRestoreOriginalDesc',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Preview import`
+  String get autonomousImportPreviewTitle {
+    return Intl.message(
+      'Preview import',
+      name: 'autonomousImportPreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Will add ({count})`
+  String autonomousImportWillAdd(int count) {
+    return Intl.message(
+      'Will add ($count)',
+      name: 'autonomousImportWillAdd',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Duplicates, skipped ({count})`
+  String autonomousImportDuplicates(int count) {
+    return Intl.message(
+      'Duplicates, skipped ($count)',
+      name: 'autonomousImportDuplicates',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Not recognised, skipped ({count})`
+  String autonomousImportRejected(int count) {
+    return Intl.message(
+      'Not recognised, skipped ($count)',
+      name: 'autonomousImportRejected',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Import these rules`
+  String get autonomousImportConfirm {
+    return Intl.message(
+      'Import these rules',
+      name: 'autonomousImportConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not decided at this layer (needs kernel data):`
+  String get autonomousProbeUndecidedLayer {
+    return Intl.message(
+      'Not decided at this layer (needs kernel data):',
+      name: 'autonomousProbeUndecidedLayer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only your-rule layer is judged here; the managed and subscription layers are not decided.`
+  String get autonomousProbeLayerNote {
+    return Intl.message(
+      'Only your-rule layer is judged here; the managed and subscription layers are not decided.',
+      name: 'autonomousProbeLayerNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No proxy groups found in this profile yet; DIRECT and REJECT still work.`
+  String get autonomousNoGroupsHint {
+    return Intl.message(
+      'No proxy groups found in this profile yet; DIRECT and REJECT still work.',
+      name: 'autonomousNoGroupsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Autonomous routing guide`
+  String get autonomousGuideTitle {
+    return Intl.message(
+      'Autonomous routing guide',
+      name: 'autonomousGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Modes: original, managed, custom`
+  String get autonomousGuideModesTitle {
+    return Intl.message(
+      'Modes: original, managed, custom',
+      name: 'autonomousGuideModesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Priority and inheritance`
+  String get autonomousGuidePriorityTitle {
+    return Intl.message(
+      'Priority and inheritance',
+      name: 'autonomousGuidePriorityTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your rules and targets`
+  String get autonomousGuideRulesTitle {
+    return Intl.message(
+      'Your rules and targets',
+      name: 'autonomousGuideRulesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Managed preview`
+  String get autonomousGuideManagedTitle {
+    return Intl.message(
+      'Managed preview',
+      name: 'autonomousGuideManagedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import, test, history, restore`
+  String get autonomousGuideToolsTitle {
+    return Intl.message(
+      'Import, test, history, restore',
+      name: 'autonomousGuideToolsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: Original runs the subscription exactly as written. Managed sends China direct and everything else via proxy, and only after you preview and confirm. Custom puts your rules first, with original or managed underneath.\nDefault: original — nothing is rewritten until you choose.\nHow: pick a mode on this page; a profile can follow the global default or keep its own choice.\nEffect: the choice is a layer you own; the subscription file itself is never edited.\nTrouble: if traffic looks wrong, check the currently effective mode at the top of the page first.`
+  String get autonomousGuideModesBody {
+    return Intl.message(
+      'What: Original runs the subscription exactly as written. Managed sends China direct and everything else via proxy, and only after you preview and confirm. Custom puts your rules first, with original or managed underneath.\nDefault: original — nothing is rewritten until you choose.\nHow: pick a mode on this page; a profile can follow the global default or keep its own choice.\nEffect: the choice is a layer you own; the subscription file itself is never edited.\nTrouble: if traffic looks wrong, check the currently effective mode at the top of the page first.',
+      name: 'autonomousGuideModesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: your rules win first (this profile's, then the global ones), then the chosen mode, then the subscription fallback.\nDefault: a profile follows the global default until you set its own mode.\nHow: global rules are edited on the global page; on a profile page they show read-only.\nEffect: rules only run in Custom mode — in other modes they stay dormant, never deleted.\nTrouble: a rule that seems ignored is usually dormant; check the effective mode.`
+  String get autonomousGuidePriorityBody {
+    return Intl.message(
+      'What: your rules win first (this profile\'s, then the global ones), then the chosen mode, then the subscription fallback.\nDefault: a profile follows the global default until you set its own mode.\nHow: global rules are edited on the global page; on a profile page they show read-only.\nEffect: rules only run in Custom mode — in other modes they stay dormant, never deleted.\nTrouble: a rule that seems ignored is usually dormant; check the effective mode.',
+      name: 'autonomousGuidePriorityBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: each rule matches something (domain, IP, process, port) and sends it to a target: DIRECT, REJECT, or a proxy group that really exists in this profile.\nDefault: a new rule targets the profile's main proxy group when one is found, otherwise DIRECT.\nHow: add, edit, reorder or switch rules off; order is priority.\nEffect: enabled rules are placed before the subscription rules.\nTrouble: a target group that does not exist cannot carry traffic — pick from the suggested groups.`
+  String get autonomousGuideRulesBody {
+    return Intl.message(
+      'What: each rule matches something (domain, IP, process, port) and sends it to a target: DIRECT, REJECT, or a proxy group that really exists in this profile.\nDefault: a new rule targets the profile\'s main proxy group when one is found, otherwise DIRECT.\nHow: add, edit, reorder or switch rules off; order is priority.\nEffect: enabled rules are placed before the subscription rules.\nTrouble: a target group that does not exist cannot carry traffic — pick from the suggested groups.',
+      name: 'autonomousGuideRulesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: before managed routing turns on, the preview lists what will adjust, what cannot be verified, and what stays untouched.\nDefault: unverifiable rules are left alone.\nHow: read the three buckets, then confirm or cancel — cancelling changes nothing.\nEffect: foreign direct traffic moves to proxy; China direct, manual choices and nodes stay.\nTrouble: a bundle profile's managed routing is baked in; layer custom rules on top instead.`
+  String get autonomousGuideManagedBody {
+    return Intl.message(
+      'What: before managed routing turns on, the preview lists what will adjust, what cannot be verified, and what stays untouched.\nDefault: unverifiable rules are left alone.\nHow: read the three buckets, then confirm or cancel — cancelling changes nothing.\nEffect: foreign direct traffic moves to proxy; China direct, manual choices and nodes stay.\nTrouble: a bundle profile\'s managed routing is baked in; layer custom rules on top instead.',
+      name: 'autonomousGuideManagedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: import shows a preview first — what will be added, duplicates and unrecognised lines — and only writes after you confirm. Test-a-match judges only your-rule layer and names what it cannot decide.\nDefault: nothing is written without confirmation.\nHow: export copies rules as JSON; every change lands in history.\nEffect: restore-original clears your rules here and returns to as-authored.\nTrouble: restore is undoable from change history.`
+  String get autonomousGuideToolsBody {
+    return Intl.message(
+      'What: import shows a preview first — what will be added, duplicates and unrecognised lines — and only writes after you confirm. Test-a-match judges only your-rule layer and names what it cannot decide.\nDefault: nothing is written without confirmation.\nHow: export copies rules as JSON; every change lands in history.\nEffect: restore-original clears your rules here and returns to as-authored.\nTrouble: restore is undoable from change history.',
+      name: 'autonomousGuideToolsBody',
       desc: '',
       args: [],
     );

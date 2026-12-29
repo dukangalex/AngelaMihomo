@@ -108,16 +108,86 @@ abstract class AutonomousRouting with _$AutonomousRouting {
   factory AutonomousRouting.fromJson(Map<String, Object?> json) =>
       _$AutonomousRoutingFromJson(json);
 
-  /// Tolerant read: a damaged or foreign section degrades to
-  /// the default (original routing, user in control) instead
-  /// of failing the whole config load.
+  /// Tolerant read, field by field and entry by entry: one
+  /// damaged rule, history entry or scalar degrades only
+  /// itself, never the whole layer — a single bad entry must
+  /// not silently reset the user's mode and every other rule
+  /// to the default. Only a section that is not a map at all
+  /// degrades whole (original routing, user in control).
   static AutonomousRouting safeFromJson(Object? raw) {
     if (raw is! Map) return const AutonomousRouting();
-    try {
-      return AutonomousRouting.fromJson(Map<String, Object?>.from(raw));
-    } catch (_) {
-      return const AutonomousRouting();
+    final json = Map<String, Object?>.from(raw);
+    AutonomousRoutingMode modeOf(
+      Object? value,
+      AutonomousRoutingMode fallback,
+    ) {
+      for (final mode in AutonomousRoutingMode.values) {
+        if (mode.name == value) return mode;
+      }
+      return fallback;
     }
+
+    String stringOf(Object? value) => value is String ? value : '';
+    final rules = <AutonomousRule>[];
+    final rawRules = json['rules'];
+    if (rawRules is List) {
+      for (final item in rawRules) {
+        if (item is! Map) continue;
+        final rule = Map<String, Object?>.from(item);
+        final id = rule['id'];
+        final type = rule['type'];
+        final target = rule['target'];
+        // A rule without its identity fields cannot run; skip
+        // that entry only. Optional fields degrade to their
+        // defaults instead of taking the entry down with them.
+        if (id is! String || id.isEmpty) continue;
+        if (type is! String || type.isEmpty) continue;
+        if (target is! String) continue;
+        rules.add(
+          AutonomousRule(
+            id: id,
+            enabled: rule['enabled'] is bool ? rule['enabled'] as bool : true,
+            type: type,
+            value: stringOf(rule['value']),
+            target: target,
+            options: stringOf(rule['options']),
+            note: stringOf(rule['note']),
+          ),
+        );
+      }
+    }
+    final history = <AutonomousRoutingHistoryEntry>[];
+    final rawHistory = json['history'];
+    if (rawHistory is List) {
+      for (final item in rawHistory) {
+        if (item is! Map) continue;
+        final entry = Map<String, Object?>.from(item);
+        final atMs = entry['atMs'];
+        final snapshotJson = entry['snapshotJson'];
+        if (atMs is! num || snapshotJson is! String) continue;
+        history.add(
+          AutonomousRoutingHistoryEntry(
+            atMs: atMs.toInt(),
+            summary: stringOf(entry['summary']),
+            snapshotJson: snapshotJson,
+          ),
+        );
+      }
+    }
+    final baseMode = modeOf(json['baseMode'], AutonomousRoutingMode.original);
+    return AutonomousRouting(
+      mode: modeOf(json['mode'], AutonomousRoutingMode.followGlobal),
+      // The base under custom rules is original or managed;
+      // anything else stored there degrades to original.
+      baseMode: baseMode == AutonomousRoutingMode.managed
+          ? AutonomousRoutingMode.managed
+          : AutonomousRoutingMode.original,
+      rules: rules,
+      leakReminder: json['leakReminder'] is bool
+          ? json['leakReminder'] as bool
+          : false,
+      history: history,
+    );
   }
 }
 
@@ -152,10 +222,10 @@ extension AutonomousRoutingExt on AutonomousRouting {
   AutonomousRouting? restoredFrom(AutonomousRoutingHistoryEntry entry) {
     try {
       final decoded = jsonDecode(entry.snapshotJson);
-      if (decoded is! Map) return null;
-      final restored = AutonomousRouting.fromJson(
-        Map<String, Object?>.from(decoded),
-      );
+      if (decoded is! Map || decoded.isEmpty) return null;
+      // Per-entry tolerance, same as config load: one damaged
+      // rule in the snapshot must not void the whole undo.
+      final restored = AutonomousRouting.safeFromJson(decoded);
       return restored.copyWith(history: history);
     } catch (_) {
       return null;
@@ -202,55 +272,156 @@ class EffectiveRouting {
   List<String> get ruleLines => [for (final rule in rules) rule.line];
 }
 
+/// Resolve the single routing authority for one profile.
+///
+/// Priority: an explicit per-profile choice, then the legacy
+/// per-profile managed binding, then the global default, then
+/// original. The legacy binding is a choice the user made for
+/// this profile, so a global original/custom default must
+/// never silently kill it: under a global custom default the
+/// profile runs custom rules on a managed base, and under a
+/// global original default it stays managed. Only an explicit
+/// per-profile choice (original / managed / custom) replaces
+/// the legacy binding.
+///
+/// Rules merge only from a layer that is itself in custom
+/// mode. Stored rules under original/managed/followGlobal are
+/// dormant: switching the other layer to custom must not
+/// revive them.
 EffectiveRouting resolveAutonomousRouting({
   required AutonomousRouting global,
   required AutonomousRouting profile,
   required bool legacyManaged,
   bool bundleLocked = false,
 }) {
-  final fromGlobal = profile.mode == AutonomousRoutingMode.followGlobal;
-  var mode = fromGlobal ? global.mode : profile.mode;
-  if (mode == AutonomousRoutingMode.followGlobal) {
+  final profileExplicit = profile.mode != AutonomousRoutingMode.followGlobal;
+  final AutonomousRoutingMode mode;
+  final AutonomousRoutingMode baseMode;
+  // Which layers contribute rules: a layer contributes only
+  // when it is the custom layer that produced this mode.
+  var profileRulesActive = false;
+  var globalRulesActive = false;
+  var fromGlobal = false;
+  if (profileExplicit) {
+    mode = profile.mode;
+    baseMode = profile.baseMode == AutonomousRoutingMode.managed
+        ? AutonomousRoutingMode.managed
+        : AutonomousRoutingMode.original;
+    profileRulesActive = mode == AutonomousRoutingMode.custom;
+    // A global custom layer still layers under a per-profile
+    // custom choice (per-profile rules first); a per-profile
+    // original/managed choice stands alone.
+    globalRulesActive =
+        mode == AutonomousRoutingMode.custom &&
+        global.mode == AutonomousRoutingMode.custom;
+  } else if (legacyManaged) {
+    if (global.mode == AutonomousRoutingMode.custom) {
+      mode = AutonomousRoutingMode.custom;
+      baseMode = AutonomousRoutingMode.managed;
+      globalRulesActive = true;
+      fromGlobal = true;
+    } else {
+      mode = AutonomousRoutingMode.managed;
+      baseMode = AutonomousRoutingMode.managed;
+    }
+  } else if (global.mode != AutonomousRoutingMode.followGlobal) {
+    mode = global.mode;
+    baseMode = global.baseMode == AutonomousRoutingMode.managed
+        ? AutonomousRoutingMode.managed
+        : AutonomousRoutingMode.original;
+    globalRulesActive = mode == AutonomousRoutingMode.custom;
+    fromGlobal = true;
+  } else {
     mode = AutonomousRoutingMode.original;
-  }
-  // A profile the user already put in managed mode (or an
-  // app-generated bundle) stays managed until they pick a
-  // mode explicitly on the autonomous-routing page. An
-  // explicit original/custom choice wins over the legacy flag.
-  if (legacyManaged &&
-      fromGlobal &&
-      global.mode == AutonomousRoutingMode.followGlobal) {
-    mode = AutonomousRoutingMode.managed;
-  }
-  final baseSource = fromGlobal ? global : profile;
-  var baseMode = baseSource.baseMode;
-  if (baseMode != AutonomousRoutingMode.managed) {
     baseMode = AutonomousRoutingMode.original;
   }
-  if (legacyManaged &&
-      mode == AutonomousRoutingMode.custom &&
-      profile.mode == AutonomousRoutingMode.followGlobal) {
-    baseMode = AutonomousRoutingMode.managed;
-  }
+  var effectiveMode = mode;
+  var effectiveBase = baseMode;
   if (bundleLocked) {
     // A bundle's managed routing is baked into its stored
     // file; original mode cannot un-bake it. Custom rules
     // still layer on top.
-    if (mode != AutonomousRoutingMode.custom) {
-      mode = AutonomousRoutingMode.managed;
+    if (effectiveMode != AutonomousRoutingMode.custom) {
+      effectiveMode = AutonomousRoutingMode.managed;
+      profileRulesActive = false;
+      globalRulesActive = false;
     }
-    baseMode = AutonomousRoutingMode.managed;
+    effectiveBase = AutonomousRoutingMode.managed;
   }
-  final rules = mode == AutonomousRoutingMode.custom
-      ? [...profile.enabledRules, ...global.enabledRules]
+  final rules = effectiveMode == AutonomousRoutingMode.custom
+      ? [
+          if (profileRulesActive) ...profile.enabledRules,
+          if (globalRulesActive) ...global.enabledRules,
+        ]
       : const <AutonomousRule>[];
   return EffectiveRouting(
-    mode: mode,
-    baseMode: baseMode,
+    mode: effectiveMode,
+    baseMode: effectiveBase,
     rules: rules,
     leakReminder: profile.leakReminder || global.leakReminder,
     fromGlobal: fromGlobal,
   );
+}
+
+extension AutonomousRoutingEnterCustom on AutonomousRouting {
+  /// This layer switched to custom, keeping the base that is
+  /// effective right now. [effectiveIsManaged] is the resolved
+  /// managed-ness before the switch (legacy binding, global
+  /// default and this layer folded by
+  /// [resolveAutonomousRouting], or this layer alone for the
+  /// global scope). Adding a rule, importing rules or picking
+  /// custom must never flip a managed base to original just
+  /// because the stored [baseMode] still holds its default.
+  /// A layer already in custom keeps its chosen base.
+  AutonomousRouting enteringCustom({required bool effectiveIsManaged}) {
+    if (mode == AutonomousRoutingMode.custom) return this;
+    return copyWith(
+      mode: AutonomousRoutingMode.custom,
+      baseMode: effectiveIsManaged
+          ? AutonomousRoutingMode.managed
+          : AutonomousRoutingMode.original,
+    );
+  }
+}
+
+/// One user rule the core could not apply as written and
+/// neutralised to PASS instead of dropping silently. [reason]
+/// is a stable key: unknown-target, unknown-rule-set,
+/// unknown-sub-rule, disabled-group, unknown-type or
+/// malformed. Reported through SetupResult so the model layer
+/// can surface it; the rule stays stored and editable.
+class UserRuleNotApplied {
+  const UserRuleNotApplied({required this.rule, required this.reason});
+
+  factory UserRuleNotApplied.fromJson(Map<String, Object?> json) =>
+      UserRuleNotApplied(
+        rule: json['rule']?.toString() ?? '',
+        reason: json['reason']?.toString() ?? '',
+      );
+
+  final String rule;
+  final String reason;
+
+  Map<String, Object?> toJson() => {'rule': rule, 'reason': reason};
+
+  static List<UserRuleNotApplied> listFromJson(Object? raw) => [
+    if (raw is List)
+      for (final item in raw)
+        if (item is Map)
+          UserRuleNotApplied.fromJson(Map<String, Object?>.from(item)),
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      other is UserRuleNotApplied &&
+      other.rule == rule &&
+      other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(rule, reason);
+
+  @override
+  String toString() => 'UserRuleNotApplied($rule, $reason)';
 }
 
 /// Every Mihomo rule type the editor offers, grouped for the
@@ -298,6 +469,40 @@ const autonomousBuiltinTargets = <String>[
   'REJECT-DROP',
   'PASS',
 ];
+
+/// Target suggestions for the rule editor: the built-ins plus
+/// the proxy groups that really exist in this profile, GLOBAL
+/// last. Group names are shown exactly as the subscription
+/// names them — no group name is ever invented here, so a
+/// non-Chinese UI never sees a Chinese default group that the
+/// profile does not have (and vice versa).
+List<String> autonomousTargetOptions(List<String> groupNames) {
+  final seen = <String>{};
+  return [
+    for (final name in [
+      ...autonomousBuiltinTargets,
+      for (final group in groupNames)
+        if (group != 'GLOBAL') group,
+      if (groupNames.contains('GLOBAL')) 'GLOBAL',
+    ])
+      if (name.trim().isNotEmpty && seen.add(name)) name,
+  ];
+}
+
+/// Default target for a brand-new rule, derived from the
+/// profile's actual groups: its main proxy group when one is
+/// recognisable, else the first non-GLOBAL group, else DIRECT.
+/// GLOBAL is selectable but never the default, and a group
+/// name is only returned when the profile really has it.
+String autonomousDefaultTarget(List<String> groupNames) {
+  for (final preferred in const ['默认代理', '手动选择', 'Proxy', 'PROXY']) {
+    if (groupNames.contains(preferred)) return preferred;
+  }
+  for (final name in groupNames) {
+    if (name != 'GLOBAL' && name.trim().isNotEmpty) return name;
+  }
+  return 'DIRECT';
+}
 
 /// Validate one rule; returns a problem key or null when the
 /// rule is usable. Keys are stable strings the UI localizes.
@@ -420,11 +625,26 @@ AutonomousRule? parseAutonomousRuleLine(String raw, {required String id}) {
 
 /// Import rules from pasted text: one Mihomo line per row,
 /// YAML list items, or this app's JSON export. Returns the
-/// parsed rules and the lines that could not be read.
-({List<AutonomousRule> rules, List<String> rejected}) importAutonomousRules(
-  String text, {
-  required String Function() newId,
-}) {
+/// parsed rules and the lines that could not be read. A JSON
+/// export also carries its mode / baseMode / leakReminder so
+/// the import round-trips the whole layer; plain lines carry
+/// none of them (null), and the caller keeps its current
+/// mode instead of being force-flipped to custom.
+({
+  List<AutonomousRule> rules,
+  List<String> rejected,
+  AutonomousRoutingMode? mode,
+  AutonomousRoutingMode? baseMode,
+  bool? leakReminder,
+})
+importAutonomousRules(String text, {required String Function() newId}) {
+  AutonomousRoutingMode? modeNamed(Object? value) {
+    for (final mode in AutonomousRoutingMode.values) {
+      if (mode.name == value) return mode;
+    }
+    return null;
+  }
+
   final trimmed = text.trim();
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     try {
@@ -456,7 +676,15 @@ AutonomousRule? parseAutonomousRuleLine(String raw, {required String id}) {
             }
           }
         }
-        return (rules: rules, rejected: rejected);
+        return (
+          rules: rules,
+          rejected: rejected,
+          mode: decoded is Map ? modeNamed(decoded['mode']) : null,
+          baseMode: decoded is Map ? modeNamed(decoded['baseMode']) : null,
+          leakReminder: decoded is Map && decoded['leakReminder'] is bool
+              ? decoded['leakReminder'] as bool
+              : null,
+        );
       }
     } catch (_) {
       // Fall through to line parsing.
@@ -474,10 +702,17 @@ AutonomousRule? parseAutonomousRuleLine(String raw, {required String id}) {
       rejected.add(line);
     }
   }
-  return (rules: rules, rejected: rejected);
+  return (
+    rules: rules,
+    rejected: rejected,
+    mode: null,
+    baseMode: null,
+    leakReminder: null,
+  );
 }
 
-/// Export as JSON (round-trips through import) .
+/// Export as JSON (round-trips through import, mode /
+/// baseMode / leakReminder included).
 String exportAutonomousRulesJson(AutonomousRouting routing) {
   return const JsonEncoder.withIndent('  ').convert({
     'app': 'AngelaMihomo',
@@ -485,6 +720,7 @@ String exportAutonomousRulesJson(AutonomousRouting routing) {
     'version': 1,
     'mode': routing.mode.name,
     'baseMode': routing.baseMode.name,
+    'leakReminder': routing.leakReminder,
     'rules': [for (final rule in routing.rules) rule.toJson()],
   });
 }
@@ -659,11 +895,18 @@ BigInt? _ipToBigInt(String ip) {
 }
 
 /// Preview classification for switching a profile to managed
-/// routing, computed from its current rule lines. Three
-/// buckets, exactly as shown before the user confirms:
-/// willAdjust (foreign traffic that would go direct),
-/// uncertain (cannot verify locally; left alone unless the
-/// user picks it), untouched (China/private/manual choice).
+/// routing, computed from its current rule lines. The buckets
+/// mirror what the core patch actually does in managed mode
+/// (retargetDirectRules + the MATCH tail guard): a rule whose
+/// target can only land direct is retargeted unless it is a
+/// China/private/intranet exception, whatever its type — a
+/// .com domain, a process name or a port going DIRECT is
+/// adjusted, not left alone. Only what cannot be decided
+/// from the rule lines alone is uncertain: a named group or
+/// node target (direct-only groups are retargeted, mixed and
+/// proxy groups keep the manual choice), a RULE-SET whose
+/// seeded source is not visible here, and sub-rule contents.
+/// Uncertain therefore never promises "left alone".
 class ManagedPreview {
   const ManagedPreview({
     required this.willAdjust,
@@ -685,55 +928,57 @@ ManagedPreview previewManagedRouting(List<String> ruleLines) {
     if (line.isEmpty) continue;
     final rule = parseAutonomousRuleLine(line, id: 'preview');
     if (rule == null) {
+      // A line this parser cannot read may still be retargeted
+      // by the core when it lands direct; never promise it is
+      // left alone.
       uncertain.add(line);
       continue;
     }
-    final target = rule.target.trim().toUpperCase();
-    if (target != 'DIRECT' && target != 'COMPATIBLE') {
-      // Proxy groups keep the user's manual choice, including
-      // a DIRECT member they can pick themselves.
-      untouched.add(line);
+    final target = rule.target.trim();
+    if (rule.type == 'MATCH') {
+      // The tail guard rewrites a MATCH that does not land on
+      // a proxy choice; a named target may or may not carry
+      // one, which the rule lines alone cannot say.
+      if (const {
+        'DIRECT',
+        'COMPATIBLE',
+        'REJECT',
+        'REJECT-DROP',
+        'PASS',
+        '',
+      }.contains(target)) {
+        willAdjust.add(line);
+      } else {
+        uncertain.add(line);
+      }
       continue;
     }
-    final type = rule.type.toUpperCase();
-    final value = rule.value.trim().toLowerCase();
-    final chinaish =
-        (type == 'GEOIP' && (value == 'cn' || value == 'private')) ||
-        (type == 'GEOSITE' &&
-            (value == 'cn' ||
-                value == 'geolocation-cn' ||
-                value == 'private' ||
-                value.endsWith('@cn'))) ||
-        ((type == 'DOMAIN' || type == 'DOMAIN-SUFFIX') &&
-            (value.endsWith('.cn') || value == 'cn')) ||
-        ((type == 'IP-CIDR' || type == 'IP-CIDR6') &&
-            _isPrivateCidr(rule.value.trim()));
-    if (chinaish) {
-      untouched.add(line);
-      continue;
-    }
-    final verifiableForeign =
-        (type == 'GEOIP' && value != 'cn') ||
-        (type == 'GEOSITE' &&
-            (value.startsWith('geolocation-!cn') ||
-                const {
-                  'google',
-                  'youtube',
-                  'github',
-                  'telegram',
-                  'twitter',
-                  'facebook',
-                  'netflix',
-                  'openai',
-                }.contains(value))) ||
-        type == 'MATCH';
-    if (verifiableForeign) {
-      willAdjust.add(line);
-    } else {
-      // Third-party sets, .com domains, process names, ports:
-      // ownership cannot be verified locally, so the preview
-      // says so instead of accusing the subscription.
+    if (rule.type == 'SUB-RULE') {
+      // The set's own rules are retargeted inside the set;
+      // their contents are not in these lines.
       uncertain.add(line);
+      continue;
+    }
+    switch (target) {
+      case 'REJECT':
+      case 'REJECT-DROP':
+      case 'PASS':
+        untouched.add(line);
+      case 'DIRECT':
+      case 'COMPATIBLE':
+        switch (_directExceptionVerdict(rule.type, rule.value.trim())) {
+          case true:
+            untouched.add(line);
+          case false:
+            willAdjust.add(line);
+          case null:
+            uncertain.add(line);
+        }
+      default:
+        // Named group/node: retargeted only when it can land
+        // nowhere but direct (or is disabled); a mixed group
+        // keeps the user's manual DIRECT choice.
+        uncertain.add(line);
     }
   }
   return ManagedPreview(
@@ -743,22 +988,236 @@ ManagedPreview previewManagedRouting(List<String> ruleLines) {
   );
 }
 
-bool _isPrivateCidr(String cidr) {
-  const privateRanges = [
-    '10.0.0.0/8',
-    '172.16.0.0/12',
-    '192.168.0.0/16',
-    '127.0.0.0/8',
-    '169.254.0.0/16',
-    '100.64.0.0/10',
-    '::1/128',
-    'fc00::/7',
-    'fe80::/10',
-  ];
+/// Mirror of the core's isDirectExceptionRule: true for a
+/// China/private/intranet exception, false for anything else,
+/// null when the verdict rests on a rule set's seeded source,
+/// which rule lines alone do not show.
+bool? _directExceptionVerdict(String type, String value) {
+  final lower = value.toLowerCase();
+  switch (type.toUpperCase()) {
+    case 'GEOIP':
+      return lower == 'cn' || lower == 'private';
+    case 'GEOSITE':
+      return lower == 'cn' ||
+          lower == 'geolocation-cn' ||
+          lower == 'private' ||
+          lower == 'bilibili' ||
+          lower.endsWith('@cn');
+    case 'RULE-SET':
+      return null;
+    case 'IP-CIDR':
+    case 'IP-CIDR6':
+    case 'IP-SUFFIX':
+      return _chinaDnsCidrs.contains(lower) ||
+          _cidrContainedInAny(value, _privateCidrRanges) ||
+          _cidrContainedInAny(value, _intranetCidrRanges);
+    case 'DOMAIN':
+    case 'DOMAIN-SUFFIX':
+      if (lower == 'cn' ||
+          lower.endsWith('.cn') ||
+          lower == 'local' ||
+          lower == 'lan' ||
+          lower == 'home.arpa' ||
+          lower.endsWith('.lan') ||
+          lower.endsWith('.local') ||
+          lower.endsWith('.home.arpa') ||
+          lower == 'ts.net' ||
+          lower.endsWith('.ts.net')) {
+        return true;
+      }
+      return const [
+        'alidns.com',
+        'doh.pub',
+        'dot.pub',
+        'onedns.net',
+      ].any((domain) => lower == domain || lower.endsWith('.$domain'));
+    case 'AND':
+      final conjuncts = _logicTerms(value);
+      if (conjuncts == null) return false;
+      if (_isNarrowTailscaleUnderlay(conjuncts)) return true;
+      var unknown = false;
+      for (final term in conjuncts) {
+        final verdict = _directExceptionVerdict(term.$1, term.$2);
+        if (verdict == true) return true;
+        if (verdict == null) unknown = true;
+      }
+      return unknown ? null : false;
+    case 'OR':
+      final branches = _logicTerms(value);
+      if (branches == null || branches.isEmpty) return false;
+      var unknown = false;
+      for (final term in branches) {
+        final verdict = _directExceptionVerdict(term.$1, term.$2);
+        if (verdict == false) return false;
+        if (verdict == null) unknown = true;
+      }
+      return unknown ? null : true;
+    default:
+      return false;
+  }
+}
+
+const _tailscaleProcessNames = {
+  'tailscaled',
+  'tailscaled.exe',
+  'tailscale-ipn',
+  'tailscale-ipn.exe',
+  'tailscale',
+  'tailscale.exe',
+  'com.tailscale.ipn',
+};
+
+bool _isNarrowTailscaleUnderlay(List<(String, String)> conjuncts) {
+  var process = false;
+  var destination = false;
+  for (final term in conjuncts) {
+    final value = term.$2.toLowerCase();
+    switch (term.$1.toUpperCase()) {
+      case 'PROCESS-NAME':
+        if (_tailscaleProcessNames.contains(value)) process = true;
+      case 'DOMAIN-SUFFIX':
+        if (value == 'tailscale.com' || value == 'ts.net') {
+          destination = true;
+        }
+      case 'DST-PORT':
+        if (value == '41641' || value == '3478') destination = true;
+    }
+  }
+  return process && destination;
+}
+
+/// Top-level terms of an AND/OR body — ((term),(term)) — as
+/// (type, value) pairs, mirroring the core's logicConjuncts.
+/// A malformed body yields null so the classifier stays
+/// conservative.
+List<(String, String)>? _logicTerms(String value) {
+  final inner = _unwrapLogicParens(value.trim());
+  if (inner == null) return null;
+  final terms = <(String, String)>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < inner.length; i++) {
+    final ch = inner[i];
+    if (ch == '(') depth++;
+    if (ch == ')') {
+      depth--;
+      if (depth < 0) return null;
+    }
+    if (ch == ',' && depth == 0) {
+      final term = _logicTerm(inner.substring(start, i));
+      if (term == null) return null;
+      terms.add(term);
+      start = i + 1;
+    }
+  }
+  if (depth != 0) return null;
+  final term = _logicTerm(inner.substring(start));
+  if (term == null) return null;
+  return [...terms, term];
+}
+
+String? _unwrapLogicParens(String s) {
+  if (s.length < 2 || s[0] != '(' || s[s.length - 1] != ')') return null;
+  var depth = 0;
+  for (var i = 0; i < s.length; i++) {
+    if (s[i] == '(') depth++;
+    if (s[i] == ')') {
+      depth--;
+      if (depth == 0 && i != s.length - 1) return null;
+    }
+  }
+  if (depth != 0) return null;
+  return s.substring(1, s.length - 1);
+}
+
+(String, String)? _logicTerm(String s) {
+  final inner = _unwrapLogicParens(s.trim());
+  if (inner == null) return null;
+  final text = inner.trim();
+  final firstComma = text.indexOf(',');
+  if (firstComma < 0) return text.isEmpty ? null : (text, '');
+  final type = text.substring(0, firstComma).trim();
+  var rest = text.substring(firstComma + 1).trim();
+  if (!const {'AND', 'OR', 'NOT', 'SUB-RULE'}.contains(type.toUpperCase())) {
+    for (final opt in const [',no-resolve', ',src']) {
+      while (rest.toLowerCase().endsWith(opt)) {
+        rest = rest.substring(0, rest.length - opt.length).trim();
+      }
+    }
+  }
+  return (type, rest);
+}
+
+const _privateCidrRanges = [
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  '127.0.0.0/8',
+  '169.254.0.0/16',
+  '::1/128',
+  'fc00::/7',
+  'fe80::/10',
+  'ff02::/16',
+];
+
+const _intranetCidrRanges = ['100.64.0.0/10', 'fd7a:115c:a1e0::/48'];
+
+/// Exact China public-DNS host routes the core exempts.
+const _chinaDnsCidrs = {
+  '223.5.5.5/32',
+  '223.6.6.6/32',
+  '119.29.29.29/32',
+  '1.12.12.12/32',
+  '120.53.53.53/32',
+  '180.76.76.76/32',
+  '114.114.114.114/32',
+  '114.114.115.115/32',
+  '114.114.114.119/32',
+  '114.114.115.119/32',
+  '114.114.114.110/32',
+  '114.114.115.110/32',
+  '180.184.1.1/32',
+  '180.184.2.2/32',
+  '101.226.4.6/32',
+  '218.30.118.6/32',
+  '123.125.81.6/32',
+  '140.207.198.6/32',
+  '1.2.4.8/32',
+  '210.2.4.8/32',
+  '52.80.66.66/32',
+  '117.50.22.22/32',
+  '117.50.10.10/32',
+  '52.80.52.52/32',
+  '117.50.60.30/32',
+  '52.80.60.30/32',
+  '2400:3200::1/128',
+  '2400:3200:baba::1/128',
+  '2402:4e00::/128',
+  '2402:4e00:1::/128',
+  '2400:da00::6666/128',
+  '2400:7fc0:849e:200::4/128',
+  '2404:c2c0:85d8:901::4/128',
+  '2400:7fc0:849e:200::8/128',
+  '2404:c2c0:85d8:901::8/128',
+};
+
+/// Whether [cidr]'s whole range lies inside one of [ranges]
+/// (containment, not mere overlap: 10.0.0.0/7 covers public
+/// space and is not a private exception).
+bool _cidrContainedInAny(String cidr, List<String> ranges) {
   final slash = cidr.lastIndexOf('/');
-  if (slash < 0) return false;
-  final addr = cidr.substring(0, slash);
-  return privateRanges.any((range) => _ipInCidr(addr, range) == true);
+  final addr = slash < 0 ? cidr.trim() : cidr.substring(0, slash).trim();
+  final prefix = slash < 0
+      ? null
+      : int.tryParse(cidr.substring(slash + 1).trim());
+  if (slash >= 0 && prefix == null) return false;
+  for (final range in ranges) {
+    final rangeSlash = range.lastIndexOf('/');
+    final rangePrefix = int.parse(range.substring(rangeSlash + 1));
+    if (prefix != null && prefix < rangePrefix) continue;
+    if (_ipInCidr(addr, range) == true) return true;
+  }
+  return false;
 }
 
 /// Neutral leak check for the reminder: foreign-looking

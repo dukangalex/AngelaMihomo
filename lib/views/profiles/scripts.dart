@@ -532,11 +532,18 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         final scripts = ref.watch(
           scriptStateProvider.select((state) => state.scripts),
         );
-        final managedInUse = ref.watch(
-          currentProfileProvider.select(
-            (profile) => profile?.isManaged ?? false,
-          ),
-        );
+        // Managed-ness is the autonomous-routing authority
+        // resolved against the global default, not the legacy
+        // flag alone: a profile managed through the global
+        // default or an explicit custom-on-managed choice is
+        // in use here too.
+        final globalRouting = ref.watch(autonomousRoutingSettingProvider);
+        final managedInUse =
+            ref
+                .watch(currentProfileProvider)
+                ?.effectiveRouting(globalRouting)
+                .isManaged ??
+            false;
         final inUseId = ref.watch(
           currentProfileScriptProvider.select((script) => script?.id),
         );
@@ -544,8 +551,9 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
           builder: (_, rise) => CommonScrollBar(
             controller: null,
             child: ListView.separated(
-              padding: const EdgeInsets.all(16)
-                  .copyWith(top: 16 + rise, bottom: 16 + 64),
+              padding: const EdgeInsets.all(
+                16,
+              ).copyWith(top: 16 + rise, bottom: 16 + 64),
               itemCount: scripts.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
@@ -947,11 +955,20 @@ class _ScriptSettingsSheet extends ConsumerWidget {
 
   const _ScriptSettingsSheet({required this.type});
 
-  String _valueOf(Profile profile, ScriptProps props) {
-    // T406: bundles are isManaged too, but they choose a custom
-    // script like any other profile; only profiles run by the
-    // managed script itself are pinned to it.
-    if (profile.runsManagedScript) return managedScriptId;
+  String _valueOf(
+    Profile profile,
+    ScriptProps props,
+    AutonomousRouting global,
+  ) {
+    // T406: bundles choose a custom script like any other
+    // profile; their managed routing is baked in. Every other
+    // profile shows the managed script exactly when the
+    // autonomous-routing authority (explicit choice, legacy
+    // binding or global default) makes it managed — the same
+    // verdict the runtime uses.
+    if (profile.bundle == null && profile.effectiveRouting(global).isManaged) {
+      return managedScriptId;
+    }
     return props.findScript(profile.scriptId)?.id ?? _noScript;
   }
 
@@ -963,11 +980,16 @@ class _ScriptSettingsSheet extends ConsumerWidget {
 
   void _handleChanged(WidgetRef ref, Profile profile, String? value) {
     if (value == null) return;
+    final global = ref.read(autonomousRoutingSettingProvider);
     ref
         .read(profilesProvider.notifier)
         .updateProfile(
           profile.id,
-          (p) => profileWithScriptChoice(p, value == _noScript ? null : value),
+          (p) => profileWithScriptChoice(
+            p,
+            value == _noScript ? null : value,
+            global: global,
+          ),
         );
   }
 
@@ -975,6 +997,7 @@ class _ScriptSettingsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profiles = ref.watch(profilesProvider);
     final props = ref.watch(scriptStateProvider);
+    final globalRouting = ref.watch(autonomousRoutingSettingProvider);
     final options = [
       managedScriptId,
       for (final script in props.scripts) script.id,
@@ -1016,7 +1039,7 @@ class _ScriptSettingsSheet extends ConsumerWidget {
                       itemBuilder: (_, index) {
                         final profile = profiles[index];
                         final label = profile.label ?? profile.id;
-                        final value = _valueOf(profile, props);
+                        final value = _valueOf(profile, props, globalRouting);
                         // Subtitle wraps whole (combined31
                         // a11y): no line cap that could clip
                         // a long translated option name.

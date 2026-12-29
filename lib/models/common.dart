@@ -132,7 +132,12 @@ final _logModuleRegExp = RegExp(
 ///
 /// Masked: subscription URLs (only scheme + authority survive; userinfo,
 /// path and query are dropped, since tokens live there), proxy share links
-/// (the whole payload is a credential), UUIDs, well-known secret
+/// (the whole payload is a credential), user-rule operands naming a
+/// domain or process (`DOMAIN-SUFFIX,***,DIRECT`,
+/// `(PROCESS-NAME,***)`, bracketed setup-failure rule lines whole —
+/// autonomous-routing rules are the user's own routing intent and
+/// never ride a log, event line or toast detail in plaintext),
+/// UUIDs, well-known secret
 /// key/value pairs (token / password / secret / auth / auth-key / uuid /
 /// psk / userkey / private-key / short-id / cookie / url= ..., including
 /// compound `*-key` / `*-secret` / `*-password` / `*-token` names),
@@ -165,6 +170,19 @@ String redactSensitiveText(String input) {
   text = text.replaceAllMapped(
     _digestUriFieldRegExp,
     (m) => '${m[1]}${m[2]}***',
+  );
+  // User-rule lines first, while their shape is intact: the
+  // bracketed whole line a setup failure quotes
+  // (`rules[3] [DOMAIN-SUFFIX,host,Group] error: proxy
+  // [Group] not found`), then bare/nested operands.
+  text = text.replaceAllMapped(
+    _bracketedRuleLineRegExp,
+    (m) => '[${m[1]},***]',
+  );
+  text = text.replaceAllMapped(_ruleOperandRegExp, (m) => '${m[1]},***');
+  text = text.replaceAllMapped(
+    _ruleTargetNotFoundRegExp,
+    (m) => '${m[1]}[***] not found',
   );
   text = text.replaceAll(_ageSecretKeyRegExp, 'AGE-SECRET-KEY-***');
   text = text.replaceAllMapped(_proxyShareLinkRegExp, (m) => '${m[1]}://***');
@@ -745,6 +763,38 @@ const _logExportPreservedExtensions = {
   'mp3',
   'mp4',
 };
+
+/// Rule types whose operand is a user-chosen domain or
+/// process name (autonomous-routing rules, override rules,
+/// classical provider payloads). GEOIP/GEOSITE/RULE-SET
+/// operands are public set names and stay diagnosable.
+const _userRuleOperandTypes =
+    'DOMAIN(?:-SUFFIX|-KEYWORD|-REGEX|-WILDCARD)?'
+    '|PROCESS-(?:NAME|PATH)(?:-REGEX)?';
+
+/// A whole rule line quoted in brackets by a setup/parse
+/// failure: `[DOMAIN-SUFFIX,host,Group]`, `[AND,((...)),DIRECT]`.
+/// Masked whole so regex operands containing commas and the
+/// target group/node name cannot leak a fragment.
+final _bracketedRuleLineRegExp = RegExp(
+  '\\[(?:($_userRuleOperandTypes|AND|OR|NOT),[^\\]\\n]*)\\]',
+  caseSensitive: false,
+);
+
+/// A bare or nested rule operand: `DOMAIN-SUFFIX,host,DIRECT`,
+/// `(PROCESS-NAME,app.exe)`. The operand ends at the next
+/// comma, closing paren/bracket or whitespace.
+final _ruleOperandRegExp = RegExp(
+  '\\b($_userRuleOperandTypes),[^\\s,\\)\\]"\']+',
+  caseSensitive: false,
+);
+
+/// The target a setup failure names after the rule line:
+/// `proxy [Group] not found` (also sub-rule / rule set).
+final _ruleTargetNotFoundRegExp = RegExp(
+  r'\b(proxy |sub-rule |rule set )\[[^\]\n]*\] not found',
+  caseSensitive: false,
+);
 
 final _proxyShareLinkRegExp = RegExp(
   r'(vmess|vless|ss|ssr|trojan|hysteria2|hysteria|hy2|tuic|wireguard|snell|anytls|socks|socks5|shadowtls|mieru|naive|clash|sing-box|openvpn|ssh)://[^\s"<>\]\)\}]+',

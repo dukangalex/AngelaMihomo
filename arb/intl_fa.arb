@@ -487,8 +487,7 @@
   "currentNodeUnavailable": "گره فعلی در دسترس نیست",
   "currentNodeUnknown": "وضعیت گره نامشخص است",
   "groupNodeCount": "{count} گره",
-  "currentRulesManaged": "قوانین فعلی: حالت مدیریت‌شده",
-  "currentRulesAutonomous": "قوانین فعلی: مسیریابی مستقل",
+  "directRulesRetargeted": "مسیریابی حالت مدیریت‌شده اعمال شده است: {count} قانون از طریق پروکسی می‌رود؛ ترافیک چین همچنان مستقیم است",
   "addProfile": "افزودن پروفایل",
   "customUrl": "آدرس URL سفارشی",
   "sync": "همگام‌سازی",
@@ -2432,33 +2431,35 @@
   "storageAuditFailed": "اندازه‌گیری ناموفق بود. دوباره تلاش کنید.",
   "storageEmpty": "هنوز استفاده قابل اندازه‌گیری از ذخیره‌سازی وجود ندارد",
   "storageTotal": "مجموع",
-  "autonomousRouting": "Autonomous routing",
-  "autonomousRoutingDesc": "Your subscription, your call. Original mode changes nothing; managed and custom are your deliberate choices.",
-  "autonomousGlobal": "Global default",
-  "autonomousGlobalDesc": "Applies to every profile without its own choice",
-  "autonomousPerProfile": "This profile",
-  "autonomousFollowGlobal": "Follow global",
-  "autonomousOriginal": "Use as authored",
-  "autonomousOriginalDesc": "Run the subscription exactly as written; no routing is rewritten",
-  "autonomousManagedDesc": "China direct, everything else proxy; preview before enabling",
-  "autonomousCustom": "Custom routing",
-  "autonomousCustomDesc": "Your rules first, the rest follows the base mode",
-  "autonomousBaseMode": "Base mode",
-  "autonomousPriority": "Priority: your rules > chosen mode > fallback",
-  "autonomousCurrentEffective": "Currently effective",
-  "autonomousFromGlobal": "From the global default",
-  "autonomousAddRule": "Add rule",
-  "autonomousEditRule": "Edit rule",
-  "autonomousRuleType": "Type",
-  "autonomousRuleValue": "Match value",
-  "autonomousRuleTarget": "Goes to",
-  "autonomousRuleOptions": "Options (e.g. no-resolve)",
-  "autonomousRuleNote": "Note",
-  "autonomousImport": "Import rules",
-  "autonomousImportHint": "Paste rule lines, a YAML list, or exported JSON",
-  "autonomousExport": "Export rules",
-  "autonomousExported": "Copied to clipboard",
-  "autonomousImported": "Imported {count} rules, {rejected} not recognised",
+  "autonomousRouting": "مسیریابی خودمختار",
+  "autonomousRoutingDesc": "اشتراک تو، تصمیم تو. حالت اصلی چیزی را تغییر نمی‌دهد؛ مدیریت‌شده و سفارشی انتخاب آگاهانه تو هستند.",
+  "autonomousGlobal": "پیش‌فرض سراسری",
+  "autonomousGlobalDesc": "برای هر پروفایلی که انتخاب خودش را ندارد اعمال می‌شود",
+  "autonomousPerProfile": "این پروفایل",
+  "autonomousFollowGlobal": "پیروی از سراسری",
+  "autonomousOriginal": "همان‌طور که نوشته شده",
+  "autonomousOriginalDesc": "اشتراک را دقیقاً همان‌طور که نوشته شده اجرا کن؛ هیچ مسیریابی بازنویسی نمی‌شود",
+  "autonomousManagedDesc": "چین مستقیم، بقیه از پروکسی؛ پیش از فعال‌سازی پیش‌نمایش ببین",
+  "autonomousCustom": "مسیریابی سفارشی",
+  "autonomousCustomDesc": "قوانین تو اول، بقیه طبق حالت پایه",
+  "autonomousBaseMode": "حالت پایه",
+  "autonomousPriority": "اولویت: قوانین تو > حالت انتخاب‌شده > جایگزین",
+  "autonomousCurrentEffective": "اکنون مؤثر",
+  "autonomousFromGlobal": "از پیش‌فرض سراسری",
+  "autonomousAddRule": "افزودن قانون",
+  "autonomousEditRule": "ویرایش قانون",
+  "autonomousRuleType": "نوع",
+  "autonomousRuleValue": "مقدار تطابق",
+  "autonomousRuleTarget": "به کجا می‌رود",
+  "autonomousRuleOptions": "گزینه‌ها (مثلاً no-resolve)",
+  "autonomousRuleNote": "یادداشت",
+  "autonomousImport": "وارد کردن قوانین",
+  "autonomousImportHint": "خطوط قانون، فهرست YAML یا JSON صادرشده را بچسبان",
+  "autonomousExport": "صادر کردن قوانین",
+  "autonomousExported": "در کلیپ‌بورد کپی شد",
+  "autonomousRulesNotApplied": "{count} قانون مسیریابی شما اعمال نشد (مقصد یا مجموعه قانون ناموجود)",
+  "@autonomousRulesNotApplied": {"placeholders": {"count": {"type": "int"}}},
+  "autonomousImported": "{count} قانون وارد شد، {rejected} شناخته نشد",
   "@autonomousImported": {
     "placeholders": {
       "count": {
@@ -2469,9 +2470,9 @@
       }
     }
   },
-  "autonomousProbe": "Test a match",
-  "autonomousProbeHint": "Enter a domain, IP, process or port",
-  "autonomousProbeMatched": "Matches your rule: {rule} -> {target}",
+  "autonomousProbe": "آزمودن تطابق",
+  "autonomousProbeHint": "دامنه، IP، پردازش یا پورت وارد کن",
+  "autonomousProbeMatched": "با قانون تو تطابق دارد: {rule} -> {target}",
   "@autonomousProbeMatched": {
     "placeholders": {
       "rule": {
@@ -2482,8 +2483,8 @@
       }
     }
   },
-  "autonomousProbeNoMatch": "No user rule matches; the chosen mode and subscription decide",
-  "autonomousProbeUndecidable": "{count} more rules need kernel data (GEOIP/rule sets); not guessed here",
+  "autonomousProbeNoMatch": "هیچ قانون کاربری تطابق ندارد؛ حالت انتخاب‌شده و اشتراک تصمیم می‌گیرند",
+  "autonomousProbeUndecidable": "{count} قانون دیگر به داده هسته نیاز دارد (GEOIP/مجموعه قوانین)؛ اینجا حدس زده نمی‌شود",
   "@autonomousProbeUndecidable": {
     "placeholders": {
       "count": {
@@ -2491,9 +2492,9 @@
       }
     }
   },
-  "autonomousLeakReminder": "Direct-traffic reminder",
-  "autonomousLeakReminderDesc": "Only remind when foreign traffic may go direct; never auto-fix",
-  "autonomousLeakFound": "Reminder: {count} rules may send foreign traffic direct. What to do is your call.",
+  "autonomousLeakReminder": "یادآوری ترافیک مستقیم",
+  "autonomousLeakReminderDesc": "فقط وقتی ترافیک خارجی ممکن است مستقیم برود یادآوری کن؛ هرگز خودکار اصلاح نکن",
+  "autonomousLeakFound": "یادآوری: {count} قانون ممکن است ترافیک خارجی را مستقیم بفرستد. تصمیم با توست.",
   "@autonomousLeakFound": {
     "placeholders": {
       "count": {
@@ -2501,18 +2502,80 @@
       }
     }
   },
-  "autonomousHistory": "Change history",
-  "autonomousUndo": "Undo to before this",
-  "autonomousRestoreOriginal": "Restore original",
-  "autonomousPreviewTitle": "Preview before managed routing",
-  "autonomousPreviewAdjust": "Will adjust (foreign direct -> proxy)",
-  "autonomousPreviewUncertain": "Cannot verify (left alone)",
-  "autonomousPreviewUntouched": "Untouched (China direct, manual choices, nodes)",
-  "autonomousPreviewConfirm": "Enable managed routing",
-  "autonomousBundleLocked": "A bundle's managed routing is baked in; you can still layer custom rules on top",
-  "autonomousNoRules": "No rules of yours yet",
-  "autonomousRuleInvalid": "The rule is incomplete or malformed",
-  "autonomousDuplicateRule": "An identical rule already exists",
-  "autonomousMoveUp": "Move up",
-  "autonomousMoveDown": "Move down"
+  "autonomousHistory": "تاریخچه تغییرات",
+  "autonomousUndo": "برگرداندن به پیش از این",
+  "autonomousRestoreOriginal": "بازگرداندن به اصلی",
+  "autonomousPreviewTitle": "پیش‌نمایش پیش از مسیریابی مدیریت‌شده",
+  "autonomousPreviewAdjust": "تنظیم می‌شود (مستقیم خارجی -> پروکسی)",
+  "autonomousPreviewUncertain": "اینجا قابل بررسی نیست (ممکن است همچنان تنظیم شود)",
+  "autonomousPreviewUntouched": "دست‌نخورده (چین مستقیم، انتخاب‌های دستی، گره‌ها)",
+  "autonomousPreviewConfirm": "فعال کردن مسیریابی مدیریت‌شده",
+  "autonomousBundleLocked": "مسیریابی مدیریت‌شده یک بسته در آن پخته شده است؛ هنوز می‌توانی قوانین سفارشی روی آن بگذاری",
+  "autonomousNoRules": "هنوز قانونی از تو نیست",
+  "autonomousRuleInvalid": "قانون ناقص یا بدشکل است",
+  "autonomousDuplicateRule": "قانون یکسانی از پیش هست",
+  "autonomousMoveUp": "انتقال به بالا",
+  "autonomousMoveDown": "انتقال به پایین",
+  "autonomousFollowGlobalDesc": "از پیش‌فرض سراسری استفاده کن (اکنون: {mode})",
+  "@autonomousFollowGlobalDesc": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "autonomousSearchDesc": "مسیریابی مدیریت‌شده، قوانین سفارشی یا اشتراک اصلی — انتخاب با توست",
+  "autonomousModeSection": "حالت مسیریابی",
+  "autonomousRulesDormant": "این قوانین خوابیده‌اند: فقط در حالت سفارشی اجرا می‌شوند. چیزی حذف نمی‌شود.",
+  "autonomousActivateCustom": "رفتن به حالت سفارشی",
+  "autonomousInheritedRules": "به‌ارث‌رسیده از سراسری (فقط خواندنی)",
+  "autonomousInheritedRulesDesc": "در حالت سفارشی، قوانین سراسری پس از قوانین این پروفایل اجرا می‌شوند. آن‌ها را در صفحه سراسری ویرایش کن.",
+  "autonomousRestoreOriginalDesc": "حالت به «همان‌طور که نوشته شده» برمی‌گردد و {count} قانون تو در اینجا پاک می‌شود. می‌توانی از تاریخچه تغییرات برگردانی.",
+  "@autonomousRestoreOriginalDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportPreviewTitle": "پیش‌نمایش ورود",
+  "autonomousImportWillAdd": "افزوده می‌شود ({count})",
+  "@autonomousImportWillAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportDuplicates": "تکراری، رد می‌شود ({count})",
+  "@autonomousImportDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportRejected": "شناخته نشد، رد می‌شود ({count})",
+  "@autonomousImportRejected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportConfirm": "همین قوانین را وارد کن",
+  "autonomousProbeUndecidedLayer": "در این لایه تعیین نمی‌شود (به داده هسته نیاز دارد):",
+  "autonomousProbeLayerNote": "اینجا فقط لایه قوانین تو سنجیده می‌شود؛ لایه مدیریت‌شده و اشتراک تعیین نمی‌شوند.",
+  "autonomousNoGroupsHint": "هنوز گروه پروکسی در این پروفایل پیدا نشد؛ DIRECT و REJECT همچنان کار می‌کنند.",
+  "autonomousGuideTitle": "راهنمای مسیریابی خودمختار",
+  "autonomousGuideModesTitle": "حالت‌ها: اصلی، مدیریت‌شده، سفارشی",
+  "autonomousGuidePriorityTitle": "اولویت و ارث‌بری",
+  "autonomousGuideRulesTitle": "قوانین و مقصدهای تو",
+  "autonomousGuideManagedTitle": "پیش‌نمایش مدیریت‌شده",
+  "autonomousGuideToolsTitle": "ورود، آزمودن، تاریخچه، بازگرداندن",
+  "autonomousGuideModesBody": "What: Original runs the subscription exactly as written. Managed sends China direct and everything else via proxy, and only after you preview and confirm. Custom puts your rules first, with original or managed underneath.\nDefault: original — nothing is rewritten until you choose.\nHow: pick a mode on this page; a profile can follow the global default or keep its own choice.\nEffect: the choice is a layer you own; the subscription file itself is never edited.\nTrouble: if traffic looks wrong, check the currently effective mode at the top of the page first.",
+  "autonomousGuidePriorityBody": "What: your rules win first (this profile's, then the global ones), then the chosen mode, then the subscription fallback.\nDefault: a profile follows the global default until you set its own mode.\nHow: global rules are edited on the global page; on a profile page they show read-only.\nEffect: rules only run in Custom mode — in other modes they stay dormant, never deleted.\nTrouble: a rule that seems ignored is usually dormant; check the effective mode.",
+  "autonomousGuideRulesBody": "What: each rule matches something (domain, IP, process, port) and sends it to a target: DIRECT, REJECT, or a proxy group that really exists in this profile.\nDefault: a new rule targets the profile's main proxy group when one is found, otherwise DIRECT.\nHow: add, edit, reorder or switch rules off; order is priority.\nEffect: enabled rules are placed before the subscription rules.\nTrouble: a target group that does not exist cannot carry traffic — pick from the suggested groups.",
+  "autonomousGuideManagedBody": "What: before managed routing turns on, the preview lists what will adjust, what cannot be verified, and what stays untouched.\nDefault: unverifiable rules are left alone.\nHow: read the three buckets, then confirm or cancel — cancelling changes nothing.\nEffect: foreign direct traffic moves to proxy; China direct, manual choices and nodes stay.\nTrouble: a bundle profile's managed routing is baked in; layer custom rules on top instead.",
+  "autonomousGuideToolsBody": "What: import shows a preview first — what will be added, duplicates and unrecognised lines — and only writes after you confirm. Test-a-match judges only your-rule layer and names what it cannot decide.\nDefault: nothing is written without confirmation.\nHow: export copies rules as JSON; every change lands in history.\nEffect: restore-original clears your rules here and returns to as-authored.\nTrouble: restore is undoable from change history."
 }

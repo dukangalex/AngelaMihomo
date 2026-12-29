@@ -487,8 +487,7 @@
   "currentNodeUnavailable": "현재 노드 사용 불가",
   "currentNodeUnknown": "노드 상태를 알 수 없음",
   "groupNodeCount": "노드 {count}개",
-  "currentRulesManaged": "현재 규칙: 관리 모드",
-  "currentRulesAutonomous": "현재 규칙: 자율 라우팅",
+  "directRulesRetargeted": "관리 모드 라우팅 적용 중: 규칙 {count}개가 프록시를 거치며, 중국 트래픽은 직접 연결됩니다",
   "addProfile": "프로필 추가",
   "customUrl": "사용자 지정 URL",
   "sync": "동기화",
@@ -2432,33 +2431,35 @@
   "storageAuditFailed": "측정에 실패했습니다. 다시 시도하세요.",
   "storageEmpty": "아직 측정할 저장 공간 사용량이 없습니다",
   "storageTotal": "합계",
-  "autonomousRouting": "Autonomous routing",
-  "autonomousRoutingDesc": "Your subscription, your call. Original mode changes nothing; managed and custom are your deliberate choices.",
-  "autonomousGlobal": "Global default",
-  "autonomousGlobalDesc": "Applies to every profile without its own choice",
-  "autonomousPerProfile": "This profile",
-  "autonomousFollowGlobal": "Follow global",
-  "autonomousOriginal": "Use as authored",
-  "autonomousOriginalDesc": "Run the subscription exactly as written; no routing is rewritten",
-  "autonomousManagedDesc": "China direct, everything else proxy; preview before enabling",
-  "autonomousCustom": "Custom routing",
-  "autonomousCustomDesc": "Your rules first, the rest follows the base mode",
-  "autonomousBaseMode": "Base mode",
-  "autonomousPriority": "Priority: your rules > chosen mode > fallback",
-  "autonomousCurrentEffective": "Currently effective",
-  "autonomousFromGlobal": "From the global default",
-  "autonomousAddRule": "Add rule",
-  "autonomousEditRule": "Edit rule",
-  "autonomousRuleType": "Type",
-  "autonomousRuleValue": "Match value",
-  "autonomousRuleTarget": "Goes to",
-  "autonomousRuleOptions": "Options (e.g. no-resolve)",
-  "autonomousRuleNote": "Note",
-  "autonomousImport": "Import rules",
-  "autonomousImportHint": "Paste rule lines, a YAML list, or exported JSON",
-  "autonomousExport": "Export rules",
-  "autonomousExported": "Copied to clipboard",
-  "autonomousImported": "Imported {count} rules, {rejected} not recognised",
+  "autonomousRouting": "자율 라우팅",
+  "autonomousRoutingDesc": "당신의 구독, 당신의 결정. 원본 모드는 아무것도 바꾸지 않고, 관리형과 사용자 지정은 당신 스스로의 선택입니다.",
+  "autonomousGlobal": "전역 기본값",
+  "autonomousGlobalDesc": "자체 선택이 없는 모든 프로필에 적용됩니다",
+  "autonomousPerProfile": "이 프로필",
+  "autonomousFollowGlobal": "전역 따르기",
+  "autonomousOriginal": "원본 그대로 사용",
+  "autonomousOriginalDesc": "구독을 적힌 그대로 실행합니다. 라우팅을 다시 쓰지 않습니다",
+  "autonomousManagedDesc": "중국은 직접, 나머지는 프록시. 켜기 전에 미리 봅니다",
+  "autonomousCustom": "사용자 지정 라우팅",
+  "autonomousCustomDesc": "당신의 규칙이 먼저, 나머지는 기본 모드를 따릅니다",
+  "autonomousBaseMode": "기본 모드",
+  "autonomousPriority": "우선순위: 당신의 규칙 > 선택한 모드 > 폴백",
+  "autonomousCurrentEffective": "현재 적용 중",
+  "autonomousFromGlobal": "전역 기본값에서",
+  "autonomousAddRule": "규칙 추가",
+  "autonomousEditRule": "규칙 편집",
+  "autonomousRuleType": "유형",
+  "autonomousRuleValue": "일치 값",
+  "autonomousRuleTarget": "이동 대상",
+  "autonomousRuleOptions": "옵션 (예: no-resolve)",
+  "autonomousRuleNote": "메모",
+  "autonomousImport": "규칙 가져오기",
+  "autonomousImportHint": "규칙 줄, YAML 목록 또는 내보낸 JSON을 붙여넣으세요",
+  "autonomousExport": "규칙 내보내기",
+  "autonomousExported": "클립보드에 복사됨",
+  "autonomousRulesNotApplied": "사용자 라우팅 규칙 {count}개가 적용되지 않았습니다(대상 또는 규칙 집합 없음)",
+  "@autonomousRulesNotApplied": {"placeholders": {"count": {"type": "int"}}},
+  "autonomousImported": "규칙 {count}개 가져옴, {rejected}개 인식 불가",
   "@autonomousImported": {
     "placeholders": {
       "count": {
@@ -2469,9 +2470,9 @@
       }
     }
   },
-  "autonomousProbe": "Test a match",
-  "autonomousProbeHint": "Enter a domain, IP, process or port",
-  "autonomousProbeMatched": "Matches your rule: {rule} -> {target}",
+  "autonomousProbe": "일치 테스트",
+  "autonomousProbeHint": "도메인, IP, 프로세스 또는 포트를 입력하세요",
+  "autonomousProbeMatched": "당신의 규칙과 일치: {rule} -> {target}",
   "@autonomousProbeMatched": {
     "placeholders": {
       "rule": {
@@ -2482,8 +2483,8 @@
       }
     }
   },
-  "autonomousProbeNoMatch": "No user rule matches; the chosen mode and subscription decide",
-  "autonomousProbeUndecidable": "{count} more rules need kernel data (GEOIP/rule sets); not guessed here",
+  "autonomousProbeNoMatch": "사용자 규칙과 일치하지 않습니다. 선택한 모드와 구독이 결정합니다",
+  "autonomousProbeUndecidable": "규칙 {count}개는 커널 데이터(GEOIP/규칙 세트)가 필요합니다. 여기서 추측하지 않습니다",
   "@autonomousProbeUndecidable": {
     "placeholders": {
       "count": {
@@ -2491,9 +2492,9 @@
       }
     }
   },
-  "autonomousLeakReminder": "Direct-traffic reminder",
-  "autonomousLeakReminderDesc": "Only remind when foreign traffic may go direct; never auto-fix",
-  "autonomousLeakFound": "Reminder: {count} rules may send foreign traffic direct. What to do is your call.",
+  "autonomousLeakReminder": "직접 트래픽 알림",
+  "autonomousLeakReminderDesc": "해외 트래픽이 직접 갈 수 있을 때만 알립니다. 자동으로 고치지 않습니다",
+  "autonomousLeakFound": "알림: 규칙 {count}개가 해외 트래픽을 직접 보낼 수 있습니다. 어떻게 할지는 당신 몫입니다.",
   "@autonomousLeakFound": {
     "placeholders": {
       "count": {
@@ -2501,18 +2502,80 @@
       }
     }
   },
-  "autonomousHistory": "Change history",
-  "autonomousUndo": "Undo to before this",
-  "autonomousRestoreOriginal": "Restore original",
-  "autonomousPreviewTitle": "Preview before managed routing",
-  "autonomousPreviewAdjust": "Will adjust (foreign direct -> proxy)",
-  "autonomousPreviewUncertain": "Cannot verify (left alone)",
-  "autonomousPreviewUntouched": "Untouched (China direct, manual choices, nodes)",
-  "autonomousPreviewConfirm": "Enable managed routing",
-  "autonomousBundleLocked": "A bundle's managed routing is baked in; you can still layer custom rules on top",
-  "autonomousNoRules": "No rules of yours yet",
-  "autonomousRuleInvalid": "The rule is incomplete or malformed",
-  "autonomousDuplicateRule": "An identical rule already exists",
-  "autonomousMoveUp": "Move up",
-  "autonomousMoveDown": "Move down"
+  "autonomousHistory": "변경 기록",
+  "autonomousUndo": "이 전으로 되돌리기",
+  "autonomousRestoreOriginal": "원본으로 복원",
+  "autonomousPreviewTitle": "관리형 라우팅 켜기 전 미리보기",
+  "autonomousPreviewAdjust": "조정됨 (해외 직접 -> 프록시)",
+  "autonomousPreviewUncertain": "여기서는 확인 불가 (조정될 수 있음)",
+  "autonomousPreviewUntouched": "그대로 (중국 직접, 수동 선택, 노드)",
+  "autonomousPreviewConfirm": "관리형 라우팅 켜기",
+  "autonomousBundleLocked": "번들의 관리형 라우팅은 이미 내장되어 있습니다. 그 위에 사용자 규칙을 얹을 수 있습니다",
+  "autonomousNoRules": "아직 당신의 규칙이 없습니다",
+  "autonomousRuleInvalid": "규칙이 불완전하거나 형식이 잘못되었습니다",
+  "autonomousDuplicateRule": "동일한 규칙이 이미 있습니다",
+  "autonomousMoveUp": "위로 이동",
+  "autonomousMoveDown": "아래로 이동",
+  "autonomousFollowGlobalDesc": "전역 기본값 사용 (현재: {mode})",
+  "@autonomousFollowGlobalDesc": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "autonomousSearchDesc": "관리형 라우팅, 사용자 규칙 또는 원본 구독 그대로 — 선택은 당신 몫",
+  "autonomousModeSection": "라우팅 모드",
+  "autonomousRulesDormant": "이 규칙들은 휴면 상태입니다. 사용자 지정 모드에서만 실행되며 삭제되지 않습니다.",
+  "autonomousActivateCustom": "사용자 지정으로 전환",
+  "autonomousInheritedRules": "전역에서 상속됨 (읽기 전용)",
+  "autonomousInheritedRulesDesc": "사용자 지정 모드에서는 전역 규칙이 이 프로필 규칙 뒤에 적용됩니다. 전역 페이지에서 수정하세요.",
+  "autonomousRestoreOriginalDesc": "모드가 원본 그대로로 돌아가고 여기 규칙 {count}개가 지워집니다. 변경 기록에서 되돌릴 수 있습니다.",
+  "@autonomousRestoreOriginalDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportPreviewTitle": "가져오기 미리보기",
+  "autonomousImportWillAdd": "추가됨 ({count})",
+  "@autonomousImportWillAdd": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportDuplicates": "중복이라 건너뜀 ({count})",
+  "@autonomousImportDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportRejected": "인식 불가라 건너뜀 ({count})",
+  "@autonomousImportRejected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousImportConfirm": "이 규칙 가져오기",
+  "autonomousProbeUndecidedLayer": "이 단계에서는 판정 불가 (커널 데이터 필요):",
+  "autonomousProbeLayerNote": "여기서는 사용자 규칙 단계만 판정합니다. 관리형·구독 단계는 판정하지 않습니다.",
+  "autonomousNoGroupsHint": "이 프로필에서 프록시 그룹을 아직 찾지 못했습니다. DIRECT와 REJECT는 사용할 수 있습니다.",
+  "autonomousGuideTitle": "자율 라우팅 가이드",
+  "autonomousGuideModesTitle": "모드: 원본, 관리형, 사용자 지정",
+  "autonomousGuidePriorityTitle": "우선순위와 상속",
+  "autonomousGuideRulesTitle": "당신의 규칙과 이동 대상",
+  "autonomousGuideManagedTitle": "관리형 미리보기",
+  "autonomousGuideToolsTitle": "가져오기, 테스트, 기록, 복원",
+  "autonomousGuideModesBody": "What: Original runs the subscription exactly as written. Managed sends China direct and everything else via proxy, and only after you preview and confirm. Custom puts your rules first, with original or managed underneath.\nDefault: original — nothing is rewritten until you choose.\nHow: pick a mode on this page; a profile can follow the global default or keep its own choice.\nEffect: the choice is a layer you own; the subscription file itself is never edited.\nTrouble: if traffic looks wrong, check the currently effective mode at the top of the page first.",
+  "autonomousGuidePriorityBody": "What: your rules win first (this profile's, then the global ones), then the chosen mode, then the subscription fallback.\nDefault: a profile follows the global default until you set its own mode.\nHow: global rules are edited on the global page; on a profile page they show read-only.\nEffect: rules only run in Custom mode — in other modes they stay dormant, never deleted.\nTrouble: a rule that seems ignored is usually dormant; check the effective mode.",
+  "autonomousGuideRulesBody": "What: each rule matches something (domain, IP, process, port) and sends it to a target: DIRECT, REJECT, or a proxy group that really exists in this profile.\nDefault: a new rule targets the profile's main proxy group when one is found, otherwise DIRECT.\nHow: add, edit, reorder or switch rules off; order is priority.\nEffect: enabled rules are placed before the subscription rules.\nTrouble: a target group that does not exist cannot carry traffic — pick from the suggested groups.",
+  "autonomousGuideManagedBody": "What: before managed routing turns on, the preview lists what will adjust, what cannot be verified, and what stays untouched.\nDefault: unverifiable rules are left alone.\nHow: read the three buckets, then confirm or cancel — cancelling changes nothing.\nEffect: foreign direct traffic moves to proxy; China direct, manual choices and nodes stay.\nTrouble: a bundle profile's managed routing is baked in; layer custom rules on top instead.",
+  "autonomousGuideToolsBody": "What: import shows a preview first — what will be added, duplicates and unrecognised lines — and only writes after you confirm. Test-a-match judges only your-rule layer and names what it cannot decide.\nDefault: nothing is written without confirmation.\nHow: export copies rules as JSON; every change lands in history.\nEffect: restore-original clears your rules here and returns to as-authored.\nTrouble: restore is undoable from change history."
 }
