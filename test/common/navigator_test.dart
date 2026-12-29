@@ -67,12 +67,11 @@ void main() {
     expect(tester.getTopLeft(find.text('open')).dx, homeLeft);
   });
 
-  // T619: a deep page pushed over the shell must not carry the
-  // watermark trio — readable guardian glyph + sign/date text
-  // over the providers list read as the homepage bleeding
-  // through. Chain-station pages keep the trio; deep pages get
-  // the opaque backdrop only.
-  testWidgets('深页不带水印三件套，只有不透明背景', (tester) async {
+  // Combined48 (user: 每页都要水印): a deep page pushed over
+  // the shell carries the watercolor watermark too — it sits
+  // under the translucent modules, so T619's exclusion (for
+  // the old readable line art) no longer applies.
+  testWidgets('深页也带水印', (tester) async {
     globalState.appState = AppState(
       brightness: Brightness.light,
       version: 0,
@@ -102,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('deep'), findsOneWidget);
     expect(find.byType(ZodiacBackdrop), findsOneWidget);
-    expect(find.byType(ZodiacWatermarkOverlay), findsNothing);
+    expect(find.byType(ZodiacWatermarkOverlay), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

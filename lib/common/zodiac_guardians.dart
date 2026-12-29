@@ -554,8 +554,8 @@ class ZodiacGuardianWatermark extends StatelessWidget {
 /// top-right (combined46 sample A) and seated by the call
 /// sites BETWEEN the backdrop and the page content, so
 /// the modules paint over it. The dashboardWatermark
-/// switch governs it. Pointer-transparent. Deep pages
-/// carry no watermark (T619).
+/// switch governs it. Pointer-transparent. Every page
+/// carries it (combined48: 每页都要水印).
 class ZodiacWatermarkOverlay extends ConsumerWidget {
   const ZodiacWatermarkOverlay({super.key});
 

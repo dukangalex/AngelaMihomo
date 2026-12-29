@@ -351,7 +351,7 @@ void main() {
     );
     expect(
       hero,
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.18, 0.38),
       reason: 'hero main tier show-through $hero (2026-12-27 去漏光 thick tier ≈0.11, not solid)',
     );
     // Sub tier (connections block, lower band, clear of the
@@ -376,7 +376,7 @@ void main() {
       conn,
       // Subscription chain shell (main tier) bottom
       // band under the node row.
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.18, 0.38),
       reason: 'chain main tier show-through $conn (去漏光 thick tier)',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
@@ -407,7 +407,7 @@ void main() {
     );
     expect(
       zod,
-      inInclusiveRange(0.05, 0.18),
+      inInclusiveRange(0.18, 0.38),
       reason: 'zodiac tier show-through $zod (elevator card, 去漏光 thick tier)',
     );
     // Maximum user setting: clamped, never solid.
@@ -419,11 +419,16 @@ void main() {
       brightness: Brightness.dark,
       opacitySetting: 1.0,
     );
+    // Slider at its thickest stop: composite 0.98, so
+    // almost nothing shows through — and crucially far
+    // less than at the default stop, proving the slider
+    // really moves the face (2026-12-28).
     expect(
       maxed,
-      greaterThanOrEqualTo(0.10),
-      reason: 'even at setting 1.0 the fill is not solid ($maxed)',
+      lessThan(0.08),
+      reason: 'setting 1.0 thickens toward solid ($maxed)',
     );
+    expect(maxed, lessThan(hero - 0.10));
     expect(tester.takeException(), isNull);
   });
 
@@ -441,7 +446,7 @@ void main() {
     // the background shows through, never solid.
     expect(
       hero,
-      inInclusiveRange(0.06, 0.20),
+      inInclusiveRange(0.18, 0.38),
       reason: 'light main show-through $hero (T623 glaze)',
     );
     expect(tester.takeException(), isNull);

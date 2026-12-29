@@ -133,8 +133,8 @@ void main() {
               ? Color.alphaBlend(
                   const Color(0x1AFFF0E1),
                   variant.surface,
-                ).withValues(alpha: 1.0)
-              : variant.surface.withValues(alpha: 1.0),
+                ).withValues(alpha: 0.72)
+              : variant.surface.withValues(alpha: 0.72),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.
@@ -157,7 +157,10 @@ void main() {
           const {},
         );
         expect(selectedFill, isNot(PorcelainSurface.fillFor(brightness)));
-        expect(selectedFill!.a, 1.0); // 2026-12-27 opaque, no leak
+        expect(
+          selectedFill!.a,
+          closeTo(0.75, 0.01),
+        ); // tint over 0.72 slider default
       });
     }
   });
@@ -240,9 +243,7 @@ void main() {
       expect(overlayTrio.top, lessThan(0));
     });
 
-    testWidgets('overlay paints watercolor top-right', (
-      tester,
-    ) async {
+    testWidgets('overlay paints watercolor top-right', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

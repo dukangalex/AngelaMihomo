@@ -64,8 +64,7 @@ class BaseNavigator {
     ModalRoute<dynamic>? current,
     Widget child,
   ) {
-    if (current is _CleanCupertinoPageRoute ||
-        current is CommonDesktopRoute) {
+    if (current is _CleanCupertinoPageRoute || current is CommonDesktopRoute) {
       return;
     }
     final station = pageChain.stationForPushedWidget(
@@ -138,19 +137,17 @@ class _KeyboardObserver with WidgetsBindingObserver {
 /// one pixel-for-pixel with the settled look, because both backdrops
 /// are the same screen-fixed light field.
 class _PageWithBackdrop extends StatelessWidget {
-  const _PageWithBackdrop({required this.child, required this.showWatermark});
+  const _PageWithBackdrop({required this.child});
 
   final Widget child;
 
-  /// T619: only chain-station pages carry the guardian watermark.
-  /// Deep pages (providers/resources and every other pushed
-  /// page) must not show readable guardian glyph + sign/date
-  /// text over their content — on the providers list it read
-  /// as the homepage bleeding through the page. The station
-  /// faces keep the watermark at its unified anchor (T524/T614);
-  /// a deep page's own opaque backdrop occludes the face
-  /// beneath, trio included.
-  final bool showWatermark;
+  /// Combined48 (user: 每页都要水印): every pushed page
+  /// carries the watercolor watermark between backdrop and
+  /// content, deep pages included. T619 excluded deep pages
+  /// when the watermark was readable line art + sign/date
+  /// text over the content; the combined46 watercolor sits
+  /// under the translucent modules, so it no longer reads
+  /// as the homepage bleeding through.
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +164,7 @@ class _PageWithBackdrop extends StatelessWidget {
         // modules, showing in the gaps (sample A).
         children: [
           const ZodiacBackdrop(),
-          if (showWatermark) const ZodiacWatermarkOverlay(),
+          const ZodiacWatermarkOverlay(),
           child,
         ],
       ),
@@ -241,10 +238,7 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final page = _PageWithBackdrop(
-      showWatermark: chainStation != null,
-      child: child,
-    );
+    final page = _PageWithBackdrop(child: child);
     if (fullscreenDialog) {
       return CupertinoFullscreenDialogTransition(
         primaryRouteAnimation: animation,
@@ -1040,22 +1034,30 @@ class _ChainGestureController implements _RouteGestureController {
                       progress >= kChainFlingMinProgress) ||
                   (progress > 0.5 && velocity < kChainFlingVelocity));
     if (complete) {
-      _animateSettle(guestController, forward: true, after: () {
-        // The guest now covers this page as the current station;
-        // remove this route underneath it so the stack stays one
-        // station deep and back still lands on the section face.
-        if (route.isActive) {
-          navigator.removeRoute(route);
-        }
-        _stop();
-      });
+      _animateSettle(
+        guestController,
+        forward: true,
+        after: () {
+          // The guest now covers this page as the current station;
+          // remove this route underneath it so the stack stays one
+          // station deep and back still lands on the section face.
+          if (route.isActive) {
+            navigator.removeRoute(route);
+          }
+          _stop();
+        },
+      );
     } else {
-      _animateSettle(guestController, forward: false, after: () {
-        if (guest.isActive) {
-          navigator.removeRoute(guest.route);
-        }
-        _stop();
-      });
+      _animateSettle(
+        guestController,
+        forward: false,
+        after: () {
+          if (guest.isActive) {
+            navigator.removeRoute(guest.route);
+          }
+          _stop();
+        },
+      );
     }
   }
 
@@ -1074,19 +1076,25 @@ class _ChainGestureController implements _RouteGestureController {
                   progress >= kChainFlingMinProgress) ||
               (progress > 0.5 && velocity > -kChainFlingVelocity);
     if (towardExit) {
-      _animateShift(exitTarget, after: () {
-        if (route.isActive) {
-          navigator.removeRoute(route);
-        }
-        _stop();
-      });
+      _animateShift(
+        exitTarget,
+        after: () {
+          if (route.isActive) {
+            navigator.removeRoute(route);
+          }
+          _stop();
+        },
+      );
     } else {
-      _animateShift(0, after: () {
-        if (exitTarget < 0) {
-          pageChain.faceDriver?.jumpToSection(station.section);
-        }
-        _stop();
-      });
+      _animateShift(
+        0,
+        after: () {
+          if (exitTarget < 0) {
+            pageChain.faceDriver?.jumpToSection(station.section);
+          }
+          _stop();
+        },
+      );
     }
   }
 
@@ -1098,10 +1106,10 @@ class _ChainGestureController implements _RouteGestureController {
       vsync: navigator,
       duration: kChainRouteSettleDuration,
     );
-    final animation = Tween<double>(begin: route.chainShift.value, end: target)
-        .animate(
-          CurvedAnimation(parent: settle, curve: AppCurves.pageRoute),
-        );
+    final animation = Tween<double>(
+      begin: route.chainShift.value,
+      end: target,
+    ).animate(CurvedAnimation(parent: settle, curve: AppCurves.pageRoute));
     void apply() {
       route.chainShift.value = animation.value;
     }
@@ -1248,6 +1256,7 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
         fit: StackFit.expand,
         children: [
           const ZodiacBackdrop(),
+          const ZodiacWatermarkOverlay(),
           FadeTransition(
             opacity: _exitTween.animate(secondaryAnimation),
             child: FadeTransition(
@@ -1257,9 +1266,9 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
               child: RepaintBoundary(child: result),
             ),
           ),
-          // T619: no guardian watermark on pushed (deep) pages —
-          // see _PageWithBackdrop.showWatermark. The desktop
-          // shell faces keep theirs via the shell overlay.
+          // Combined48: pushed desktop pages carry the
+          // watermark too (每页都要水印), seated between
+          // backdrop and content like the mobile route.
         ],
       ),
     );
