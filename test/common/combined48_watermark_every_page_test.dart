@@ -24,6 +24,14 @@ void main() {
     expect(source.contains('showWatermark'), isFalse);
   });
 
+  test('sheet sub-pages carry the watermark', () {
+    final sheet = File('lib/widgets/sheet.dart').readAsStringSync();
+    // Bottom sheet + side sheet seats.
+    expect('ZodiacWatermarkOverlay'.allMatches(sheet).length, 2);
+    final detent = File('lib/widgets/detent_sheet.dart').readAsStringSync();
+    expect(detent.contains('ZodiacWatermarkOverlay'), isTrue);
+  });
+
   testWidgets('desktop pushed page carries the watermark', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
