@@ -4250,13 +4250,23 @@ class AppLocalizations {
     );
   }
 
-  /// `Managed routing applied: {count} rules go via proxy; China traffic still goes direct`
-  String directRulesRetargeted(Object count) {
+  /// `Current rules: managed mode`
+  String get currentRulesManaged {
     return Intl.message(
-      'Managed routing applied: $count rules go via proxy; China traffic still goes direct',
-      name: 'directRulesRetargeted',
+      'Current rules: managed mode',
+      name: 'currentRulesManaged',
       desc: '',
-      args: [count],
+      args: [],
+    );
+  }
+
+  /// `Current rules: autonomous routing`
+  String get currentRulesAutonomous {
+    return Intl.message(
+      'Current rules: autonomous routing',
+      name: 'currentRulesAutonomous',
+      desc: '',
+      args: [],
     );
   }
 

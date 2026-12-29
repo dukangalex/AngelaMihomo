@@ -1378,16 +1378,25 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  // T578: managed profiles only — when managed routing
-  // retargeted subscription rules off DIRECT at the last
-  // setup, append the count to the card's info line. A
-  // non-managed profile's routing is never rewritten, so
-  // it never carries this note (a stale count from before
-  // managed mode was switched off is not shown either).
-  String _withRetargetedNote(String text) {
-    final count = profile.directRulesRetargeted;
-    if (!profile.isManaged || count <= 0) return text;
-    final note = appLocalizations.directRulesRetargeted(count);
+  // Routing note (2026-12-29): name the mode the rules are
+  // currently running under, nothing more — no retargeted
+  // count, which read as if the subscription had been
+  // tampered with. Managed says so; autonomous (custom)
+  // says so; original routing respects the subscription
+  // as authored and carries no note at all. The effective
+  // mode folds the global default, the per-profile choice
+  // and the legacy managed flag, so a globally-managed
+  // profile is labelled too.
+  String _withRoutingNote(String text) {
+    final mode = profile
+        .effectiveRouting(globalState.config.autonomousRouting)
+        .mode;
+    final note = switch (mode) {
+      AutonomousRoutingMode.managed => appLocalizations.currentRulesManaged,
+      AutonomousRoutingMode.custom => appLocalizations.currentRulesAutonomous,
+      _ => null,
+    };
+    if (note == null) return text;
     return text.isEmpty ? note : '$text · $note';
   }
 
@@ -1429,7 +1438,7 @@ class _ProfileItemState extends State<ProfileItem> {
         const SizedBox(height: 8),
         _buildBottomText(
           context,
-          _withRetargetedNote(bottomText),
+          _withRoutingNote(bottomText),
           warning: warning,
         ),
       ],
@@ -1502,7 +1511,7 @@ class _ProfileItemState extends State<ProfileItem> {
           const SizedBox(height: 6),
           _buildBottomText(
             context,
-            _withRetargetedNote(meta),
+            _withRoutingNote(meta),
             warning: warning,
             compact: true,
           ),
@@ -1528,7 +1537,7 @@ class _ProfileItemState extends State<ProfileItem> {
     } else {
       bottomText = '${appLocalizations.lastEdit} · $updateTimeText';
     }
-    bottomText = _withRetargetedNote(bottomText);
+    bottomText = _withRoutingNote(bottomText);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

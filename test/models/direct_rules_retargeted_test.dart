@@ -3,8 +3,10 @@
 // JSON), defaulting to zero for payloads written before the
 // field existed. Managed profiles only (2026-12-29): a
 // non-managed profile's routing is never rewritten, its
-// stale count is cleared, and the card note is a neutral
-// managed-routing statement.
+// stale count is cleared. The card note (2026-12-29)
+// only names the current routing mode — managed or
+// autonomous — with no count; original routing shows
+// no note at all.
 import 'dart:ui';
 
 import 'package:angelamihomo/common/app_localizations.dart';
@@ -58,14 +60,21 @@ void main() {
     });
   });
 
-  group('directRulesRetargeted wording', () {
+  group('routing note wording', () {
     setUpAll(() => AppLocalizations.load(const Locale('zh', 'CN')));
 
-    test('neutral managed-routing statement', () {
-      final note = appLocalizations.directRulesRetargeted(49);
-      expect(note, contains('托管分流已应用'));
-      expect(note, contains('49'));
+    test('managed note only names the mode, no count', () {
+      final note = appLocalizations.currentRulesManaged;
+      expect(note, '当前规则为托管模式');
       expect(note, isNot(contains('已将')));
+      expect(note, isNot(matches(RegExp(r'\d'))));
+    });
+
+    test('autonomous note only names the mode, no count', () {
+      final note = appLocalizations.currentRulesAutonomous;
+      expect(note, '当前规则为自主分流');
+      expect(note, isNot(contains('已将')));
+      expect(note, isNot(matches(RegExp(r'\d'))));
     });
   });
 }
