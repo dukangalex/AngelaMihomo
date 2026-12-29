@@ -53,14 +53,16 @@ func SetSiteMatcher(newMatcher string) {
 }
 
 func Verify(name string) error {
-	switch name {
-	case C.GeositeName:
+	// Dispatch on the literal file name, never a mutable global:
+	// a metadb name reaching here must not be decoded as GeoIP.dat.
+	switch {
+	case strings.EqualFold(name, C.GeositeName):
 		if err := verifyGeoDataStream(C.Path.GeoSite(), true); err != nil {
 			return err
 		}
 		_, err := LoadGeoSiteMatcher("CN")
 		return err
-	case C.GeoipName:
+	case strings.EqualFold(name, C.GeoipName):
 		if err := verifyGeoDataStream(C.Path.GeoIP(), false); err != nil {
 			return err
 		}

@@ -226,16 +226,25 @@ func setupGeoHome(t *testing.T) string {
 	dir := t.TempDir()
 	oldHome := C.Path.HomeDir()
 	oldSiteURL := GeoSiteUrl()
+	oldIPURL := GeoIpUrl()
+	oldMMDBURL := MmdbUrl()
+	oldMode := GeodataMode()
 	C.SetHomeDir(dir)
 	t.Cleanup(func() {
 		C.SetHomeDir(oldHome)
 		SetGeoSiteUrl(oldSiteURL)
+		SetGeoIpUrl(oldIPURL)
+		SetMmdbUrl(oldMMDBURL)
+		SetGeodataMode(oldMode)
 	})
 	initGeoSite = false
+	initGeoIP = 0
+	SetGeodataMode(false)
 	ClearGeoSiteCache()
 	ClearGeoIPCache()
 	t.Cleanup(func() {
 		initGeoSite = false
+		initGeoIP = 0
 		ClearGeoSiteCache()
 		ClearGeoIPCache()
 	})

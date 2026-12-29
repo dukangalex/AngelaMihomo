@@ -2,6 +2,7 @@ package geodata
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/metacubex/mihomo/component/geodata/router"
 	C "github.com/metacubex/mihomo/constant"
@@ -12,11 +13,11 @@ type loader struct {
 }
 
 func (l *loader) LoadGeoSite(list string) ([]*router.Domain, error) {
-	return l.LoadSiteByPath(C.GeositeName, list)
+	return l.LoadSiteByPath(filepath.Base(C.Path.GeoSite()), list)
 }
 
 func (l *loader) LoadGeoIP(country string) ([]*router.CIDR, error) {
-	return l.LoadIPByPath(C.GeoipName, country)
+	return l.LoadIPByPath(filepath.Base(C.Path.GeoIP()), country)
 }
 
 var loaders map[string]func() LoaderImplementation

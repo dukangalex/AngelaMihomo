@@ -266,6 +266,32 @@ truncation point then failed with a misleading "list not found".
   for that case when the server provides a length.
 - Tests: `component/geodata/init_test.go`.
 
+### GeoIP.dat / geoip.metadb name collision self-heal (2026-12-29)
+
+Device error: `can't initial GeoIP: downloaded GeoIP.dat still
+invalid: failed to decode geodata file: geoip.metadb, proto: cannot
+parse invalid wire-format data`, repeating every sync. Root cause:
+`constant/path.go` `Path.MMDB()` rewrote the global `GeoipName` to
+the metadb file name it found on disk; the geodata loader opens
+`GeoipName`, so it decoded the MaxMind metadb as a protobuf
+GeoIP.dat, and self-heal deleted every fresh GeoIP.dat download as
+"still invalid" while the metadb itself was never touched.
+
+- `constant/path.go` — `GeoipName`/`GeositeName` are constants;
+  `MMDB()`/`GeoIP()`/`GeoSite()` no longer mutate globals.
+- `component/geodata/geodata.go` — loader resolves the on-disk
+  GeoIP.dat/GeoSite.dat name per load; `utils.go` `Verify`
+  dispatches on the literal file name.
+- `component/geodata/init.go` — `InitGeoIP` split into
+  geodata/MMDB helpers; if GeoIP.dat cannot be obtained valid and
+  a valid metadb is on disk, fall back to MMDB mode for the session
+  (warn logged, no direct download) instead of failing every sync.
+- `component/mmdb/mmdb.go` — `Verify` probes metadata sanity plus
+  real lookups; `Open` alone let a corrupt search tree through to
+  `Fatalln` in `IPInstance`.
+- Tests: `component/geodata/geoip_selfheal_test.go`,
+  `component/mmdb/mmdb_verify_test.go`.
+
 ### T647 — geo cold-start bootstrap recovery (2026-12-10)
 
 Audit slice1 M7: with T614 tunnel-required downloads, a

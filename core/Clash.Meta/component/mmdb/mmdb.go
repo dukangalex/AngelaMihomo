@@ -1,6 +1,7 @@
 package mmdb
 
 import (
+	"net"
 	"sync"
 
 	mihomoOnce "github.com/metacubex/mihomo/common/once"
@@ -43,12 +44,34 @@ func LoadFromBytes(buffer []byte) {
 	})
 }
 
+// Verify opens the database and probes it: metadata sanity plus real
+// lookups. Open alone only parses metadata, so a database with a
+// corrupt search tree passed verification and then Fatalln'd in
+// IPInstance on first use instead of self-healing at Init time.
 func Verify(path string) bool {
 	instance, err := maxminddb.Open(path)
-	if err == nil {
-		instance.Close()
+	if err != nil {
+		return false
 	}
-	return err == nil
+	defer instance.Close()
+	md := instance.Metadata
+	if md.BinaryFormatMajorVersion != 2 ||
+		(md.IPVersion != 4 && md.IPVersion != 6) ||
+		(md.RecordSize != 24 && md.RecordSize != 28 && md.RecordSize != 32) ||
+		md.NodeCount == 0 || md.DatabaseType == "" {
+		return false
+	}
+	probes := []net.IP{net.ParseIP("1.1.1.1"), net.ParseIP("8.8.8.8"), net.ParseIP("223.5.5.5")}
+	if md.IPVersion == 6 {
+		probes = append(probes, net.ParseIP("2606:4700:4700::1111"))
+	}
+	for _, ip := range probes {
+		var record any
+		if err := instance.Lookup(ip, &record); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 func IPInstance() IPReader {
