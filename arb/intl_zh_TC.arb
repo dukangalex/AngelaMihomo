@@ -2430,5 +2430,88 @@
   "storageAuditing": "正在統計儲存構成…",
   "storageAuditFailed": "統計失敗，請重試",
   "storageEmpty": "暫無可統計的儲存占用",
-  "storageTotal": "合計"
+  "storageTotal": "合計",
+  "autonomousRouting": "自主分流",
+  "autonomousRoutingDesc": "你的订阅，你做主。原样使用不改分流；托管与自定义都由你主动选择。",
+  "autonomousGlobal": "全局默认",
+  "autonomousGlobalDesc": "对所有未单独设置的配置生效",
+  "autonomousPerProfile": "本配置",
+  "autonomousFollowGlobal": "跟随全局",
+  "autonomousOriginal": "原样使用",
+  "autonomousOriginalDesc": "完全按原订阅运行，不改任何分流",
+  "autonomousManagedDesc": "中国直连、国外代理，启用前先预览",
+  "autonomousCustom": "自定义分流",
+  "autonomousCustomDesc": "你的规则优先，其余按所选基础模式",
+  "autonomousBaseMode": "基础模式",
+  "autonomousPriority": "优先级：你的规则 ＞ 所选模式 ＞ 兜底规则",
+  "autonomousCurrentEffective": "当前生效",
+  "autonomousFromGlobal": "来自全局默认",
+  "autonomousAddRule": "添加规则",
+  "autonomousEditRule": "编辑规则",
+  "autonomousRuleType": "类型",
+  "autonomousRuleValue": "匹配内容",
+  "autonomousRuleTarget": "走向",
+  "autonomousRuleOptions": "选项（如 no-resolve）",
+  "autonomousRuleNote": "备注",
+  "autonomousImport": "导入规则",
+  "autonomousImportHint": "粘贴规则行、YAML 列表或导出的 JSON",
+  "autonomousExport": "导出规则",
+  "autonomousExported": "已复制到剪贴板",
+  "autonomousImported": "已导入 {count} 条，{rejected} 条无法识别",
+  "@autonomousImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "rejected": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousProbe": "测一测",
+  "autonomousProbeHint": "输入域名、IP、进程或端口，看命中哪条",
+  "autonomousProbeMatched": "命中你的规则：{rule} → {target}",
+  "@autonomousProbeMatched": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "autonomousProbeNoMatch": "未命中你的规则，按所选模式与原订阅继续",
+  "autonomousProbeUndecidable": "另有 {count} 条需内核数据判定（GEOIP/规则集等），此处不猜",
+  "@autonomousProbeUndecidable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousLeakReminder": "直连提醒",
+  "autonomousLeakReminderDesc": "发现国外流量可能直连时只提醒，不自动改",
+  "autonomousLeakFound": "提醒：有 {count} 条规则可能让国外流量直连。是否处理由你决定。",
+  "@autonomousLeakFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousHistory": "变更记录",
+  "autonomousUndo": "撤销到此之前",
+  "autonomousRestoreOriginal": "恢复原样",
+  "autonomousPreviewTitle": "启用托管前预览",
+  "autonomousPreviewAdjust": "将调整（国外直连改走代理）",
+  "autonomousPreviewUncertain": "无法核实（默认不动）",
+  "autonomousPreviewUntouched": "不动（中国直连、手动选择、节点）",
+  "autonomousPreviewConfirm": "确认启用托管",
+  "autonomousBundleLocked": "合并配置的托管分流已烘焙，只能在此基础上加自定义规则",
+  "autonomousNoRules": "还没有你的规则",
+  "autonomousRuleInvalid": "规则不完整或格式不对，请检查",
+  "autonomousDuplicateRule": "已有相同规则",
+  "autonomousMoveUp": "上移",
+  "autonomousMoveDown": "下移"
 }

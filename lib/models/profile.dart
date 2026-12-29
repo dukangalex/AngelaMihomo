@@ -11,6 +11,7 @@ import 'package:angelamihomo/models/core.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'autonomous_routing.dart';
 import 'clash_config.dart';
 
 part 'generated/profile.freezed.dart';
@@ -147,6 +148,13 @@ abstract class Profile with _$Profile {
     // always zero.
     @Default(0) int directRulesRetargeted,
     @Default(ProfileUsageStyle.bar) ProfileUsageStyle usageStyle,
+    // Autonomous routing: this profile's own choice. Default
+    // follows the global default, which defaults to original
+    // routing — the subscription runs as authored until the
+    // user deliberately picks managed or custom.
+    @JsonKey(fromJson: AutonomousRouting.safeFromJson)
+    @Default(AutonomousRouting())
+    AutonomousRouting autonomousRouting,
     ProfileBundle? bundle,
   }) = _Profile;
 
@@ -417,6 +425,21 @@ extension ProfileExtension on Profile {
 
   bool get runsManagedScript => bundle == null && managed;
 
+  /// Autonomous routing resolved against the global default.
+  EffectiveRouting effectiveRouting(AutonomousRouting global) =>
+      resolveAutonomousRouting(
+        global: global,
+        profile: autonomousRouting,
+        legacyManaged: isManaged,
+        bundleLocked: bundle != null,
+      );
+
+  /// Whether the managed script should run for this profile
+  /// under [global]: legacy binding, or an autonomous choice
+  /// (global or per-profile) of managed / custom-on-managed.
+  bool runsManagedScriptFor(AutonomousRouting global) =>
+      bundle == null && effectiveRouting(global).isManaged;
+
   List<MapEntry<String, SubscriptionInfo>> get subscriptionUsages {
     final info = subscriptionInfo;
     if (info != null && info.hasUsage) return [MapEntry(label ?? id, info)];
@@ -559,8 +582,10 @@ extension ProfileExtension on Profile {
   /// stale count from a managed spell, or from before
   /// this scoping, must not linger). A failed report keeps
   /// the old count and never blocks the caller.
-  Future<Profile> refreshDirectRulesCount() async {
-    if (!isManaged) {
+  Future<Profile> refreshDirectRulesCount([AutonomousRouting? global]) async {
+    if (!effectiveRouting(
+      global ?? globalState.config.autonomousRouting,
+    ).isManaged) {
       return directRulesRetargeted == 0
           ? this
           : copyWith(directRulesRetargeted: 0);

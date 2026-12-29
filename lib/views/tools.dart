@@ -25,6 +25,7 @@ import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/hotkey.dart';
 import 'package:angelamihomo/views/other_setting.dart';
+import 'package:angelamihomo/views/profiles/autonomous_routing_page.dart';
 import 'package:angelamihomo/views/profiles/scripts.dart';
 import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -1539,6 +1540,15 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 isFirst: true,
                 items: [
                   _ConfigItem(),
+                  ListItem.next(
+                    title: Text(appLocalizations.autonomousRouting),
+                    subtitle: Text(appLocalizations.autonomousGlobalDesc),
+                    leading: const Icon(Icons.alt_route_outlined),
+                    delegate: NextDelegate(
+                      title: appLocalizations.autonomousRouting,
+                      builder: (_) => const AutonomousRoutingPage(),
+                    ),
+                  ),
                   _OtherSettingItem(),
                   // T672: weak-network adaptation, explicit
                   // on the settings page (the same shared

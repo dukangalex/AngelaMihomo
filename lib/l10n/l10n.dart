@@ -20992,6 +20992,486 @@ class AppLocalizations {
   String get storageTotal {
     return Intl.message('Total', name: 'storageTotal', desc: '', args: []);
   }
+
+  /// `Autonomous routing`
+  String get autonomousRouting {
+    return Intl.message(
+      'Autonomous routing',
+      name: 'autonomousRouting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your subscription, your call. Original mode changes nothing; managed and custom are your deliberate choices.`
+  String get autonomousRoutingDesc {
+    return Intl.message(
+      'Your subscription, your call. Original mode changes nothing; managed and custom are your deliberate choices.',
+      name: 'autonomousRoutingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Global default`
+  String get autonomousGlobal {
+    return Intl.message(
+      'Global default',
+      name: 'autonomousGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applies to every profile without its own choice`
+  String get autonomousGlobalDesc {
+    return Intl.message(
+      'Applies to every profile without its own choice',
+      name: 'autonomousGlobalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This profile`
+  String get autonomousPerProfile {
+    return Intl.message(
+      'This profile',
+      name: 'autonomousPerProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Follow global`
+  String get autonomousFollowGlobal {
+    return Intl.message(
+      'Follow global',
+      name: 'autonomousFollowGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use as authored`
+  String get autonomousOriginal {
+    return Intl.message(
+      'Use as authored',
+      name: 'autonomousOriginal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Run the subscription exactly as written; no routing is rewritten`
+  String get autonomousOriginalDesc {
+    return Intl.message(
+      'Run the subscription exactly as written; no routing is rewritten',
+      name: 'autonomousOriginalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `China direct, everything else proxy; preview before enabling`
+  String get autonomousManagedDesc {
+    return Intl.message(
+      'China direct, everything else proxy; preview before enabling',
+      name: 'autonomousManagedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom routing`
+  String get autonomousCustom {
+    return Intl.message(
+      'Custom routing',
+      name: 'autonomousCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your rules first, the rest follows the base mode`
+  String get autonomousCustomDesc {
+    return Intl.message(
+      'Your rules first, the rest follows the base mode',
+      name: 'autonomousCustomDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Base mode`
+  String get autonomousBaseMode {
+    return Intl.message(
+      'Base mode',
+      name: 'autonomousBaseMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Priority: your rules > chosen mode > fallback`
+  String get autonomousPriority {
+    return Intl.message(
+      'Priority: your rules > chosen mode > fallback',
+      name: 'autonomousPriority',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Currently effective`
+  String get autonomousCurrentEffective {
+    return Intl.message(
+      'Currently effective',
+      name: 'autonomousCurrentEffective',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From the global default`
+  String get autonomousFromGlobal {
+    return Intl.message(
+      'From the global default',
+      name: 'autonomousFromGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add rule`
+  String get autonomousAddRule {
+    return Intl.message(
+      'Add rule',
+      name: 'autonomousAddRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit rule`
+  String get autonomousEditRule {
+    return Intl.message(
+      'Edit rule',
+      name: 'autonomousEditRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type`
+  String get autonomousRuleType {
+    return Intl.message('Type', name: 'autonomousRuleType', desc: '', args: []);
+  }
+
+  /// `Match value`
+  String get autonomousRuleValue {
+    return Intl.message(
+      'Match value',
+      name: 'autonomousRuleValue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Goes to`
+  String get autonomousRuleTarget {
+    return Intl.message(
+      'Goes to',
+      name: 'autonomousRuleTarget',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Options (e.g. no-resolve)`
+  String get autonomousRuleOptions {
+    return Intl.message(
+      'Options (e.g. no-resolve)',
+      name: 'autonomousRuleOptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note`
+  String get autonomousRuleNote {
+    return Intl.message('Note', name: 'autonomousRuleNote', desc: '', args: []);
+  }
+
+  /// `Import rules`
+  String get autonomousImport {
+    return Intl.message(
+      'Import rules',
+      name: 'autonomousImport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste rule lines, a YAML list, or exported JSON`
+  String get autonomousImportHint {
+    return Intl.message(
+      'Paste rule lines, a YAML list, or exported JSON',
+      name: 'autonomousImportHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export rules`
+  String get autonomousExport {
+    return Intl.message(
+      'Export rules',
+      name: 'autonomousExport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copied to clipboard`
+  String get autonomousExported {
+    return Intl.message(
+      'Copied to clipboard',
+      name: 'autonomousExported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Imported {count} rules, {rejected} not recognised`
+  String autonomousImported(int count, int rejected) {
+    return Intl.message(
+      'Imported $count rules, $rejected not recognised',
+      name: 'autonomousImported',
+      desc: '',
+      args: [count, rejected],
+    );
+  }
+
+  /// `Test a match`
+  String get autonomousProbe {
+    return Intl.message(
+      'Test a match',
+      name: 'autonomousProbe',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a domain, IP, process or port`
+  String get autonomousProbeHint {
+    return Intl.message(
+      'Enter a domain, IP, process or port',
+      name: 'autonomousProbeHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Matches your rule: {rule} -> {target}`
+  String autonomousProbeMatched(String rule, String target) {
+    return Intl.message(
+      'Matches your rule: $rule -> $target',
+      name: 'autonomousProbeMatched',
+      desc: '',
+      args: [rule, target],
+    );
+  }
+
+  /// `No user rule matches; the chosen mode and subscription decide`
+  String get autonomousProbeNoMatch {
+    return Intl.message(
+      'No user rule matches; the chosen mode and subscription decide',
+      name: 'autonomousProbeNoMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} more rules need kernel data (GEOIP/rule sets); not guessed here`
+  String autonomousProbeUndecidable(int count) {
+    return Intl.message(
+      '$count more rules need kernel data (GEOIP/rule sets); not guessed here',
+      name: 'autonomousProbeUndecidable',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Direct-traffic reminder`
+  String get autonomousLeakReminder {
+    return Intl.message(
+      'Direct-traffic reminder',
+      name: 'autonomousLeakReminder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only remind when foreign traffic may go direct; never auto-fix`
+  String get autonomousLeakReminderDesc {
+    return Intl.message(
+      'Only remind when foreign traffic may go direct; never auto-fix',
+      name: 'autonomousLeakReminderDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reminder: {count} rules may send foreign traffic direct. What to do is your call.`
+  String autonomousLeakFound(int count) {
+    return Intl.message(
+      'Reminder: $count rules may send foreign traffic direct. What to do is your call.',
+      name: 'autonomousLeakFound',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Change history`
+  String get autonomousHistory {
+    return Intl.message(
+      'Change history',
+      name: 'autonomousHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Undo to before this`
+  String get autonomousUndo {
+    return Intl.message(
+      'Undo to before this',
+      name: 'autonomousUndo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore original`
+  String get autonomousRestoreOriginal {
+    return Intl.message(
+      'Restore original',
+      name: 'autonomousRestoreOriginal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Preview before managed routing`
+  String get autonomousPreviewTitle {
+    return Intl.message(
+      'Preview before managed routing',
+      name: 'autonomousPreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Will adjust (foreign direct -> proxy)`
+  String get autonomousPreviewAdjust {
+    return Intl.message(
+      'Will adjust (foreign direct -> proxy)',
+      name: 'autonomousPreviewAdjust',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cannot verify (left alone)`
+  String get autonomousPreviewUncertain {
+    return Intl.message(
+      'Cannot verify (left alone)',
+      name: 'autonomousPreviewUncertain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Untouched (China direct, manual choices, nodes)`
+  String get autonomousPreviewUntouched {
+    return Intl.message(
+      'Untouched (China direct, manual choices, nodes)',
+      name: 'autonomousPreviewUntouched',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable managed routing`
+  String get autonomousPreviewConfirm {
+    return Intl.message(
+      'Enable managed routing',
+      name: 'autonomousPreviewConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A bundle's managed routing is baked in; you can still layer custom rules on top`
+  String get autonomousBundleLocked {
+    return Intl.message(
+      'A bundle\'s managed routing is baked in; you can still layer custom rules on top',
+      name: 'autonomousBundleLocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No rules of yours yet`
+  String get autonomousNoRules {
+    return Intl.message(
+      'No rules of yours yet',
+      name: 'autonomousNoRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule is incomplete or malformed`
+  String get autonomousRuleInvalid {
+    return Intl.message(
+      'The rule is incomplete or malformed',
+      name: 'autonomousRuleInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An identical rule already exists`
+  String get autonomousDuplicateRule {
+    return Intl.message(
+      'An identical rule already exists',
+      name: 'autonomousDuplicateRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move up`
+  String get autonomousMoveUp {
+    return Intl.message(
+      'Move up',
+      name: 'autonomousMoveUp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move down`
+  String get autonomousMoveDown {
+    return Intl.message(
+      'Move down',
+      name: 'autonomousMoveDown',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

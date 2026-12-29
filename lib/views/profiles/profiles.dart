@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'add_profile.dart';
+import 'autonomous_routing_page.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
 import 'scripts.dart';
@@ -942,7 +943,8 @@ class _ProfileItemState extends State<ProfileItem> {
       // badge — managed shows only when on (no color semantics), the
       // chain marker only when a chain is enabled (green when both
       // ends resolve, red when any end is stale).
-      if (profile.runsManagedScript) const _ManagedProfileBadge(),
+      if (_routingBadgeLabel(profile) != null)
+        _ManagedProfileBadge(label: _routingBadgeLabel(profile)!),
       if (chainHealth == ChainCardHealth.healthy ||
           chainHealth == ChainCardHealth.stale)
         _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
@@ -952,8 +954,8 @@ class _ProfileItemState extends State<ProfileItem> {
       badgesWidth +=
           8 + _badgePillWidth(context, appLocalizations.profileCurrent);
     }
-    if (profile.runsManagedScript) {
-      badgesWidth += 8 + _badgePillWidth(context, appLocalizations.managedMode);
+    if (_routingBadgeLabel(profile) case final label?) {
+      badgesWidth += 8 + _badgePillWidth(context, label);
     }
     if (chainHealth == ChainCardHealth.healthy ||
         chainHealth == ChainCardHealth.stale) {
@@ -1640,23 +1642,6 @@ class _ProfileItemState extends State<ProfileItem> {
     appController.setProfile(latest.copyWith(usageStyle: value));
   }
 
-  /// T139: per-profile managed-mode toggle, the profile card menu's
-  /// shortcut for the same single-choice binding the scripts page
-  /// picker writes (see [profileWithScriptChoice]). Off by default;
-  /// only a deliberate tap binds the bundled managed script. Applying
-  /// mirrors the edit page's managed switch: a running profile is
-  /// re-applied, any other profile just records the choice.
-  void _handleToggleManagedMode() {
-    final appController = globalState.appController;
-    final latest = appController.ref
-        .read(profilesProvider)
-        .getProfile(profile.id);
-    if (latest == null || latest.bundle != null) return;
-    appController.setProfileAndAutoApply(
-      profileWithScriptChoice(latest, latest.managed ? null : managedScriptId),
-    );
-  }
-
   Future<void> _handleExportFile(BuildContext context) async {
     final res = await globalState.appController.safeRun<bool>(
       () async {
@@ -1716,16 +1701,16 @@ class _ProfileItemState extends State<ProfileItem> {
           _handlePushGenProfilePage(context, profile.id);
         },
       ),
-      if (profile.bundle == null)
-        PopupMenuItemData(
-          icon: profile.managed
-              ? Icons.check_circle_rounded
-              : Icons.circle_outlined,
-          label: appLocalizations.managedMode,
-          onPressed: () {
-            _handleToggleManagedMode();
-          },
-        ),
+      PopupMenuItemData(
+        icon: Icons.alt_route_outlined,
+        label: appLocalizations.autonomousRouting,
+        onPressed: () {
+          BaseNavigator.push(
+            context,
+            AutonomousRoutingPage(profileId: profile.id),
+          );
+        },
+      ),
       PopupMenuItemData(
         icon: Icons.alt_route,
         label: appLocalizations.chainTitle,
@@ -2275,8 +2260,21 @@ class _CurrentProfileBadge extends StatelessWidget {
 /// managed script (the T139 authority, [Profile.runsManagedScript]).
 /// Neutral face, no color semantics — presence alone is the signal. Same
 /// pill geometry as [_CurrentProfileBadge].
+String? _routingBadgeLabel(Profile profile) {
+  final effective = profile.effectiveRouting(
+    globalState.config.autonomousRouting,
+  );
+  return switch (effective.mode) {
+    AutonomousRoutingMode.custom => appLocalizations.autonomousCustom,
+    AutonomousRoutingMode.managed => appLocalizations.managedMode,
+    _ => null,
+  };
+}
+
 class _ManagedProfileBadge extends StatelessWidget {
-  const _ManagedProfileBadge();
+  const _ManagedProfileBadge({this.label});
+
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -2288,7 +2286,7 @@ class _ManagedProfileBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        appLocalizations.managedMode,
+        label ?? appLocalizations.managedMode,
         style: TextStyle(
           color: colorScheme.onSurfaceVariant,
           fontSize: StarRailType.microLabelSize,

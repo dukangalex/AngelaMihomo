@@ -847,6 +847,9 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   smartNetworkEnabled: json['smartNetworkEnabled'] as bool? ?? true,
   smartSensitivity: json['smartSensitivity'] as String? ?? 'balanced',
   weakNetworkEnabled: json['weakNetworkEnabled'] as bool? ?? true,
+  autonomousRouting: json['autonomousRouting'] == null
+      ? const AutonomousRouting()
+      : AutonomousRouting.safeFromJson(json['autonomousRouting']),
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -879,4 +882,5 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'smartNetworkEnabled': instance.smartNetworkEnabled,
   'smartSensitivity': instance.smartSensitivity,
   'weakNetworkEnabled': instance.weakNetworkEnabled,
+  'autonomousRouting': instance.autonomousRouting,
 };

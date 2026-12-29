@@ -968,7 +968,8 @@ class GlobalState {
   }
 
   bool _scriptActive(Profile profile) =>
-      profile.runsManagedScript || config.scriptProps.scriptOf(profile) != null;
+      profile.runsManagedScriptFor(config.autonomousRouting) ||
+      config.scriptProps.scriptOf(profile) != null;
 
   Future<SetupParams?> buildValidateParams(Profile profile) async {
     final currentProfileId = config.currentProfileId;
@@ -1027,7 +1028,7 @@ class GlobalState {
 
   Future<String> _writeScriptedConfig(Profile profile) async {
     if (!_scriptActive(profile)) return '';
-    final managed = profile.runsManagedScript;
+    final managed = profile.runsManagedScriptFor(config.autonomousRouting);
     try {
       final script = managed
           ? await ManagedScript.script(config.managedProps)
@@ -1393,7 +1394,13 @@ class GlobalState {
       'proxies': [
         ...?activeConfig['proxies'] as List?,
         for (final node in config.nodes)
-          if (node.activeOf(profile.id, managed: profile.isManaged)) node.proxy,
+          if (node.activeOf(
+            profile.id,
+            managed: profile
+                .effectiveRouting(config.autonomousRouting)
+                .isManaged,
+          ))
+            node.proxy,
       ],
     };
     final chainForm = exitLanding == null
@@ -1559,7 +1566,8 @@ class GlobalState {
       'global-ua': patchConfig.globalUa,
     };
 
-    final scriptActive = profile.isManaged || _scriptActive(profile);
+    final routing = profile.effectiveRouting(config.autonomousRouting);
+    final scriptActive = routing.isManaged || _scriptActive(profile);
     // T436: the node library rides the same patch channel —
     // the core injects bound nodes into the generated config
     // (core/nodes.go patchNodes), so stored nodes take effect
@@ -1568,10 +1576,10 @@ class GlobalState {
     // the core side; the region names travel with the patch.
     final nodesPatch = config.nodes.patchOf(
       profile.id,
-      managed: profile.isManaged,
+      managed: routing.isManaged,
     );
     var regionNames = const <String>[];
-    if (profile.isManaged && nodesPatch.isNotEmpty) {
+    if (routing.isManaged && nodesPatch.isNotEmpty) {
       final catalog = await ManagedScript.catalog(config.managedProps);
       regionNames = managedRegions(
         catalog.catalog,
@@ -1590,7 +1598,7 @@ class GlobalState {
       // rules retargeted, MATCH tail guarded). A non-managed
       // profile is the original subscription and its routing
       // stands as authored.
-      'managed': profile.isManaged,
+      'managed': routing.isManaged,
       'general': general,
       'geox-url': patchConfig.geoXUrl.toJson(),
       // chain.28 (T199): the core-side geo auto-update follows the
@@ -1642,6 +1650,10 @@ class GlobalState {
       'override-rules': overrideData.enable
           ? {'rules': overrideData.runningRule}
           : null,
+      // Autonomous routing user rules: per-profile first,
+      // then global. Core inserts them above the mode layer
+      // and never rewrites them.
+      'user-rules': routing.ruleLines,
       'prepend-rules': [
         if (config.vpnProps.loopbackProtection) ...[
           if (listenPorts.isNotEmpty) ...[
@@ -1651,7 +1663,7 @@ class GlobalState {
           if (system.isAndroid)
             'AND,((DST-PORT,853),(IP-CIDR,198.51.100.0/30,no-resolve)),REJECT',
         ],
-        if (config.vpnProps.disableQuic && !profile.isManaged)
+        if (config.vpnProps.disableQuic && !routing.isManaged)
           quicBlockRule(
             exemptChina: quicBlockExemptsChina(
               // Upstream v1.19.8 dropped VpnProps.excludeChina (and its

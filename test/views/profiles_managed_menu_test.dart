@@ -10,11 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T139: every profile card menu carries a managed-mode toggle right
-/// below Override. It writes the one binding the scripts page picker
-/// writes ([profileWithScriptChoice] over `Profile.managed`), defaults
-/// to off for every profile, and shows its state with the family's
-/// selected language (check circle / plain circle).
+/// Autonomous routing: every profile card menu carries the
+/// 自主分流 entry right below Override; managed mode is one
+/// deliberate choice inside that page, not a bare toggle.
 void main() {
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
@@ -63,7 +61,7 @@ void main() {
     });
   });
 
-  group('profile card menu toggle', () {
+  group('profile card menu autonomous routing entry', () {
     const profile = Profile(
       id: 'p1',
       label: 'Sub One',
@@ -111,8 +109,6 @@ void main() {
               body: Consumer(
                 builder: (context, ref, _) {
                   globalState.appController = AppController(context, ref);
-                  // Mirror the real list: the card is fed from the
-                  // profiles provider, so binding writes rebuild it.
                   final fresh =
                       ref.watch(profilesProvider).getProfile(item.id) ?? item;
                   return ProfileItem(
@@ -134,61 +130,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Profile stored() => container.read(profilesProvider).getProfile('p1')!;
-
-    testWidgets('item sits below Override, off by default, toggles the '
-        'same binding the picker writes', (tester) async {
+    testWidgets('autonomous routing sits below Override, above chain; '
+        'no bare managed toggle', (tester) async {
       await pumpItem(tester, profile);
       await openMenu(tester);
-
       final overrideY = tester.getCenter(find.text('覆写')).dy;
-      final managedFinder = find.text('托管模式');
-      expect(managedFinder, findsOneWidget);
-      final managedY = tester.getCenter(managedFinder).dy;
+      final routingFinder = find.text('自主分流');
+      expect(routingFinder, findsOneWidget);
+      final routingY = tester.getCenter(routingFinder).dy;
       final chainY = tester.getCenter(find.text('链式代理')).dy;
-      expect(overrideY < managedY, isTrue, reason: '托管模式 must follow 覆写');
-      expect(managedY < chainY, isTrue, reason: '托管模式 must precede 链式代理');
-      // Default off, in the family's selected language.
-      expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
-      expect(stored().managed, isFalse);
-
-      // Toggle on through the menu.
-      await tester.tap(managedFinder);
-      await tester.pumpAndSettle();
-      expect(stored().managed, isTrue);
-      expect(stored().scriptId, isNull);
-      expect(stored().runsManagedScript, isTrue);
-
-      // The picker path (scripts page) writes the identical result.
-      final viaPicker = profileWithScriptChoice(profile, managedScriptId);
-      expect(stored().managed, viaPicker.managed);
-      expect(stored().scriptId, viaPicker.scriptId);
-
-      // Reopened menu shows the on state; toggling again turns it off.
-      // (T152: the card now also carries a managed badge with the same
-      // words, so the toggle tap targets the menu row's state icon,
-      // which only the menu item has.)
-      await openMenu(tester);
-      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.circle_outlined), findsNothing);
-      await tester.tap(find.byIcon(Icons.check_circle_rounded));
-      await tester.pumpAndSettle();
-      expect(stored().managed, isFalse);
-      expect(stored().scriptId, isNull);
-      expect(stored().runsManagedScript, isFalse);
+      expect(overrideY < routingY, isTrue);
+      expect(routingY < chainY, isTrue);
+      expect(find.text('托管模式'), findsNothing);
     });
 
-    testWidgets('bundle profiles have no managed-mode menu item', (
-      tester,
-    ) async {
+    testWidgets('bundle profiles also get the entry (custom on managed)',
+        (tester) async {
       await pumpItem(
         tester,
         profile.copyWith(id: 'p1', bundle: const ProfileBundle()),
       );
       await openMenu(tester);
-      expect(find.text('覆写'), findsOneWidget);
-      expect(find.text('托管模式'), findsNothing);
+      expect(find.text('自主分流'), findsOneWidget);
     });
   });
 }

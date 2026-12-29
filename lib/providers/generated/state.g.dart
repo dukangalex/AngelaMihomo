@@ -48,7 +48,7 @@ final class ConfigStateProvider
   }
 }
 
-String _$configStateHash() => r'd4e8a017e3065c96b4c309ee3415fb5fd5e3d334';
+String _$configStateHash() => r'442373ccfb2538c395e8a2a59608af47dd75996d';
 
 @ProviderFor(currentGroupsState)
 final currentGroupsStateProvider = CurrentGroupsStateProvider._();
@@ -2440,7 +2440,7 @@ final class NeedSetupProvider
   }
 }
 
-String _$needSetupHash() => r'14a88c54ccefdbf3428dba7914d6823924eb6fb7';
+String _$needSetupHash() => r'f1ae8b25e9b00138853187004f93ad671cbb9feb';
 
 @ProviderFor(currentBrightness)
 final currentBrightnessProvider = CurrentBrightnessProvider._();

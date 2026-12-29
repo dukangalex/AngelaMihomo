@@ -118,6 +118,14 @@ type PatchParams struct {
 	WeakNetwork         bool        `json:"weak-network"`
 	WeakUdpRestricted   bool        `json:"weak-udp-restricted"`
 	OverrideRules       *PatchRules `json:"override-rules"`
+	// UserRules are the user's own autonomous-routing rules
+	// (global + per-profile, per-profile first). They outrank
+	// the chosen mode: inserted after the managed retarget
+	// and tail guard so managed routing never rewrites a rule
+	// the user wrote themselves — a foreign DIRECT rule the
+	// user deliberately added stays DIRECT. App safety rules
+	// (loopback guard, intranet/tailnet) still sit ahead.
+	UserRules []string `json:"user-rules"`
 	PrependRules        []string    `json:"prepend-rules"`
 	SystemExplicitRules []string    `json:"system-explicit-rules"`
 	DisabledGroups      []string    `json:"disabled-groups"`
@@ -535,6 +543,15 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// non-managed profile's tail stands as authored.
 	if params.Managed && tailGuardArmed(raw, params.SystemExplicitRules) {
 		rules = enforceChinaRoutingTail(rules, raw, disabled)
+	}
+
+	// Autonomous routing: the user's own rules go in last,
+	// below app safety/intranet head rules and above every
+	// mode/profile rule, untouched by the managed retarget
+	// above. Their priority is the product promise: your
+	// rules > chosen mode > fallback.
+	if len(params.UserRules) > 0 {
+		rules = insertUserRules(rules, raw, params, disabled, intranetTarget)
 	}
 
 	global := ""
@@ -3962,6 +3979,85 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 	}
 }
 
+
+// insertUserRules resolves and inserts autonomous-routing
+// user rules. Targets naming the managed default/manual
+// groups alias to this profile's first proxy-choice group
+// when those groups do not exist here (a global rule must
+// work on a non-managed profile too); other unknown targets
+// and unknown RULE-SET providers drop the single rule
+// instead of failing the whole profile. A disabled-group
+// target becomes PASS, same as profile rules.
+func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, intranetTarget string) []string {
+	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
+	for _, g := range raw.ProxyGroup {
+		if n, _ := g["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	for _, px := range raw.Proxy {
+		if n, _ := px["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	alias := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
+	resolved := make([]string, 0, len(params.UserRules))
+	for _, r := range params.UserRules {
+		parsed := parseRule(r)
+		if parsed.action == "RULE-SET" {
+			if _, ok := raw.RuleProvider[parsed.content]; !ok {
+				continue
+			}
+		}
+		if parsed.action == "SUB-RULE" {
+			if _, ok := raw.SubRules[parsed.subRule]; !ok {
+				continue
+			}
+		}
+		if parsed.hasTarget {
+			if !known[parsed.target] {
+				if (parsed.target == "默认代理" || parsed.target == "手动选择" || parsed.target == "GLOBAL") && alias != "" {
+					parsed.target = alias
+					r = parsed.String()
+				} else {
+					continue
+				}
+			}
+			if disabled[parsed.target] {
+				parsed.target = "PASS"
+				r = parsed.String()
+			}
+		}
+		resolved = append(resolved, r)
+	}
+	if len(resolved) == 0 {
+		return rules
+	}
+	// Head rules that stay above user rules: app safety
+	// prepends and intranet/tailnet rules, contiguous at the
+	// front after assembly.
+	head := map[string]bool{}
+	for _, r := range params.PrependRules {
+		head[strings.TrimSpace(r)] = true
+	}
+	for _, r := range intranetRulesFor(intranetTarget) {
+		head[r] = true
+	}
+	for _, r := range tailscaleProcessDirectRules {
+		head[r] = true
+	}
+	insert := 0
+	for insert < len(rules) && head[strings.TrimSpace(rules[insert])] {
+		insert++
+	}
+	out := make([]string, 0, len(rules)+len(resolved))
+	out = append(out, rules[:insert]...)
+	out = append(out, resolved...)
+	out = append(out, rules[insert:]...)
+	return out
+}
+
 // dropRulesWithUnknownTarget tolerates override rules pointing at a
 // group that no longer exists: drop that rule instead of failing
 // the whole profile load (Bettbox config-tolerance).
@@ -4759,7 +4855,7 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 	case "GEOIP":
 		return lower == "cn" || lower == "private"
 	case "GEOSITE":
-		return lower == "cn" || lower == "geolocation-cn" || lower == "private" ||
+		return lower == "cn" || lower == "geolocation-cn" || lower == "private" || lower == "bilibili" ||
 			strings.HasSuffix(lower, "@cn")
 	case "RULE-SET":
 		return seededChinaRuleSet(content, raw)
@@ -4814,6 +4910,24 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 			}
 		}
 		return false
+	case "OR":
+		// A disjunction is inside the exception class only
+		// when every branch is: OR,((GEOIP,CN),(GEOIP,private))
+		// is a subset of China/private, so the managed
+		// process packs AND,((PROCESS...),(OR,((RULE-SET,
+		// geolocation-cn),(RULE-SET,cn_ip),...))) are China
+		// rules, not foreign direct leaks. One foreign branch
+		// broadens past the class and the rule is retargeted.
+		branches := logicConjuncts(content)
+		if len(branches) == 0 {
+			return false
+		}
+		for _, branch := range branches {
+			if !isDirectExceptionRule(branch, raw) {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }

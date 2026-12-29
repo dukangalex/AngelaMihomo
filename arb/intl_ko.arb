@@ -2430,5 +2430,88 @@
   "storageAuditing": "저장 공간 측정 중…",
   "storageAuditFailed": "측정에 실패했습니다. 다시 시도하세요.",
   "storageEmpty": "아직 측정할 저장 공간 사용량이 없습니다",
-  "storageTotal": "합계"
+  "storageTotal": "합계",
+  "autonomousRouting": "Autonomous routing",
+  "autonomousRoutingDesc": "Your subscription, your call. Original mode changes nothing; managed and custom are your deliberate choices.",
+  "autonomousGlobal": "Global default",
+  "autonomousGlobalDesc": "Applies to every profile without its own choice",
+  "autonomousPerProfile": "This profile",
+  "autonomousFollowGlobal": "Follow global",
+  "autonomousOriginal": "Use as authored",
+  "autonomousOriginalDesc": "Run the subscription exactly as written; no routing is rewritten",
+  "autonomousManagedDesc": "China direct, everything else proxy; preview before enabling",
+  "autonomousCustom": "Custom routing",
+  "autonomousCustomDesc": "Your rules first, the rest follows the base mode",
+  "autonomousBaseMode": "Base mode",
+  "autonomousPriority": "Priority: your rules > chosen mode > fallback",
+  "autonomousCurrentEffective": "Currently effective",
+  "autonomousFromGlobal": "From the global default",
+  "autonomousAddRule": "Add rule",
+  "autonomousEditRule": "Edit rule",
+  "autonomousRuleType": "Type",
+  "autonomousRuleValue": "Match value",
+  "autonomousRuleTarget": "Goes to",
+  "autonomousRuleOptions": "Options (e.g. no-resolve)",
+  "autonomousRuleNote": "Note",
+  "autonomousImport": "Import rules",
+  "autonomousImportHint": "Paste rule lines, a YAML list, or exported JSON",
+  "autonomousExport": "Export rules",
+  "autonomousExported": "Copied to clipboard",
+  "autonomousImported": "Imported {count} rules, {rejected} not recognised",
+  "@autonomousImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "rejected": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousProbe": "Test a match",
+  "autonomousProbeHint": "Enter a domain, IP, process or port",
+  "autonomousProbeMatched": "Matches your rule: {rule} -> {target}",
+  "@autonomousProbeMatched": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "autonomousProbeNoMatch": "No user rule matches; the chosen mode and subscription decide",
+  "autonomousProbeUndecidable": "{count} more rules need kernel data (GEOIP/rule sets); not guessed here",
+  "@autonomousProbeUndecidable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousLeakReminder": "Direct-traffic reminder",
+  "autonomousLeakReminderDesc": "Only remind when foreign traffic may go direct; never auto-fix",
+  "autonomousLeakFound": "Reminder: {count} rules may send foreign traffic direct. What to do is your call.",
+  "@autonomousLeakFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autonomousHistory": "Change history",
+  "autonomousUndo": "Undo to before this",
+  "autonomousRestoreOriginal": "Restore original",
+  "autonomousPreviewTitle": "Preview before managed routing",
+  "autonomousPreviewAdjust": "Will adjust (foreign direct -> proxy)",
+  "autonomousPreviewUncertain": "Cannot verify (left alone)",
+  "autonomousPreviewUntouched": "Untouched (China direct, manual choices, nodes)",
+  "autonomousPreviewConfirm": "Enable managed routing",
+  "autonomousBundleLocked": "A bundle's managed routing is baked in; you can still layer custom rules on top",
+  "autonomousNoRules": "No rules of yours yet",
+  "autonomousRuleInvalid": "The rule is incomplete or malformed",
+  "autonomousDuplicateRule": "An identical rule already exists",
+  "autonomousMoveUp": "Move up",
+  "autonomousMoveDown": "Move down"
 }

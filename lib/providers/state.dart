@@ -91,6 +91,7 @@ Config configState(Ref ref) {
   final trafficStatsProps = ref.watch(trafficStatsSettingProvider);
   final scriptProps = ref.watch(scriptStateProvider);
   final managedProps = ref.watch(managedSettingProvider);
+  final autonomousRouting = ref.watch(autonomousRoutingSettingProvider);
   final hotKeyActions = ref.watch(hotKeyActionsProvider);
   final dav = ref.watch(appDAVSettingProvider);
   final windowProps = ref.watch(windowSettingProvider);
@@ -100,6 +101,7 @@ Config configState(Ref ref) {
     hotKeyActions: hotKeyActions,
     scriptProps: scriptProps,
     managedProps: managedProps,
+    autonomousRouting: autonomousRouting,
     proxiesStyle: proxiesStyle,
     trafficStatsProps: trafficStatsProps,
     vpnProps: vpnProps,
@@ -1447,7 +1449,11 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
             managed:
                 ref.watch(
                   currentProfileProvider.select(
-                    (profile) => profile?.isManaged,
+                    (profile) => profile
+                        ?.effectiveRouting(
+                          ref.read(autonomousRoutingSettingProvider),
+                        )
+                        .isManaged,
                   ),
                 ) ??
                 false,
@@ -1455,7 +1461,11 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
         );
   final runsManagedScript = ref.watch(
     currentProfileProvider.select(
-      (profile) => profile?.runsManagedScript ?? false,
+      (profile) =>
+          profile?.runsManagedScriptFor(
+            ref.read(autonomousRoutingSettingProvider),
+          ) ??
+          false,
     ),
   );
   final script = ref.watch(currentProfileScriptProvider);
@@ -1518,6 +1528,7 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
             .map((member) => member.toJson())
             .toList(),
         'converterRevision': profile.converterRevision,
+        'autonomousRouting': profile.autonomousRouting.toJson(),
       });
     }),
   );
@@ -1527,7 +1538,7 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
     c: loopbackPorts,
     d: ipv6,
     e: interfaceName,
-    f: '$nodesDigest|$profileIdentity',
+    f: '$nodesDigest|$profileIdentity|${jsonEncode(ref.watch(autonomousRoutingSettingProvider).toJson())}',
   );
 }
 
