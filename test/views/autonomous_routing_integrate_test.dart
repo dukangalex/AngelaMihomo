@@ -244,6 +244,20 @@ void main() {
     );
     expect(parseMacosAirportSsid('You are not associated'), '');
     expect(routing.redactSsidForLog('HomeWiFi'), isNot(contains('HomeWiFi')));
+    final wifi = sceneReadingFromAndroidInfo({
+      'transport': 'wifi',
+      'ssid': '"HomeWiFi"',
+      'ssidReadable': true,
+      'permissionGranted': true,
+    });
+    expect(wifi!.network.type, routing.SceneNetworkType.wifi);
+    expect(wifi.network.ssid, 'HomeWiFi');
+    expect(
+      sceneReadingFromAndroidInfo({'transport': 'cellular'})!.network.type,
+      routing.SceneNetworkType.cellular,
+    );
+    expect(sceneReadingFromAndroidInfo(null), isNull);
+    expect(sceneReadingFromAndroidInfo({'ssid': 'x'}), isNull);
   });
 
   test('scene service acts once per decision change', () async {

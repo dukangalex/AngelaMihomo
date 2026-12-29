@@ -139,6 +139,21 @@ class SceneRoutingService {
   Future<SceneNetworkReading> readNetwork() async {
     final debug = debugReadNetwork;
     if (debug != null) return debug();
+    if (system.isAndroid) {
+      // Native transport first: connectivity_plus can report
+      // none on devices whose Wi-Fi network is not validated
+      // (seen on the Android 9 spare), which would leave
+      // every scene unmatched while Wi-Fi is clearly up.
+      try {
+        final info = await const MethodChannel(
+          'app',
+        ).invokeMapMethod<String, Object?>('getSceneNetwork');
+        final reading = sceneReadingFromAndroidInfo(info);
+        if (reading != null) return reading;
+      } catch (_) {
+        // Fall through to connectivity_plus below.
+      }
+    }
     var type = SceneNetworkType.offline;
     try {
       final results = await Connectivity().checkConnectivity();
@@ -258,6 +273,33 @@ class SceneRoutingService {
     }
     return (ssid: '', readable: false, permissionGranted: false);
   }
+}
+
+/// Android `getSceneNetwork` map to a reading. Null when
+/// the map is missing or carries no transport, so the
+/// caller can fall back to connectivity_plus.
+SceneNetworkReading? sceneReadingFromAndroidInfo(
+  Map<String, Object?>? info,
+) {
+  if (info == null) return null;
+  final type = switch (info['transport']?.toString()) {
+    'wifi' => SceneNetworkType.wifi,
+    'cellular' => SceneNetworkType.cellular,
+    'offline' => SceneNetworkType.offline,
+    'other' => SceneNetworkType.other,
+    _ => null,
+  };
+  if (type == null) return null;
+  return SceneNetworkReading(
+    network: SceneNetwork(
+      type: type,
+      ssid: type == SceneNetworkType.wifi
+          ? normalizeSsid(info['ssid']?.toString() ?? '')
+          : '',
+    ),
+    ssidReadable: info['ssidReadable'] == true,
+    permissionGranted: info['permissionGranted'] == true,
+  );
 }
 
 /// `netsh wlan show interfaces` SSID line. The BSSID line
