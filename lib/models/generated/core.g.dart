@@ -40,6 +40,8 @@ _SetupResult _$SetupResultFromJson(Map<String, dynamic> json) => _SetupResult(
   userRulesNotApplied: json['user-rules-not-applied'] == null
       ? const []
       : UserRuleNotApplied.listFromJson(json['user-rules-not-applied']),
+  subscriptionRulesDisabled:
+      (json['subscription-rules-disabled'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$SetupResultToJson(_SetupResult instance) =>
@@ -51,6 +53,7 @@ Map<String, dynamic> _$SetupResultToJson(_SetupResult instance) =>
       'direct-rules-retargeted': instance.directRulesRetargeted,
       'rule-sets-restored': instance.ruleSetsRestored,
       'user-rules-not-applied': instance.userRulesNotApplied,
+      'subscription-rules-disabled': instance.subscriptionRulesDisabled,
     };
 
 _UpdateParams _$UpdateParamsFromJson(Map<String, dynamic> json) =>

@@ -1652,8 +1652,29 @@ class GlobalState {
           : null,
       // Autonomous routing user rules: per-profile first,
       // then global. Core inserts them above the mode layer
-      // and never rewrites them.
-      'user-rules': routing.ruleLines,
+      // (below the app safety block) and never rewrites
+      // them. Desktop inbound process rules lead the user
+      // layer; Android feeds its package lists to the VPN
+      // layer instead and compiles none.
+      'user-rules': routing.ruleLinesForPlatform(
+        system.isAndroid
+            ? AutonomousPlatform.android
+            : system.isWindows
+            ? AutonomousPlatform.windows
+            : system.isMacOS
+            ? AutonomousPlatform.macos
+            : system.isLinux
+            ? AutonomousPlatform.linux
+            : AutonomousPlatform.other,
+      ),
+      // Subscription-rule switches: wholesale off, or the
+      // per-rule fingerprints switched off one by one.
+      'disable-subscription-rules': !routing.subscriptionRulesEnabled,
+      'disabled-subscription-rule-fingerprints':
+          routing.disabledSubscriptionRuleFingerprints,
+      // Append-position override packages merge behind
+      // the subscription rules, above the MATCH tail.
+      'append-rules': routing.appendRuleLines,
       'prepend-rules': [
         if (config.vpnProps.loopbackProtection) ...[
           if (listenPorts.isNotEmpty) ...[

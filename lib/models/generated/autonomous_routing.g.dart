@@ -44,33 +44,60 @@ Map<String, dynamic> _$AutonomousRoutingHistoryEntryToJson(
   'snapshotJson': instance.snapshotJson,
 };
 
-_AutonomousRouting _$AutonomousRoutingFromJson(Map<String, dynamic> json) =>
-    _AutonomousRouting(
-      mode:
-          $enumDecodeNullable(_$AutonomousRoutingModeEnumMap, json['mode']) ??
-          AutonomousRoutingMode.followGlobal,
-      baseMode:
-          $enumDecodeNullable(
-            _$AutonomousRoutingModeEnumMap,
-            json['baseMode'],
-          ) ??
-          AutonomousRoutingMode.original,
-      rules:
-          (json['rules'] as List<dynamic>?)
-              ?.map((e) => AutonomousRule.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
-      leakReminder: json['leakReminder'] as bool? ?? false,
-      history:
-          (json['history'] as List<dynamic>?)
-              ?.map(
-                (e) => AutonomousRoutingHistoryEntry.fromJson(
-                  e as Map<String, dynamic>,
-                ),
-              )
-              .toList() ??
-          const [],
-    );
+_AutonomousRouting _$AutonomousRoutingFromJson(
+  Map<String, dynamic> json,
+) => _AutonomousRouting(
+  mode:
+      $enumDecodeNullable(_$AutonomousRoutingModeEnumMap, json['mode']) ??
+      AutonomousRoutingMode.followGlobal,
+  baseMode:
+      $enumDecodeNullable(_$AutonomousRoutingModeEnumMap, json['baseMode']) ??
+      AutonomousRoutingMode.original,
+  rules:
+      (json['rules'] as List<dynamic>?)
+          ?.map((e) => AutonomousRule.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  leakReminder: json['leakReminder'] as bool? ?? false,
+  history:
+      (json['history'] as List<dynamic>?)
+          ?.map(
+            (e) => AutonomousRoutingHistoryEntry.fromJson(
+              e as Map<String, dynamic>,
+            ),
+          )
+          .toList() ??
+      const [],
+  enableSubscriptionRules: json['enableSubscriptionRules'] as bool? ?? true,
+  disableSubscriptionRules: json['disableSubscriptionRules'] as bool? ?? false,
+  disabledSubscriptionRules:
+      (json['disabledSubscriptionRules'] as List<dynamic>?)
+          ?.map(
+            (e) => DisabledSubscriptionRule.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const [],
+  sceneRules:
+      (json['sceneRules'] as List<dynamic>?)
+          ?.map((e) => SceneRule.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  inboundPackages: json['inboundPackages'] == null
+      ? const InboundPackageRouting()
+      : InboundPackageRouting.fromJson(
+          json['inboundPackages'] as Map<String, dynamic>,
+        ),
+  diversionGroups:
+      (json['diversionGroups'] as List<dynamic>?)
+          ?.map((e) => DiversionGroup.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+  overridePackages:
+      (json['overridePackages'] as List<dynamic>?)
+          ?.map((e) => OverridePackage.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+);
 
 Map<String, dynamic> _$AutonomousRoutingToJson(_AutonomousRouting instance) =>
     <String, dynamic>{
@@ -79,6 +106,13 @@ Map<String, dynamic> _$AutonomousRoutingToJson(_AutonomousRouting instance) =>
       'rules': instance.rules,
       'leakReminder': instance.leakReminder,
       'history': instance.history,
+      'enableSubscriptionRules': instance.enableSubscriptionRules,
+      'disableSubscriptionRules': instance.disableSubscriptionRules,
+      'disabledSubscriptionRules': instance.disabledSubscriptionRules,
+      'sceneRules': instance.sceneRules,
+      'inboundPackages': instance.inboundPackages,
+      'diversionGroups': instance.diversionGroups,
+      'overridePackages': instance.overridePackages,
     };
 
 const _$AutonomousRoutingModeEnumMap = {

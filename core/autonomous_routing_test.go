@@ -268,3 +268,155 @@ func TestPartitionSafetyHeadTailscaleExitMatch(t *testing.T) {
 		t.Errorf("rest = %v, want profile rule + mode MATCH", rest)
 	}
 }
+
+// Fingerprint vectors pin the Dart implementation
+// (subscriptionRuleFingerprint in
+// lib/models/autonomous_routing.dart).
+func TestSubscriptionRuleFingerprintVectors(t *testing.T) {
+	vectors := map[string]string{
+		"DOMAIN-SUFFIX,Example.COM,DIRECT":                  "ef80768d6092b989",
+		"IP-CIDR,10.0.0.0/8,DIRECT,no-resolve":              "a2d4a595ea893a8e",
+		"GEOIP,CN,DIRECT,no-resolve":                        "8004bb48c8cdc34d",
+		"MATCH,Main":                                        "1080601d74ea7307",
+		"AND,((PROCESS-NAME,WeChat.exe),(GEOIP,CN)),DIRECT": "11ecaeb5622c15da",
+		"RULE-SET,ChinaSet,DIRECT":                          "f137af16da1c3cd8",
+	}
+	for line, want := range vectors {
+		if got := subscriptionRuleFingerprint(line); got != want {
+			t.Errorf("fingerprint(%q) = %s, want %s", line, got, want)
+		}
+	}
+}
+
+// Per-rule switch-off drops every occurrence, counts them,
+// and leaves safety/user rules alone.
+func TestDisabledSubscriptionRulesDroppedAndCounted(t *testing.T) {
+	profile := `
+proxies:
+  - {name: NodeA, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+rules:
+  - DOMAIN,a.example,DIRECT
+  - DOMAIN,A.EXAMPLE,DIRECT
+  - DOMAIN-SUFFIX,keep.example,Main
+  - MATCH,Main
+`
+	raw := parsePatchProfile(t, profile)
+	fingerprint := subscriptionRuleFingerprint("DOMAIN,a.example,DIRECT")
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{
+		"disabled-subscription-rule-fingerprints": ["`+fingerprint+`"],
+		"user-rules": ["DOMAIN,a.example,Main"]
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.subscriptionRulesDisabled != 2 {
+		t.Errorf("disabled = %d, want 2 (both occurrences)", report.subscriptionRulesDisabled)
+	}
+	if ruleIndex(raw.Rule, "DOMAIN,a.example,DIRECT") >= 0 {
+		t.Errorf("switched-off subscription rule survived: %v", raw.Rule)
+	}
+	if ruleIndex(raw.Rule, "DOMAIN,a.example,Main") < 0 {
+		t.Errorf("user rule with same domain must stay: %v", raw.Rule)
+	}
+	if ruleIndex(raw.Rule, "DOMAIN-SUFFIX,keep.example,Main") < 0 {
+		t.Errorf("untouched subscription rule dropped: %v", raw.Rule)
+	}
+}
+
+// Wholesale switch-off drops the subscription segment and
+// appends an explicit proxy MATCH tail; safety rules stay
+// above the user layer.
+func TestDisableSubscriptionRulesWholesale(t *testing.T) {
+	profile := `
+proxies:
+  - {name: NodeA, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - MATCH,DIRECT
+`
+	raw := parsePatchProfile(t, profile)
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{
+		"disable-subscription-rules": true,
+		"prepend-rules": ["DOMAIN,guard.example,REJECT"],
+		"user-rules": ["DOMAIN,bank.example,DIRECT"]
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.subscriptionRulesDisabled != 2 {
+		t.Errorf("disabled = %d, want 2", report.subscriptionRulesDisabled)
+	}
+	if ruleIndex(raw.Rule, "DOMAIN-SUFFIX,example.com,DIRECT") >= 0 {
+		t.Errorf("subscription rule survived wholesale off: %v", raw.Rule)
+	}
+	guard := ruleIndex(raw.Rule, "DOMAIN,guard.example,REJECT")
+	user := ruleIndex(raw.Rule, "DOMAIN,bank.example,DIRECT")
+	tail := ruleIndex(raw.Rule, "MATCH,Main")
+	if guard < 0 || user < 0 || tail < 0 || guard > user || user > tail {
+		t.Errorf("want safety < user < MATCH,Main tail: guard=%d user=%d tail=%d rules=%v",
+			guard, user, tail, raw.Rule)
+	}
+}
+
+// Append-position package lines land behind subscription
+// rules, above the MATCH tail, with the same unknown-target
+// neutralisation as user rules.
+func TestAppendRulesMergePosition(t *testing.T) {
+	profile := `
+proxies:
+  - {name: NodeA, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+rules:
+  - DOMAIN-SUFFIX,sub.example,Main
+  - MATCH,Main
+`
+	raw := parsePatchProfile(t, profile)
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{
+		"append-rules": ["DOMAIN,late.example,DIRECT", "DOMAIN,gone.example,NoSuchGroup"]
+	}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := ruleIndex(raw.Rule, "DOMAIN-SUFFIX,sub.example,Main")
+	late := ruleIndex(raw.Rule, "DOMAIN,late.example,DIRECT")
+	pass := ruleIndex(raw.Rule, "DOMAIN,gone.example,PASS")
+	tail := ruleIndex(raw.Rule, "MATCH,Main")
+	if sub < 0 || late < 0 || pass < 0 || tail < 0 ||
+		!(sub < late && late < tail && pass < tail) {
+		t.Errorf("append lines must sit behind subscription, above MATCH: sub=%d late=%d pass=%d tail=%d rules=%v",
+			sub, late, pass, tail, raw.Rule)
+	}
+	if len(report.userRulesNotApplied) != 1 ||
+		report.userRulesNotApplied[0].Reason != "unknown-target" {
+		t.Errorf("append neutralisation not reported: %v", report.userRulesNotApplied)
+	}
+}
+
+// A lower-cased rule-set reference resolves to the
+// provider's real capitalised name.
+func TestUserRuleSetNameCaseResolution(t *testing.T) {
+	profile := `
+proxies:
+  - {name: NodeA, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+rule-providers:
+  ChinaSet: {type: inline, behavior: domain, payload: ["+.example.com"]}
+rules:
+  - MATCH,Main
+`
+	raw := parsePatchProfile(t, profile)
+	if _, err := applyPatch(raw, patchParams(t, `{
+		"user-rules": ["RULE-SET,chinaset,DIRECT"]
+	}`)); err != nil {
+		t.Fatal(err)
+	}
+	if ruleIndex(raw.Rule, "RULE-SET,ChinaSet,DIRECT") < 0 {
+		t.Errorf("rule-set name not resolved to provider spelling: %v", raw.Rule)
+	}
+}

@@ -125,7 +125,31 @@ type PatchParams struct {
 	// the user wrote themselves — a foreign DIRECT rule the
 	// user deliberately added stays DIRECT. App safety rules
 	// (loopback guard, intranet/tailnet) still sit ahead.
-	UserRules           []string `json:"user-rules"`
+	UserRules []string `json:"user-rules"`
+	// DisableSubscriptionRules drops every
+	// subscription-authored rule (the per-profile
+	// enableSubscriptionRules / global
+	// disableSubscriptionRules switches, resolved
+	// Dart-side). The app safety block, system-explicit
+	// and prepend rules, and the user's own rules are
+	// not subscription rules and stay. When the drop
+	// leaves no MATCH tail, the patch appends one at the
+	// default proxy choice (DIRECT only when the profile
+	// has no proxy choice) so unmatched traffic never
+	// falls through to the kernel's implicit DIRECT.
+	DisableSubscriptionRules bool `json:"disable-subscription-rules"`
+	// DisabledSubscriptionRuleFingerprints are content
+	// fingerprints (subscriptionRuleFingerprint) of
+	// subscription rules the user switched off one by
+	// one. Every occurrence drops; the count is
+	// reported as subscription-rules-disabled and must
+	// match the Dart preview count exactly.
+	DisabledSubscriptionRuleFingerprints []string `json:"disabled-subscription-rule-fingerprints"`
+	// AppendRules are append-position override-package
+	// lines: inserted behind the subscription rules,
+	// above the MATCH tail, with the same target
+	// resolution and PASS-neutralisation as user rules.
+	AppendRules         []string `json:"append-rules"`
 	PrependRules        []string `json:"prepend-rules"`
 	SystemExplicitRules []string `json:"system-explicit-rules"`
 	DisabledGroups      []string `json:"disabled-groups"`
@@ -344,6 +368,10 @@ type patchReport struct {
 	directRulesRetargeted int
 	ruleSetsRestored      int
 	userRulesNotApplied   []UserRuleNotApplied
+	// subscriptionRulesDisabled counts subscription
+	// rules dropped by the user's switches (wholesale
+	// or per-rule), occurrences included.
+	subscriptionRulesDisabled int
 }
 
 // UserRuleNotApplied is one autonomous-routing user rule the
@@ -456,7 +484,13 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// group table so generated and chain groups are covered.
 	excludeInfoNodesFromGroupLandings(raw)
 
+	report := &patchReport{}
 	rules := raw.Rule
+	if params.DisableSubscriptionRules ||
+		len(params.DisabledSubscriptionRuleFingerprints) > 0 {
+		rules, report.subscriptionRulesDisabled = dropDisabledSubscriptionRules(
+			rules, params)
+	}
 	if params.OverrideRules != nil {
 		params.OverrideRules.Rules = dropRulesWithUnknownTarget(raw, params.OverrideRules.Rules)
 		if params.OverrideRules.Override {
@@ -533,7 +567,6 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// exception. The retarget count is reported for the profile
 	// page. A non-managed profile keeps its original routing
 	// untouched (see PatchParams.Managed).
-	report := &patchReport{}
 	if params.Managed {
 		rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
 	}
@@ -563,6 +596,26 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// rules > chosen mode > fallback.
 	if len(params.UserRules) > 0 {
 		rules, report.userRulesNotApplied = insertUserRules(rules, raw, params, disabled, intranetTarget)
+	}
+
+	if len(params.AppendRules) > 0 {
+		rules, report.userRulesNotApplied = insertAppendRules(
+			rules, raw, params, disabled, report.userRulesNotApplied)
+	}
+
+	// Subscription rules switched off wholesale: if no
+	// MATCH tail survived (the subscription's was dropped
+	// and the user wrote none), unmatched traffic must
+	// land on an explicit choice, never the kernel's
+	// implicit DIRECT. The default proxy choice is the
+	// tail; DIRECT only when the profile has none.
+	if params.DisableSubscriptionRules && !hasMatchRule(rules) {
+		tail := firstProxyChoiceTarget(
+			newProxyChoiceIndex(raw, raw.ProxyGroup), raw.ProxyGroup, disabled)
+		if tail == "" {
+			tail = "DIRECT"
+		}
+		rules = append(rules, "MATCH,"+tail)
 	}
 
 	global := ""
@@ -4030,6 +4083,24 @@ var logicRuleSetRef = regexp.MustCompile(`(?i)\(\s*RULE-SET\s*,\s*([^,\)]+)\)`)
 // hijacking tailnet/LAN traffic. Leading REJECT safety
 // blocks keep their precedence too.
 func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, intranetTarget string) ([]string, []UserRuleNotApplied) {
+	resolved, notApplied := resolveUserRuleLines(params.UserRules, raw, disabled)
+	if len(resolved) == 0 {
+		return rules, notApplied
+	}
+	safety, rest := partitionSafetyHead(rules, params, intranetTarget)
+	out := make([]string, 0, len(rules)+len(resolved))
+	out = append(out, safety...)
+	out = append(out, resolved...)
+	out = append(out, rest...)
+	return out, notApplied
+}
+
+// resolveUserRuleLines is the one resolution authority for
+// every user-layer line (plain rules, diversion groups and
+// override packages all compile to these): alias mapping,
+// rule-set case resolution, and PASS-neutralisation with a
+// report entry for anything that cannot apply as written.
+func resolveUserRuleLines(lines []string, raw *config.RawConfig, disabled map[string]bool) ([]string, []UserRuleNotApplied) {
 	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
 	for _, g := range raw.ProxyGroup {
 		if n, _ := g["name"].(string); n != "" {
@@ -4043,13 +4114,13 @@ func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams,
 	}
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	alias := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
-	resolved := make([]string, 0, len(params.UserRules))
+	resolved := make([]string, 0, len(lines))
 	var notApplied []UserRuleNotApplied
 	neutralise := func(original, reason string) {
 		notApplied = append(notApplied, UserRuleNotApplied{Rule: original, Reason: reason})
 		resolved = append(resolved, "MATCH,PASS")
 	}
-	for _, r := range params.UserRules {
+	for _, r := range lines {
 		parsed := parseRule(r)
 		action := strings.ToUpper(strings.TrimSpace(parsed.action))
 		if !userRuleTypes[action] {
@@ -4057,7 +4128,14 @@ func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams,
 			continue
 		}
 		if action == "RULE-SET" {
-			if _, ok := raw.RuleProvider[strings.TrimSpace(parsed.content)]; !ok {
+			// Rule-set names enter the model lower-cased;
+			// resolve back to the provider's real spelling.
+			if canonical, ok := canonicalRuleProviderName(raw, parsed.content); ok {
+				if canonical != strings.TrimSpace(parsed.content) {
+					parsed.content = canonical
+					r = parsed.String()
+				}
+			} else {
 				neutralise(r, "unknown-rule-set")
 				continue
 			}
@@ -4065,9 +4143,14 @@ func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams,
 		if action == "AND" || action == "OR" || action == "NOT" {
 			missing := false
 			for _, ref := range logicRuleSetRef.FindAllStringSubmatch(r, -1) {
-				if _, ok := raw.RuleProvider[strings.TrimSpace(ref[1])]; !ok {
+				canonical, ok := canonicalRuleProviderName(raw, ref[1])
+				if !ok {
 					missing = true
 					break
+				}
+				if canonical != strings.TrimSpace(ref[1]) {
+					r = strings.Replace(r, ref[0],
+						strings.Replace(ref[0], ref[1], canonical, 1), 1)
 				}
 			}
 			if missing {
@@ -4107,15 +4190,7 @@ func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams,
 		}
 		resolved = append(resolved, r)
 	}
-	if len(resolved) == 0 {
-		return rules, notApplied
-	}
-	safety, rest := partitionSafetyHead(rules, params, intranetTarget)
-	out := make([]string, 0, len(rules)+len(resolved))
-	out = append(out, safety...)
-	out = append(out, resolved...)
-	out = append(out, rest...)
-	return out, notApplied
+	return resolved, notApplied
 }
 
 // partitionSafetyHead splits assembled rules into the app
@@ -5593,4 +5668,157 @@ func stripPublicNat64(raw *config.RawConfig) {
 		}
 		delete(proxy, "nat64-public")
 	}
+}
+
+// ------------------------------------------------------------------
+// Autonomous routing: subscription-rule switches. The Dart model
+// (lib/models/autonomous_routing.dart) canonicalises and
+// fingerprints a subscription rule identically; the two
+// implementations must agree byte for byte and both pin the same
+// test vectors.
+// ------------------------------------------------------------------
+
+// canonicalSubscriptionRuleLine mirrors the Dart canonical form:
+// type upper-cased, operand case-normalised (domains, process and
+// package names, rule-set names, geosite/geoip tags and network
+// names lower-cased, a domain suffix's leading dots stripped),
+// target case preserved, trailing options in fixed src-then-
+// no-resolve order. An unparseable line canonicalises to its
+// trimmed, comma-tightened spelling.
+func canonicalSubscriptionRuleLine(line string) string {
+	parsed := parseRule(line)
+	action := strings.ToUpper(strings.TrimSpace(parsed.action))
+	target := parsed.target
+	if action == "SUB-RULE" {
+		target = parsed.subRule
+	}
+	if action == "" || strings.TrimSpace(target) == "" ||
+		(action != "MATCH" && strings.TrimSpace(parsed.content) == "") {
+		return tightenRuleCommas(strings.TrimSpace(line))
+	}
+	parts := []string{action}
+	if action != "MATCH" && strings.TrimSpace(parsed.content) != "" {
+		parts = append(parts, normalizeRuleOperand(action, parsed.content))
+	}
+	parts = append(parts, strings.TrimSpace(target))
+	if parsed.src {
+		parts = append(parts, "src")
+	}
+	if parsed.noResolve {
+		parts = append(parts, "no-resolve")
+	}
+	return strings.Join(parts, ",")
+}
+
+func tightenRuleCommas(line string) string {
+	parts := strings.Split(line, ",")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return strings.Join(parts, ",")
+}
+
+// normalizeRuleOperand mirrors Dart normalizeAutonomousRuleValue.
+func normalizeRuleOperand(action, value string) string {
+	trimmed := strings.TrimSpace(value)
+	switch action {
+	case "DOMAIN", "DOMAIN-KEYWORD", "PROCESS-NAME", "RULE-SET",
+		"GEOSITE", "GEOIP", "NETWORK":
+		return strings.ToLower(trimmed)
+	case "DOMAIN-SUFFIX":
+		return strings.TrimLeft(strings.ToLower(trimmed), ".")
+	default:
+		return trimmed
+	}
+}
+
+// subscriptionRuleFingerprint is FNV-1a 64 over the canonical
+// line, 16 lower-case hex digits — identical to Dart
+// subscriptionRuleFingerprint.
+func subscriptionRuleFingerprint(line string) string {
+	var hash uint64 = 14695981039346656037
+	const prime uint64 = 1099511628211
+	for _, b := range []byte(canonicalSubscriptionRuleLine(line)) {
+		hash = (hash ^ uint64(b)) * prime
+	}
+	return fmt.Sprintf("%016x", hash)
+}
+
+// dropDisabledSubscriptionRules removes subscription-authored
+// rules the user switched off: all of them when
+// DisableSubscriptionRules is set, else every occurrence whose
+// fingerprint is listed. Only the profile's own rule list passes
+// through here — app safety, system-explicit, prepend and user
+// rules are assembled later and can never be dropped by this.
+func dropDisabledSubscriptionRules(rules []string, params *PatchParams) ([]string, int) {
+	if params.DisableSubscriptionRules {
+		return nil, len(rules)
+	}
+	disabled := make(map[string]bool, len(params.DisabledSubscriptionRuleFingerprints))
+	for _, fingerprint := range params.DisabledSubscriptionRuleFingerprints {
+		disabled[strings.ToLower(strings.TrimSpace(fingerprint))] = true
+	}
+	kept := make([]string, 0, len(rules))
+	dropped := 0
+	for _, rule := range rules {
+		if disabled[subscriptionRuleFingerprint(rule)] {
+			dropped++
+			continue
+		}
+		kept = append(kept, rule)
+	}
+	return kept, dropped
+}
+
+func hasMatchRule(rules []string) bool {
+	for _, rule := range rules {
+		if strings.EqualFold(strings.TrimSpace(parseRule(rule).action), "MATCH") {
+			return true
+		}
+	}
+	return false
+}
+
+// canonicalRuleProviderName resolves a rule-set reference to the
+// provider's real name, case-insensitively: names enter the Dart
+// model lower-cased, and a set its author capitalised must still
+// be found. Exact match wins; otherwise the first provider whose
+// name differs only by case.
+func canonicalRuleProviderName(raw *config.RawConfig, name string) (string, bool) {
+	trimmed := strings.TrimSpace(name)
+	if _, ok := raw.RuleProvider[trimmed]; ok {
+		return trimmed, true
+	}
+	for provider := range raw.RuleProvider {
+		if strings.EqualFold(provider, trimmed) {
+			return provider, true
+		}
+	}
+	return "", false
+}
+
+// insertAppendRules resolves append-position override-package
+// lines exactly like user rules (alias, unknown-target PASS
+// neutralisation, rule-set case resolution) and inserts them
+// behind the assembled rules, above the first MATCH tail so
+// they can still match. The app safety block is already ahead
+// of everything here; append lines never jump it.
+func insertAppendRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, notApplied []UserRuleNotApplied) ([]string, []UserRuleNotApplied) {
+	resolved, extra := resolveUserRuleLines(params.AppendRules, raw, disabled)
+	notApplied = append(notApplied, extra...)
+	if len(resolved) == 0 {
+		return rules, notApplied
+	}
+	insertAt := len(rules)
+	for i, rule := range rules {
+		if strings.EqualFold(strings.TrimSpace(parseRule(rule).action), "MATCH") {
+			insertAt = i
+			break
+		}
+	}
+	out := make([]string, 0, len(rules)+len(resolved))
+	out = append(out, rules[:insertAt]...)
+	out = append(out, resolved...)
+	out = append(out, rules[insertAt:]...)
+	return out, notApplied
 }

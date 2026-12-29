@@ -583,7 +583,37 @@ mixin _$AutonomousRouting {
  AutonomousRoutingMode get mode;/// Base under custom rules: original or managed.
  AutonomousRoutingMode get baseMode; List<AutonomousRule> get rules;/// Remind (never auto-fix) when foreign traffic may go
 /// direct under the current choice.
- bool get leakReminder; List<AutonomousRoutingHistoryEntry> get history;
+ bool get leakReminder; List<AutonomousRoutingHistoryEntry> get history;/// Per-profile layer: run the subscription's own rules.
+/// Default true; turning it off drops every
+/// subscription-authored rule in the core patch (the
+/// user's own layer and the app safety block stay).
+/// Independent of [mode]: it applies in original,
+/// managed and custom alike. Ignored on the global
+/// layer, which uses [disableSubscriptionRules].
+ bool get enableSubscriptionRules;/// Global layer: disable subscription rules for every
+/// profile. Default false. A profile cannot re-enable
+/// what the global layer disabled; effective state is
+/// `profile.enableSubscriptionRules &&
+/// !global.disableSubscriptionRules`.
+ bool get disableSubscriptionRules;/// Subscription rules the user switched off one by one,
+/// by content fingerprint (see
+/// [DisabledSubscriptionRule]). Applies in every mode,
+/// merged from both layers.
+ List<DisabledSubscriptionRule> get disabledSubscriptionRules;/// SSID / cellular scene rules (see [SceneRule]).
+/// Device-local: SSIDs never leave this device and are
+/// stripped from exports. Merged profile-first.
+ List<SceneRule> get sceneRules;/// Inbound per-app (Android package) routing for this
+/// layer; layers over the existing AccessControl
+/// setting, never replaces its storage.
+ InboundPackageRouting get inboundPackages;/// Diversion groups stored on this layer (the
+/// user-facing unit). Compile only in custom mode,
+/// dormant otherwise, never deleted by a mode switch.
+ List<DiversionGroup> get diversionGroups;/// Override packages stored on this layer. A package
+/// applies only when its scope matches this layer
+/// (global packages on the global layer, profile
+/// packages on the profile). Compile only in custom
+/// mode, like groups and plain rules.
+ List<OverridePackage> get overridePackages;
 /// Create a copy of AutonomousRouting
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -597,20 +627,20 @@ $AutonomousRoutingCopyWith<AutonomousRouting> get copyWith => _$AutonomousRoutin
 @override
 bool operator ==(Object other) {
   final _this = this as AutonomousRouting;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AutonomousRouting&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.baseMode, _this.baseMode) || other.baseMode == _this.baseMode)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&(identical(other.leakReminder, _this.leakReminder) || other.leakReminder == _this.leakReminder)&&const DeepCollectionEquality().equals(other.history, _this.history));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AutonomousRouting&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.baseMode, _this.baseMode) || other.baseMode == _this.baseMode)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&(identical(other.leakReminder, _this.leakReminder) || other.leakReminder == _this.leakReminder)&&const DeepCollectionEquality().equals(other.history, _this.history)&&(identical(other.enableSubscriptionRules, _this.enableSubscriptionRules) || other.enableSubscriptionRules == _this.enableSubscriptionRules)&&(identical(other.disableSubscriptionRules, _this.disableSubscriptionRules) || other.disableSubscriptionRules == _this.disableSubscriptionRules)&&const DeepCollectionEquality().equals(other.disabledSubscriptionRules, _this.disabledSubscriptionRules)&&const DeepCollectionEquality().equals(other.sceneRules, _this.sceneRules)&&(identical(other.inboundPackages, _this.inboundPackages) || other.inboundPackages == _this.inboundPackages)&&const DeepCollectionEquality().equals(other.diversionGroups, _this.diversionGroups)&&const DeepCollectionEquality().equals(other.overridePackages, _this.overridePackages));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AutonomousRouting;
-  return Object.hash(runtimeType,_this.mode,_this.baseMode,const DeepCollectionEquality().hash(_this.rules),_this.leakReminder,const DeepCollectionEquality().hash(_this.history));
+  return Object.hash(runtimeType,_this.mode,_this.baseMode,const DeepCollectionEquality().hash(_this.rules),_this.leakReminder,const DeepCollectionEquality().hash(_this.history),_this.enableSubscriptionRules,_this.disableSubscriptionRules,const DeepCollectionEquality().hash(_this.disabledSubscriptionRules),const DeepCollectionEquality().hash(_this.sceneRules),_this.inboundPackages,const DeepCollectionEquality().hash(_this.diversionGroups),const DeepCollectionEquality().hash(_this.overridePackages));
 }
 
 @override
 String toString() {
   final _this = this as AutonomousRouting;
-  return 'AutonomousRouting(mode: ${_this.mode}, baseMode: ${_this.baseMode}, rules: ${_this.rules}, leakReminder: ${_this.leakReminder}, history: ${_this.history})';
+  return 'AutonomousRouting(mode: ${_this.mode}, baseMode: ${_this.baseMode}, rules: ${_this.rules}, leakReminder: ${_this.leakReminder}, history: ${_this.history}, enableSubscriptionRules: ${_this.enableSubscriptionRules}, disableSubscriptionRules: ${_this.disableSubscriptionRules}, disabledSubscriptionRules: ${_this.disabledSubscriptionRules}, sceneRules: ${_this.sceneRules}, inboundPackages: ${_this.inboundPackages}, diversionGroups: ${_this.diversionGroups}, overridePackages: ${_this.overridePackages})';
 }
 
 
@@ -621,7 +651,7 @@ abstract mixin class $AutonomousRoutingCopyWith<$Res>  {
   factory $AutonomousRoutingCopyWith(AutonomousRouting value, $Res Function(AutonomousRouting) _then) = _$AutonomousRoutingCopyWithImpl;
 @useResult
 $Res call({
- AutonomousRoutingMode mode, AutonomousRoutingMode baseMode, List<AutonomousRule> rules, bool leakReminder, List<AutonomousRoutingHistoryEntry> history
+ AutonomousRoutingMode mode, AutonomousRoutingMode baseMode, List<AutonomousRule> rules, bool leakReminder, List<AutonomousRoutingHistoryEntry> history, bool enableSubscriptionRules, bool disableSubscriptionRules, List<DisabledSubscriptionRule> disabledSubscriptionRules, List<SceneRule> sceneRules, InboundPackageRouting inboundPackages, List<DiversionGroup> diversionGroups, List<OverridePackage> overridePackages
 });
 
 
@@ -638,14 +668,21 @@ class _$AutonomousRoutingCopyWithImpl<$Res>
 
 /// Create a copy of AutonomousRouting
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? baseMode = null,Object? rules = null,Object? leakReminder = null,Object? history = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? baseMode = null,Object? rules = null,Object? leakReminder = null,Object? history = null,Object? enableSubscriptionRules = null,Object? disableSubscriptionRules = null,Object? disabledSubscriptionRules = null,Object? sceneRules = null,Object? inboundPackages = null,Object? diversionGroups = null,Object? overridePackages = null,}) {
   return _then(AutonomousRouting(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as AutonomousRoutingMode,baseMode: null == baseMode ? _self.baseMode : baseMode // ignore: cast_nullable_to_non_nullable
 as AutonomousRoutingMode,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as List<AutonomousRule>,leakReminder: null == leakReminder ? _self.leakReminder : leakReminder // ignore: cast_nullable_to_non_nullable
 as bool,history: null == history ? _self.history : history // ignore: cast_nullable_to_non_nullable
-as List<AutonomousRoutingHistoryEntry>,
+as List<AutonomousRoutingHistoryEntry>,enableSubscriptionRules: null == enableSubscriptionRules ? _self.enableSubscriptionRules : enableSubscriptionRules // ignore: cast_nullable_to_non_nullable
+as bool,disableSubscriptionRules: null == disableSubscriptionRules ? _self.disableSubscriptionRules : disableSubscriptionRules // ignore: cast_nullable_to_non_nullable
+as bool,disabledSubscriptionRules: null == disabledSubscriptionRules ? _self.disabledSubscriptionRules : disabledSubscriptionRules // ignore: cast_nullable_to_non_nullable
+as List<DisabledSubscriptionRule>,sceneRules: null == sceneRules ? _self.sceneRules : sceneRules // ignore: cast_nullable_to_non_nullable
+as List<SceneRule>,inboundPackages: null == inboundPackages ? _self.inboundPackages : inboundPackages // ignore: cast_nullable_to_non_nullable
+as InboundPackageRouting,diversionGroups: null == diversionGroups ? _self.diversionGroups : diversionGroups // ignore: cast_nullable_to_non_nullable
+as List<DiversionGroup>,overridePackages: null == overridePackages ? _self.overridePackages : overridePackages // ignore: cast_nullable_to_non_nullable
+as List<OverridePackage>,
   ));
 }
 
@@ -730,10 +767,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AutonomousRoutingMode mode,  AutonomousRoutingMode baseMode,  List<AutonomousRule> rules,  bool leakReminder,  List<AutonomousRoutingHistoryEntry> history)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AutonomousRoutingMode mode,  AutonomousRoutingMode baseMode,  List<AutonomousRule> rules,  bool leakReminder,  List<AutonomousRoutingHistoryEntry> history,  bool enableSubscriptionRules,  bool disableSubscriptionRules,  List<DisabledSubscriptionRule> disabledSubscriptionRules,  List<SceneRule> sceneRules,  InboundPackageRouting inboundPackages,  List<DiversionGroup> diversionGroups,  List<OverridePackage> overridePackages)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AutonomousRouting() when $default != null:
-return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.history);case _:
+return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.history,_that.enableSubscriptionRules,_that.disableSubscriptionRules,_that.disabledSubscriptionRules,_that.sceneRules,_that.inboundPackages,_that.diversionGroups,_that.overridePackages);case _:
   return orElse();
 
 }
@@ -751,10 +788,10 @@ return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.h
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AutonomousRoutingMode mode,  AutonomousRoutingMode baseMode,  List<AutonomousRule> rules,  bool leakReminder,  List<AutonomousRoutingHistoryEntry> history)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AutonomousRoutingMode mode,  AutonomousRoutingMode baseMode,  List<AutonomousRule> rules,  bool leakReminder,  List<AutonomousRoutingHistoryEntry> history,  bool enableSubscriptionRules,  bool disableSubscriptionRules,  List<DisabledSubscriptionRule> disabledSubscriptionRules,  List<SceneRule> sceneRules,  InboundPackageRouting inboundPackages,  List<DiversionGroup> diversionGroups,  List<OverridePackage> overridePackages)  $default,) {final _that = this;
 switch (_that) {
 case _AutonomousRouting():
-return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.history);case _:
+return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.history,_that.enableSubscriptionRules,_that.disableSubscriptionRules,_that.disabledSubscriptionRules,_that.sceneRules,_that.inboundPackages,_that.diversionGroups,_that.overridePackages);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -771,10 +808,10 @@ return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.h
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AutonomousRoutingMode mode,  AutonomousRoutingMode baseMode,  List<AutonomousRule> rules,  bool leakReminder,  List<AutonomousRoutingHistoryEntry> history)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AutonomousRoutingMode mode,  AutonomousRoutingMode baseMode,  List<AutonomousRule> rules,  bool leakReminder,  List<AutonomousRoutingHistoryEntry> history,  bool enableSubscriptionRules,  bool disableSubscriptionRules,  List<DisabledSubscriptionRule> disabledSubscriptionRules,  List<SceneRule> sceneRules,  InboundPackageRouting inboundPackages,  List<DiversionGroup> diversionGroups,  List<OverridePackage> overridePackages)?  $default,) {final _that = this;
 switch (_that) {
 case _AutonomousRouting() when $default != null:
-return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.history);case _:
+return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.history,_that.enableSubscriptionRules,_that.disableSubscriptionRules,_that.disabledSubscriptionRules,_that.sceneRules,_that.inboundPackages,_that.diversionGroups,_that.overridePackages);case _:
   return null;
 
 }
@@ -786,7 +823,7 @@ return $default(_that.mode,_that.baseMode,_that.rules,_that.leakReminder,_that.h
 @JsonSerializable()
 
 class _AutonomousRouting implements AutonomousRouting {
-  const _AutonomousRouting({this.mode = AutonomousRoutingMode.followGlobal, this.baseMode = AutonomousRoutingMode.original,  List<AutonomousRule> rules = const [], this.leakReminder = false,  List<AutonomousRoutingHistoryEntry> history = const []}): _rules = rules,_history = history;
+  const _AutonomousRouting({this.mode = AutonomousRoutingMode.followGlobal, this.baseMode = AutonomousRoutingMode.original,  List<AutonomousRule> rules = const [], this.leakReminder = false,  List<AutonomousRoutingHistoryEntry> history = const [], this.enableSubscriptionRules = true, this.disableSubscriptionRules = false,  List<DisabledSubscriptionRule> disabledSubscriptionRules = const [],  List<SceneRule> sceneRules = const [], this.inboundPackages = const InboundPackageRouting(),  List<DiversionGroup> diversionGroups = const [],  List<OverridePackage> overridePackages = const []}): _rules = rules,_history = history,_disabledSubscriptionRules = disabledSubscriptionRules,_sceneRules = sceneRules,_diversionGroups = diversionGroups,_overridePackages = overridePackages;
   factory _AutonomousRouting.fromJson(Map<String, dynamic> json) => _$AutonomousRoutingFromJson(json);
 
 @override@JsonKey() final  AutonomousRoutingMode mode;
@@ -809,6 +846,82 @@ class _AutonomousRouting implements AutonomousRouting {
   return EqualUnmodifiableListView(_history);
 }
 
+/// Per-profile layer: run the subscription's own rules.
+/// Default true; turning it off drops every
+/// subscription-authored rule in the core patch (the
+/// user's own layer and the app safety block stay).
+/// Independent of [mode]: it applies in original,
+/// managed and custom alike. Ignored on the global
+/// layer, which uses [disableSubscriptionRules].
+@override@JsonKey() final  bool enableSubscriptionRules;
+/// Global layer: disable subscription rules for every
+/// profile. Default false. A profile cannot re-enable
+/// what the global layer disabled; effective state is
+/// `profile.enableSubscriptionRules &&
+/// !global.disableSubscriptionRules`.
+@override@JsonKey() final  bool disableSubscriptionRules;
+/// Subscription rules the user switched off one by one,
+/// by content fingerprint (see
+/// [DisabledSubscriptionRule]). Applies in every mode,
+/// merged from both layers.
+ final  List<DisabledSubscriptionRule> _disabledSubscriptionRules;
+/// Subscription rules the user switched off one by one,
+/// by content fingerprint (see
+/// [DisabledSubscriptionRule]). Applies in every mode,
+/// merged from both layers.
+@override@JsonKey() List<DisabledSubscriptionRule> get disabledSubscriptionRules {
+  if (_disabledSubscriptionRules is EqualUnmodifiableListView) return _disabledSubscriptionRules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_disabledSubscriptionRules);
+}
+
+/// SSID / cellular scene rules (see [SceneRule]).
+/// Device-local: SSIDs never leave this device and are
+/// stripped from exports. Merged profile-first.
+ final  List<SceneRule> _sceneRules;
+/// SSID / cellular scene rules (see [SceneRule]).
+/// Device-local: SSIDs never leave this device and are
+/// stripped from exports. Merged profile-first.
+@override@JsonKey() List<SceneRule> get sceneRules {
+  if (_sceneRules is EqualUnmodifiableListView) return _sceneRules;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sceneRules);
+}
+
+/// Inbound per-app (Android package) routing for this
+/// layer; layers over the existing AccessControl
+/// setting, never replaces its storage.
+@override@JsonKey() final  InboundPackageRouting inboundPackages;
+/// Diversion groups stored on this layer (the
+/// user-facing unit). Compile only in custom mode,
+/// dormant otherwise, never deleted by a mode switch.
+ final  List<DiversionGroup> _diversionGroups;
+/// Diversion groups stored on this layer (the
+/// user-facing unit). Compile only in custom mode,
+/// dormant otherwise, never deleted by a mode switch.
+@override@JsonKey() List<DiversionGroup> get diversionGroups {
+  if (_diversionGroups is EqualUnmodifiableListView) return _diversionGroups;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_diversionGroups);
+}
+
+/// Override packages stored on this layer. A package
+/// applies only when its scope matches this layer
+/// (global packages on the global layer, profile
+/// packages on the profile). Compile only in custom
+/// mode, like groups and plain rules.
+ final  List<OverridePackage> _overridePackages;
+/// Override packages stored on this layer. A package
+/// applies only when its scope matches this layer
+/// (global packages on the global layer, profile
+/// packages on the profile). Compile only in custom
+/// mode, like groups and plain rules.
+@override@JsonKey() List<OverridePackage> get overridePackages {
+  if (_overridePackages is EqualUnmodifiableListView) return _overridePackages;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_overridePackages);
+}
+
 
 /// Create a copy of AutonomousRouting
 /// with the given fields replaced by the non-null parameter values.
@@ -823,18 +936,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AutonomousRouting&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.baseMode, baseMode) || other.baseMode == baseMode)&&const DeepCollectionEquality().equals(other.rules, _rules)&&(identical(other.leakReminder, leakReminder) || other.leakReminder == leakReminder)&&const DeepCollectionEquality().equals(other.history, _history));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AutonomousRouting&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.baseMode, baseMode) || other.baseMode == baseMode)&&const DeepCollectionEquality().equals(other.rules, _rules)&&(identical(other.leakReminder, leakReminder) || other.leakReminder == leakReminder)&&const DeepCollectionEquality().equals(other.history, _history)&&(identical(other.enableSubscriptionRules, enableSubscriptionRules) || other.enableSubscriptionRules == enableSubscriptionRules)&&(identical(other.disableSubscriptionRules, disableSubscriptionRules) || other.disableSubscriptionRules == disableSubscriptionRules)&&const DeepCollectionEquality().equals(other.disabledSubscriptionRules, _disabledSubscriptionRules)&&const DeepCollectionEquality().equals(other.sceneRules, _sceneRules)&&(identical(other.inboundPackages, inboundPackages) || other.inboundPackages == inboundPackages)&&const DeepCollectionEquality().equals(other.diversionGroups, _diversionGroups)&&const DeepCollectionEquality().equals(other.overridePackages, _overridePackages));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,mode,baseMode,const DeepCollectionEquality().hash(_rules),leakReminder,const DeepCollectionEquality().hash(_history));
+    return Object.hash(runtimeType,mode,baseMode,const DeepCollectionEquality().hash(_rules),leakReminder,const DeepCollectionEquality().hash(_history),enableSubscriptionRules,disableSubscriptionRules,const DeepCollectionEquality().hash(_disabledSubscriptionRules),const DeepCollectionEquality().hash(_sceneRules),inboundPackages,const DeepCollectionEquality().hash(_diversionGroups),const DeepCollectionEquality().hash(_overridePackages));
 }
 
 @override
 String toString() {
-    return 'AutonomousRouting(mode: $mode, baseMode: $baseMode, rules: $rules, leakReminder: $leakReminder, history: $history)';
+    return 'AutonomousRouting(mode: $mode, baseMode: $baseMode, rules: $rules, leakReminder: $leakReminder, history: $history, enableSubscriptionRules: $enableSubscriptionRules, disableSubscriptionRules: $disableSubscriptionRules, disabledSubscriptionRules: $disabledSubscriptionRules, sceneRules: $sceneRules, inboundPackages: $inboundPackages, diversionGroups: $diversionGroups, overridePackages: $overridePackages)';
 }
 
 
@@ -845,7 +958,7 @@ abstract mixin class _$AutonomousRoutingCopyWith<$Res> implements $AutonomousRou
   factory _$AutonomousRoutingCopyWith(_AutonomousRouting value, $Res Function(_AutonomousRouting) _then) = __$AutonomousRoutingCopyWithImpl;
 @override @useResult
 $Res call({
- AutonomousRoutingMode mode, AutonomousRoutingMode baseMode, List<AutonomousRule> rules, bool leakReminder, List<AutonomousRoutingHistoryEntry> history
+ AutonomousRoutingMode mode, AutonomousRoutingMode baseMode, List<AutonomousRule> rules, bool leakReminder, List<AutonomousRoutingHistoryEntry> history, bool enableSubscriptionRules, bool disableSubscriptionRules, List<DisabledSubscriptionRule> disabledSubscriptionRules, List<SceneRule> sceneRules, InboundPackageRouting inboundPackages, List<DiversionGroup> diversionGroups, List<OverridePackage> overridePackages
 });
 
 
@@ -862,14 +975,21 @@ class __$AutonomousRoutingCopyWithImpl<$Res>
 
 /// Create a copy of AutonomousRouting
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? baseMode = null,Object? rules = null,Object? leakReminder = null,Object? history = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? baseMode = null,Object? rules = null,Object? leakReminder = null,Object? history = null,Object? enableSubscriptionRules = null,Object? disableSubscriptionRules = null,Object? disabledSubscriptionRules = null,Object? sceneRules = null,Object? inboundPackages = null,Object? diversionGroups = null,Object? overridePackages = null,}) {
   return _then(_AutonomousRouting(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as AutonomousRoutingMode,baseMode: null == baseMode ? _self.baseMode : baseMode // ignore: cast_nullable_to_non_nullable
 as AutonomousRoutingMode,rules: null == rules ? _self._rules : rules // ignore: cast_nullable_to_non_nullable
 as List<AutonomousRule>,leakReminder: null == leakReminder ? _self.leakReminder : leakReminder // ignore: cast_nullable_to_non_nullable
 as bool,history: null == history ? _self._history : history // ignore: cast_nullable_to_non_nullable
-as List<AutonomousRoutingHistoryEntry>,
+as List<AutonomousRoutingHistoryEntry>,enableSubscriptionRules: null == enableSubscriptionRules ? _self.enableSubscriptionRules : enableSubscriptionRules // ignore: cast_nullable_to_non_nullable
+as bool,disableSubscriptionRules: null == disableSubscriptionRules ? _self.disableSubscriptionRules : disableSubscriptionRules // ignore: cast_nullable_to_non_nullable
+as bool,disabledSubscriptionRules: null == disabledSubscriptionRules ? _self._disabledSubscriptionRules : disabledSubscriptionRules // ignore: cast_nullable_to_non_nullable
+as List<DisabledSubscriptionRule>,sceneRules: null == sceneRules ? _self._sceneRules : sceneRules // ignore: cast_nullable_to_non_nullable
+as List<SceneRule>,inboundPackages: null == inboundPackages ? _self.inboundPackages : inboundPackages // ignore: cast_nullable_to_non_nullable
+as InboundPackageRouting,diversionGroups: null == diversionGroups ? _self._diversionGroups : diversionGroups // ignore: cast_nullable_to_non_nullable
+as List<DiversionGroup>,overridePackages: null == overridePackages ? _self._overridePackages : overridePackages // ignore: cast_nullable_to_non_nullable
+as List<OverridePackage>,
   ));
 }
 

@@ -85,6 +85,12 @@ abstract class SetupResult with _$SetupResult {
     )
     @Default([])
     List<UserRuleNotApplied> userRulesNotApplied,
+    // Subscription rules the core dropped under the user's
+    // autonomous-routing switches (wholesale or per-rule);
+    // must match the Dart preview count.
+    @JsonKey(name: 'subscription-rules-disabled')
+    @Default(0)
+    int subscriptionRulesDisabled,
   }) = _SetupResult;
 
   factory SetupResult.fromJson(Map<String, dynamic> json) =>

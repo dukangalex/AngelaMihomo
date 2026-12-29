@@ -46,7 +46,14 @@ import 'utils.dart';
 ///   domain / process / address the user routes on), `target`
 ///   (their group/node names) and `note`, plus the change
 ///   history (`history[].summary`, which can quote a rule
-///   line, and `history[].snapshotJson`, a full rule snapshot)
+///   line, and `history[].snapshotJson`, a full rule snapshot),
+///   switched-off subscription rules
+///   (`disabledSubscriptionRules[].ruleLine`), scene rules
+///   (`sceneRules[]`: name, SSIDs — device-local and never
+///   exported — and target group/member) and inbound
+///   per-app lists (`inboundPackages`: package and process
+///   names). The same fields are covered inside history
+///   snapshots, which are encrypted whole.
 ///
 /// Reading is liberal: only ENC~/ENC2~ values are transformed, so
 /// config files written by older builds (all plaintext) load
@@ -175,6 +182,15 @@ Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
       }
     }
   }
+  Future<void> protectStringList(Map<String, dynamic> map, String key) async {
+    final list = map[key];
+    if (list is List) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] is String) list[i] = await protect(list[i]);
+      }
+    }
+  }
+
   Future<void> protectAutonomousRouting(Object? section) async {
     if (section is! Map<String, dynamic>) return;
     final rules = section['rules'];
@@ -183,6 +199,83 @@ Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
         if (rule is Map<String, dynamic>) {
           await protectMap(rule, ['value', 'target', 'note']);
         }
+      }
+    }
+    final disabled = section['disabledSubscriptionRules'];
+    if (disabled is List) {
+      for (final entry in disabled) {
+        if (entry is Map<String, dynamic>) {
+          await protectMap(entry, ['ruleLine']);
+        }
+      }
+    }
+    final scenes = section['sceneRules'];
+    if (scenes is List) {
+      for (final scene in scenes) {
+        if (scene is Map<String, dynamic>) {
+          await protectMap(scene, ['name', 'targetGroup', 'targetMember']);
+          await protectStringList(scene, 'ssids');
+          await protectStringList(scene, 'excludeSsids');
+        }
+      }
+    }
+    final inbound = section['inboundPackages'];
+    if (inbound is Map<String, dynamic>) {
+      await protectStringList(inbound, 'acceptPackages');
+      await protectStringList(inbound, 'rejectPackages');
+      await protectStringList(inbound, 'acceptProcesses');
+      await protectStringList(inbound, 'rejectProcesses');
+    }
+    Future<void> protectGroup(Object? group) async {
+      if (group is! Map<String, dynamic>) return;
+      await protectMap(group, ['name', 'groupName', 'note']);
+      final conditions = group['conditions'];
+      if (conditions is List) {
+        for (final condition in conditions) {
+          if (condition is Map<String, dynamic>) {
+            await protectMap(condition, ['value']);
+          }
+        }
+      }
+    }
+
+    final groups = section['diversionGroups'];
+    if (groups is List) {
+      for (final group in groups) {
+        await protectGroup(group);
+      }
+    }
+    Future<void> protectPackage(Object? package) async {
+      if (package is! Map<String, dynamic>) return;
+      await protectMap(package, [
+        'name',
+        'description',
+        'author',
+        'homepage',
+        'sourceUrl',
+      ]);
+      final values = package['parameterValues'];
+      if (values is Map<String, dynamic>) {
+        for (final key in values.keys.toList()) {
+          if (values[key] is String) {
+            values[key] = await protect(values[key]);
+          }
+        }
+      }
+      await protectStringList(package, 'ruleTemplates');
+      final packageGroups = package['groups'];
+      if (packageGroups is List) {
+        for (final group in packageGroups) {
+          await protectGroup(group);
+        }
+      }
+      await protectPackage(package['pendingUpdate']);
+    }
+
+    final packages = section['overridePackages'];
+    if (packages is List) {
+      for (final package in packages) {
+        await protectPackage(package);
       }
     }
     final history = section['history'];
@@ -307,6 +400,19 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
       }
     }
   }
+  Future<void> unprotectStringList(
+    Map<String, dynamic> map,
+    String key,
+    String field,
+  ) async {
+    final list = map[key];
+    if (list is List) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] is String) list[i] = await unprotect(list[i], field);
+      }
+    }
+  }
+
   Future<void> unprotectAutonomousRouting(Object? section) async {
     if (section is! Map<String, dynamic>) return;
     final rules = section['rules'];
@@ -320,6 +426,100 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
           });
         }
       }
+    }
+    final disabled = section['disabledSubscriptionRules'];
+    if (disabled is List) {
+      for (final entry in disabled) {
+        if (entry is Map<String, dynamic>) {
+          await unprotectMap(entry, {'ruleLine': 'disabled subscription rule'});
+        }
+      }
+    }
+    final scenes = section['sceneRules'];
+    if (scenes is List) {
+      for (final scene in scenes) {
+        if (scene is Map<String, dynamic>) {
+          await unprotectMap(scene, {
+            'name': 'scene name',
+            'targetGroup': 'scene target group',
+            'targetMember': 'scene target member',
+          });
+          await unprotectStringList(scene, 'ssids', 'scene SSID');
+          await unprotectStringList(scene, 'excludeSsids', 'scene SSID');
+        }
+      }
+    }
+    Future<void> unprotectGroup(Object? group) async {
+      if (group is! Map<String, dynamic>) return;
+      await unprotectMap(group, {
+        'name': 'diversion group name',
+        'groupName': 'diversion group target',
+        'note': 'diversion group note',
+      });
+      final conditions = group['conditions'];
+      if (conditions is List) {
+        for (final condition in conditions) {
+          if (condition is Map<String, dynamic>) {
+            await unprotectMap(condition, {
+              'value': 'diversion condition value',
+            });
+          }
+        }
+      }
+    }
+
+    final groups = section['diversionGroups'];
+    if (groups is List) {
+      for (final group in groups) {
+        await unprotectGroup(group);
+      }
+    }
+    Future<void> unprotectPackage(Object? package) async {
+      if (package is! Map<String, dynamic>) return;
+      await unprotectMap(package, {
+        'name': 'override package name',
+        'description': 'override package description',
+        'author': 'override package author',
+        'homepage': 'override package homepage',
+        'sourceUrl': 'override package source',
+      });
+      final values = package['parameterValues'];
+      if (values is Map<String, dynamic>) {
+        for (final key in values.keys.toList()) {
+          if (values[key] is String) {
+            values[key] = await unprotect(
+              values[key],
+              'override parameter value',
+            );
+          }
+        }
+      }
+      await unprotectStringList(
+        package,
+        'ruleTemplates',
+        'override rule template',
+      );
+      final packageGroups = package['groups'];
+      if (packageGroups is List) {
+        for (final group in packageGroups) {
+          await unprotectGroup(group);
+        }
+      }
+      await unprotectPackage(package['pendingUpdate']);
+    }
+
+    final packages = section['overridePackages'];
+    if (packages is List) {
+      for (final package in packages) {
+        await unprotectPackage(package);
+      }
+    }
+    final inbound = section['inboundPackages'];
+    if (inbound is Map<String, dynamic>) {
+      await unprotectStringList(inbound, 'acceptPackages', 'inbound package');
+      await unprotectStringList(inbound, 'rejectPackages', 'inbound package');
+      await unprotectStringList(inbound, 'acceptProcesses', 'inbound process');
+      await unprotectStringList(inbound, 'rejectProcesses', 'inbound process');
     }
     final history = section['history'];
     if (history is List) {

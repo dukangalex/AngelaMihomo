@@ -93,6 +93,10 @@ type SetupResult struct {
 	// neutralised to PASS during this setup, with reasons, so
 	// the app can tell the user instead of dropping silently.
 	UserRulesNotApplied []UserRuleNotApplied `json:"user-rules-not-applied"`
+	// SubscriptionRulesDisabled counts subscription rules
+	// dropped by the user's autonomous-routing switches
+	// during this setup (wholesale or per-rule).
+	SubscriptionRulesDisabled int `json:"subscription-rules-disabled"`
 }
 
 type UpdateParams struct {

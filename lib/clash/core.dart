@@ -231,6 +231,7 @@ class ClashCore {
       String message,
       int directRulesRetargeted,
       List<UserRuleNotApplied> userRulesNotApplied,
+      int subscriptionRulesDisabled,
     })
   >
   validateConfigReport(SetupParams setup) async {
@@ -250,6 +251,8 @@ class ClashCore {
       userRulesNotApplied: UserRuleNotApplied.listFromJson(
         decoded['user-rules-not-applied'],
       ),
+      subscriptionRulesDisabled:
+          (decoded['subscription-rules-disabled'] as num?)?.toInt() ?? 0,
     );
   }
 
