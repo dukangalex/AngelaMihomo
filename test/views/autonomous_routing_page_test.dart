@@ -356,12 +356,21 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '测一测'));
     await tester.pump();
     expect(find.textContaining('命中你的规则'), findsOneWidget);
-    await scrollTo(tester, find.textContaining('GEOIP,CN,DIRECT'), 200);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('GEOIP,CN,DIRECT'), findsWidgets);
-    await scrollTo(tester, find.textContaining('托管层与订阅层未判定'), 200);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('托管层与订阅层未判定'), findsOneWidget);
+    // The undecidable GEOIP line and the layer note are in
+    // the same probe result block; drag the list so the
+    // block is built, then assert both lines.
+    for (var i = 0; i < 4; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.pumpAndSettle();
+    }
+    expect(
+      find.textContaining('GEOIP,cn,DIRECT', skipOffstage: false),
+      findsWidgets,
+    );
+    expect(
+      find.textContaining('托管层与订阅层未判定', skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('import previews buckets and cancel writes nothing', (
