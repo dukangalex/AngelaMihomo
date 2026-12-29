@@ -40,6 +40,13 @@ import 'utils.dart';
 ///   recursively, including nested option maps)
 /// - `scriptProps.scripts[].content` / `.url` (scripts can embed
 ///   tokens; the backup export inlines the content)
+/// - autonomous-routing user rules, global
+///   (`autonomousRouting.rules[]`) and per-profile
+///   (`profiles[].autonomousRouting.rules[]`): `value` (the
+///   domain / process / address the user routes on), `target`
+///   (their group/node names) and `note`, plus the change
+///   history (`history[].summary`, which can quote a rule
+///   line, and `history[].snapshotJson`, a full rule snapshot)
 ///
 /// Reading is liberal: only ENC~/ENC2~ values are transformed, so
 /// config files written by older builds (all plaintext) load
@@ -168,11 +175,33 @@ Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
       }
     }
   }
+  Future<void> protectAutonomousRouting(Object? section) async {
+    if (section is! Map<String, dynamic>) return;
+    final rules = section['rules'];
+    if (rules is List) {
+      for (final rule in rules) {
+        if (rule is Map<String, dynamic>) {
+          await protectMap(rule, ['value', 'target', 'note']);
+        }
+      }
+    }
+    final history = section['history'];
+    if (history is List) {
+      for (final entry in history) {
+        if (entry is Map<String, dynamic>) {
+          await protectMap(entry, ['summary', 'snapshotJson']);
+        }
+      }
+    }
+  }
+
+  await protectAutonomousRouting(json['autonomousRouting']);
   final profiles = json['profiles'];
   if (profiles is List) {
     for (final profile in profiles) {
       if (profile is Map<String, dynamic>) {
         await protectMap(profile, ['url', 'ageSecretKey', 'converterItems']);
+        await protectAutonomousRouting(profile['autonomousRouting']);
       }
     }
   }
@@ -278,6 +307,34 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
       }
     }
   }
+  Future<void> unprotectAutonomousRouting(Object? section) async {
+    if (section is! Map<String, dynamic>) return;
+    final rules = section['rules'];
+    if (rules is List) {
+      for (final rule in rules) {
+        if (rule is Map<String, dynamic>) {
+          await unprotectMap(rule, {
+            'value': 'autonomous-routing rule value',
+            'target': 'autonomous-routing rule target',
+            'note': 'autonomous-routing rule note',
+          });
+        }
+      }
+    }
+    final history = section['history'];
+    if (history is List) {
+      for (final entry in history) {
+        if (entry is Map<String, dynamic>) {
+          await unprotectMap(entry, {
+            'summary': 'autonomous-routing history summary',
+            'snapshotJson': 'autonomous-routing history snapshot',
+          });
+        }
+      }
+    }
+  }
+
+  await unprotectAutonomousRouting(json['autonomousRouting']);
   final profiles = json['profiles'];
   if (profiles is List) {
     for (final profile in profiles) {
@@ -287,6 +344,7 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
           'ageSecretKey': 'age secret key',
           'converterItems': 'converter sources',
         });
+        await unprotectAutonomousRouting(profile['autonomousRouting']);
       }
     }
   }

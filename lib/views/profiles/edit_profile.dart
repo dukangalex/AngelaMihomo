@@ -35,7 +35,15 @@ class EditProfileViewState extends State<EditProfileView> {
   late TextEditingController urlController;
   late TextEditingController autoUpdateDurationController;
   late bool autoUpdate;
-  late bool managed = widget.profile.managed;
+  // The switch shows the effective managed verdict (explicit
+  // choice, legacy binding or global default), not the legacy
+  // flag alone; saving an untouched switch writes nothing
+  // routing-related, so following the global default stays
+  // following it.
+  late bool managed = widget.profile
+      .effectiveRouting(globalState.config.autonomousRouting)
+      .isManaged;
+  late final bool _initialManaged = managed;
   late TextEditingController ageSecretKeyController;
   FocusNode? urlFocusNode;
   bool _obscureAgeSecretKey = true;
@@ -89,7 +97,7 @@ class EditProfileViewState extends State<EditProfileView> {
   Future<bool> _handleConfirm({bool popOnSuccess = true}) async {
     if (!_formKey.currentState!.validate()) return false;
     final appController = globalState.appController;
-    Profile profile = this.profile.copyWith(
+    var profile = this.profile.copyWith(
       url: urlController.text,
       label: labelController.text.trim().isEmpty
           ? null
@@ -98,11 +106,17 @@ class EditProfileViewState extends State<EditProfileView> {
           ? null
           : ageSecretKeyController.text.trim(),
       autoUpdate: autoUpdate,
-      managed: managed,
       autoUpdateDuration: Duration(
         minutes: int.parse(autoUpdateDurationController.text),
       ),
     );
+    if (managed != _initialManaged) {
+      profile = profileWithManagedSwitch(
+        profile,
+        globalState.config.autonomousRouting,
+        managed: managed,
+      );
+    }
     if (widget.isNew) {
       final ref = appController.ref;
       ref.read(loadingProvider.notifier).value = true;

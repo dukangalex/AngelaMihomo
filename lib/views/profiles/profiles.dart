@@ -1711,12 +1711,20 @@ class _ProfileItemState extends State<ProfileItem> {
         },
       ),
       PopupMenuItemData(
-        icon: Icons.alt_route_outlined,
+        // call_split, not alt_route: the chain entry below
+        // owns alt_route and the two must stay distinct.
+        icon: Icons.call_split_outlined,
         label: appLocalizations.autonomousRouting,
         onPressed: () {
+          // The page is body-only (the More/search entries
+          // wrap it in AdaptiveSheetScaffold); this entry
+          // supplies the same single title bar itself.
           BaseNavigator.push(
             context,
-            AutonomousRoutingPage(profileId: profile.id),
+            CommonScaffold(
+              title: appLocalizations.autonomousRouting,
+              body: AutonomousRoutingPage(profileId: profile.id),
+            ),
           );
         },
       ),

@@ -115,9 +115,9 @@ type PatchParams struct {
 	TestTolerance *int `json:"test-tolerance"`
 	// Weak-network tier judged Dart-side from the health data
 	// (weak_network_patch.go). Both false on a normal network.
-	WeakNetwork         bool        `json:"weak-network"`
-	WeakUdpRestricted   bool        `json:"weak-udp-restricted"`
-	OverrideRules       *PatchRules `json:"override-rules"`
+	WeakNetwork       bool        `json:"weak-network"`
+	WeakUdpRestricted bool        `json:"weak-udp-restricted"`
+	OverrideRules     *PatchRules `json:"override-rules"`
 	// UserRules are the user's own autonomous-routing rules
 	// (global + per-profile, per-profile first). They outrank
 	// the chosen mode: inserted after the managed retarget
@@ -125,11 +125,11 @@ type PatchParams struct {
 	// the user wrote themselves — a foreign DIRECT rule the
 	// user deliberately added stays DIRECT. App safety rules
 	// (loopback guard, intranet/tailnet) still sit ahead.
-	UserRules []string `json:"user-rules"`
-	PrependRules        []string    `json:"prepend-rules"`
-	SystemExplicitRules []string    `json:"system-explicit-rules"`
-	DisabledGroups      []string    `json:"disabled-groups"`
-	SelectGlobal        bool        `json:"select-global"`
+	UserRules           []string `json:"user-rules"`
+	PrependRules        []string `json:"prepend-rules"`
+	SystemExplicitRules []string `json:"system-explicit-rules"`
+	DisabledGroups      []string `json:"disabled-groups"`
+	SelectGlobal        bool     `json:"select-global"`
 	// Node library injection (upstream Bettbox parity):
 	// library nodes bound to this profile, assembled Dart-side
 	// by ProxyNode.patchOf. Injected by patchNodes right after
@@ -343,6 +343,17 @@ func hasPatchValue(data json.RawMessage) bool {
 type patchReport struct {
 	directRulesRetargeted int
 	ruleSetsRestored      int
+	userRulesNotApplied   []UserRuleNotApplied
+}
+
+// UserRuleNotApplied is one autonomous-routing user rule the
+// patch could not apply as written and neutralised to PASS
+// instead of dropping silently. Reason is a stable key:
+// unknown-target, unknown-rule-set, unknown-sub-rule,
+// disabled-group, unknown-type or malformed.
+type UserRuleNotApplied struct {
+	Rule   string `json:"rule"`
+	Reason string `json:"reason"`
 }
 
 func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
@@ -551,7 +562,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// above. Their priority is the product promise: your
 	// rules > chosen mode > fallback.
 	if len(params.UserRules) > 0 {
-		rules = insertUserRules(rules, raw, params, disabled, intranetTarget)
+		rules, report.userRulesNotApplied = insertUserRules(rules, raw, params, disabled, intranetTarget)
 	}
 
 	global := ""
@@ -3979,16 +3990,46 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 	}
 }
 
+// userRuleTypes are the Mihomo rule types a user rule may
+// use (the Dart editor's list). Anything else would fail the
+// whole config load, so it is neutralised and reported.
+var userRuleTypes = map[string]bool{
+	"DOMAIN": true, "DOMAIN-SUFFIX": true, "DOMAIN-KEYWORD": true,
+	"DOMAIN-REGEX": true, "DOMAIN-WILDCARD": true, "IP-CIDR": true,
+	"IP-CIDR6": true, "IP-SUFFIX": true, "IP-ASN": true,
+	"GEOIP": true, "GEOSITE": true, "RULE-SET": true,
+	"PROCESS-NAME": true, "PROCESS-PATH": true,
+	"PROCESS-NAME-REGEX": true, "PROCESS-PATH-REGEX": true,
+	"UID": true, "IN-PORT": true, "SRC-PORT": true, "DST-PORT": true,
+	"SRC-IP-CIDR": true, "SRC-IP-SUFFIX": true, "SRC-IP-ASN": true,
+	"IN-TYPE": true, "IN-USER": true, "IN-NAME": true,
+	"NETWORK": true, "DSCP": true, "AND": true, "OR": true,
+	"NOT": true, "SUB-RULE": true, "MATCH": true,
+}
+
+var logicRuleSetRef = regexp.MustCompile(`(?i)\(\s*RULE-SET\s*,\s*([^,\)]+)\)`)
 
 // insertUserRules resolves and inserts autonomous-routing
 // user rules. Targets naming the managed default/manual
 // groups alias to this profile's first proxy-choice group
 // when those groups do not exist here (a global rule must
-// work on a non-managed profile too); other unknown targets
-// and unknown RULE-SET providers drop the single rule
-// instead of failing the whole profile. A disabled-group
-// target becomes PASS, same as profile rules.
-func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, intranetTarget string) []string {
+// work on a non-managed profile too). A rule that cannot
+// apply as written — unknown target, unknown rule set or
+// sub-rule, a disabled group, an unknown type — is
+// neutralised to PASS (never dropped silently, never left
+// to fail the whole profile) and collected for the report
+// the Dart side surfaces.
+//
+// Placement: below the whole app safety block, above every
+// mode/profile rule. The safety block is recognised by
+// category, not by contiguous position: app prepends,
+// system-explicit additions, intranet/tailnet rules and
+// LAN/private destination rules are gathered (stable order)
+// ahead of the user rules wherever assembly left them, so a
+// scattered safety rule can never be jumped by a user MATCH
+// hijacking tailnet/LAN traffic. Leading REJECT safety
+// blocks keep their precedence too.
+func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, intranetTarget string) ([]string, []UserRuleNotApplied) {
 	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
 	for _, g := range raw.ProxyGroup {
 		if n, _ := g["name"].(string); n != "" {
@@ -4003,59 +4044,167 @@ func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams,
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	alias := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
 	resolved := make([]string, 0, len(params.UserRules))
+	var notApplied []UserRuleNotApplied
+	neutralise := func(original, reason string) {
+		notApplied = append(notApplied, UserRuleNotApplied{Rule: original, Reason: reason})
+		resolved = append(resolved, "MATCH,PASS")
+	}
 	for _, r := range params.UserRules {
 		parsed := parseRule(r)
-		if parsed.action == "RULE-SET" {
-			if _, ok := raw.RuleProvider[parsed.content]; !ok {
+		action := strings.ToUpper(strings.TrimSpace(parsed.action))
+		if !userRuleTypes[action] {
+			neutralise(r, "unknown-type")
+			continue
+		}
+		if action == "RULE-SET" {
+			if _, ok := raw.RuleProvider[strings.TrimSpace(parsed.content)]; !ok {
+				neutralise(r, "unknown-rule-set")
 				continue
 			}
 		}
-		if parsed.action == "SUB-RULE" {
-			if _, ok := raw.SubRules[parsed.subRule]; !ok {
-				continue
-			}
-		}
-		if parsed.hasTarget {
-			if !known[parsed.target] {
-				if (parsed.target == "默认代理" || parsed.target == "手动选择" || parsed.target == "GLOBAL") && alias != "" {
-					parsed.target = alias
-					r = parsed.String()
-				} else {
-					continue
+		if action == "AND" || action == "OR" || action == "NOT" {
+			missing := false
+			for _, ref := range logicRuleSetRef.FindAllStringSubmatch(r, -1) {
+				if _, ok := raw.RuleProvider[strings.TrimSpace(ref[1])]; !ok {
+					missing = true
+					break
 				}
 			}
-			if disabled[parsed.target] {
-				parsed.target = "PASS"
+			if missing {
+				neutralise(r, "unknown-rule-set")
+				continue
+			}
+		}
+		if action == "SUB-RULE" {
+			if _, ok := raw.SubRules[strings.TrimSpace(parsed.subRule)]; !ok {
+				neutralise(r, "unknown-sub-rule")
+				continue
+			}
+			resolved = append(resolved, r)
+			continue
+		}
+		if !parsed.hasTarget || strings.TrimSpace(parsed.target) == "" {
+			neutralise(r, "malformed")
+			continue
+		}
+		// Disabled groups are already removed from the group
+		// table, so this check must precede the unknown-target
+		// check or every disabled group reports as unknown.
+		if disabled[parsed.target] {
+			notApplied = append(notApplied, UserRuleNotApplied{Rule: r, Reason: "disabled-group"})
+			parsed.target = "PASS"
+			r = parsed.String()
+		} else if !known[parsed.target] {
+			if (parsed.target == "默认代理" || parsed.target == "手动选择" || parsed.target == "GLOBAL") && alias != "" {
+				parsed.target = alias
 				r = parsed.String()
+			} else {
+				notApplied = append(notApplied, UserRuleNotApplied{Rule: r, Reason: "unknown-target"})
+				parsed.target = "PASS"
+				resolved = append(resolved, parsed.String())
+				continue
 			}
 		}
 		resolved = append(resolved, r)
 	}
 	if len(resolved) == 0 {
-		return rules
+		return rules, notApplied
 	}
-	// Head rules that stay above user rules: app safety
-	// prepends and intranet/tailnet rules, contiguous at the
-	// front after assembly.
-	head := map[string]bool{}
+	safety, rest := partitionSafetyHead(rules, params, intranetTarget)
+	out := make([]string, 0, len(rules)+len(resolved))
+	out = append(out, safety...)
+	out = append(out, resolved...)
+	out = append(out, rest...)
+	return out, notApplied
+}
+
+// partitionSafetyHead splits assembled rules into the app
+// safety block and everything else, preserving relative
+// order inside each part. A rule belongs to the safety block
+// when it is an app prepend or system-explicit addition
+// (matched by action+content, so a disabled-group PASS
+// rewrite or a retargeted target still counts), an
+// intranet/tailnet rule, a LAN/private destination rule, the
+// Tailscale exit selector MATCH, or a REJECT block in the
+// leading segment. The synthesized system-explicit MATCH
+// tail (global/direct mode) is a mode tail, not a safety
+// rule, and stays in rest.
+func partitionSafetyHead(rules []string, params *PatchParams, intranetTarget string) (safety, rest []string) {
+	appKeys := map[string]bool{}
+	addKey := func(rule string) {
+		parsed := parseRule(rule)
+		if strings.ToUpper(strings.TrimSpace(parsed.action)) == "MATCH" {
+			return
+		}
+		appKeys[ruleActionContentKey(parsed)] = true
+	}
 	for _, r := range params.PrependRules {
-		head[strings.TrimSpace(r)] = true
+		addKey(r)
+	}
+	for _, r := range params.SystemExplicitRules {
+		addKey(r)
 	}
 	for _, r := range intranetRulesFor(intranetTarget) {
-		head[r] = true
+		addKey(r)
+	}
+	for _, r := range intranetDirectRules {
+		addKey(r)
 	}
 	for _, r := range tailscaleProcessDirectRules {
-		head[r] = true
+		addKey(r)
 	}
-	insert := 0
-	for insert < len(rules) && head[strings.TrimSpace(rules[insert])] {
-		insert++
+	leading := true
+	for _, rule := range rules {
+		parsed := parseRule(rule)
+		if isSafetyHeadRule(parsed, appKeys, intranetTarget) ||
+			(leading && explicitSafetyBlockRule(rule)) {
+			safety = append(safety, rule)
+			continue
+		}
+		leading = false
+		rest = append(rest, rule)
 	}
-	out := make([]string, 0, len(rules)+len(resolved))
-	out = append(out, rules[:insert]...)
-	out = append(out, resolved...)
-	out = append(out, rules[insert:]...)
-	return out
+	return safety, rest
+}
+
+func ruleActionContentKey(parsed parsedRule) string {
+	return strings.ToUpper(strings.TrimSpace(parsed.action)) + "\x00" +
+		strings.ToLower(strings.TrimSpace(parsed.content))
+}
+
+func isSafetyHeadRule(parsed parsedRule, appKeys map[string]bool, intranetTarget string) bool {
+	action := strings.ToUpper(strings.TrimSpace(parsed.action))
+	if action == "MATCH" {
+		// Only the Tailscale exit selector MATCH is safety:
+		// a user MATCH above it would hijack the exit node.
+		target := strings.TrimSpace(parsed.target)
+		return intranetTarget != "" && intranetTarget != "DIRECT" &&
+			(target == intranetTarget || strings.HasPrefix(target, intranetTarget+" 出口"))
+	}
+	if appKeys[ruleActionContentKey(parsed)] {
+		return true
+	}
+	switch explicitRuleCategory(parsed.action + "," + parsed.content) {
+	case "lan-domain", "lan-ip", "intranet-ip", "intranet-domain", "intranet-process":
+		return true
+	}
+	content := strings.TrimSpace(parsed.content)
+	lower := strings.ToLower(content)
+	switch action {
+	case "GEOIP", "GEOSITE":
+		return lower == "private"
+	case "IP-CIDR", "IP-CIDR6", "IP-SUFFIX":
+		return cidrIsPrivate(content) || cidrIsIntranet(content)
+	case "DOMAIN", "DOMAIN-SUFFIX":
+		return lower == "local" || lower == "lan" || lower == "home.arpa" ||
+			strings.HasSuffix(lower, ".lan") ||
+			strings.HasSuffix(lower, ".local") ||
+			strings.HasSuffix(lower, ".home.arpa") ||
+			lower == "ts.net" || strings.HasSuffix(lower, ".ts.net")
+	case "AND":
+		return isNarrowTailscaleUnderlayRule(content)
+	}
+	return false
 }
 
 // dropRulesWithUnknownTarget tolerates override rules pointing at a

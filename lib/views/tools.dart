@@ -546,9 +546,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       ),
       _SearchItem(
         title: appLocalizations.autonomousRouting,
-        subtitle: appLocalizations.autonomousGlobalDesc,
+        // The subtitle carries the managed / custom / rules
+        // keywords, so searching any of them lands here.
+        subtitle: appLocalizations.autonomousSearchDesc,
         category: settingsCategory,
-        leading: const Icon(Icons.alt_route_outlined),
+        // call_split (a decision fork), not alt_route: the
+        // chain entry already owns alt_route, and the two
+        // must not read as the same destination.
+        leading: const Icon(Icons.call_split_outlined),
         onTap: (context, _) => _pushPage(
           context,
           appLocalizations.autonomousRouting,
@@ -1553,10 +1558,11 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                   _ConfigItem(),
                   ListItem.next(
                     title: Text(appLocalizations.autonomousRouting),
-                    subtitle: Text(appLocalizations.autonomousGlobalDesc),
-                    leading: const Icon(Icons.alt_route_outlined),
+                    subtitle: Text(appLocalizations.autonomousSearchDesc),
+                    leading: const Icon(Icons.call_split_outlined),
                     delegate: NextDelegate(
                       title: appLocalizations.autonomousRouting,
+                      maxWidth: 720,
                       builder: (_) => const AutonomousRoutingPage(),
                     ),
                   ),

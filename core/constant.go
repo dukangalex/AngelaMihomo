@@ -89,6 +89,10 @@ type SetupResult struct {
 	// rule set files failed their integrity check against the
 	// bundle during this setup and were restored from it.
 	RuleSetsRestored int `json:"rule-sets-restored"`
+	// UserRulesNotApplied lists autonomous-routing user rules
+	// neutralised to PASS during this setup, with reasons, so
+	// the app can tell the user instead of dropping silently.
+	UserRulesNotApplied []UserRuleNotApplied `json:"user-rules-not-applied"`
 }
 
 type UpdateParams struct {
