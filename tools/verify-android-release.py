@@ -22,6 +22,23 @@ def certificate_digests(text):
     return [digest.lower() for digest in digests]
 
 
+def require_v2_and_v3(text, apk):
+    """REA c51 item 4: production APKs ship v2+v3, same certificate.
+
+    v2 keeps every supported device installable; v3 leaves the key
+    rotation path open. A v2-only APK (the pre-c51 shape) must fail
+    release verification instead of silently shipping.
+    """
+    for scheme in ('v2', 'v3'):
+        pattern = (r'^Verified using ' + scheme +
+                   r' scheme \(APK Signature Scheme ' + scheme +
+                   r'\):\s*true\s*$')
+        if not re.search(pattern, text, re.M):
+            raise ValueError(
+                'APK is not signed with both v2 and v3 schemes '
+                f'(missing {scheme}): {apk}')
+
+
 def verify(apks, keystore, apksigner):
     if not apks:
         raise ValueError('No APKs supplied for release verification')
@@ -38,6 +55,7 @@ def verify(apks, keystore, apksigner):
             [str(apksigner), 'verify', '--verbose', '--print-certs', str(apk)],
             check=True, capture_output=True, text=True)
         text = result.stdout
+        require_v2_and_v3(text, apk)
         digests = certificate_digests(text)
         if any(digest != expected for digest in digests):
             raise ValueError('APK certificate does not match the configured release certificate: ' + str(apk))

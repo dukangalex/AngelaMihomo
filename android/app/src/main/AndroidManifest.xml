@@ -273,6 +273,28 @@
             </intent-filter>
         </receiver>
 
+        <!-- REA c51 item 8: MLKit (bundled barcode model) drags in
+             Google datatransport with firelog enabled
+             (MLKitLoggingOptions enableFirelog=true in classes.dex).
+             Zero-telemetry foundation: keep the classes and the
+             backend discovery service so MLKit initialisation is
+             untouched, but disable both upload schedulers, so no
+             event can ever leave the device. Removing the classes
+             or the discovery service risks NoClassDefFound /
+             factory failures inside MLKit; a disabled scheduler
+             component simply never runs. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            android:enabled="false"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            tools:node="merge" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge" />
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

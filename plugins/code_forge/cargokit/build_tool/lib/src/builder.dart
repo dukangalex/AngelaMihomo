@@ -1,6 +1,8 @@
 /// This is copied from Cargokit (which is the official way to use it currently)
 /// Details: https://fzyzcjy.github.io/flutter_rust_bridge/manual/integrate/builtin
 
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
@@ -145,15 +147,23 @@ class RustBuilder {
   Future<String> build() async {
     final extraArgs = _buildOptions?.flags ?? [];
     final manifestPath = path.join(environment.manifestDir, 'Cargo.toml');
+    final useZigbuild =
+        target.android == null && environment.glibcVersion != null;
+    // REA c51 item 5: when CARGOKIT_CARGO_AUDITABLE=1 (CI release
+    // legs, after installing cargo-auditable), build through
+    // `cargo auditable build` so the shipped libcode_forge carries
+    // its .dep-v0 dependency list for supply-chain rescans. Plain
+    // `cargo build` otherwise; zigbuild cannot be wrapped.
+    final useAuditable = !useZigbuild &&
+        Platform.environment['CARGOKIT_CARGO_AUDITABLE'] == '1';
     runCommand(
       'rustup',
       [
         'run',
         _toolchain,
         'cargo',
-        (target.android == null && environment.glibcVersion != null)
-            ? 'zigbuild'
-            : 'build',
+        if (useAuditable) 'auditable',
+        useZigbuild ? 'zigbuild' : 'build',
         ...extraArgs,
         '--manifest-path',
         manifestPath,

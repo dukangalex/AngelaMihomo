@@ -58,6 +58,13 @@ android {
                 storePassword = mStorePassword
                 keyAlias = mKeyAlias
                 keyPassword = mKeyPassword
+                // REA c51 item 4: ship v2+v3 (same certificate). v2 keeps
+                // every supported device installable; v3 leaves the key
+                // rotation path open. AGP defaults v3 off, so pin both.
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = false
             }
         }
     }
@@ -77,6 +84,16 @@ android {
 
     packaging {
         jniLibs {
+            // REA c51 item 3, decided with data (chain.36 arm64 APK):
+            // every shipped .so already has >=16KB ELF LOAD alignment,
+            // so extractNativeLibs=false would work, but the .so set is
+            // 120.5MB raw vs 45.0MB compressed: the APK would grow
+            // 75.3MB -> ~150.8MB (+100% download, the user-facing cost
+            // on every update) to save ~45MB of on-disk extracted
+            // copies and one first-install extraction. Download size
+            // wins; keep legacy packaging. Revisit if libmeta shrinks
+            // drastically or distribution moves to a store with
+            // delta/split delivery.
             useLegacyPackaging = true
         }
     }
