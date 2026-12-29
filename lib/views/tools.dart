@@ -545,6 +545,17 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         ),
       ),
       _SearchItem(
+        title: appLocalizations.autonomousRouting,
+        subtitle: appLocalizations.autonomousGlobalDesc,
+        category: settingsCategory,
+        leading: const Icon(Icons.alt_route_outlined),
+        onTap: (context, _) => _pushPage(
+          context,
+          appLocalizations.autonomousRouting,
+          const AutonomousRoutingPage(),
+        ),
+      ),
+      _SearchItem(
         title: appLocalizations.otherSettings,
         subtitle: appLocalizations.otherSettingsDesc,
         category: settingsCategory,
