@@ -9,8 +9,8 @@ import (
 )
 
 // combined37: the retarget count must be computable for any
-// profile (e.g. a converter profile that was never made
-// current), not only recorded at setup of the current one.
+// managed profile (e.g. one that was never made current),
+// not only recorded at setup of the current one.
 // Two identical converter profiles showed 53 and nothing
 // because only the one that had been current was stamped.
 func TestValidateConfigReportCountsRetargets(t *testing.T) {
@@ -28,7 +28,7 @@ func TestValidateConfigReportCountsRetargets(t *testing.T) {
 		Report: true,
 		Setup: &SetupParams{
 			ProfilePath: path,
-			Patch:       patchParams(t, `{}`),
+			Patch:       patchParams(t, `{"managed": true}`),
 		},
 	})
 	var verdict struct {
@@ -101,7 +101,7 @@ rules:
   - MATCH,Main
 `
 	raw := parsePatchProfile(t, profile)
-	_, report, err := applyPatchWithReport(raw, patchParams(t, `{}`))
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{"managed": true}`))
 	if err != nil {
 		t.Fatal(err)
 	}

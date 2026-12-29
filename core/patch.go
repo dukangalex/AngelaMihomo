@@ -79,6 +79,19 @@ type PatchChainPolicy struct {
 }
 
 type PatchParams struct {
+	// Managed reports that the user deliberately put this
+	// profile in managed mode (Dart Profile.isManaged: the
+	// bundled managed script, or an app-generated bundle).
+	// Only then may the patch rewrite the profile's own
+	// routing — the direct-rule retarget (T578) and the
+	// China-routing tail guard (T87). A non-managed profile
+	// is the user's original subscription and its routing
+	// stands as authored, direct rules and MATCH included:
+	// that may be exactly the intent behind it (user
+	// direction 2026-12-29). Default false, so any caller
+	// that does not state managed mode respects the
+	// original routing.
+	Managed            bool            `json:"managed"`
 	General            json.RawMessage `json:"general"`
 	GeoXUrl            json.RawMessage `json:"geox-url"`
 	Hosts              []PatchHost     `json:"hosts"`
@@ -489,31 +502,38 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// no lawful proxy path (fail closed, never direct).
 	patchNtpPosture(raw, disabled)
 
-	// T578 (F5): a DIRECT entry may only live in a group with an
-	// explicit direct-traffic purpose. Subscription-authored rules
-	// that send non-China traffic to DIRECT — or to a group whose
-	// reachable members can only land on a direct adapter — sit
-	// outside every stated exception, so they are retargeted to the
-	// profile's default proxy path (the first proxy-carrying group,
-	// the tail guard's convention). China/private/intranet rules keep their
-	// direct target: that traffic is the standing exception. The
-	// retarget count is reported for the profile page.
+	// T578 (F5), managed profiles only: a DIRECT entry may only
+	// live in a group with an explicit direct-traffic purpose.
+	// Subscription-authored rules that send non-China traffic to
+	// DIRECT — or to a group whose reachable members can only
+	// land on a direct adapter — sit outside every stated
+	// exception, so they are retargeted to the profile's default
+	// proxy path (the first proxy-carrying group, the tail
+	// guard's convention). China/private/intranet rules keep
+	// their direct target: that traffic is the standing
+	// exception. The retarget count is reported for the profile
+	// page. A non-managed profile keeps its original routing
+	// untouched (see PatchParams.Managed).
 	report := &patchReport{}
-	rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
+	if params.Managed {
+		rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
+	}
 
-	// T87: China-routing invariant (rule mode). The assembled rule
-	// list must end at a proxy choice: the kernel falls back to
-	// DIRECT for any connection no rule matches (tunnel match()), so
-	// a subscription that omits MATCH, points it at DIRECT, or routes
-	// it through a disabled/direct-only group would silently send
-	// non-China traffic direct. The guard is armed by default in rule
-	// mode (see tailGuardArmed); the China-direct pair is not the
-	// trigger — when present, the pair itself already sits ahead of
+	// T87, managed profiles only: China-routing invariant (rule
+	// mode). The assembled rule list must end at a proxy choice:
+	// the kernel falls back to DIRECT for any connection no rule
+	// matches (tunnel match()), so a subscription that omits
+	// MATCH, points it at DIRECT, or routes it through a
+	// disabled/direct-only group would silently send non-China
+	// traffic direct. The guard is armed in rule mode (see
+	// tailGuardArmed); the China-direct pair is not the trigger
+	// — when present, the pair itself already sits ahead of
 	// every surviving profile rule via
-	// replaceExplicitRuleCategories. Only the tail needs the guard,
-	// and it runs last so it sees the final group universe and the
-	// disabled-group retargeting above.
-	if tailGuardArmed(raw, params.SystemExplicitRules) {
+	// replaceExplicitRuleCategories. Only the tail needs the
+	// guard, and it runs last so it sees the final group
+	// universe and the disabled-group retargeting above. A
+	// non-managed profile's tail stands as authored.
+	if params.Managed && tailGuardArmed(raw, params.SystemExplicitRules) {
 		rules = enforceChinaRoutingTail(rules, raw, disabled)
 	}
 

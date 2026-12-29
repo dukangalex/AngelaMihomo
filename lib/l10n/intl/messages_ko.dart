@@ -58,7 +58,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "선택한 ${label} 항목을 삭제하시겠습니까?";
 
   static String m17(count) =>
-      "직접 연결 규칙 ${count}개를 프록시 경유로 바꿨습니다. 중국 트래픽은 여전히 직접 연결됩니다";
+      "관리 모드 라우팅 적용 중: 규칙 ${count}개가 프록시를 거치며, 중국 트래픽은 직접 연결됩니다";
 
   static String m18(reason) => "Fake-IP · ${reason}: 실제 IP를 반환합니다";
 
@@ -2188,7 +2188,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedBundled": m55,
     "managedMode": MessageLookupByLibrary.simpleMessage("관리 모드"),
     "managedModeDesc": MessageLookupByLibrary.simpleMessage(
-      "내장 스크립트로 프록시 그룹과 규칙을 생성합니다",
+      "내장 스크립트로 프록시 그룹과 규칙을 생성합니다. 끄면 구독 원문대로 라우팅합니다",
     ),
     "managedNodeTip": MessageLookupByLibrary.simpleMessage(
       "지역 그룹이 없으면 일반 노드로 사용됩니다.",

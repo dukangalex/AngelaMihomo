@@ -988,12 +988,14 @@ class GlobalState {
   }
 
   /// combined37: setup params for the report-only validation
-  /// that stamps a profile's direct-rules-retargeted count.
-  /// Unlike [buildValidateParams] this applies to every
-  /// profile — current or not, managed/scripted or not — so
-  /// identical converter profiles report the same count.
-  /// Null only in the Android service isolate, which has no
-  /// profile UI to stamp for.
+  /// that stamps a managed profile's direct-rules-retargeted
+  /// count. Unlike [buildValidateParams] this applies to a
+  /// managed profile whether it is current or not, so
+  /// identical managed profiles report the same count.
+  /// Non-managed profiles never reach here (their count is
+  /// cleared without a core report). Null only in the
+  /// Android service isolate, which has no profile UI to
+  /// stamp for.
   Future<SetupParams?> buildReportParams(Profile profile) async {
     if (isService) return null;
     final patchConfig = config.patchClashConfig;
@@ -1583,6 +1585,12 @@ class GlobalState {
     final listenPorts = patchConfig.listenPorts;
 
     return {
+      // Only a profile the user put in managed mode may have
+      // its own routing rewritten by the core patch (direct
+      // rules retargeted, MATCH tail guarded). A non-managed
+      // profile is the original subscription and its routing
+      // stands as authored.
+      'managed': profile.isManaged,
       'general': general,
       'geox-url': patchConfig.geoXUrl.toJson(),
       // chain.28 (T199): the core-side geo auto-update follows the

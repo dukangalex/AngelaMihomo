@@ -56,7 +56,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(label) => "确定删除当前${label}吗？";
 
-  static String m17(count) => "已将 ${count} 条直连规则改走代理，中国流量仍直连";
+  static String m17(count) => "托管分流已应用：${count} 条规则走代理，中国流量仍直连";
 
   static String m18(reason) => "Fake-IP · ${reason}：将返回真实 IP";
 
@@ -1969,7 +1969,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "loose": MessageLookupByLibrary.simpleMessage("宽松"),
     "managedBundled": m55,
     "managedMode": MessageLookupByLibrary.simpleMessage("托管模式"),
-    "managedModeDesc": MessageLookupByLibrary.simpleMessage("使用内置脚本生成代理组与规则"),
+    "managedModeDesc": MessageLookupByLibrary.simpleMessage(
+      "使用内置脚本生成代理组与规则；未开启时按订阅原文分流",
+    ),
     "managedNodeTip": MessageLookupByLibrary.simpleMessage("地区组不存在时按普通节点使用"),
     "managedOptions": MessageLookupByLibrary.simpleMessage("默认选项"),
     "managedOptionsDesc": m56,

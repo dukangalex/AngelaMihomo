@@ -225,9 +225,12 @@ void main() {
     );
   });
 
-  // combined37: identical converter profiles, neither ever
-  // made current, must stamp the same retarget count on save.
-  test('non-current profiles stamp direct-rules count on save', () async {
+  // 2026-12-29: only managed profiles have their routing
+  // rewritten. Identical non-managed profiles stamp a zero
+  // retarget count on save — the original routing stands.
+  // (Managed count stamping is covered core-side; the
+  // managed script needs the JS runtime this test lacks.)
+  test('non-current non-managed profiles stamp zero count', () async {
     globalState.isService = false;
     const content =
         'proxies: []\nrules:\n'
@@ -246,6 +249,6 @@ void main() {
       final refreshed = await saved.refreshDirectRulesCount();
       expect(refreshed.directRulesRetargeted, saved.directRulesRetargeted);
     }
-    expect(counts, [3, 3]);
+    expect(counts, [0, 0]);
   });
 }

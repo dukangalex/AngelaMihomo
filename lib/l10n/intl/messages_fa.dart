@@ -58,7 +58,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "آیا از حذف ${label} اطمینان دارید؟";
 
   static String m17(count) =>
-      "${count} قانون اتصال مستقیم اکنون از طریق پروکسی می‌رود؛ ترافیک چین همچنان مستقیم است";
+      "مسیریابی حالت مدیریت‌شده اعمال شده است: ${count} قانون از طریق پروکسی می‌رود؛ ترافیک چین همچنان مستقیم است";
 
   static String m18(reason) => "Fake-IP · ${reason}: IP واقعی برگردانده می‌شود";
 
@@ -2560,7 +2560,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedBundled": m55,
     "managedMode": MessageLookupByLibrary.simpleMessage("حالت مدیریت‌شده"),
     "managedModeDesc": MessageLookupByLibrary.simpleMessage(
-      "ساخت گروه‌های پروکسی و قوانین با اسکریپت داخلی",
+      "ساخت گروه‌های پروکسی و قوانین با اسکریپت داخلی؛ در حالت خاموش، مسیریابی دقیقاً طبق اشتراک است",
     ),
     "managedNodeTip": MessageLookupByLibrary.simpleMessage(
       "اگر گروه منطقه وجود نداشته باشد، گره به‌صورت عادی استفاده می‌شود.",

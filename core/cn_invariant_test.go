@@ -5,7 +5,9 @@ import (
 	"testing"
 )
 
-// T87: China-routing invariant for rule mode. China traffic must
+// T87: China-routing invariant for rule mode, managed profiles
+// only (2026-12-29: a non-managed profile's routing stands as
+// authored). China traffic must
 // only ever go DIRECT and non-China traffic must end at a proxy
 // choice. The China-direct pair emitted by the system-explicit
 // options already lands ahead of every surviving profile rule
@@ -21,7 +23,7 @@ import (
 // run as rule mode under the hood — that MATCH belongs to the
 // user's selected mode, not to the profile).
 
-const cnInvariantExplicit = `{"system-explicit-rules": [
+const cnInvariantExplicit = `{"managed": true, "system-explicit-rules": [
 	"GEOSITE,category-ads-all,REJECT",
 	"IP-CIDR,223.5.5.5/32,DIRECT,no-resolve",
 	"DOMAIN-SUFFIX,alidns.com,DIRECT",
@@ -167,7 +169,7 @@ proxy-groups:
 rules:
   - MATCH,DisabledSelect
 `)
-	params := patchParams(t, `{"system-explicit-rules": [
+	params := patchParams(t, `{"managed": true, "system-explicit-rules": [
 		"GEOSITE,geolocation-cn,DIRECT",
 		"GEOIP,CN,DIRECT,no-resolve"
 	], "disabled-groups": ["DisabledSelect"]}`)
@@ -180,14 +182,14 @@ rules:
 	}
 }
 
-// The guard is armed by default in rule mode: the China-direct pair
+// The guard is armed for managed profiles in rule mode: the China-direct pair
 // is not the trigger. Without it (China adaptation off, or only half
 // of the pair present) an unlawful tail is still rewritten.
 func TestChinaInvariantArmedWithoutChinaPair(t *testing.T) {
 	for name, explicit := range map[string]string{
-		"interception only": `{"system-explicit-rules": ["GEOSITE,category-ads-all,REJECT"]}`,
-		"no explicit rules": `{}`,
-		"half pair":         `{"system-explicit-rules": ["GEOSITE,geolocation-cn,DIRECT"]}`,
+		"interception only": `{"managed": true, "system-explicit-rules": ["GEOSITE,category-ads-all,REJECT"]}`,
+		"no explicit rules": `{"managed": true}`,
+		"half pair":         `{"managed": true, "system-explicit-rules": ["GEOSITE,geolocation-cn,DIRECT"]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			raw := parsePatchProfile(t, cnInvariantProfileHead+`
@@ -239,11 +241,11 @@ func TestChinaInvariantSkipsSynthesizedModeTail(t *testing.T) {
 		tail     string
 	}{
 		"global": {
-			explicit: `{"general": {"mode": "rule"}, "system-explicit-rules": ["GEOSITE,category-ads-all,REJECT", "MATCH,GLOBAL"]}`,
+			explicit: `{"managed": true, "general": {"mode": "rule"}, "system-explicit-rules": ["GEOSITE,category-ads-all,REJECT", "MATCH,GLOBAL"]}`,
 			tail:     "GLOBAL",
 		},
 		"direct": {
-			explicit: `{"general": {"mode": "rule"}, "system-explicit-rules": ["GEOSITE,category-ads-all,REJECT", "MATCH,DIRECT"]}`,
+			explicit: `{"managed": true, "general": {"mode": "rule"}, "system-explicit-rules": ["GEOSITE,category-ads-all,REJECT", "MATCH,DIRECT"]}`,
 			tail:     "DIRECT",
 		},
 	} {

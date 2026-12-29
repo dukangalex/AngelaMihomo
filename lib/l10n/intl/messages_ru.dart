@@ -59,7 +59,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "Удалить текущий ${label}?";
 
   static String m17(count) =>
-      "Правил прямого подключения перенаправлено через прокси: ${count}; трафик Китая по-прежнему идёт напрямую";
+      "Маршрутизация управляемого режима: правил через прокси — ${count}; трафик Китая по-прежнему идёт напрямую";
 
   static String m18(reason) =>
       "Fake-IP · ${reason}: будет возвращён реальный IP";
@@ -2671,7 +2671,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedBundled": m55,
     "managedMode": MessageLookupByLibrary.simpleMessage("Управляемый режим"),
     "managedModeDesc": MessageLookupByLibrary.simpleMessage(
-      "Группы прокси и правила создаются встроенным скриптом",
+      "Группы прокси и правила создаются встроенным скриптом; когда выключено, маршрутизация идёт по подписке как есть",
     ),
     "managedNodeTip": MessageLookupByLibrary.simpleMessage(
       "Если группы региона нет, узел используется как обычный.",

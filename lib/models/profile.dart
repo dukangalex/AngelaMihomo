@@ -138,10 +138,13 @@ abstract class Profile with _$Profile {
     @JsonKey(name: 'group-switches')
     @Default({})
     Map<String, bool> groupSwitches,
-    // T578: count reported by the core after the last setup —
-    // subscription rules retargeted off DIRECT onto the proxy
-    // path (see SetupResult.directRulesRetargeted). Shown on
-    // the profile card when greater than zero.
+    // T578: managed profiles only — count reported by the
+    // core after the last setup, subscription rules managed
+    // routing retargeted off DIRECT onto the proxy path (see
+    // SetupResult.directRulesRetargeted). Shown on the
+    // profile card when greater than zero. A non-managed
+    // profile's routing is never rewritten; its count is
+    // always zero.
     @Default(0) int directRulesRetargeted,
     @Default(ProfileUsageStyle.bar) ProfileUsageStyle usageStyle,
     ProfileBundle? bundle,
@@ -546,14 +549,22 @@ extension ProfileExtension on Profile {
 
   /// combined37: recompute this profile's
   /// direct-rules-retargeted count through the core patch
-  /// pipeline and return a copy stamped with it. Runs for
-  /// every profile on save/update/import and as a backfill
-  /// for stored profiles — previously the count was only
-  /// recorded when a profile was made current and set up,
-  /// so identical converter profiles showed different
-  /// counts (53 vs nothing). A failed report keeps the old
-  /// count and never blocks the caller.
+  /// pipeline and return a copy stamped with it. Runs on
+  /// save/update/import and as a backfill for stored
+  /// profiles — previously the count was only recorded
+  /// when a profile was made current and set up, so
+  /// identical profiles showed different counts. Only
+  /// managed profiles have their routing rewritten, so a
+  /// non-managed profile's count is simply cleared (a
+  /// stale count from a managed spell, or from before
+  /// this scoping, must not linger). A failed report keeps
+  /// the old count and never blocks the caller.
   Future<Profile> refreshDirectRulesCount() async {
+    if (!isManaged) {
+      return directRulesRetargeted == 0
+          ? this
+          : copyWith(directRulesRetargeted: 0);
+    }
     try {
       if (!await check()) return this;
       final setup = await globalState.buildReportParams(this);

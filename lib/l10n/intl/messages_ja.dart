@@ -58,7 +58,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "選択した ${label} を削除しますか？";
 
   static String m17(count) =>
-      "直接接続ルール ${count} 件をプロキシ経由にしました。中国向けトラフィックは直接接続のままです";
+      "管理モードのルーティング適用中：${count} 件のルールがプロキシ経由、中国向けトラフィックは直接接続のままです";
 
   static String m18(reason) => "Fake-IP · ${reason}：実 IP を返します";
 
@@ -2188,7 +2188,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedBundled": m55,
     "managedMode": MessageLookupByLibrary.simpleMessage("マネージドモード"),
     "managedModeDesc": MessageLookupByLibrary.simpleMessage(
-      "内蔵スクリプトでプロキシグループとルールを生成します",
+      "内蔵スクリプトでプロキシグループとルールを生成します。オフのときは購読内容どおりにルーティングします",
     ),
     "managedNodeTip": MessageLookupByLibrary.simpleMessage(
       "地域グループが存在しない場合は通常のノードとして使用されます。",

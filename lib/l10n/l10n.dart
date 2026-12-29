@@ -4250,10 +4250,10 @@ class AppLocalizations {
     );
   }
 
-  /// `{count} direct rules now go via proxy; China traffic still goes direct`
+  /// `Managed routing applied: {count} rules go via proxy; China traffic still goes direct`
   String directRulesRetargeted(Object count) {
     return Intl.message(
-      '$count direct rules now go via proxy; China traffic still goes direct',
+      'Managed routing applied: $count rules go via proxy; China traffic still goes direct',
       name: 'directRulesRetargeted',
       desc: '',
       args: [count],
@@ -12698,10 +12698,10 @@ class AppLocalizations {
     return Intl.message('Expand', name: 'bundleExpand', desc: '', args: []);
   }
 
-  /// `Generate proxy groups and rules with the built-in script`
+  /// `Generate proxy groups and rules with the built-in script; when off, routing follows the subscription as written`
   String get managedModeDesc {
     return Intl.message(
-      'Generate proxy groups and rules with the built-in script',
+      'Generate proxy groups and rules with the built-in script; when off, routing follows the subscription as written',
       name: 'managedModeDesc',
       desc: '',
       args: [],

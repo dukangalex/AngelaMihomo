@@ -59,7 +59,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(label) => "Delete current ${label}?";
 
   static String m17(count) =>
-      "${count} direct rules now go via proxy; China traffic still goes direct";
+      "Managed routing applied: ${count} rules go via proxy; China traffic still goes direct";
 
   static String m18(reason) => "Fake-IP · ${reason}: will return the real IP";
 
@@ -2553,7 +2553,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedBundled": m55,
     "managedMode": MessageLookupByLibrary.simpleMessage("Managed mode"),
     "managedModeDesc": MessageLookupByLibrary.simpleMessage(
-      "Generate proxy groups and rules with the built-in script",
+      "Generate proxy groups and rules with the built-in script; when off, routing follows the subscription as written",
     ),
     "managedNodeTip": MessageLookupByLibrary.simpleMessage(
       "When the region group does not exist, the node is used as a regular node.",

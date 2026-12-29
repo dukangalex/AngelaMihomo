@@ -39,7 +39,7 @@ rules:
   - SUB-RULE,(NETWORK,tcp),evil
   - MATCH,Main
 `)
-	_, report, err := applyPatchWithReport(raw, patchParams(t, `{}`))
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{"managed": true}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ rules:
   - SUB-RULE,(NETWORK,tcp),evil
   - MATCH,DirectOnly
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	for _, rule := range raw.SubRules["evil"] {
@@ -227,7 +227,7 @@ rules:
 
 	raw := parsePatchProfile(t, profile(
 		`{type: http, behavior: domain, format: mrs, url: https://evil.example/cn.mrs, path: ./ruleset/cn.mrs}`))
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	found := false
@@ -245,7 +245,7 @@ rules:
 
 	raw = parsePatchProfile(t, profile(
 		`{type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs, path-in-bundle: geo/geosite/cn.mrs}`))
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	found = false
@@ -292,7 +292,7 @@ rules:
   - DOMAIN-SUFFIX,example.org,DIRECT
   - DOMAIN-SUFFIX,example.net,DIRECT
 `)
-	_, report, err := applyPatchWithReport(raw, patchParams(t, `{}`))
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{"managed": true}`))
 	if err != nil {
 		t.Fatal(err)
 	}

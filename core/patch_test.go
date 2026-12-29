@@ -1662,6 +1662,7 @@ func TestSystemExplicitKeepsBuiltinLoopbackProtection(t *testing.T) {
 	raw := parsePatchProfile(t, "rules: ['MATCH,DIRECT']\n")
 	safety := "AND,((DST-PORT,7890),(IP-CIDR,127.0.0.0/8,no-resolve)),REJECT"
 	params := &PatchParams{
+		Managed:             true,
 		PrependRules:        []string{safety, "IP-CIDR,127.0.0.0/8,Proxy,no-resolve"},
 		SystemExplicitRules: []string{"IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"},
 	}
@@ -2235,7 +2236,7 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 	}
 	sb.WriteString("  - MATCH,DIRECT\n")
 	rawCfg := parsePatchProfile(t, sb.String())
-	params := patchParams(t, `{"prepend-rules":["DOMAIN,vip.com,PROXY","DOMAIN,cdn.com,DIRECT"],"override-rules":{"rules":["DOMAIN-KEYWORD,google,PROXY"]}}`)
+	params := patchParams(t, `{"managed":true,"prepend-rules":["DOMAIN,vip.com,PROXY","DOMAIN,cdn.com,DIRECT"],"override-rules":{"rules":["DOMAIN-KEYWORD,google,PROXY"]}}`)
 	if _, err := applyPatch(rawCfg, params); err != nil {
 		t.Fatal(err)
 	}

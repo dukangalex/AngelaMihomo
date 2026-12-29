@@ -71,7 +71,7 @@ rules:
   - GEOIP,CN,DIRECT,no-resolve
   - MATCH,DIRECT
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	if got := ruleIndex(raw.Rule, "MATCH,DIRECT"); got != -1 {
@@ -103,7 +103,7 @@ proxy-groups:
 rules:
   - DOMAIN-SUFFIX,example.com,DirectGroup
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	last := raw.Rule[len(raw.Rule)-1]
@@ -124,7 +124,7 @@ proxy-groups:
 rules:
   - MATCH,NodeA
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	target, ok := firstMatchTarget(raw.Rule)
@@ -146,7 +146,7 @@ rules:
   - DOMAIN-SUFFIX,example.com,DIRECT
   - MATCH,DIRECT
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	if got := ruleIndex(raw.Rule, "DOMAIN-SUFFIX,example.com,DIRECT"); got == -1 {
@@ -170,7 +170,7 @@ proxy-groups:
 rules:
   - MATCH,MainSelect
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	byName := map[string]map[string]any{}

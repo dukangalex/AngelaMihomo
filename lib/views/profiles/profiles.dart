@@ -1376,12 +1376,15 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  // T578: when the patch layer retargeted subscription rules
-  // off DIRECT at the last setup, append the count to the
-  // card's info line.
+  // T578: managed profiles only — when managed routing
+  // retargeted subscription rules off DIRECT at the last
+  // setup, append the count to the card's info line. A
+  // non-managed profile's routing is never rewritten, so
+  // it never carries this note (a stale count from before
+  // managed mode was switched off is not shown either).
   String _withRetargetedNote(String text) {
     final count = profile.directRulesRetargeted;
-    if (count <= 0) return text;
+    if (!profile.isManaged || count <= 0) return text;
     final note = appLocalizations.directRulesRetargeted(count);
     return text.isEmpty ? note : '$text · $note';
   }
