@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:angelamihomo/providers/providers.dart';
 
+import 'package:angelamihomo/views/profiles/autonomous_routing_extras.dart';
+
 import 'chain_diagnosis_view.dart';
 
 final _iconCache = <String, Uint8List?>{};
@@ -84,7 +86,7 @@ class TrackerInfoItem extends ConsumerWidget {
       ),
       chipTheme: baseTheme.chipTheme.copyWith(
         side: BorderSide.none,
-        shape: const RoundedRectangleBorder(
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(8)),
         ),
       ),
@@ -653,6 +655,17 @@ class TrackerInfoDetailView extends ConsumerWidget {
             Icons.add_road_outlined,
             appLocalizations.addRule,
             () => ChainDiagnosisCard.addRule(context, ref, info),
+          ),
+          chip(
+            Icons.call_split_outlined,
+            appLocalizations.autonomousGenerateRule,
+            () => showGenerateRule(
+              context,
+              ref,
+              host: host.isNotEmpty ? host : sniff,
+              process: metadata.process,
+              destinationIp: metadata.destinationIP,
+            ),
           ),
           chip(
             Icons.route_rounded,

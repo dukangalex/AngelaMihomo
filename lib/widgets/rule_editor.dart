@@ -3,6 +3,7 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'scaffold.dart' show commonAppBar;
 import 'sliding_segmented.dart';
 import 'text.dart';
 import 'a11y.dart';
@@ -237,7 +238,7 @@ Future<String?> pickRuleTarget(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (routeContext) => Scaffold(
-        appBar: AppBar(title: Text(appLocalizations.ruleTarget)),
+        appBar: commonAppBar(title: Text(appLocalizations.ruleTarget)),
         body: ListView(
           children: [
             for (final option in options)
@@ -280,7 +281,7 @@ Future<String?> pickRuleOption(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (routeContext) => Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: commonAppBar(title: Text(title)),
         body: options.isEmpty
             ? Center(child: Text(appLocalizations.noData))
             : ListView(
@@ -497,7 +498,7 @@ class _RuleEditorFormState extends State<RuleEditorForm> {
       children: [
         // 分类：一行四等分分段，永不换行。
         SlidingSegmentedControl(
-          height: 44,
+          height: SegmentMetrics.primaryHeight,
           selectedIndex: RuleCategory.values.indexOf(_category),
           onChanged: (index) => _selectCategory(RuleCategory.values[index]),
           segments: [

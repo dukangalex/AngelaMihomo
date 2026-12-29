@@ -1,9 +1,11 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/scene_routing.dart';
+import 'package:angelamihomo/views/profiles/autonomous_routing_groups.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/profiles/autonomous_routing_extras.dart';
 import 'package:angelamihomo/views/profiles/autonomous_routing_guide.dart';
-import 'package:angelamihomo/views/profiles/managed_options.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,6 +129,70 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
       globalState.appController.setProfileAndAutoApply(updated);
     }
     globalState.appController.setupClashConfigDebounce();
+  }
+
+  /// Binder that persists the groups/packages/extras UI
+  /// into this page's layers. Reads are always fresh from
+  /// the providers; writes go through [_save] so history,
+  /// core reload and backup fingerprints all fire.
+  AutonomousLayerBinder _layerBinder() => AutonomousLayerBinder(
+    read: (scopeId) => scopeId == 'global'
+        ? ref.read(autonomousRoutingSettingProvider)
+        : ref.read(profilesProvider).getProfile(scopeId)?.autonomousRouting,
+    write: (scopeId, mutate) {
+      if (scopeId == 'global') {
+        final before = ref.read(autonomousRoutingSettingProvider);
+        final next = _enterCustomIfNeeded(
+          before,
+          mutate(before),
+          effectiveIsManaged:
+              before.mode == AutonomousRoutingMode.managed ||
+              (before.mode == AutonomousRoutingMode.custom &&
+                  before.baseMode == AutonomousRoutingMode.managed),
+        );
+        if (next != before) {
+          _save(next, appLocalizations.autonomousRouting);
+        }
+      } else {
+        final profile = ref.read(profilesProvider).getProfile(scopeId);
+        if (profile == null) return;
+        final before = profile.autonomousRouting;
+        final next = _enterCustomIfNeeded(
+          before,
+          mutate(before),
+          effectiveIsManaged: profile
+              .effectiveRouting(ref.read(autonomousRoutingSettingProvider))
+              .isManaged,
+        );
+        if (next != before) {
+          _save(
+            next,
+            appLocalizations.autonomousRouting,
+            profile: profile,
+            modeChoice:
+                next.mode != before.mode || next.baseMode != before.baseMode,
+          );
+        }
+      }
+      SceneRoutingService.instance.evaluateNow();
+    },
+  );
+
+  /// Enabling a group/preset/package is a custom-routing
+  /// act: enter custom (keeping the effective base) so the
+  /// switch the user just flipped actually runs instead of
+  /// staying dormant under original/managed.
+  AutonomousRouting _enterCustomIfNeeded(
+    AutonomousRouting before,
+    AutonomousRouting next, {
+    required bool effectiveIsManaged,
+  }) {
+    if (next.mode == AutonomousRoutingMode.custom) return next;
+    int enabledCount(AutonomousRouting layer) =>
+        layer.diversionGroups.where((group) => group.enabled).length +
+        layer.overridePackages.where((package) => package.enabled).length;
+    if (enabledCount(next) <= enabledCount(before)) return next;
+    return next.enteringCustom(effectiveIsManaged: effectiveIsManaged);
   }
 
   String _modeLabel(AutonomousRoutingMode mode) => switch (mode) {
@@ -345,7 +411,12 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
               child: Text(appLocalizations.cancel),
             ),
             FilledButton(
-              onPressed: fresh.isEmpty && result.mode == null
+              onPressed:
+                  fresh.isEmpty &&
+                      result.mode == null &&
+                      result.diversionGroups.isEmpty &&
+                      result.overridePackages.isEmpty &&
+                      result.sceneRules.isEmpty
                   ? null
                   : () {
                       AppHaptics.press();
@@ -355,7 +426,15 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
             ),
           ],
           child: _ImportPreviewBody(
-            fresh: [for (final rule in fresh) rule.line],
+            fresh: [
+              for (final rule in fresh) rule.line,
+              for (final group in result.diversionGroups)
+                '${appLocalizations.autonomousDiversionGroups}: ${group.name}',
+              for (final package in result.overridePackages)
+                '${appLocalizations.autonomousOverridePackages}: ${package.name}',
+              for (final scene in result.sceneRules)
+                '${appLocalizations.autonomousSceneTitle}: ${scene.name}',
+            ],
             duplicates: duplicates,
             rejected: result.rejected,
           ),
@@ -363,29 +442,62 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    // JSON export round-trips mode/baseMode/leakReminder as
-    // exported; plain lines enter custom on the current
-    // effective base (managed base preserved).
+    // JSON export round-trips the whole layer: mode,
+    // subscription switches, groups, packages (disabled,
+    // no parameter values), scenes (disabled, SSID-less)
+    // and inbound lists merge in; plain lines enter custom
+    // on the current effective base (managed preserved).
+    AutonomousRouting merged(AutonomousRouting base) {
+      final disabledFingerprints = {
+        for (final entry in base.disabledSubscriptionRules) entry.fingerprint,
+      };
+      return base.copyWith(
+        enableSubscriptionRules:
+            result.enableSubscriptionRules ?? base.enableSubscriptionRules,
+        disableSubscriptionRules:
+            result.disableSubscriptionRules ?? base.disableSubscriptionRules,
+        disabledSubscriptionRules: [
+          ...base.disabledSubscriptionRules,
+          for (final entry in result.disabledSubscriptionRules)
+            if (disabledFingerprints.add(entry.fingerprint)) entry,
+        ],
+        sceneRules: [...base.sceneRules, ...result.sceneRules],
+        inboundPackages: result.inboundPackages ?? base.inboundPackages,
+        diversionGroups: [...base.diversionGroups, ...result.diversionGroups],
+        overridePackages: [
+          ...base.overridePackages,
+          ...result.overridePackages,
+        ],
+      );
+    }
+
     if (result.mode != null) {
-      final next = current.copyWith(
-        rules: [...current.rules, ...fresh],
-        mode: result.mode!,
-        baseMode: result.baseMode ?? current.baseMode,
-        leakReminder: result.leakReminder ?? current.leakReminder,
+      final next = merged(
+        current.copyWith(
+          rules: [...current.rules, ...fresh],
+          mode: result.mode!,
+          baseMode: result.baseMode ?? current.baseMode,
+          leakReminder: result.leakReminder ?? current.leakReminder,
+        ),
       );
       if (next != current) {
         _save(next, appLocalizations.autonomousImport, profile: profile);
       }
-    } else if (fresh.isNotEmpty) {
+    } else if (fresh.isNotEmpty ||
+        result.diversionGroups.isNotEmpty ||
+        result.overridePackages.isNotEmpty ||
+        result.sceneRules.isNotEmpty) {
       _save(
-        current
-            .enteringCustom(
-              effectiveIsManaged: _effectiveIsManaged(current, profile),
-            )
-            .copyWith(
-              rules: [...current.rules, ...fresh],
-              leakReminder: result.leakReminder ?? current.leakReminder,
-            ),
+        merged(
+          current
+              .enteringCustom(
+                effectiveIsManaged: _effectiveIsManaged(current, profile),
+              )
+              .copyWith(
+                rules: [...current.rules, ...fresh],
+                leakReminder: result.leakReminder ?? current.leakReminder,
+              ),
+        ),
         appLocalizations.autonomousImport,
         profile: profile,
         modeChoice: current.mode != AutonomousRoutingMode.custom,
@@ -453,6 +565,16 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
         mode: AutonomousRoutingMode.original,
         baseMode: AutonomousRoutingMode.original,
         rules: const [],
+        diversionGroups: const [],
+        overridePackages: const [],
+        disabledSubscriptionRules: const [],
+        enableSubscriptionRules: true,
+        disableSubscriptionRules: false,
+        sceneRules: [
+          for (final scene in current.sceneRules)
+            scene.copyWith(enabled: false),
+        ],
+        inboundPackages: const InboundPackageRouting(),
       ),
       appLocalizations.autonomousRestoreOriginal,
       profile: profile,
@@ -466,8 +588,17 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
   ) {
     final input = _probeController.text.trim();
     if (input.isEmpty) return;
+    // Probe the whole compiled user layer (packages,
+    // groups, plain rules, append packages), not just the
+    // plain rules, so the answer matches the core order.
     final rules = effective?.mode == AutonomousRoutingMode.custom
-        ? effective!.rules
+        ? [
+            for (final (index, line) in [
+              ...effective!.compiledUserRuleLines,
+              ...effective.appendRuleLines,
+            ].indexed)
+              ?parseAutonomousRuleLine(line, id: 'probe-$index'),
+          ]
         : current.enabledRules;
     final rulesRun =
         effective?.mode == AutonomousRoutingMode.custom ||
@@ -519,6 +650,26 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
     }
   }
 
+  bool _showProbe = false;
+  bool _showHistory = false;
+
+  Widget _foldRow(
+    String title,
+    bool expanded,
+    VoidCallback onTap, {
+    String? subtitle,
+  }) {
+    return ListItem(
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: Icon(expanded ? Icons.expand_less : Icons.chevron_right),
+      onTap: () {
+        AppHaptics.press();
+        onTap();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _isGlobal
@@ -533,38 +684,52 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
     }
     final current = _current(profile);
     final global = ref.watch(autonomousRoutingSettingProvider);
+    DiversionStore.instance.bind(_layerBinder(), profileId: widget.profileId);
+    AutonomousExtrasStore.instance.bind(
+      _layerBinder(),
+      scopeId: widget.profileId ?? 'global',
+    );
     final effective = _isGlobal ? null : profile!.effectiveRouting(global);
-    final modes = _isGlobal
-        ? const [
-            AutonomousRoutingMode.original,
-            AutonomousRoutingMode.managed,
-            AutonomousRoutingMode.custom,
-          ]
-        : AutonomousRoutingMode.values;
-    // The global scope stores followGlobal as "unset"; it
-    // resolves to original, and the radio says so.
-    final selectedMode =
-        _isGlobal && current.mode == AutonomousRoutingMode.followGlobal
-        ? AutonomousRoutingMode.original
-        : current.mode;
+    // Simplified page (sample): one question, three options,
+    // selected = effective, said once. A legacy managed
+    // profile shows managed selected; following the global
+    // default shows whatever it resolves to. There is no
+    // fourth follow-global option fighting the selection.
+    const modes = [
+      AutonomousRoutingMode.original,
+      AutonomousRoutingMode.managed,
+      AutonomousRoutingMode.custom,
+    ];
+    final selectedMode = _isGlobal
+        ? (current.mode == AutonomousRoutingMode.followGlobal
+              ? AutonomousRoutingMode.original
+              : current.mode)
+        : effective!.mode;
+    final explicit =
+        _isGlobal || current.mode != AutonomousRoutingMode.followGlobal;
+    final baseMode = _isGlobal
+        ? current.baseMode
+        : (selectedMode == AutonomousRoutingMode.custom
+              ? effective!.baseMode
+              : current.baseMode);
     final bundleLocked = profile?.bundle != null;
     final leaks = current.leakReminder
         ? possibleDirectLeaks(_profileRuleLines)
         : const <String>[];
-    final ownRulesRun = _isGlobal
-        ? current.mode == AutonomousRoutingMode.custom
-        : effective!.mode == AutonomousRoutingMode.custom;
-    final inherited = _isGlobal ? const <AutonomousRule>[] : global.rules;
+    final inherited = !_isGlobal && global.mode == AutonomousRoutingMode.custom
+        ? global.rules
+        : const <AutonomousRule>[];
+    final globalModeLabel = _modeLabel(
+      global.mode == AutonomousRoutingMode.followGlobal
+          ? AutonomousRoutingMode.original
+          : global.mode,
+    );
 
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        // Desktop wide screens cap the column like the guide
-        // pages; phones and sheets are narrower already.
         constraints: const BoxConstraints(maxWidth: 720),
         child: generateListView([
-          // Page-head explanation lives inside the module
-          // card, never bare over the watermark.
           ...generateSection(
             items: [
               Padding(
@@ -577,8 +742,8 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
                         Expanded(
                           child: Text(
                             _isGlobal
-                                ? appLocalizations.autonomousGlobal
-                                : '${appLocalizations.autonomousPerProfile} · ${profile!.label ?? profile.id}',
+                                ? appLocalizations.autonomousQuestionGlobal
+                                : appLocalizations.autonomousQuestionProfile,
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
@@ -588,19 +753,12 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(appLocalizations.autonomousRoutingDesc),
-                    const SizedBox(height: 4),
-                    Text(appLocalizations.autonomousPriority),
-                    if (_isGlobal) ...[
-                      const SizedBox(height: 4),
-                      Text(appLocalizations.autonomousGlobalDesc),
-                    ],
-                    if (effective != null) ...[
+                    Text(appLocalizations.autonomousSelectedEffectiveHint),
+                    if (!_isGlobal) ...[
                       const SizedBox(height: 4),
                       Text(
-                        '${appLocalizations.autonomousCurrentEffective}: '
-                        '${_modeLabel(effective.mode)}'
-                        '${effective.fromGlobal ? ' (${appLocalizations.autonomousFromGlobal})' : ''}',
+                        '${appLocalizations.autonomousPerProfile} · '
+                        '${profile!.label ?? profile.id}',
                       ),
                     ],
                     if (bundleLocked) ...[
@@ -610,14 +768,6 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
                   ],
                 ),
               ),
-            ],
-          ),
-          ...generateSection(
-            title: appLocalizations.autonomousModeSection,
-            actions: const [
-              AutonomousGuideInfoButton(AutonomousGuideSection.priority),
-            ],
-            items: [
               for (final mode in modes)
                 Semantics(
                   selected: selectedMode == mode,
@@ -625,6 +775,14 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
                   child: ListItem.radio(
                     title: Text(_modeLabel(mode)),
                     subtitle: Text(_modeDesc(mode, global)),
+                    trailing: selectedMode == mode
+                        ? Chip(
+                            label: Text(
+                              appLocalizations.autonomousCurrentEffective,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          )
+                        : null,
                     delegate: RadioDelegate<AutonomousRoutingMode>(
                       value: mode,
                       groupValue: selectedMode,
@@ -632,356 +790,386 @@ class _AutonomousRoutingPageState extends ConsumerState<AutonomousRoutingPage> {
                           bundleLocked && mode == AutonomousRoutingMode.original
                           ? null
                           : (value) {
-                              if (value != null) {
-                                _pickMode(current, value, profile);
-                              }
+                              if (value == null) return;
+                              // Tapping the already-effective
+                              // explicit choice changes nothing;
+                              // tapping it while following the
+                              // global default (or on a legacy
+                              // managed binding) makes that
+                              // choice explicit for this profile.
+                              if (value == selectedMode && explicit) return;
+                              _pickMode(current, value, profile);
                             },
                     ),
                   ),
                 ),
-              if (current.mode == AutonomousRoutingMode.custom)
-                if (bundleLocked)
-                  ListItem(
-                    leading: const Icon(Icons.lock_outline),
-                    title: Text(appLocalizations.autonomousBaseMode),
-                    subtitle: Text(
-                      '${_modeLabel(AutonomousRoutingMode.managed)} · '
-                      '${appLocalizations.autonomousBundleLocked}',
-                    ),
-                  )
-                else
-                  ListItem.options(
-                    title: Text(appLocalizations.autonomousBaseMode),
-                    subtitle: Text(_modeLabel(current.baseMode)),
-                    delegate: OptionsDelegate<AutonomousRoutingMode>(
-                      title: appLocalizations.autonomousBaseMode,
-                      options: const [
-                        AutonomousRoutingMode.original,
-                        AutonomousRoutingMode.managed,
-                      ],
-                      textBuilder: _modeLabel,
-                      value: current.baseMode,
-                      onChanged: (value) {
-                        if (value != null) {
-                          _pickBaseMode(current, value, profile);
-                        }
-                      },
-                    ),
-                  ),
-              if ((effective?.isManaged ?? false) ||
-                  current.mode == AutonomousRoutingMode.managed ||
-                  (current.mode == AutonomousRoutingMode.custom &&
-                      current.baseMode == AutonomousRoutingMode.managed))
-                ListItem(
-                  leading: const Icon(Icons.tune),
-                  title: Text(appLocalizations.managedMode),
-                  subtitle: Text(appLocalizations.autonomousManagedDesc),
-                  trailing: const AutonomousGuideInfoButton(
-                    AutonomousGuideSection.managed,
-                  ),
-                  onTap: () => showManagedOptions(context),
-                ),
             ],
           ),
-          ...generateSection(
-            title: appLocalizations.autonomousCustom,
-            actions: [
-              const AutonomousGuideInfoButton(AutonomousGuideSection.rules),
-              IconButton(
-                tooltip: appLocalizations.autonomousImport,
-                icon: const Icon(Icons.file_upload_outlined),
-                onPressed: () {
-                  AppHaptics.press();
-                  _import(current, profile);
-                },
-              ),
-              IconButton(
-                tooltip: appLocalizations.autonomousExport,
-                icon: const Icon(Icons.file_download_outlined),
-                onPressed: () {
-                  AppHaptics.press();
-                  _export(current);
-                },
-              ),
-              IconButton(
-                tooltip: appLocalizations.autonomousAddRule,
-                icon: const Icon(Icons.add),
-                onPressed: () {
-                  AppHaptics.press();
-                  _editRule(current, profile);
-                },
-              ),
-            ],
-            items: [
-              if (current.rules.isNotEmpty && !ownRulesRun)
+          // Custom zone only when custom is selected: base
+          // segmented control, my rules and the direct-leak
+          // reminder all live inside it.
+          if (selectedMode == AutonomousRoutingMode.custom)
+            ...generateSection(
+              title: appLocalizations.autonomousCustom,
+              actions: [
+                const AutonomousGuideInfoButton(AutonomousGuideSection.rules),
+                IconButton(
+                  tooltip: appLocalizations.autonomousAddRule,
+                  icon: const Icon(Icons.add),
+                  onPressed: () {
+                    AppHaptics.press();
+                    _editRule(current, profile);
+                  },
+                ),
+              ],
+              items: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(Icons.bedtime_outlined, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              appLocalizations.autonomousRulesDormant,
+                      Text(appLocalizations.autonomousBaseMode),
+                      const SizedBox(height: 8),
+                      SegmentedButton<AutonomousRoutingMode>(
+                        segments: [
+                          ButtonSegment(
+                            value: AutonomousRoutingMode.original,
+                            label: Text(
+                              _modeLabel(AutonomousRoutingMode.original),
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: AutonomousRoutingMode.managed,
+                            label: Text(
+                              _modeLabel(AutonomousRoutingMode.managed),
                             ),
                           ),
                         ],
+                        selected: {baseMode},
+                        onSelectionChanged: bundleLocked
+                            ? null
+                            : (selected) {
+                                AppHaptics.selection();
+                                final base = selected.first;
+                                if (current.mode ==
+                                    AutonomousRoutingMode.custom) {
+                                  _pickBaseMode(current, base, profile);
+                                } else {
+                                  // Effective custom came from the
+                                  // global layer: choosing a base
+                                  // makes custom explicit here.
+                                  _save(
+                                    current.copyWith(
+                                      mode: AutonomousRoutingMode.custom,
+                                      baseMode: base,
+                                    ),
+                                    '${appLocalizations.autonomousBaseMode}: '
+                                    '${_modeLabel(base)}',
+                                    profile: profile,
+                                    modeChoice: true,
+                                  );
+                                }
+                              },
                       ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {
-                            AppHaptics.press();
-                            _pickMode(
-                              current,
-                              AutonomousRoutingMode.custom,
-                              profile,
-                            );
-                          },
-                          child: Text(
-                            appLocalizations.autonomousActivateCustom,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 12),
+                      Text(appLocalizations.autonomousMyRules),
                     ],
                   ),
                 ),
-              if (current.rules.isEmpty)
-                ListItem(
-                  leading: const Icon(Icons.rule_outlined),
-                  title: Text(appLocalizations.autonomousNoRules),
-                  subtitle: Text(appLocalizations.autonomousCustomDesc),
-                  onTap: () => _editRule(current, profile),
-                )
-              else
-                for (final (index, rule) in current.rules.indexed)
+                if (current.rules.isEmpty)
                   ListItem(
-                    leading: MergeSemantics(
+                    leading: const Icon(Icons.rule_outlined),
+                    title: Text(appLocalizations.autonomousNoRules),
+                    subtitle: Text(appLocalizations.autonomousCustomDesc),
+                    onTap: () => _editRule(current, profile),
+                  )
+                else
+                  for (final (index, rule) in current.rules.indexed)
+                    ListItem(
+                      leading: MergeSemantics(
+                        child: Semantics(
+                          label: rule.label,
+                          toggled: rule.enabled,
+                          child: CommonSwitch(
+                            value: rule.enabled,
+                            onChanged: (value) {
+                              AppHaptics.toggle();
+                              _save(
+                                current.copyWith(
+                                  rules: [
+                                    for (final item in current.rules)
+                                      if (item.id == rule.id)
+                                        item.copyWith(enabled: value)
+                                      else
+                                        item,
+                                  ],
+                                ),
+                                rule.line,
+                                profile: profile,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      title: Text(rule.label),
+                      subtitle: Text(rule.line),
+                      trailing: PopupMenuButton<String>(
+                        tooltip: appLocalizations.autonomousEditRule,
+                        onOpened: AppHaptics.selection,
+                        onSelected: (action) {
+                          AppHaptics.selection();
+                          final rules = [...current.rules];
+                          switch (action) {
+                            case 'edit':
+                              _editRule(current, profile, existing: rule);
+                            case 'delete':
+                              rules.removeAt(index);
+                              _save(
+                                current.copyWith(rules: rules),
+                                rule.line,
+                                profile: profile,
+                              );
+                            case 'up':
+                              if (index > 0) {
+                                rules
+                                  ..removeAt(index)
+                                  ..insert(index - 1, rule);
+                                _save(
+                                  current.copyWith(rules: rules),
+                                  rule.line,
+                                  profile: profile,
+                                );
+                              }
+                            case 'down':
+                              if (index < rules.length - 1) {
+                                rules
+                                  ..removeAt(index)
+                                  ..insert(index + 1, rule);
+                                _save(
+                                  current.copyWith(rules: rules),
+                                  rule.line,
+                                  profile: profile,
+                                );
+                              }
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(appLocalizations.edit),
+                          ),
+                          PopupMenuItem(
+                            value: 'up',
+                            child: Text(appLocalizations.autonomousMoveUp),
+                          ),
+                          PopupMenuItem(
+                            value: 'down',
+                            child: Text(appLocalizations.autonomousMoveDown),
+                          ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text(appLocalizations.delete),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _editRule(current, profile, existing: rule),
+                    ),
+                if (inherited.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Text(
+                      '${appLocalizations.autonomousInheritedRules}\n'
+                      '${appLocalizations.autonomousInheritedRulesDesc}',
+                    ),
+                  ),
+                  for (final rule in inherited)
+                    MergeSemantics(
                       child: Semantics(
+                        readOnly: true,
                         label: rule.label,
-                        toggled: rule.enabled,
-                        child: Switch(
-                          value: rule.enabled,
-                          onChanged: (value) {
-                            AppHaptics.toggle();
-                            _save(
-                              current.copyWith(
-                                rules: [
-                                  for (final item in current.rules)
-                                    if (item.id == rule.id)
-                                      item.copyWith(enabled: value)
-                                    else
-                                      item,
-                                ],
-                              ),
-                              rule.line,
-                              profile: profile,
-                            );
-                          },
+                        child: ListItem(
+                          leading: const Icon(Icons.lock_outline),
+                          title: Text(rule.label),
+                          subtitle: Text(
+                            '${rule.line} · '
+                            '${rule.enabled ? appLocalizations.enabled : appLocalizations.disabled}',
+                          ),
                         ),
                       ),
                     ),
-                    title: Text(rule.label),
-                    subtitle: Text(rule.line),
-                    trailing: PopupMenuButton<String>(
-                      tooltip: appLocalizations.autonomousEditRule,
-                      onOpened: AppHaptics.selection,
-                      onSelected: (action) {
-                        AppHaptics.selection();
-                        final rules = [...current.rules];
-                        switch (action) {
-                          case 'edit':
-                            _editRule(current, profile, existing: rule);
-                          case 'delete':
-                            rules.removeAt(index);
-                            _save(
-                              current.copyWith(rules: rules),
-                              rule.line,
-                              profile: profile,
-                            );
-                          case 'up':
-                            if (index > 0) {
-                              rules
-                                ..removeAt(index)
-                                ..insert(index - 1, rule);
-                              _save(
-                                current.copyWith(rules: rules),
-                                rule.line,
-                                profile: profile,
-                              );
-                            }
-                          case 'down':
-                            if (index < rules.length - 1) {
-                              rules
-                                ..removeAt(index)
-                                ..insert(index + 1, rule);
-                              _save(
-                                current.copyWith(rules: rules),
-                                rule.line,
-                                profile: profile,
-                              );
-                            }
-                        }
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text(appLocalizations.edit),
-                        ),
-                        PopupMenuItem(
-                          value: 'up',
-                          child: Text(appLocalizations.autonomousMoveUp),
-                        ),
-                        PopupMenuItem(
-                          value: 'down',
-                          child: Text(appLocalizations.autonomousMoveDown),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(appLocalizations.delete),
-                        ),
-                      ],
-                    ),
-                    onTap: () => _editRule(current, profile, existing: rule),
-                  ),
-            ],
-          ),
-          if (inherited.isNotEmpty)
-            ...generateSection(
-              title: appLocalizations.autonomousInheritedRules,
-              items: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Text(
-                    [
-                      appLocalizations.autonomousInheritedRulesDesc,
-                      if (!ownRulesRun) appLocalizations.autonomousRulesDormant,
-                    ].join('\n'),
+                ],
+                ListItem.switchItem(
+                  title: Text(appLocalizations.autonomousLeakReminder),
+                  subtitle: Text(appLocalizations.autonomousLeakReminderDesc),
+                  delegate: SwitchDelegate(
+                    value: current.leakReminder,
+                    onChanged: (value) {
+                      AppHaptics.toggle();
+                      _save(
+                        current.copyWith(leakReminder: value),
+                        appLocalizations.autonomousLeakReminder,
+                        profile: profile,
+                      );
+                    },
                   ),
                 ),
-                for (final rule in inherited)
-                  MergeSemantics(
-                    child: Semantics(
-                      readOnly: true,
-                      label: rule.label,
-                      child: ListItem(
-                        leading: const Icon(Icons.lock_outline),
-                        title: Text(rule.label),
-                        subtitle: Text(
-                          '${rule.line} · '
-                          '${rule.enabled ? appLocalizations.enabled : appLocalizations.disabled}',
-                        ),
-                      ),
+                if (leaks.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Text(
+                      appLocalizations.autonomousLeakFound(leaks.length),
                     ),
                   ),
               ],
             ),
+          // Homogeneous categories, each its own titled
+          // section: import/export, probe and history never
+          // mix with each other or with the routing
+          // categories below.
+          ...generateSection(
+            title: appLocalizations.autonomousCategoryTools,
+            items: [
+              ListItem(
+                leading: const Icon(Icons.file_upload_outlined),
+                title: Text(appLocalizations.autonomousImport),
+                onTap: () {
+                  AppHaptics.press();
+                  _import(current, profile);
+                },
+              ),
+              ListItem(
+                leading: const Icon(Icons.file_download_outlined),
+                title: Text(appLocalizations.autonomousExport),
+                onTap: () {
+                  AppHaptics.press();
+                  _export(current);
+                },
+              ),
+            ],
+          ),
           ...generateSection(
             items: [
-              ListItem.switchItem(
-                title: Text(appLocalizations.autonomousLeakReminder),
-                subtitle: Text(appLocalizations.autonomousLeakReminderDesc),
-                delegate: SwitchDelegate(
-                  value: current.leakReminder,
-                  onChanged: (value) {
-                    AppHaptics.toggle();
-                    _save(
-                      current.copyWith(leakReminder: value),
-                      appLocalizations.autonomousLeakReminder,
-                      profile: profile,
+              _foldRow(appLocalizations.autonomousProbe, _showProbe, () {
+                setState(() => _showProbe = !_showProbe);
+              }),
+              if (_showProbe)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _probeController,
+                              decoration: InputDecoration(
+                                hintText: appLocalizations.autonomousProbeHint,
+                              ),
+                              onSubmitted: (_) =>
+                                  _probe(current, profile, effective),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () {
+                              AppHaptics.press();
+                              _probe(current, profile, effective);
+                            },
+                            child: Text(appLocalizations.autonomousProbe),
+                          ),
+                        ],
+                      ),
+                      if (_probeLines != null) ...[
+                        const SizedBox(height: 10),
+                        for (final line in _probeLines!) Text(line),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          ...generateSection(
+            items: [
+              _foldRow(appLocalizations.autonomousHistory, _showHistory, () {
+                setState(() => _showHistory = !_showHistory);
+              }),
+              if (_showHistory) ...[
+                ListItem(
+                  leading: const Icon(Icons.restart_alt),
+                  title: Text(appLocalizations.autonomousRestoreOriginal),
+                  subtitle: Text(
+                    appLocalizations.autonomousRestoreOriginalDesc(
+                      current.rules.length,
+                    ),
+                  ),
+                  onTap: () => _restoreOriginal(current, profile),
+                ),
+                for (final entry in current.history)
+                  ListItem(
+                    title: Text(entry.summary),
+                    subtitle: Text(_historyTime(entry.atMs)),
+                    trailing: TextButton(
+                      child: Text(appLocalizations.autonomousUndo),
+                      onPressed: () {
+                        AppHaptics.press();
+                        final restored = current.restoredFrom(entry);
+                        if (restored != null) {
+                          _save(
+                            restored,
+                            appLocalizations.autonomousUndo,
+                            profile: profile,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ],
+          ),
+          AutonomousExtrasSections(
+            profileId: widget.profileId,
+            profileRuleLines: _profileRuleLines,
+            groupNames: _groupNames,
+          ),
+          if (!_isGlobal)
+            ...generateSection(
+              title: appLocalizations.autonomousCategoryScope,
+              items: [
+                if (explicit)
+                  ListItem(
+                    title: Text(appLocalizations.autonomousFollowGlobal),
+                    subtitle: Text(
+                      appLocalizations.autonomousFollowGlobalDesc(
+                        globalModeLabel,
+                      ),
+                    ),
+                    onTap: () {
+                      AppHaptics.press();
+                      _pickMode(
+                        current,
+                        AutonomousRoutingMode.followGlobal,
+                        profile,
+                      );
+                    },
+                  ),
+                ListItem(
+                  title: Text(appLocalizations.autonomousGlobal),
+                  subtitle: Text(globalModeLabel),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    AppHaptics.press();
+                    BaseNavigator.push(
+                      context,
+                      CommonScaffold(
+                        title: appLocalizations.autonomousRouting,
+                        body: const AutonomousRoutingPage(),
+                      ),
                     );
                   },
                 ),
-              ),
-              if (leaks.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: Text(
-                    appLocalizations.autonomousLeakFound(leaks.length),
-                  ),
-                ),
-            ],
-          ),
-          ...generateSection(
-            title: appLocalizations.autonomousProbe,
-            actions: const [
-              AutonomousGuideInfoButton(AutonomousGuideSection.tools),
-            ],
-            items: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _probeController,
-                            decoration: InputDecoration(
-                              hintText: appLocalizations.autonomousProbeHint,
-                            ),
-                            onSubmitted: (_) =>
-                                _probe(current, profile, effective),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: () {
-                            AppHaptics.press();
-                            _probe(current, profile, effective);
-                          },
-                          child: Text(appLocalizations.autonomousProbe),
-                        ),
-                      ],
-                    ),
-                    if (_probeLines != null) ...[
-                      const SizedBox(height: 10),
-                      for (final line in _probeLines!) Text(line),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          ...generateSection(
-            title: appLocalizations.autonomousHistory,
-            items: [
-              ListItem(
-                leading: const Icon(Icons.restart_alt),
-                title: Text(appLocalizations.autonomousRestoreOriginal),
-                subtitle: Text(
-                  appLocalizations.autonomousRestoreOriginalDesc(
-                    current.rules.length,
-                  ),
-                ),
-                onTap: () => _restoreOriginal(current, profile),
-              ),
-              for (final entry in current.history)
-                ListItem(
-                  title: Text(entry.summary),
-                  subtitle: Text(_historyTime(entry.atMs)),
-                  trailing: TextButton(
-                    child: Text(appLocalizations.autonomousUndo),
-                    onPressed: () {
-                      AppHaptics.press();
-                      final restored = current.restoredFrom(entry);
-                      if (restored != null) {
-                        _save(
-                          restored,
-                          appLocalizations.autonomousUndo,
-                          profile: profile,
-                        );
-                      }
-                    },
-                  ),
-                ),
-            ],
-          ),
+              ],
+            ),
         ]),
       ),
     );

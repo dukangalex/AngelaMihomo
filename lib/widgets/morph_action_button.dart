@@ -18,6 +18,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/common/design_tokens.dart';
+
 import 'lucian_tokens.dart';
 
 enum _Phase { idle, busy, ok, growing }
@@ -205,14 +207,7 @@ class _MorphActionButtonState extends State<MorphActionButton>
     final decoration = BoxDecoration(
       color: bg,
       borderRadius: BorderRadius.circular(widget.height / 2),
-      boxShadow: [
-        BoxShadow(
-          color: bg.withValues(alpha: 0.5),
-          blurRadius: 24,
-          offset: const Offset(0, 10),
-          spreadRadius: -12,
-        ),
-      ],
+      boxShadow: StarRailShadow.ctaGlow(bg),
     );
     // Until the idle width has been measured, render the button at
     // its natural width (this very container is the measuring

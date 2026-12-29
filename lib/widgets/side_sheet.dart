@@ -90,7 +90,7 @@ class _SideSheetState extends State<SideSheet> {
     final double elevation = widget.elevation ?? 0;
     final ShapeBorder shape =
         widget.shape ??
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(0));
+        RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(0));
 
     final BoxConstraints constraints =
         widget.constraints ??
@@ -641,28 +641,3 @@ Future<T?> showModalSideSheet<T>({
     ),
   );
 }
-
-// class ModalAppBar extends StatelessWidget {
-//   final String title;
-//
-//   const ModalAppBar({
-//     super.key,
-//     required this.title,
-//   });
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return AppBar(
-//       automaticallyImplyLeading: false,
-//       title: Text(title),
-//       centerTitle: false,
-//       actions: const [
-//         SizedBox(
-//           height: kToolbarHeight,
-//           width: kToolbarHeight,
-//           child: CloseButton(),
-//         )
-//       ],
-//     );
-//   }
-// }

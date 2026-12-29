@@ -41,7 +41,7 @@ class SlidingSegmentedControl extends StatefulWidget {
     required this.segments,
     required this.selectedIndex,
     required this.onChanged,
-    this.height = 44,
+    this.height = SegmentMetrics.primaryHeight,
   });
 
   @override
@@ -104,7 +104,7 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
         color: track.withValues(alpha: dark ? 0.55 : 0.7),
         borderRadius: BorderRadius.circular(HomeRadius.segmented),
       ),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(SegmentMetrics.trackPadding),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final segW = constraints.maxWidth / widget.segments.length;
@@ -141,15 +141,9 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                                   borderRadius: BorderRadius.circular(
                                     HomeRadius.segmented,
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: dark ? 0.35 : 0.14,
-                                      ),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
+                                  boxShadow: StarRailShadow.segmentLens(
+                                    Theme.of(context).brightness,
+                                  ),
                                 ),
                               ),
                               // Mirror highlight on the
@@ -158,7 +152,7 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                               // theme's).
                               LiquidSpecularEdge(
                                 radius: HomeRadius.segmented,
-                                strength: 0.8,
+                                strength: SpecularStrength.lens,
                               ),
                             ],
                           ),
@@ -226,7 +220,9 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                                               child: ShrinkWrapText(
                                                 widget.segments[i].label,
                                                 style: TextStyle(
-                                                  fontSize: 14,
+                                                  fontSize: StarRailType
+                                                      .bodySm
+                                                      .fontSize,
                                                   fontWeight:
                                                       (position - i).abs() < 0.5
                                                       ? FontWeight.w600

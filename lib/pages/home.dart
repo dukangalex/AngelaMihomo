@@ -544,12 +544,16 @@ class _HomePageState extends State<HomePage>
         // PorcelainSurface token, not a solid scheme tone (the
         // phone/desktop capsule bar is untouched).
         color: contentFillFor(context),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 20,
-            color: Colors.black.withValues(alpha: 0.15),
+        // Combined51 TV 底栏: no drop shadow (the
+        // module no-shadow ruling — float by lightness);
+        // a hairline top edge separates the bar from
+        // the page, like every other module seam.
+        border: Border(
+          top: BorderSide(
+            color: context.colorScheme.outlineVariant.withValues(alpha: 0.35),
+            width: 0.5,
           ),
-        ],
+        ),
       ),
       child: SafeArea(
         child: Focus(
@@ -588,97 +592,111 @@ class _HomePageState extends State<HomePage>
             return KeyEventResult.ignored;
           },
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            // Equal seats (等大统一): every destination
+            // takes the same width whatever its label
+            // length, instead of spaceAround hugging
+            // intrinsic widths.
             children: navigationItems.asMap().entries.map((entry) {
               final index = entry.key;
               final item = entry.value;
               final isSelected = index == currentIndex;
               final focusNode = _getNavFocusNode(index);
-              return FocusTraversalOrder(
-                order: NumericFocusOrder(index.toDouble()),
-                child: AnimatedBuilder(
-                  animation: focusNode,
-                  builder: (context, child) {
-                    final isFocused = focusNode.hasFocus;
-                    return Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label: item.label.localizedName,
-                      onTap: () => globalState.appController.toPage(item.label),
-                      child: InkWell(
-                        focusNode: focusNode,
-                        // T549 C4: this is the TV shell's
-                        // bottom-navigation item — the same
-                        // navigation form as the phone's
-                        // capsule bar, whose items are full
-                        // pills; it takes the pill rung like
-                        // the capsule does, not a literal.
-                        borderRadius: BorderRadius.circular(
-                          StarRailRadius.pill,
-                        ),
-                        onTap: () {
-                          globalState.appController.toPage(item.label);
-                        },
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 120,
-                            minHeight: 48,
+              return Expanded(
+                child: FocusTraversalOrder(
+                  order: NumericFocusOrder(index.toDouble()),
+                  child: AnimatedBuilder(
+                    animation: focusNode,
+                    builder: (context, child) {
+                      final isFocused = focusNode.hasFocus;
+                      return Semantics(
+                        button: true,
+                        selected: isSelected,
+                        label: item.label.localizedName,
+                        onTap: () =>
+                            globalState.appController.toPage(item.label),
+                        child: InkWell(
+                          focusNode: focusNode,
+                          // T549 C4: this is the TV shell's
+                          // bottom-navigation item — the same
+                          // navigation form as the phone's
+                          // capsule bar, whose items are full
+                          // pills; it takes the pill rung like
+                          // the capsule does, not a literal.
+                          borderRadius: BorderRadius.circular(
+                            StarRailRadius.pill,
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 36,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? context.colorScheme.primary.withValues(
-                                    alpha:
-                                        context.colorScheme.brightness ==
-                                            Brightness.light
-                                        ? 0.20
-                                        : 0.26,
-                                  )
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(
-                              StarRailRadius.pill,
+                          onTap: () {
+                            globalState.appController.toPage(item.label);
+                          },
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: StarRailSpace.xs,
+                              vertical: StarRailSpace.xs,
                             ),
-                            border: isFocused
-                                ? Border.all(
-                                    color: context.colorScheme.primary,
-                                    width: 2,
-                                  )
-                                : Border.all(
-                                    color: Colors.transparent,
-                                    width: 2,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: StarRailSpace.md,
+                              vertical: StarRailSpace.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? context.colorScheme.primary.withValues(
+                                      alpha:
+                                          context.colorScheme.brightness ==
+                                              Brightness.light
+                                          ? 0.20
+                                          : 0.26,
+                                    )
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                StarRailRadius.pill,
+                              ),
+                              border: isFocused
+                                  ? Border.all(
+                                      color: context.colorScheme.primary,
+                                      width: 2,
+                                    )
+                                  : Border.all(
+                                      color: Colors.transparent,
+                                      width: 2,
+                                    ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconTheme(
+                                  data: IconThemeData(
+                                    color: isSelected
+                                        ? context.colorScheme.primary
+                                        : context.colorScheme.onSurfaceVariant,
+                                    size: 24,
                                   ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconTheme(
-                                data: IconThemeData(
-                                  color: isSelected
-                                      ? context.colorScheme.primary
-                                      : context.colorScheme.onSurfaceVariant,
-                                  size: 24,
+                                  child: item.icon,
                                 ),
-                                child: item.icon,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                item.label.localizedName,
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? context.colorScheme.onSecondaryContainer
-                                      : context.colorScheme.onSurfaceVariant,
-                                  fontSize: 12.5,
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.label.localizedName,
+                                  style: TextStyle(
+                                    // Selected label wears the
+                                    // same ink as its icon
+                                    // (primary), not a second
+                                    // container tone.
+                                    color: isSelected
+                                        ? context.colorScheme.primary
+                                        : context.colorScheme.onSurfaceVariant,
+                                    fontSize: StarRailType.microLabelSize,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               );
             }).toList(),

@@ -14,7 +14,6 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/profile_chain.dart';
 import 'package:angelamihomo/views/profiles/edit_profile.dart';
 import 'package:angelamihomo/views/profiles/merge_profile.dart';
-import 'package:angelamihomo/views/profiles/override_profile.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1680,11 +1679,6 @@ class _ProfileItemState extends State<ProfileItem> {
     }
   }
 
-  void _handlePushGenProfilePage(BuildContext context, String id) {
-    final overrideProfileView = OverrideProfileView(profileId: id);
-    BaseNavigator.push(context, overrideProfileView);
-  }
-
   List<PopupMenuItemData> _buildMenuItems(BuildContext context) {
     return [
       PopupMenuItemData(
@@ -1703,13 +1697,6 @@ class _ProfileItemState extends State<ProfileItem> {
           },
         ),
       ],
-      PopupMenuItemData(
-        icon: Icons.extension_outlined,
-        label: appLocalizations.override,
-        onPressed: () {
-          _handlePushGenProfilePage(context, profile.id);
-        },
-      ),
       PopupMenuItemData(
         // call_split, not alt_route: the chain entry below
         // owns alt_route and the two must stay distinct.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/widgets/setting.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -1505,7 +1506,7 @@ class _ScriptOptionTile extends StatelessWidget {
               ? CommonTargetIcon(src: iconUrl!, size: 24)
               : Icon(_optionIcons[label] ?? Icons.alt_route),
           title: EmojiText(scriptOptionDisplayName(label)),
-          trailing: Switch(value: value, onChanged: onChanged),
+          trailing: CommonSwitch(value: value, onChanged: onChanged),
         ),
       ),
     );
@@ -1858,7 +1859,7 @@ class _GroupSwitchOptionsSheetState
                                       ),
                                       leading: const Icon(Icons.alt_route),
                                       title: EmojiText(key),
-                                      trailing: Switch(
+                                      trailing: CommonSwitch(
                                         value: val,
                                         onChanged: locked
                                             ? null

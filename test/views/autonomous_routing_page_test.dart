@@ -155,8 +155,7 @@ void main() {
     final keys = en.keys
         .where(
           (k) =>
-              (k.startsWith('autonomous') ||
-                  k.startsWith('currentRules')) &&
+              (k.startsWith('autonomous') || k.startsWith('currentRules')) &&
               !k.startsWith('@'),
         )
         .toList();
@@ -235,8 +234,8 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('per-profile: follow-global names the global mode, inherited '
-      'rules read-only, dormant rules said out loud', (tester) async {
+  testWidgets('simplified: one question, selected is effective once, '
+      'custom zone and secondary folds stay closed', (tester) async {
     await pumpPage(
       tester,
       global: const AutonomousRouting(
@@ -250,19 +249,88 @@ void main() {
         ),
       ),
     );
-    // Dedicated follow-global subtitle, naming the resolved
-    // global mode instead of describing the global default.
-    expect(find.textContaining('使用全局默认'), findsOneWidget);
-    expect(find.textContaining('原样使用'), findsWidgets);
-    await scrollTo(tester, find.textContaining('休眠').first, 200);
+    // One main question, plain hint, state said once.
+    expect(find.text('本配置怎么分流？'), findsOneWidget);
+    expect(find.text('选中即生效，不用再保存。'), findsOneWidget);
+    expect(find.text('当前生效'), findsOneWidget);
+    expect(find.text('原样使用'), findsWidgets);
+    expect(find.text('托管模式'), findsOneWidget);
+    expect(find.text('自定义分流'), findsOneWidget);
+    // No long explanation card, no duplicate managed row,
+    // no follow-global option fighting the selection.
+    expect(find.textContaining('你的订阅，你做主'), findsNothing);
+    expect(find.text('跟随全局'), findsNothing);
+    // Custom zone (rules / leak reminder) does not expand
+    // until custom is selected.
+    expect(find.text('我的规则'), findsNothing);
+    expect(find.text('直连提醒'), findsNothing);
+    expect(find.textContaining('example.com'), findsNothing);
+    // Homogeneous categories are explicit titled sections;
+    // probe/history fold their contents.
+    expect(find.text('导入与导出'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('恢复原样'), findsNothing);
+    await scrollTo(tester, find.text('分流组'), 200);
     await tester.pump();
-    expect(find.textContaining('休眠'), findsWidgets);
-    expect(find.text('切换到自定义'), findsOneWidget);
-    await scrollTo(tester, find.textContaining('global.example').first, 200);
+    expect(find.text('分流组'), findsOneWidget);
+    expect(find.text('覆写包'), findsOneWidget);
+    expect(find.text('订阅规则'), findsOneWidget);
+    expect(find.text('SSID 场景'), findsOneWidget);
+    expect(find.text('入站分流'), findsOneWidget);
+    // Global default is a bottom secondary entry.
+    await scrollTo(tester, find.text('全局默认'), 200);
     await tester.pump();
-    expect(find.textContaining('继承自全局'), findsOneWidget);
-    expect(find.textContaining('global.example'), findsWidgets);
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
+    expect(find.text('全局默认'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('legacy managed shows managed selected, chip once', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpPage(
+      tester,
+      global: const AutonomousRouting(mode: AutonomousRoutingMode.original),
+      profile: profileWith(
+        const AutonomousRouting(mode: AutonomousRoutingMode.followGlobal),
+      ).copyWith(managed: true),
+    );
+    expect(find.text('当前生效'), findsOneWidget);
+    final managed = tester.getSemantics(find.bySemanticsLabel(RegExp('中国直连')));
+    expect(
+      managed.getSemanticsData().flagsCollection.isSelected,
+      ui.Tristate.isTrue,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('one tap to custom: zone expands, choice takes effect', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      global: const AutonomousRouting(mode: AutonomousRoutingMode.original),
+    );
+    expect(find.text('全局默认怎么分流？'), findsOneWidget);
+    await tester.tap(find.text('自定义分流'));
+    await tester.pumpAndSettle();
+    // Selected immediately, no save step, state said once.
+    expect(
+      globalState.config.autonomousRouting.mode,
+      AutonomousRoutingMode.custom,
+    );
+    expect(find.text('当前生效'), findsOneWidget);
+    expect(find.text('基础模式'), findsOneWidget);
+    expect(find.byType(SegmentedButton<AutonomousRoutingMode>), findsOneWidget);
+    expect(find.text('我的规则'), findsOneWidget);
+    expect(find.text('直连提醒'), findsOneWidget);
+    // Category entries are explicit, no unfolding needed.
+    await scrollTo(tester, find.text('分流组'), 200);
+    await tester.pump();
+    expect(find.text('分流组'), findsOneWidget);
+    expect(find.text('覆写包'), findsOneWidget);
+    expect(find.text('出站分流'), findsOneWidget);
+    expect(find.text('入站分流'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -276,13 +344,23 @@ void main() {
         rules: [geoRule, ownRule],
       ),
     );
+    await scrollTo(tester, find.text('测一测'), 200);
+    await tester.ensureVisible(find.text('测一测'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测一测'));
+    await tester.pumpAndSettle();
     await scrollTo(tester, find.byType(TextField), 200);
     await tester.enterText(find.byType(TextField), 'www.example.com');
+    await tester.ensureVisible(find.widgetWithText(FilledButton, '测一测'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '测一测'));
     await tester.pump();
     expect(find.textContaining('命中你的规则'), findsOneWidget);
-    expect(find.textContaining('本层未判定'), findsOneWidget);
+    await scrollTo(tester, find.textContaining('GEOIP,CN,DIRECT'), 200);
+    await tester.pumpAndSettle();
     expect(find.textContaining('GEOIP,CN,DIRECT'), findsWidgets);
+    await scrollTo(tester, find.textContaining('托管层与订阅层未判定'), 200);
+    await tester.pumpAndSettle();
     expect(find.textContaining('托管层与订阅层未判定'), findsOneWidget);
   });
 
@@ -329,6 +407,11 @@ void main() {
         rules: [ownRule],
       ),
     );
+    await scrollTo(tester, find.text('变更记录'), 200);
+    await tester.ensureVisible(find.text('变更记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('变更记录'));
+    await tester.pumpAndSettle();
     await scrollTo(tester, find.text('恢复原样'), 200);
     await tester.tap(find.text('恢复原样').first);
     await tester.pumpAndSettle();
@@ -365,7 +448,11 @@ void main() {
       size: const Size(320, 640),
     );
     expect(tester.takeException(), isNull);
-    await scrollTo(tester, find.byType(TextField), 300);
+    await scrollTo(
+      tester,
+      find.byType(SegmentedButton<AutonomousRoutingMode>),
+      300,
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
@@ -399,6 +486,11 @@ void main() {
         ],
       ),
     );
+    await scrollTo(tester, find.text('变更记录'), 200);
+    await tester.ensureVisible(find.text('变更记录'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('变更记录'));
+    await tester.pumpAndSettle();
     await scrollTo(tester, find.text('before'), 200);
     await tester.pump();
     expect(find.textContaining('2026'), findsWidgets);

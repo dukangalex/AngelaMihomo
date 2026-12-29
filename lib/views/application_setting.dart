@@ -238,7 +238,7 @@ class _SidebarFlyoutDialogState extends State<_SidebarFlyoutDialog> {
             children: [
               Expanded(child: Text(appLocalizations.sidebarFlyoutOutsideTools)),
               const SizedBox(width: 16),
-              Switch(
+              CommonSwitch(
                 value: _outsideTools,
                 onChanged: (value) => setState(() => _outsideTools = value),
               ),

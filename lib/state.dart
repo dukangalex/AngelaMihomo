@@ -913,8 +913,39 @@ class GlobalState {
 
   CoreState getCoreState() {
     final currentProfile = config.currentProfile;
+    // Inbound per-app layer: fold the autonomous-routing
+    // inbound lists over AccessControl into the one pair
+    // the VPN layer consumes. Follow mode passes the
+    // existing setting through untouched.
+    final inbound = currentProfile == null
+        ? null
+        : effectiveInboundPackages(
+            currentProfile
+                .effectiveRouting(config.autonomousRouting)
+                .inboundPackages,
+            accessControlEnabled: config.vpnProps.accessControl.enable,
+            accessControlAcceptSelected:
+                config.vpnProps.accessControl.mode ==
+                AccessControlMode.acceptSelected,
+            accessControlAcceptList: config.vpnProps.accessControl.acceptList,
+            accessControlRejectList: config.vpnProps.accessControl.rejectList,
+          );
+    final vpnProps =
+        inbound == null ||
+            inbound.mode == InboundPackageMode.followAccessControl
+        ? config.vpnProps
+        : config.vpnProps.copyWith(
+            accessControl: config.vpnProps.accessControl.copyWith(
+              enable: true,
+              mode: inbound.mode == InboundPackageMode.acceptSelected
+                  ? AccessControlMode.acceptSelected
+                  : AccessControlMode.rejectSelected,
+              acceptList: inbound.accept,
+              rejectList: inbound.reject,
+            ),
+          );
     return CoreState(
-      vpnProps: config.vpnProps,
+      vpnProps: vpnProps,
       onlyStatisticsProxy: config.appSetting.onlyStatisticsProxy,
       currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
       bypassDomain: effectiveBypassDomains(

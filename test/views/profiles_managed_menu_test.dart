@@ -11,8 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Autonomous routing: every profile card menu carries the
-/// 自主分流 entry right below Override; managed mode is one
-/// deliberate choice inside that page, not a bare toggle.
+/// 自主分流 entry; override rules live inside that page now
+/// (combined51 legacy consolidation), and managed mode is
+/// one deliberate choice there, not a bare toggle.
 void main() {
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
@@ -130,22 +131,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('autonomous routing sits below Override, above chain; '
-        'no bare managed toggle', (tester) async {
+    testWidgets('autonomous routing above chain; no direct override '
+        'entry, no bare managed toggle', (tester) async {
       await pumpItem(tester, profile);
       await openMenu(tester);
-      final overrideY = tester.getCenter(find.text('覆写')).dy;
+      // Legacy override is gathered inside autonomous
+      // routing; the card menu must not bypass it.
+      expect(find.text('覆写'), findsNothing);
       final routingFinder = find.text('自主分流');
       expect(routingFinder, findsOneWidget);
       final routingY = tester.getCenter(routingFinder).dy;
       final chainY = tester.getCenter(find.text('链式代理')).dy;
-      expect(overrideY < routingY, isTrue);
       expect(routingY < chainY, isTrue);
       expect(find.text('托管模式'), findsNothing);
     });
 
-    testWidgets('bundle profiles also get the entry (custom on managed)',
-        (tester) async {
+    testWidgets('bundle profiles also get the entry (custom on managed)', (
+      tester,
+    ) async {
       await pumpItem(
         tester,
         profile.copyWith(id: 'p1', bundle: const ProfileBundle()),

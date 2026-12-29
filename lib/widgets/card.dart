@@ -335,7 +335,10 @@ class CommonCard extends StatelessWidget {
           // (the blur budget is the bottom bar and
           // the start card).
           Positioned.fill(
-            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.7),
+            child: LiquidSpecularEdge(
+              radius: actualRadius,
+              strength: SpecularStrength.module,
+            ),
           ),
         ],
       );

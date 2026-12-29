@@ -835,7 +835,7 @@ class _InputItem extends StatelessWidget {
       elevation: 0,
       color: Colors.transparent,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16),
+        padding: EdgeInsets.symmetric(horizontal: StarRailSpace.md),
         margin: EdgeInsets.symmetric(vertical: 8),
         child: child,
       ),

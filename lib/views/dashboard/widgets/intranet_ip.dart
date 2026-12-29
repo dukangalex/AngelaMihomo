@@ -136,7 +136,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
               ),
             ),
           ),
-          Switch(
+          CommonSwitch(
             materialTapTargetSize: MaterialTapTargetSize.padded,
             value: allowLan,
             onChanged: (value) => ref

@@ -818,7 +818,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
               const SizedBox(width: 8),
               Column(
                 children: [
-                  Switch(
+                  CommonSwitch(
                     value: props.enabled,
                     onChanged: (value) {
                       AppHaptics.toggle();
@@ -1032,7 +1032,7 @@ class _TsRow extends StatelessWidget {
                     const SizedBox(width: 8),
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Switch(
+                      child: CommonSwitch(
                         value: switchValue!,
                         onChanged: (value) {
                           AppHaptics.toggle();

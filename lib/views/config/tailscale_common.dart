@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/widgets/setting.dart';
 import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
@@ -562,7 +563,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
           ),
           Transform.scale(
             scale: compact ? 0.72 : 0.8,
-            child: Switch(
+            child: CommonSwitch(
               value: props.enabled,
               onChanged: _busy ? null : (on) => unawaited(_toggle(on)),
             ),

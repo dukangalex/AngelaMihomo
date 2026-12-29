@@ -12,6 +12,7 @@ import 'card.dart';
 import 'scroll.dart' show FloatingBottomBarScope, floatingTopBarReserve;
 import 'input.dart';
 import 'scaffold.dart';
+import 'setting.dart' show CommonSwitch;
 import 'sheet.dart';
 import 'text.dart' show privacyMaskedWidget;
 
@@ -371,7 +372,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
         styleScope?.subtitleStyle ??
         context.textTheme.bodyMedium?.copyWith(
           // combined36: meta tier (12.5 floor, weak tone).
-          fontSize: 12.5,
+          fontSize: StarRailType.microLabelSize,
           color: zodiacSubtitleColor(
             context.colorScheme,
             context.zodiac?.variant,
@@ -703,13 +704,9 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ?trailing,
-            Transform.scale(
-              scale: 0.86,
-              alignment: Alignment.centerRight,
-              child: Switch(
-                value: switchDelegate.value,
-                onChanged: switchDelegate.onChanged,
-              ),
+            CommonSwitch(
+              value: switchDelegate.value,
+              onChanged: switchDelegate.onChanged,
             ),
           ],
         ),

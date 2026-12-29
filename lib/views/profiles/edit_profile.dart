@@ -808,7 +808,7 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(appLocalizations.generateFromPrivateKey),
-              Switch(
+              CommonSwitch(
                 value: _generateFromPrivateKey,
                 onChanged: (value) {
                   setState(() {

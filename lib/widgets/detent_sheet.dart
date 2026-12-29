@@ -187,7 +187,7 @@ class _DetentSheetState extends State<DetentSheet>
                 // 3.80 / 1.90 in dark mode.
                 color: floatingFillFor(context),
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(26),
+                  top: Radius.circular(StarRailRadius.sheet),
                 ),
                 clipBehavior: Clip.antiAlias,
                 // Combined48: detent sub-pages carry the

@@ -21,6 +21,36 @@ import 'text.dart';
 
 typedef OnKeywordsUpdateCallback = void Function(List<String> keywords);
 
+/// The house AppBar for pushed pages and sheets that
+/// cannot seat a full [CommonScaffold] (combined51
+/// 裸 AppBar 清零): transparent ground, no elevation,
+/// no surface tint — the same integrated form the
+/// eyebrow bar and the appBarTheme already ship, so a
+/// bare `AppBar(...)` never reintroduces the stock
+/// Material slab. The only remaining raw AppBars are
+/// intentional: the editor's editable-title field and
+/// the scanner's camera overlay.
+AppBar commonAppBar({
+  Widget? title,
+  Widget? leading,
+  List<Widget>? actions,
+  bool automaticallyImplyLeading = true,
+  bool centerTitle = false,
+}) {
+  return AppBar(
+    title: title,
+    leading: leading,
+    actions: actions,
+    automaticallyImplyLeading: automaticallyImplyLeading,
+    centerTitle: centerTitle,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    scrolledUnderElevation: 0,
+    surfaceTintColor: Colors.transparent,
+    forceMaterialTransparency: true,
+  );
+}
+
 typedef AppBarSearchStateBuilder =
     AppBarSearchState? Function(AppBarSearchState? state);
 
@@ -509,8 +539,8 @@ class CommonScaffoldState extends State<CommonScaffold> {
               }
               return Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
+                  horizontal: StarRailSpace.pageMargin,
+                  vertical: StarRailSpace.md,
                 ),
                 child: Wrap(
                   runSpacing: 8,

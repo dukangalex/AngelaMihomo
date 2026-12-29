@@ -21373,6 +21373,1096 @@ class AppLocalizations {
     );
   }
 
+  /// `Outbound routing`
+  String get autonomousOutboundSection {
+    return Intl.message(
+      'Outbound routing',
+      name: 'autonomousOutboundSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Decides where traffic goes after it enters: mode, your rules, subscription rules and scenes.`
+  String get autonomousOutboundDesc {
+    return Intl.message(
+      'Decides where traffic goes after it enters: mode, your rules, subscription rules and scenes.',
+      name: 'autonomousOutboundDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inbound routing`
+  String get autonomousInboundSection {
+    return Intl.message(
+      'Inbound routing',
+      name: 'autonomousInboundSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Decides which apps may enter the proxy at all, before outbound routing applies.`
+  String get autonomousInboundDesc {
+    return Intl.message(
+      'Decides which apps may enter the proxy at all, before outbound routing applies.',
+      name: 'autonomousInboundDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose per app whether it uses the proxy or connects directly (Android).`
+  String get autonomousInboundPerAppDesc {
+    return Intl.message(
+      'Choose per app whether it uses the proxy or connects directly (Android).',
+      name: 'autonomousInboundPerAppDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Per-app inbound control is available on Android only on this platform.`
+  String get autonomousInboundAndroidOnly {
+    return Intl.message(
+      'Per-app inbound control is available on Android only on this platform.',
+      name: 'autonomousInboundAndroidOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription rules`
+  String get autonomousSubscriptionRules {
+    return Intl.message(
+      'Subscription rules',
+      name: 'autonomousSubscriptionRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The subscription's own rules, read-only here. You can switch them off as a whole or one by one.`
+  String get autonomousSubscriptionRulesDesc {
+    return Intl.message(
+      'The subscription\'s own rules, read-only here. You can switch them off as a whole or one by one.',
+      name: 'autonomousSubscriptionRulesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use subscription rules in this profile`
+  String get autonomousSubscriptionRulesEnable {
+    return Intl.message(
+      'Use subscription rules in this profile',
+      name: 'autonomousSubscriptionRulesEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off means this profile skips the subscription's rules; your own rules still apply.`
+  String get autonomousSubscriptionRulesEnableDesc {
+    return Intl.message(
+      'Off means this profile skips the subscription\'s rules; your own rules still apply.',
+      name: 'autonomousSubscriptionRulesEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disable subscription rules globally`
+  String get autonomousSubscriptionRulesGlobalDisable {
+    return Intl.message(
+      'Disable subscription rules globally',
+      name: 'autonomousSubscriptionRulesGlobalDisable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On means every profile skips subscription rules, whatever each profile says.`
+  String get autonomousSubscriptionRulesGlobalDisableDesc {
+    return Intl.message(
+      'On means every profile skips subscription rules, whatever each profile says.',
+      name: 'autonomousSubscriptionRulesGlobalDisableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No subscription rules were read for this profile yet.`
+  String get autonomousSubscriptionRulesEmpty {
+    return Intl.message(
+      'No subscription rules were read for this profile yet.',
+      name: 'autonomousSubscriptionRulesEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The subscription text is never edited. Disabling is only a local layer you can undo.`
+  String get autonomousSubscriptionRulesReadOnly {
+    return Intl.message(
+      'The subscription text is never edited. Disabling is only a local layer you can undo.',
+      name: 'autonomousSubscriptionRulesReadOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only disable a single rule when it clearly sends traffic the wrong way. If unsure, leave it on.`
+  String get autonomousSubscriptionRulesErrorHint {
+    return Intl.message(
+      'Only disable a single rule when it clearly sends traffic the wrong way. If unsure, leave it on.',
+      name: 'autonomousSubscriptionRulesErrorHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} subscription rules`
+  String autonomousSubscriptionRulesCount(Object count) {
+    return Intl.message(
+      '$count subscription rules',
+      name: 'autonomousSubscriptionRulesCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Disabled by you`
+  String get autonomousSubscriptionRuleDisabled {
+    return Intl.message(
+      'Disabled by you',
+      name: 'autonomousSubscriptionRuleDisabled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi scenes (SSID)`
+  String get autonomousSceneTitle {
+    return Intl.message(
+      'Wi-Fi scenes (SSID)',
+      name: 'autonomousSceneTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch routing by the Wi-Fi name you are on, or on cellular.`
+  String get autonomousSceneDesc {
+    return Intl.message(
+      'Switch routing by the Wi-Fi name you are on, or on cellular.',
+      name: 'autonomousSceneDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable Wi-Fi scenes`
+  String get autonomousSceneEnable {
+    return Intl.message(
+      'Enable Wi-Fi scenes',
+      name: 'autonomousSceneEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off by default. Nothing switches until you turn this on and add a scene.`
+  String get autonomousSceneEnableDesc {
+    return Intl.message(
+      'Off by default. Nothing switches until you turn this on and add a scene.',
+      name: 'autonomousSceneEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reading the current Wi-Fi name needs location / Wi-Fi permission on many systems. If permission is denied, scenes simply do not switch.`
+  String get autonomousScenePermission {
+    return Intl.message(
+      'Reading the current Wi-Fi name needs location / Wi-Fi permission on many systems. If permission is denied, scenes simply do not switch.',
+      name: 'autonomousScenePermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Platform differences: Android and iOS gate the Wi-Fi name behind location permission; desktop systems may not expose it at all. When the name cannot be read, routing stays as it is.`
+  String get autonomousScenePlatformNote {
+    return Intl.message(
+      'Platform differences: Android and iOS gate the Wi-Fi name behind location permission; desktop systems may not expose it at all. When the name cannot be read, routing stays as it is.',
+      name: 'autonomousScenePlatformNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scene name`
+  String get autonomousSceneName {
+    return Intl.message(
+      'Scene name',
+      name: 'autonomousSceneName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi names (SSID)`
+  String get autonomousSceneSsids {
+    return Intl.message(
+      'Wi-Fi names (SSID)',
+      name: 'autonomousSceneSsids',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Excluded Wi-Fi names`
+  String get autonomousSceneExcludeSsids {
+    return Intl.message(
+      'Excluded Wi-Fi names',
+      name: 'autonomousSceneExcludeSsids',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One name per line`
+  String get autonomousSceneSsidHint {
+    return Intl.message(
+      'One name per line',
+      name: 'autonomousSceneSsidHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On a matching Wi-Fi`
+  String get autonomousSceneWifiAction {
+    return Intl.message(
+      'On a matching Wi-Fi',
+      name: 'autonomousSceneWifiAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On cellular`
+  String get autonomousSceneCellularAction {
+    return Intl.message(
+      'On cellular',
+      name: 'autonomousSceneCellularAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add scene`
+  String get autonomousSceneAdd {
+    return Intl.message(
+      'Add scene',
+      name: 'autonomousSceneAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit scene`
+  String get autonomousSceneEdit {
+    return Intl.message(
+      'Edit scene',
+      name: 'autonomousSceneEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No scenes yet. Add one to switch routing by Wi-Fi name.`
+  String get autonomousSceneEmpty {
+    return Intl.message(
+      'No scenes yet. Add one to switch routing by Wi-Fi name.',
+      name: 'autonomousSceneEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct`
+  String get autonomousSceneActionDirect {
+    return Intl.message(
+      'Direct',
+      name: 'autonomousSceneActionDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy`
+  String get autonomousSceneActionProxy {
+    return Intl.message(
+      'Proxy',
+      name: 'autonomousSceneActionProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Block`
+  String get autonomousSceneActionReject {
+    return Intl.message(
+      'Block',
+      name: 'autonomousSceneActionReject',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep current routing`
+  String get autonomousSceneActionKeep {
+    return Intl.message(
+      'Keep current routing',
+      name: 'autonomousSceneActionKeep',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Give the scene a name and at least one Wi-Fi name.`
+  String get autonomousSceneInvalid {
+    return Intl.message(
+      'Give the scene a name and at least one Wi-Fi name.',
+      name: 'autonomousSceneInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create routing rule`
+  String get autonomousGenerateRule {
+    return Intl.message(
+      'Create routing rule',
+      name: 'autonomousGenerateRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prefilled from this connection. Check it, choose where it goes, then save.`
+  String get autonomousGenerateRuleDesc {
+    return Intl.message(
+      'Prefilled from this connection. Check it, choose where it goes, then save.',
+      name: 'autonomousGenerateRuleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule added to this profile's custom routing`
+  String get autonomousGenerateRuleSaved {
+    return Intl.message(
+      'Rule added to this profile\'s custom routing',
+      name: 'autonomousGenerateRuleSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select a profile first, then create a rule from a connection.`
+  String get autonomousGenerateRuleNoProfile {
+    return Intl.message(
+      'Select a profile first, then create a rule from a connection.',
+      name: 'autonomousGenerateRuleNoProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Override and managed options`
+  String get autonomousLegacyOverrideTitle {
+    return Intl.message(
+      'Override and managed options',
+      name: 'autonomousLegacyOverrideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The older override rules and managed options now live here, inside autonomous routing, instead of as separate systems.`
+  String get autonomousLegacyOverrideDesc {
+    return Intl.message(
+      'The older override rules and managed options now live here, inside autonomous routing, instead of as separate systems.',
+      name: 'autonomousLegacyOverrideDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit this profile's override rules (the former override page).`
+  String get autonomousLegacyOverrideRulesDesc {
+    return Intl.message(
+      'Edit this profile\'s override rules (the former override page).',
+      name: 'autonomousLegacyOverrideRulesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Presets and targets used by managed routing.`
+  String get autonomousLegacyManagedOptionsDesc {
+    return Intl.message(
+      'Presets and targets used by managed routing.',
+      name: 'autonomousLegacyManagedOptionsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open a profile's autonomous routing to edit its override rules.`
+  String get autonomousLegacyNoProfile {
+    return Intl.message(
+      'Open a profile\'s autonomous routing to edit its override rules.',
+      name: 'autonomousLegacyNoProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How should this profile route?`
+  String get autonomousQuestionProfile {
+    return Intl.message(
+      'How should this profile route?',
+      name: 'autonomousQuestionProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How should the global default route?`
+  String get autonomousQuestionGlobal {
+    return Intl.message(
+      'How should the global default route?',
+      name: 'autonomousQuestionGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Takes effect as soon as you pick it. No saving needed.`
+  String get autonomousSelectedEffectiveHint {
+    return Intl.message(
+      'Takes effect as soon as you pick it. No saving needed.',
+      name: 'autonomousSelectedEffectiveHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More routing settings`
+  String get autonomousMoreSettings {
+    return Intl.message(
+      'More routing settings',
+      name: 'autonomousMoreSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Groups, packages, subscription rules, scenes and inbound apps.`
+  String get autonomousMoreSettingsDesc {
+    return Intl.message(
+      'Groups, packages, subscription rules, scenes and inbound apps.',
+      name: 'autonomousMoreSettingsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `My rules`
+  String get autonomousMyRules {
+    return Intl.message(
+      'My rules',
+      name: 'autonomousMyRules',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing groups`
+  String get autonomousDiversionGroups {
+    return Intl.message(
+      'Routing groups',
+      name: 'autonomousDiversionGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A named set of conditions with one destination. Order is priority.`
+  String get autonomousDiversionGroupsDesc {
+    return Intl.message(
+      'A named set of conditions with one destination. Order is priority.',
+      name: 'autonomousDiversionGroupsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add routing group`
+  String get autonomousDiversionGroupAdd {
+    return Intl.message(
+      'Add routing group',
+      name: 'autonomousDiversionGroupAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit routing group`
+  String get autonomousDiversionGroupEdit {
+    return Intl.message(
+      'Edit routing group',
+      name: 'autonomousDiversionGroupEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No routing groups yet. Add one to send a set of traffic one way.`
+  String get autonomousDiversionGroupEmpty {
+    return Intl.message(
+      'No routing groups yet. Add one to send a set of traffic one way.',
+      name: 'autonomousDiversionGroupEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Group name`
+  String get autonomousDiversionGroupName {
+    return Intl.message(
+      'Group name',
+      name: 'autonomousDiversionGroupName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hidden from the proxy page`
+  String get autonomousDiversionHidden {
+    return Intl.message(
+      'Hidden from the proxy page',
+      name: 'autonomousDiversionHidden',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Conditions must`
+  String get autonomousDiversionLogic {
+    return Intl.message(
+      'Conditions must',
+      name: 'autonomousDiversionLogic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All match (AND)`
+  String get autonomousDiversionLogicAnd {
+    return Intl.message(
+      'All match (AND)',
+      name: 'autonomousDiversionLogicAnd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Any matches (OR)`
+  String get autonomousDiversionLogicOr {
+    return Intl.message(
+      'Any matches (OR)',
+      name: 'autonomousDiversionLogicOr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Conditions`
+  String get autonomousDiversionConditions {
+    return Intl.message(
+      'Conditions',
+      name: 'autonomousDiversionConditions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add condition`
+  String get autonomousDiversionAddCondition {
+    return Intl.message(
+      'Add condition',
+      name: 'autonomousDiversionAddCondition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Send to`
+  String get autonomousDiversionAction {
+    return Intl.message(
+      'Send to',
+      name: 'autonomousDiversionAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy`
+  String get autonomousDiversionActionProxy {
+    return Intl.message(
+      'Proxy',
+      name: 'autonomousDiversionActionProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A chosen group`
+  String get autonomousDiversionActionGroup {
+    return Intl.message(
+      'A chosen group',
+      name: 'autonomousDiversionActionGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chosen group`
+  String get autonomousDiversionTargetGroup {
+    return Intl.message(
+      'Chosen group',
+      name: 'autonomousDiversionTargetGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Give the group a name, at least one condition, and a destination.`
+  String get autonomousDiversionInvalid {
+    return Intl.message(
+      'Give the group a name, at least one condition, and a destination.',
+      name: 'autonomousDiversionInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Preset groups`
+  String get autonomousPresetGroups {
+    return Intl.message(
+      'Preset groups',
+      name: 'autonomousPresetGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch each preset on or off on its own.`
+  String get autonomousPresetGroupsDesc {
+    return Intl.message(
+      'Switch each preset on or off on its own.',
+      name: 'autonomousPresetGroupsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get autonomousConditionDomain {
+    return Intl.message(
+      'Domain',
+      name: 'autonomousConditionDomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain suffix`
+  String get autonomousConditionDomainSuffix {
+    return Intl.message(
+      'Domain suffix',
+      name: 'autonomousConditionDomainSuffix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain keyword`
+  String get autonomousConditionDomainKeyword {
+    return Intl.message(
+      'Domain keyword',
+      name: 'autonomousConditionDomainKeyword',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP range (CIDR)`
+  String get autonomousConditionIpCidr {
+    return Intl.message(
+      'IP range (CIDR)',
+      name: 'autonomousConditionIpCidr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Country / region (GEOIP)`
+  String get autonomousConditionGeoip {
+    return Intl.message(
+      'Country / region (GEOIP)',
+      name: 'autonomousConditionGeoip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Site category (GEOSITE)`
+  String get autonomousConditionGeosite {
+    return Intl.message(
+      'Site category (GEOSITE)',
+      name: 'autonomousConditionGeosite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App / process`
+  String get autonomousConditionProcess {
+    return Intl.message(
+      'App / process',
+      name: 'autonomousConditionProcess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port`
+  String get autonomousConditionPort {
+    return Intl.message(
+      'Port',
+      name: 'autonomousConditionPort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network (tcp/udp)`
+  String get autonomousConditionNetwork {
+    return Intl.message(
+      'Network (tcp/udp)',
+      name: 'autonomousConditionNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule set`
+  String get autonomousConditionRuleSet {
+    return Intl.message(
+      'Rule set',
+      name: 'autonomousConditionRuleSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Override packages`
+  String get autonomousOverridePackages {
+    return Intl.message(
+      'Override packages',
+      name: 'autonomousOverridePackages',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A package is a set of routing groups with a few settings to fill in.`
+  String get autonomousOverridePackagesDesc {
+    return Intl.message(
+      'A package is a set of routing groups with a few settings to fill in.',
+      name: 'autonomousOverridePackagesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No packages yet. Import one to get started.`
+  String get autonomousPackageEmpty {
+    return Intl.message(
+      'No packages yet. Import one to get started.',
+      name: 'autonomousPackageEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import package`
+  String get autonomousPackageImport {
+    return Intl.message(
+      'Import package',
+      name: 'autonomousPackageImport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste the package YAML here`
+  String get autonomousPackageImportHint {
+    return Intl.message(
+      'Paste the package YAML here',
+      name: 'autonomousPackageImportHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export as YAML`
+  String get autonomousPackageExport {
+    return Intl.message(
+      'Export as YAML',
+      name: 'autonomousPackageExport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Version {version}`
+  String autonomousPackageVersion(Object version) {
+    return Intl.message(
+      'Version $version',
+      name: 'autonomousPackageVersion',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `Use in all profiles`
+  String get autonomousPackageGlobal {
+    return Intl.message(
+      'Use in all profiles',
+      name: 'autonomousPackageGlobal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use in this profile`
+  String get autonomousPackageProfile {
+    return Intl.message(
+      'Use in this profile',
+      name: 'autonomousPackageProfile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Settings`
+  String get autonomousPackageParams {
+    return Intl.message(
+      'Settings',
+      name: 'autonomousPackageParams',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Required`
+  String get autonomousPackageRequired {
+    return Intl.message(
+      'Required',
+      name: 'autonomousPackageRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Fill in the required settings first.`
+  String get autonomousPackageParamMissing {
+    return Intl.message(
+      'Fill in the required settings first.',
+      name: 'autonomousPackageParamMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import preview`
+  String get autonomousPackagePreview {
+    return Intl.message(
+      'Import preview',
+      name: 'autonomousPackagePreview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check what will change before anything is installed.`
+  String get autonomousPackagePreviewDesc {
+    return Intl.message(
+      'Check what will change before anything is installed.',
+      name: 'autonomousPackagePreviewDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What changes`
+  String get autonomousPackageChanges {
+    return Intl.message(
+      'What changes',
+      name: 'autonomousPackageChanges',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Permissions it asks for`
+  String get autonomousPackagePermissions {
+    return Intl.message(
+      'Permissions it asks for',
+      name: 'autonomousPackagePermissions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `None`
+  String get autonomousPackageNoPermissions {
+    return Intl.message(
+      'None',
+      name: 'autonomousPackageNoPermissions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install and enable`
+  String get autonomousPackageInstall {
+    return Intl.message(
+      'Install and enable',
+      name: 'autonomousPackageInstall',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install without enabling`
+  String get autonomousPackageInstallOnly {
+    return Intl.message(
+      'Install without enabling',
+      name: 'autonomousPackageInstallOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applies before your rules`
+  String get autonomousPackageMergePrepend {
+    return Intl.message(
+      'Applies before your rules',
+      name: 'autonomousPackageMergePrepend',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applies after your rules`
+  String get autonomousPackageMergeAppend {
+    return Intl.message(
+      'Applies after your rules',
+      name: 'autonomousPackageMergeAppend',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Where it applies`
+  String get autonomousPackageMergePosition {
+    return Intl.message(
+      'Where it applies',
+      name: 'autonomousPackageMergePosition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} routing groups`
+  String autonomousPackageGroupsCount(Object count) {
+    return Intl.message(
+      '$count routing groups',
+      name: 'autonomousPackageGroupsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `That YAML could not be read as a package. Check the name and groups.`
+  String get autonomousPackageInvalid {
+    return Intl.message(
+      'That YAML could not be read as a package. Check the name and groups.',
+      name: 'autonomousPackageInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Package installed`
+  String get autonomousPackageInstalled {
+    return Intl.message(
+      'Package installed',
+      name: 'autonomousPackageInstalled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drag to reorder`
+  String get autonomousDragToReorder {
+    return Intl.message(
+      'Drag to reorder',
+      name: 'autonomousDragToReorder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tools`
+  String get autonomousToolsCategory {
+    return Intl.message(
+      'Tools',
+      name: 'autonomousToolsCategory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try a target, see change history, import or export rules.`
+  String get autonomousToolsCategoryDesc {
+    return Intl.message(
+      'Try a target, see change history, import or export rules.',
+      name: 'autonomousToolsCategoryDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Restore original`
   String get autonomousRestoreOriginal {
     return Intl.message(
@@ -21758,6 +22848,396 @@ class AppLocalizations {
     return Intl.message(
       'What: import shows a preview first — what will be added, duplicates and unrecognised lines — and only writes after you confirm. Test-a-match judges only your-rule layer and names what it cannot decide.\nDefault: nothing is written without confirmation.\nHow: export copies rules as JSON; every change lands in history.\nEffect: restore-original clears your rules here and returns to as-authored.\nTrouble: restore is undoable from change history.',
       name: 'autonomousGuideToolsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain regex`
+  String get autonomousConditionDomainRegex {
+    return Intl.message(
+      'Domain regex',
+      name: 'autonomousConditionDomainRegex',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IPv6 range (CIDR)`
+  String get autonomousConditionIpCidr6 {
+    return Intl.message(
+      'IPv6 range (CIDR)',
+      name: 'autonomousConditionIpCidr6',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App package name`
+  String get autonomousConditionPackage {
+    return Intl.message(
+      'App package name',
+      name: 'autonomousConditionPackage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current selection`
+  String get autonomousDiversionActionCurrent {
+    return Intl.message(
+      'Current selection',
+      name: 'autonomousDiversionActionCurrent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Replaces subscription rules`
+  String get autonomousPackageMergeReplace {
+    return Intl.message(
+      'Replaces subscription rules',
+      name: 'autonomousPackageMergeReplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This package replaces all subscription rules. Enable it?`
+  String get autonomousPackageReplaceConfirm {
+    return Intl.message(
+      'This package replaces all subscription rules. Enable it?',
+      name: 'autonomousPackageReplaceConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This package declares script or MITM capability. It will not run scripts or MITM here, but enable it anyway?`
+  String get autonomousPackageHighRiskConfirm {
+    return Intl.message(
+      'This package declares script or MITM capability. It will not run scripts or MITM here, but enable it anyway?',
+      name: 'autonomousPackageHighRiskConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch a group`
+  String get autonomousSceneActionSwitchGroup {
+    return Intl.message(
+      'Switch a group',
+      name: 'autonomousSceneActionSwitchGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect`
+  String get autonomousSceneActionConnect {
+    return Intl.message(
+      'Connect',
+      name: 'autonomousSceneActionConnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect`
+  String get autonomousSceneActionDisconnect {
+    return Intl.message(
+      'Disconnect',
+      name: 'autonomousSceneActionDisconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Also match on cellular`
+  String get autonomousSceneOnCellular {
+    return Intl.message(
+      'Also match on cellular',
+      name: 'autonomousSceneOnCellular',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Group to switch`
+  String get autonomousSceneTargetGroup {
+    return Intl.message(
+      'Group to switch',
+      name: 'autonomousSceneTargetGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Member to select (optional)`
+  String get autonomousSceneTargetMember {
+    return Intl.message(
+      'Member to select (optional)',
+      name: 'autonomousSceneTargetMember',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current network`
+  String get autonomousSceneCurrentNetwork {
+    return Intl.message(
+      'Current network',
+      name: 'autonomousSceneCurrentNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allow reading Wi-Fi name`
+  String get autonomousSceneRequestPermission {
+    return Intl.message(
+      'Allow reading Wi-Fi name',
+      name: 'autonomousSceneRequestPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi name cannot be read (permission denied or unavailable). Wi-Fi scenes will not switch; cellular scenes still work.`
+  String get autonomousScenePermissionDenied {
+    return Intl.message(
+      'Wi-Fi name cannot be read (permission denied or unavailable). Wi-Fi scenes will not switch; cellular scenes still work.',
+      name: 'autonomousScenePermissionDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wi-Fi network`
+  String get autonomousSceneWifi {
+    return Intl.message(
+      'Wi-Fi network',
+      name: 'autonomousSceneWifi',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cellular`
+  String get autonomousSceneCellular {
+    return Intl.message(
+      'Cellular',
+      name: 'autonomousSceneCellular',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Offline / unknown`
+  String get autonomousSceneOffline {
+    return Intl.message(
+      'Offline / unknown',
+      name: 'autonomousSceneOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Which apps enter`
+  String get autonomousInboundMode {
+    return Intl.message(
+      'Which apps enter',
+      name: 'autonomousInboundMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Follow per-app setting`
+  String get autonomousInboundModeFollow {
+    return Intl.message(
+      'Follow per-app setting',
+      name: 'autonomousInboundModeFollow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only listed enter`
+  String get autonomousInboundModeAccept {
+    return Intl.message(
+      'Only listed enter',
+      name: 'autonomousInboundModeAccept',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Listed stay out`
+  String get autonomousInboundModeReject {
+    return Intl.message(
+      'Listed stay out',
+      name: 'autonomousInboundModeReject',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One per line`
+  String get autonomousInboundListHint {
+    return Intl.message(
+      'One per line',
+      name: 'autonomousInboundListHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On desktop the identity is the process name. Listed processes are routed as a whole; this is the desktop equivalent of per-app control.`
+  String get autonomousInboundProcessDesc {
+    return Intl.message(
+      'On desktop the identity is the process name. Listed processes are routed as a whole; this is the desktop equivalent of per-app control.',
+      name: 'autonomousInboundProcessDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Android package names, one per line.`
+  String get autonomousInboundPackageDesc {
+    return Intl.message(
+      'Android package names, one per line.',
+      name: 'autonomousInboundPackageDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Managed routing preset`
+  String get autonomousPackageManagedPreset {
+    return Intl.message(
+      'Managed routing preset',
+      name: 'autonomousPackageManagedPreset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import and export`
+  String get autonomousCategoryTools {
+    return Intl.message(
+      'Import and export',
+      name: 'autonomousCategoryTools',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scope`
+  String get autonomousCategoryScope {
+    return Intl.message(
+      'Scope',
+      name: 'autonomousCategoryScope',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Diversion groups and presets`
+  String get autonomousGuideGroupsTitle {
+    return Intl.message(
+      'Diversion groups and presets',
+      name: 'autonomousGuideGroupsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: one group matches several conditions at once and sends them one way. Default: presets are off. How: enable a preset or add your own group; order is priority. Effect: groups compile above your plain rules in custom mode. Trouble: a group pointing at a missing proxy group cannot carry traffic.`
+  String get autonomousGuideGroupsBody {
+    return Intl.message(
+      'What: one group matches several conditions at once and sends them one way. Default: presets are off. How: enable a preset or add your own group; order is priority. Effect: groups compile above your plain rules in custom mode. Trouble: a group pointing at a missing proxy group cannot carry traffic.',
+      name: 'autonomousGuideGroupsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Override packages`
+  String get autonomousGuidePackagesTitle {
+    return Intl.message(
+      'Override packages',
+      name: 'autonomousGuidePackagesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: a shareable bundle of groups and rules with fill-in parameters. Default: nothing installed is enabled for you. How: import YAML, read the preview, fill parameters, then enable. Effect: prepend, append or replace decides where it merges; replace and high-risk packages ask again. Trouble: exports never carry your parameter values.`
+  String get autonomousGuidePackagesBody {
+    return Intl.message(
+      'What: a shareable bundle of groups and rules with fill-in parameters. Default: nothing installed is enabled for you. How: import YAML, read the preview, fill parameters, then enable. Effect: prepend, append or replace decides where it merges; replace and high-risk packages ask again. Trouble: exports never carry your parameter values.',
+      name: 'autonomousGuidePackagesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription rules switches`
+  String get autonomousGuideSubscriptionTitle {
+    return Intl.message(
+      'Subscription rules switches',
+      name: 'autonomousGuideSubscriptionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: switch the subscription rules off globally, per profile, or one by one. Default: all on. How: use the switches; the subscription text itself is never edited. Effect: a disabled rule simply does not run. Trouble: turning rules off can send traffic the wrong way; only do it when you are sure.`
+  String get autonomousGuideSubscriptionBody {
+    return Intl.message(
+      'What: switch the subscription rules off globally, per profile, or one by one. Default: all on. How: use the switches; the subscription text itself is never edited. Effect: a disabled rule simply does not run. Trouble: turning rules off can send traffic the wrong way; only do it when you are sure.',
+      name: 'autonomousGuideSubscriptionBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SSID scenes`
+  String get autonomousGuideSceneTitle {
+    return Intl.message(
+      'SSID scenes',
+      name: 'autonomousGuideSceneTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: when the Wi-Fi name or cellular state matches, switch a group, connect, or disconnect. Default: off, and nothing is read until you enable a scene. How: add a scene, grant the Wi-Fi permission if asked. Effect: the first matching scene wins; SSIDs stay on this device and logs are redacted. Trouble: without permission the SSID is shown as unreadable, never guessed.`
+  String get autonomousGuideSceneBody {
+    return Intl.message(
+      'What: when the Wi-Fi name or cellular state matches, switch a group, connect, or disconnect. Default: off, and nothing is read until you enable a scene. How: add a scene, grant the Wi-Fi permission if asked. Effect: the first matching scene wins; SSIDs stay on this device and logs are redacted. Trouble: without permission the SSID is shown as unreadable, never guessed.',
+      name: 'autonomousGuideSceneBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inbound routing`
+  String get autonomousGuideInboundTitle {
+    return Intl.message(
+      'Inbound routing',
+      name: 'autonomousGuideInboundTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: decide which apps enter the proxy at all. Default: follow the per-app setting. How: list package names on Android or process names on desktop, as accept-only or reject list. Effect: rejected apps go direct before any outbound rule. Trouble: a wrong name simply never matches.`
+  String get autonomousGuideInboundBody {
+    return Intl.message(
+      'What: decide which apps enter the proxy at all. Default: follow the per-app setting. How: list package names on Android or process names on desktop, as accept-only or reject list. Effect: rejected apps go direct before any outbound rule. Trouble: a wrong name simply never matches.',
+      name: 'autonomousGuideInboundBody',
       desc: '',
       args: [],
     );

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/widgets/setting.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/widgets/dialog.dart';
@@ -339,7 +340,9 @@ class _DelayAnimationPickerDialogState
                         squeeze: 1.15,
                         diameterRatio: 1.25,
                         selectionOverlay: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 16),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: StarRailSpace.pageMargin,
+                          ),
                           decoration: BoxDecoration(
                             color: context.colorScheme.primary.withValues(
                               alpha: 0.08,
@@ -411,7 +414,7 @@ class _DelayAnimationPickerDialogState
                 ),
               ),
               const SizedBox(width: 8),
-              Switch(
+              CommonSwitch(
                 value: _sync,
                 onChanged: (value) => setState(() => _sync = value),
               ),

@@ -133,7 +133,7 @@ class ApplicationState extends ConsumerState<Application>
         StarRailTokens.forBrightness(colorScheme.brightness),
       ],
       cardTheme: const CardThemeData(
-        shape: RoundedRectangleBorder(
+        shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.card)),
         ),
       ),
@@ -143,7 +143,7 @@ class ApplicationState extends ConsumerState<Application>
       colorScheme: colorScheme,
       fontFamily: fontFamily,
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        shape: const RoundedRectangleBorder(
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.fab)),
         ),
         elevation: 3,
@@ -266,7 +266,7 @@ class ApplicationState extends ConsumerState<Application>
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: const RoundedRectangleBorder(
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.chip)),
         ),
         side: BorderSide(
@@ -576,8 +576,9 @@ class ApplicationState extends ConsumerState<Application>
       // GeoDataService records/reports its own outcomes.
     }
     try {
-      final outcome = await ManagedScriptUpdateService(baseUrl: geoBaseUrl)
-          .checkAndUpdate();
+      final outcome = await ManagedScriptUpdateService(
+        baseUrl: geoBaseUrl,
+      ).checkAndUpdate();
       if (outcome == ManagedScriptUpdateOutcome.failed) failed = true;
     } catch (_) {
       failed = true;

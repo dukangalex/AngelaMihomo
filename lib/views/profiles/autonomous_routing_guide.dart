@@ -12,7 +12,18 @@ import 'package:material_ui/material_ui.dart';
 /// Chapter bodies are truly translated for en / zh_CN /
 /// zh_TC; fa / ja / ko / ru currently carry the English body
 /// as fallback (titles are translated in all seven).
-enum AutonomousGuideSection { modes, priority, rules, managed, tools }
+enum AutonomousGuideSection {
+  modes,
+  priority,
+  rules,
+  managed,
+  groups,
+  packages,
+  subscription,
+  scene,
+  inbound,
+  tools,
+}
 
 /// The ⓘ button placed beside a section of the
 /// autonomous-routing page.
@@ -94,6 +105,26 @@ class _AutonomousRoutingGuidePageState
       AutonomousGuideSection.managed => (
         l10n.autonomousGuideManagedTitle,
         l10n.autonomousGuideManagedBody,
+      ),
+      AutonomousGuideSection.groups => (
+        l10n.autonomousGuideGroupsTitle,
+        l10n.autonomousGuideGroupsBody,
+      ),
+      AutonomousGuideSection.packages => (
+        l10n.autonomousGuidePackagesTitle,
+        l10n.autonomousGuidePackagesBody,
+      ),
+      AutonomousGuideSection.subscription => (
+        l10n.autonomousGuideSubscriptionTitle,
+        l10n.autonomousGuideSubscriptionBody,
+      ),
+      AutonomousGuideSection.scene => (
+        l10n.autonomousGuideSceneTitle,
+        l10n.autonomousGuideSceneBody,
+      ),
+      AutonomousGuideSection.inbound => (
+        l10n.autonomousGuideInboundTitle,
+        l10n.autonomousGuideInboundBody,
       ),
       AutonomousGuideSection.tools => (
         l10n.autonomousGuideToolsTitle,

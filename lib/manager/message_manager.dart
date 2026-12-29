@@ -532,7 +532,9 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
     final colorScheme = context.colorScheme;
     final isLight = colorScheme.brightness == Brightness.light;
     final shape = RoundedSuperellipseBorder(
-      borderRadius: const BorderRadius.all(Radius.circular(20)),
+      borderRadius: const BorderRadius.all(
+        Radius.circular(StarRailRadius.dialog),
+      ),
       side: BorderSide(
         color: colorScheme.outlineVariant.withValues(
           alpha: isLight ? 0.5 : 0.35,
@@ -650,7 +652,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                       colorScheme.surfaceContainerHighest,
                                   textStyle: context.textTheme.labelLarge
                                       ?.copyWith(fontWeight: FontWeight.w700),
-                                  shape: RoundedRectangleBorder(
+                                  shape: RoundedSuperellipseBorder(
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                 ),

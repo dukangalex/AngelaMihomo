@@ -242,7 +242,7 @@ class _UserAuthDialogState extends ConsumerState<UserAuthDialog> {
                     ],
                   ),
                 ),
-                Switch(
+                CommonSwitch(
                   value: _skipLocalAuth,
                   onChanged: (val) {
                     setState(() {

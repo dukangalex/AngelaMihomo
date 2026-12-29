@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:angelamihomo/clash/core.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/scene_routing.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/plugins/app.dart';
@@ -97,6 +98,42 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       if (!next.hasAddedOrChanged(prev)) return;
       globalState.appController.autoBackupDebounce();
     });
+    // SSID scenes: judge the current profile's enabled
+    // scenes (profile layer first, then global) against
+    // the live network and act on changes. Default off —
+    // the service exits immediately while no scene is
+    // enabled.
+    SceneRoutingService.instance.start(
+      rulesProvider: () {
+        final profile = globalState.config.currentProfile;
+        if (profile == null) {
+          return [
+            for (final scene in globalState.config.autonomousRouting.sceneRules)
+              if (scene.enabled) scene,
+          ];
+        }
+        return profile
+            .effectiveRouting(globalState.config.autonomousRouting)
+            .sceneRules;
+      },
+      executor: (decision) async {
+        final controller = globalState.appController;
+        switch (decision.action) {
+          case SceneAction.switchGroup:
+            if (decision.targetGroup.isNotEmpty &&
+                decision.targetMember.isNotEmpty) {
+              controller.changeProxyDebounce(
+                decision.targetGroup,
+                decision.targetMember,
+              );
+            }
+          case SceneAction.connect:
+            await controller.updateStatus(true);
+          case SceneAction.disconnect:
+            await controller.updateStatus(false);
+        }
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateDashboardRefreshState();
       detectionState.tryStartCheck();
@@ -122,6 +159,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 
   @override
   void dispose() {
+    SceneRoutingService.instance.stop();
     _dashboardRefreshDebounceTimer?.cancel();
     _missedUpdateCheckTimer?.cancel();
     dashboardRefreshManager.tick1s.removeListener(_dashboardTickListener);
