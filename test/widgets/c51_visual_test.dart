@@ -271,8 +271,8 @@ void main() {
       find.byType(Scaffold),
       matchesGoldenFile('goldens/c51_visual.png'),
     );
-    // Golden text rasterisation differs on Windows
-    // (0.35% pixel diff, font fallback); the golden is
-    // pinned on Linux/macOS runners.
-  }, skip: Platform.isWindows);
+    // Golden text rasterisation differs on Windows and
+    // macOS (font fallback pixel diffs, both seen in CI);
+    // the golden is pinned on Linux runners only.
+  }, skip: !Platform.isLinux);
 }
