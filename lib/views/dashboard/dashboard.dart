@@ -472,30 +472,45 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           // header is now the block panel — the
                           // figure-8 retired for the interlocking
                           // blocks, entries/taps/data unchanged.
-                          BlockHomeHero(heightBudget: heroHeightBudget),
+                          // Magic UI blur-fade entrance
+                          // (2026-12-29): hero resolves
+                          // first, the tile grid a beat
+                          // later — the home assembles in
+                          // order instead of popping in.
+                          BlurFadeIn(
+                            child: BlockHomeHero(
+                              heightBudget: heroHeightBudget,
+                            ),
+                          ),
                           SizedBox(height: spacing),
                           // T521: the grid is permanently
                           // non-editing (edit mode retired).
-                          EditableGrid<DashboardTile>(
-                            key: const ValueKey('dashboard-grid'),
-                            items: children,
-                            editing: false,
-                            crossAxisCount: columns,
-                            crossAxisSpacing: spacing,
-                            mainAxisSpacing: spacing,
-                            keyOf: (tile) => tile.widget.family,
-                            crossAxisCellCountOf: (tile) => tile.size.cross * 4,
-                            itemBuilder: (_, tile) => buildDashboardTile(tile),
-                            canResize: (tile) => tile.widget.resizable,
-                            onResize: _resizeWidget,
-                            canDelete: (tile) => tile.widget.widget.isDeletable,
-                            onDelete: _deleteWidget,
-                            onMove: _moveWidget,
-                            overlayWrapper: (child) => DashboardWidgetMetrics(
-                              unitHeight: unitHeight,
-                              spacing: spacing,
-                              columns: columns,
-                              child: child,
+                          BlurFadeIn(
+                            delay: const Duration(milliseconds: 90),
+                            child: EditableGrid<DashboardTile>(
+                              key: const ValueKey('dashboard-grid'),
+                              items: children,
+                              editing: false,
+                              crossAxisCount: columns,
+                              crossAxisSpacing: spacing,
+                              mainAxisSpacing: spacing,
+                              keyOf: (tile) => tile.widget.family,
+                              crossAxisCellCountOf: (tile) =>
+                                  tile.size.cross * 4,
+                              itemBuilder: (_, tile) =>
+                                  buildDashboardTile(tile),
+                              canResize: (tile) => tile.widget.resizable,
+                              onResize: _resizeWidget,
+                              canDelete: (tile) =>
+                                  tile.widget.widget.isDeletable,
+                              onDelete: _deleteWidget,
+                              onMove: _moveWidget,
+                              overlayWrapper: (child) => DashboardWidgetMetrics(
+                                unitHeight: unitHeight,
+                                spacing: spacing,
+                                columns: columns,
+                                child: child,
+                              ),
                             ),
                           ),
                         ],
@@ -706,7 +721,8 @@ class DashboardTitlePlate extends StatelessWidget {
             Expanded(
               child: ShrinkWrapText(
                 title,
-                builder: (style, wrapped) => EmojiText(title, style: style, maxLines: 1),
+                builder: (style, wrapped) =>
+                    EmojiText(title, style: style, maxLines: 1),
               ),
             ),
             if (showPre) ...[const SizedBox(width: 8), const _PreviewMark()],
