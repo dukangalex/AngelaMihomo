@@ -791,16 +791,28 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         runCatching {
             val connectivity = context
                 .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            val capabilities = connectivity?.activeNetwork?.let {
+            // Scan every network, not just the active one: an
+            // unvalidated Wi-Fi (no internet capability) or a
+            // VPN default network hides the Wi-Fi transport
+            // from activeNetwork, seen on the Android 9 spare.
+            val all = connectivity?.allNetworks.orEmpty().mapNotNull {
+                connectivity?.getNetworkCapabilities(it)
+            }
+            val active = connectivity?.activeNetwork?.let {
                 connectivity.getNetworkCapabilities(it)
             }
             transport = when {
-                capabilities == null -> "offline"
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                all.any { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) } ->
+                    "wifi"
+                active?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true ->
+                    "cellular"
+                all.any { it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) } ->
+                    "cellular"
+                all.isEmpty() -> "offline"
                 else -> "other"
             }
         }
+        if (transport != "wifi" && readable) transport = "wifi"
         return mapOf(
             "ssid" to ssid,
             "ssidReadable" to readable,
