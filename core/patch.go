@@ -5033,6 +5033,90 @@ func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
 	return chinaRuleSetBundlePaths[path.Clean(filepath.ToSlash(strings.TrimSpace(seeded)))]
 }
 
+// inlineChinaRuleSet reports whether an inline rule provider's
+// payload is provably all China/private/intranet content
+// (combined52): every entry must classify on its own — a .cn /
+// LAN / intranet domain entry, a contained private CIDR, or a
+// classical rule line that is itself a direct exception. This
+// is how third-party sets are recognised: by verifiable
+// content, never by name. A lancidr-style inline set of private
+// ranges qualifies whatever it is called; a ChinaDomain-style
+// http set does not, because its content cannot be verified at
+// patch time — its China traffic still goes direct via the
+// seeded geolocation-cn/cn/cn_ip rules placed ahead, so
+// retargeting the unverifiable set changes no China routing,
+// it only stops the set from also carrying foreign traffic
+// direct. An empty or partly unclassifiable payload never
+// qualifies.
+func inlineChinaRuleSet(name string, raw *config.RawConfig) bool {
+	if raw == nil {
+		return false
+	}
+	provider, ok := raw.RuleProvider[strings.TrimSpace(name)]
+	if !ok || provider == nil {
+		return false
+	}
+	if typ, _ := provider["type"].(string); !strings.EqualFold(strings.TrimSpace(typ), "inline") {
+		return false
+	}
+	payload, ok := provider["payload"].([]any)
+	if !ok || len(payload) == 0 {
+		return false
+	}
+	behavior, _ := provider["behavior"].(string)
+	for _, item := range payload {
+		entry, ok := item.(string)
+		if !ok {
+			return false
+		}
+		entry = strings.TrimSpace(entry)
+		switch strings.ToLower(strings.TrimSpace(behavior)) {
+		case "domain":
+			domain := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(entry, "+."), "*."))
+			if !domainDirectException(domain) {
+				return false
+			}
+		case "ipcidr":
+			if !explicitChinaDnsCIDR(entry) && !explicitLanCIDR(entry) &&
+				!cidrIsPrivate(entry) && !cidrIsIntranet(entry) {
+				return false
+			}
+		case "classical":
+			parsed := parseRule(entry)
+			if parsed.action == "" || !isDirectExceptionRule(parsed, raw) {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// domainDirectException reports whether a domain (already
+// lower-cased) belongs to a standing direct exception class:
+// .cn, LAN suffixes, the intranet MagicDNS suffix, or a China
+// public DNS service domain. A China .com domain (baidu.com,
+// qq.com, ...) is deliberately not recognised here: the name
+// alone proves nothing about where traffic lands, and managed
+// mode already routes those domains direct through the seeded
+// geosite cn set ahead of subscription rules.
+func domainDirectException(lower string) bool {
+	if lower == "cn" || strings.HasSuffix(lower, ".cn") ||
+		lower == "local" || lower == "lan" || lower == "home.arpa" ||
+		strings.HasSuffix(lower, ".lan") || strings.HasSuffix(lower, ".local") ||
+		strings.HasSuffix(lower, ".home.arpa") ||
+		lower == "ts.net" || strings.HasSuffix(lower, ".ts.net") {
+		return true
+	}
+	for _, domain := range []string{"alidns.com", "doh.pub", "dot.pub", "onedns.net"} {
+		if lower == domain || strings.HasSuffix(lower, "."+domain) {
+			return true
+		}
+	}
+	return false
+}
+
 // isNarrowTailscaleUnderlayRule reports the generated
 // process+destination underlay shape: a tailscale process
 // conjunct plus a control/DERP domain or WireGuard/STUN
@@ -5082,7 +5166,7 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 		return lower == "cn" || lower == "geolocation-cn" || lower == "private" || lower == "bilibili" ||
 			strings.HasSuffix(lower, "@cn")
 	case "RULE-SET":
-		return seededChinaRuleSet(content, raw)
+		return seededChinaRuleSet(content, raw) || inlineChinaRuleSet(content, raw)
 	// Destination CIDRs only. SRC-IP-CIDR/SRC-IP-SUFFIX classify by
 	// source address — every LAN device's traffic to anywhere would
 	// go direct — so they are never a destination exception (C9).
@@ -5092,19 +5176,15 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 		}
 		return cidrIsPrivate(content) || cidrIsIntranet(content)
 	case "DOMAIN", "DOMAIN-SUFFIX":
-		if lower == "cn" || strings.HasSuffix(lower, ".cn") ||
-			lower == "local" || lower == "lan" || lower == "home.arpa" ||
-			strings.HasSuffix(lower, ".lan") || strings.HasSuffix(lower, ".local") ||
-			strings.HasSuffix(lower, ".home.arpa") ||
-			lower == "ts.net" || strings.HasSuffix(lower, ".ts.net") {
-			return true
-		}
-		for _, domain := range []string{"alidns.com", "doh.pub", "dot.pub", "onedns.net"} {
-			if lower == domain || strings.HasSuffix(lower, "."+domain) {
-				return true
-			}
-		}
-		return false
+		return domainDirectException(lower)
+	case "DOMAIN-REGEX":
+		// Only a pattern that provably matches nothing but
+		// .cn-ending domains: no alternation anywhere and an
+		// escaped .cn anchored at the end. Anything looser
+		// (a keyword, an unanchored regex) can match foreign
+		// domains and is retargeted; DOMAIN-KEYWORD likewise
+		// never qualifies — a substring proves no class.
+		return !strings.Contains(content, "|") && strings.HasSuffix(lower, `\.cn$`)
 	case "PROCESS-NAME":
 		// A blanket tailscale process direct rule is NOT an
 		// exception: it also exempts exit-node forwarding
@@ -5287,6 +5367,10 @@ func cidrIsIntranet(value string) bool {
 // network address alone exempted 0.0.0.0/0, ::/0 and 10.0.0.0/7 —
 // ranges that cover public space — as "private".
 var privatePrefixes = []netip.Prefix{
+	// 198.18.0.0/15 is the benchmarking range the fake-ip pool
+	// is carved from: a direct rule for it can only ever name
+	// locally synthesised addresses, never a foreign host.
+	netip.MustParsePrefix("198.18.0.0/15"),
 	netip.MustParsePrefix("10.0.0.0/8"),
 	netip.MustParsePrefix("172.16.0.0/12"),
 	netip.MustParsePrefix("192.168.0.0/16"),

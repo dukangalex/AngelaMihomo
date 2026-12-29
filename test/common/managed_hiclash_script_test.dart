@@ -241,10 +241,18 @@ void main() {
       rules.indexOf('RULE-SET,disney,默认代理'),
       lessThan(rules.indexOf('RULE-SET,geolocation-cn,直连')),
     );
-    expect(rules, contains('DOMAIN,szlong.weixin.qq.com,直连'));
-    expect(rules, contains('DOMAIN-SUFFIX,weixin.qq.com,直连'));
-    expect(rules, contains('IP-CIDR,101.226.0.0/16,DIRECT,no-resolve'));
-    expect(rules, contains('IP-CIDR,140.207.0.0/16,DIRECT,no-resolve'));
+    // combined52：微信内联 12 条已删——域名由种子 cn 集覆盖
+    // （geolocation-cn 不含 weixin.qq.com，2026-12-29 实测种子），
+    // 服务器段由尾部 cn_ip 覆盖；cn 集直连排在 biliintl/disney
+    // 之后、geolocation-cn 之后。
+    expect(rules, contains('RULE-SET,cn,直连'));
+    expect(
+      rules.indexOf('RULE-SET,biliintl,默认代理'),
+      lessThan(rules.indexOf('RULE-SET,cn,直连')),
+    );
+    expect(rules.where((r) => r.contains('weixin.qq.com,直连')), isEmpty);
+    expect(rules.where((r) => r.contains('101.226.0.0/16')), isEmpty);
+    expect(rules.where((r) => r.contains('140.207.0.0/16')), isEmpty);
     // 动作 19：进程名直连包（38 条）。T578 收窄：每条都与目的条件
     // AND 合并（国内域名集/国内 IP 集/私有集），不再无条件直连。
     expect(
@@ -258,13 +266,13 @@ void main() {
     expect(
       rules,
       contains(
-        'AND,((PROCESS-NAME-WILDCARD,*com.icbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+        'AND,((PROCESS-NAME-WILDCARD,*com.icbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
       ),
     );
     expect(
       rules,
       contains(
-        'AND,((PROCESS-NAME-WILDCARD,*com.eg.android.Alipay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+        'AND,((PROCESS-NAME-WILDCARD,*com.eg.android.Alipay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
       ),
     );
     // 无条件进程直连不得回潮（回退即红）。指向「远控工具」组的
