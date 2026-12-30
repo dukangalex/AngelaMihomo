@@ -243,8 +243,11 @@ rules: ['MATCH,Auto']
 		t.Errorf("Auto lost lawful members: %v", auto["proxies"])
 	}
 	only := findGroup(raw.ProxyGroup, "AutoOnlyMixed")
-	if len(anyStrings(only["proxies"])) != 0 {
-		t.Errorf("AutoOnlyMixed proxies = %v, want emptied", only["proxies"])
+	// Combined53: an emptied group no longer stays memberless
+	// (the kernel rejects the whole config for it); the empty
+	// group fallback installs the fail-closed REJECT member.
+	if got := anyStrings(only["proxies"]); len(got) != 1 || got[0] != "REJECT" {
+		t.Errorf("AutoOnlyMixed proxies = %v, want [REJECT]", only["proxies"])
 	}
 	if got := only["empty-fallback"]; got != "REJECT" {
 		t.Errorf("AutoOnlyMixed empty-fallback = %v, want REJECT", got)

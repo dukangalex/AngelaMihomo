@@ -43,7 +43,7 @@ func (testLoader) LoadSiteByBytes(geositeBytes []byte, list string) ([]*router.D
 			return entry.GetDomain(), nil
 		}
 	}
-	return nil, fmt.Errorf("list %s not found in GeoSite.dat", list)
+	return nil, fmt.Errorf("%w: list %s in GeoSite.dat", ErrGeoEntryNotFound, list)
 }
 
 func (testLoader) LoadIPByPath(filename, country string) ([]*router.CIDR, error) {
@@ -64,7 +64,7 @@ func (testLoader) LoadIPByBytes(geoipBytes []byte, country string) ([]*router.CI
 			return entry.GetCidr(), nil
 		}
 	}
-	return nil, fmt.Errorf("list %s not found in GeoIP.dat", country)
+	return nil, fmt.Errorf("%w: list %s in GeoIP.dat", ErrGeoEntryNotFound, country)
 }
 
 func init() {

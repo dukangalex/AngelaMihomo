@@ -187,7 +187,9 @@ func handleGetIsInit() bool {
 
 func handleForceGc(forceFreeOSMemory, purge bool) {
 	go func() {
-		log.Infoln("[APP] Request force GC, forceFreeOSMemory=%t", forceFreeOSMemory)
+		beforeReading, beforeAlloc := memReadingMiB(readMemSplit())
+		log.Infoln("[APP] Request force GC, forceFreeOSMemory=%t reading=%.1fMiB alloc=%.1fMiB",
+			forceFreeOSMemory, beforeReading, beforeAlloc)
 		tryUnloadGeoData()
 		if forceFreeOSMemory {
 			debug.FreeOSMemory()
@@ -197,6 +199,9 @@ func handleForceGc(forceFreeOSMemory, purge bool) {
 		} else {
 			runtime.GC()
 		}
+		afterReading, afterAlloc := memReadingMiB(readMemSplit())
+		log.Infoln("[APP] force GC done reading=%.1fMiB->%.1fMiB alloc=%.1fMiB->%.1fMiB",
+			beforeReading, afterReading, beforeAlloc, afterAlloc)
 	}()
 }
 

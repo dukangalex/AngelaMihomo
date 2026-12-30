@@ -37,6 +37,30 @@ void main() {
     );
   });
 
+  test('nested emphasis layer composites to the emphasis tier', () {
+    // Combined53: the launch card's cabin paints OVER
+    // the module face; its layer alpha is solved so the
+    // region lands on emphasisAlphaFor at every stop —
+    // never the ~0.94 stack the raw emphasis alpha
+    // produced as a layer at the default stop.
+    for (final v in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+      final under = PorcelainSurface.moduleAlphaFor(v);
+      final layer = PorcelainSurface.emphasisLayerAlphaFor(v);
+      final composite = layer + under * (1 - layer);
+      expect(
+        composite,
+        closeTo(PorcelainSurface.emphasisAlphaFor(v), 1e-9),
+        reason: 'setting $v',
+      );
+      expect(layer, inInclusiveRange(0, 1));
+    }
+    // Default stop: a whisper of inset tint, not a slab.
+    expect(
+      PorcelainSurface.emphasisLayerAlphaFor(0),
+      closeTo(0.06 / 0.28, 1e-9),
+    );
+  });
+
   testWidgets('content and floating fills follow the scope live', (
     tester,
   ) async {

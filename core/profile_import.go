@@ -328,9 +328,127 @@ func validateProfileContent(data []byte, ageSecretKey string) string {
 		defer age.SetGlobalSecretKeys()
 	}
 	if _, err := config.Parse(patchYamlShortID(data)); err != nil {
+		// Combined53: an empty proxy group (neither `use` nor
+		// `proxies`, the log's "Auto" after a subscription
+		// update shrank its providers) is repairable by the
+		// runtime patch (ensureEmptyProxyGroups installs a
+		// fail-closed REJECT member), so it must not reject
+		// the whole update. Accept the original bytes only
+		// when the repaired copy parses clean — any other
+		// defect still rejects with the original message.
+		if strings.Contains(err.Error(), "`use` or `proxies` missing") {
+			if repaired, ok := repairEmptyProxyGroups(data); ok {
+				if _, repairErr := config.Parse(patchYamlShortID(repaired)); repairErr == nil {
+					return ""
+				}
+			}
+		}
 		return err.Error()
 	}
 	return ""
+}
+
+// repairEmptyProxyGroups returns a copy of the profile with a
+// fail-closed REJECT member installed in every proxy group
+// that has neither `use` nor `proxies` (mirroring
+// ensureEmptyProxyGroups for the raw YAML the import gate
+// validates). Node-tree edit: comments and key order survive.
+// ok=false when the document is not a mapping with a
+// proxy-groups sequence or nothing needed repair.
+func repairEmptyProxyGroups(data []byte) ([]byte, bool) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, false
+	}
+	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, false
+	}
+	root := doc.Content[0]
+	var groups *yaml.Node
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		if root.Content[i].Value == "proxy-groups" {
+			groups = root.Content[i+1]
+			break
+		}
+	}
+	if groups == nil || groups.Kind != yaml.SequenceNode {
+		return nil, false
+	}
+	repaired := false
+	for _, group := range groups.Content {
+		if group.Kind != yaml.MappingNode {
+			continue
+		}
+		hasMembers := false
+		hasIncludeAll := false
+		fallback := ""
+		for i := 0; i+1 < len(group.Content); i += 2 {
+			key, value := group.Content[i].Value, group.Content[i+1]
+			switch key {
+			case "proxies", "use":
+				if value.Kind == yaml.SequenceNode && len(value.Content) > 0 {
+					hasMembers = true
+				}
+			case "include-all", "include-all-proxies", "include-all-providers":
+				if value.Value == "true" {
+					hasIncludeAll = true
+				}
+			case "empty-fallback":
+				fallback = value.Value
+			}
+		}
+		if hasMembers || hasIncludeAll {
+			continue
+		}
+		member := "REJECT"
+		switch strings.TrimSpace(fallback) {
+		case "", "DIRECT", "COMPATIBLE", "PASS":
+			setYamlMappingValue(group, "empty-fallback", "REJECT")
+		default:
+			member = fallback
+		}
+		setYamlMappingSeq(group, "proxies", member)
+		repaired = true
+	}
+	if !repaired {
+		return nil, false
+	}
+	out, err := yaml.Marshal(&doc)
+	if err != nil {
+		return nil, false
+	}
+	return out, true
+}
+
+func setYamlMappingValue(mapping *yaml.Node, key, value string) {
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		if mapping.Content[i].Value == key {
+			mapping.Content[i+1].Value = value
+			mapping.Content[i+1].Tag = "!!str"
+			return
+		}
+	}
+	mapping.Content = append(mapping.Content,
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value})
+}
+
+func setYamlMappingSeq(mapping *yaml.Node, key, member string) {
+	seq := &yaml.Node{
+		Kind: yaml.SequenceNode,
+		Tag:  "!!seq",
+		Content: []*yaml.Node{
+			{Kind: yaml.ScalarNode, Tag: "!!str", Value: member},
+		},
+	}
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		if mapping.Content[i].Value == key {
+			mapping.Content[i+1] = seq
+			return
+		}
+	}
+	mapping.Content = append(mapping.Content,
+		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, seq)
 }
 
 func importValidatedProfile(data []byte, output string, params *SetupParams) string {

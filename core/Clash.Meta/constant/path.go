@@ -20,11 +20,8 @@ const Name = "mihomo"
 // the geodata loader opened geoip.metadb as a protobuf GeoIP.dat and the
 // self-heal loop deleted every fresh download as "still invalid".
 const (
-	GeositeName = "GeoSite.dat"
-	GeoipName   = "GeoIP.dat"
-)
-
-var (
+	GeositeName   = "GeoSite.dat"
+	GeoipName     = "GeoIP.dat"
 	ASNName       = "ASN.mmdb"
 	BundleMRSName = "BundleMRS.7z"
 )
@@ -140,62 +137,60 @@ func (p *path) GetPathByHash(prefix, name string) string {
 	return filepath.Join(p.HomeDir(), prefix, filename)
 }
 
-func (p *path) MMDB() string {
+// findGeoFile resolves a geo data file by preference: exact
+// names in order first, then case-insensitive matches in the
+// same order, then the canonical fallback name. Preference must
+// not depend on ReadDir order: a legacy Country.mmdb sorting
+// before geoip.metadb used to shadow the seeded metadb, so the
+// geodata-mode MMDB fallback verified the stale legacy file,
+// failed, and never triggered (combined53). Likewise the
+// canonical GeoIP.dat must win over a lowercase geoip.dat
+// residue, while a sole lowercase copy is still found.
+func (p *path) findGeoFile(names []string, fallback string) string {
 	files, err := os.ReadDir(p.HomeDir())
 	if err != nil {
 		return ""
 	}
+	present := make(map[string]bool, len(files))
+	var foldMatch string
 	for _, fi := range files {
 		if fi.IsDir() {
-			// 目录则直接跳过
 			continue
-		} else {
-			if strings.EqualFold(fi.Name(), "Country.mmdb") ||
-				strings.EqualFold(fi.Name(), "geoip.db") ||
-				strings.EqualFold(fi.Name(), "geoip.metadb") {
-				return P.Join(p.HomeDir(), fi.Name())
-			}
+		}
+		present[fi.Name()] = true
+	}
+	for _, name := range names {
+		if present[name] {
+			return P.Join(p.HomeDir(), name)
 		}
 	}
-	return P.Join(p.HomeDir(), "geoip.metadb")
+	for _, name := range names {
+		for _, fi := range files {
+			if fi.IsDir() {
+				continue
+			}
+			if strings.EqualFold(fi.Name(), name) {
+				foldMatch = fi.Name()
+				break
+			}
+		}
+		if foldMatch != "" {
+			return P.Join(p.HomeDir(), foldMatch)
+		}
+	}
+	return P.Join(p.HomeDir(), fallback)
+}
+
+func (p *path) MMDB() string {
+	return p.findGeoFile([]string{"geoip.metadb", "Country.mmdb", "geoip.db"}, "geoip.metadb")
 }
 
 func (p *path) ASN() string {
-	files, err := os.ReadDir(p.HomeDir())
-	if err != nil {
-		return ""
-	}
-	for _, fi := range files {
-		if fi.IsDir() {
-			// 目录则直接跳过
-			continue
-		} else {
-			if strings.EqualFold(fi.Name(), "ASN.mmdb") {
-				ASNName = fi.Name()
-				return P.Join(p.HomeDir(), fi.Name())
-			}
-		}
-	}
-	return P.Join(p.HomeDir(), ASNName)
+	return p.findGeoFile([]string{ASNName}, ASNName)
 }
 
 func (p *path) BundleMRS() string {
-	files, err := os.ReadDir(p.HomeDir())
-	if err != nil {
-		return ""
-	}
-	for _, fi := range files {
-		if fi.IsDir() {
-			// 目录则直接跳过
-			continue
-		} else {
-			if strings.EqualFold(fi.Name(), "BundleMRS.7z") {
-				BundleMRSName = fi.Name()
-				return P.Join(p.HomeDir(), fi.Name())
-			}
-		}
-	}
-	return P.Join(p.HomeDir(), BundleMRSName)
+	return p.findGeoFile([]string{BundleMRSName}, BundleMRSName)
 }
 
 func (p *path) OldCache() string {
@@ -207,39 +202,11 @@ func (p *path) Cache() string {
 }
 
 func (p *path) GeoIP() string {
-	files, err := os.ReadDir(p.HomeDir())
-	if err != nil {
-		return ""
-	}
-	for _, fi := range files {
-		if fi.IsDir() {
-			// 目录则直接跳过
-			continue
-		} else {
-			if strings.EqualFold(fi.Name(), "GeoIP.dat") {
-				return P.Join(p.HomeDir(), fi.Name())
-			}
-		}
-	}
-	return P.Join(p.HomeDir(), "GeoIP.dat")
+	return p.findGeoFile([]string{GeoipName}, GeoipName)
 }
 
 func (p *path) GeoSite() string {
-	files, err := os.ReadDir(p.HomeDir())
-	if err != nil {
-		return ""
-	}
-	for _, fi := range files {
-		if fi.IsDir() {
-			// 目录则直接跳过
-			continue
-		} else {
-			if strings.EqualFold(fi.Name(), "GeoSite.dat") {
-				return P.Join(p.HomeDir(), fi.Name())
-			}
-		}
-	}
-	return P.Join(p.HomeDir(), "GeoSite.dat")
+	return p.findGeoFile([]string{GeositeName}, GeositeName)
 }
 
 func (p *path) GetAssetLocation(file string) string {

@@ -873,9 +873,12 @@ func (g *reclaimGate) loop() {
 // path. Same FreeOSMemory+purge pairing as the stop/suspend
 // paths; purge also returns native (Rust/malloc) arenas.
 var shadowReclaimer = &reclaimGate{run: func() {
+	beforeReading, beforeAlloc := memReadingMiB(readMemSplit())
 	debug.FreeOSMemory()
 	purgeNativeMemory()
-	log.Infoln("[RUST-SHADOW] post-probe memory reclaim done")
+	afterReading, afterAlloc := memReadingMiB(readMemSplit())
+	log.Infoln("[RUST-SHADOW] post-probe memory reclaim done reading=%.1fMiB->%.1fMiB alloc=%.1fMiB->%.1fMiB",
+		beforeReading, afterReading, beforeAlloc, afterAlloc)
 }}
 
 // geoFingerprint identifies the geo databases Rust reads
@@ -953,9 +956,128 @@ func shadowKey(rawCfg *config.RawConfig, cfg *config.Config) string {
 
 var providerCallbackOnce sync.Once
 
+// Provider invalidation coalescing (combined53). Rule
+// providers refresh in waves — same interval, staggered
+// fetches — and the 2026-12-30 log shows what that did to the
+// Rust engine: 121 per-provider invalidations, 15
+// disable/active rounds, each round a full differential probe
+// (tens of MB transient, then a forced reclaim) for a snapshot
+// the next provider in the wave invalidated again. The
+// invalidation itself stays immediate (a stale snapshot must
+// never decide; clearRustHot below is not delayed), but the
+// re-probe waits for a quiet window: 45s without another
+// provider update, capped at 5m from the first update of the
+// wave so a continuously refreshing set still re-probes. Go
+// decides in between, exactly as it did between the old
+// rounds — only the probe count and the log lines collapse
+// (one aggregated line per wave instead of one per provider).
+const (
+	providerReprobeQuiet   = 45 * time.Second
+	providerReprobeMaxWait = 5 * time.Minute
+)
+
+type providerInvalidationCoalescer struct {
+	mu      sync.Mutex
+	pending int
+	first   time.Time
+	last    time.Time
+	gen     uint64
+}
+
+// note records one provider update and returns the generation
+// and delay after which the caller should check due(). The
+// delay is the quiet window from this update, shortened so
+// the wave never waits past the max-wait cap.
+func (c *providerInvalidationCoalescer) note(now time.Time) (uint64, time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.pending == 0 {
+		c.first = now
+	}
+	c.pending++
+	c.last = now
+	c.gen++
+	return c.gen, c.delayLocked(now)
+}
+
+func (c *providerInvalidationCoalescer) delayLocked(now time.Time) time.Duration {
+	delay := providerReprobeQuiet
+	if cap := c.first.Add(providerReprobeMaxWait).Sub(now); cap < delay {
+		delay = cap
+	}
+	if delay < 0 {
+		delay = 0
+	}
+	return delay
+}
+
+// due reports whether the wave is settled at now for the
+// generation a timer was armed with. A stale generation (a
+// newer update re-armed the timer) never fires. On fire it
+// returns the coalesced update count and resets the wave.
+func (c *providerInvalidationCoalescer) due(gen uint64, now time.Time) (bool, time.Duration, int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if gen != c.gen || c.pending == 0 {
+		return false, 0, 0
+	}
+	if delay := c.delayLocked(now); delay > 0 &&
+		now.Sub(c.last) < providerReprobeQuiet &&
+		now.Before(c.first.Add(providerReprobeMaxWait)) {
+		return false, delay, 0
+	}
+	count := c.pending
+	c.pending = 0
+	c.gen++
+	return true, 0, count
+}
+
+var providerCoalescer providerInvalidationCoalescer
+
+// reset drops a pending wave (core shutdown): armed timers
+// wake to a stale generation and die without re-probing.
+func (c *providerInvalidationCoalescer) reset() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pending = 0
+	c.gen++
+}
+
+// scheduleProviderReprobe arms the coalesced re-probe timer
+// for one provider update. Only the latest generation's timer
+// fires; earlier timers wake, see a stale generation, and die.
+func scheduleProviderReprobe() {
+	_, delay := providerCoalescer.note(time.Now())
+	scheduleProviderReprobeTimer(delay)
+}
+
+func scheduleProviderReprobeTimer(delay time.Duration) {
+	providerCoalescer.mu.Lock()
+	gen := providerCoalescer.gen
+	providerCoalescer.mu.Unlock()
+	time.AfterFunc(delay, func() {
+		fire, retry, count := providerCoalescer.due(gen, time.Now())
+		if !fire {
+			if retry > 0 {
+				scheduleProviderReprobeTimer(retry)
+			}
+			return
+		}
+		log.Infoln("[RUST-HOT] rule provider updates coalesced: %d invalidation(s) in one wave, re-probing once", count)
+		shadowLastKey.Store("")
+		shadowMu.Lock()
+		raw, cfg := lastRawCfg, lastCfg
+		shadowMu.Unlock()
+		if raw != nil && cfg != nil {
+			enqueueShadow(raw, cfg)
+		}
+	})
+}
+
 // registerProviderCallback invalidates Rust snapshots when a
 // rule provider's content is replaced outside a config apply
-// (interval pull, file watch, manual sync), then re-probes.
+// (interval pull, file watch, manual sync), then re-probes
+// once the update wave settles (see the coalescer above).
 func registerProviderCallback() {
 	providerCallbackOnce.Do(func() {
 		tunnel.Tunnel.RuleUpdateCallback().Register(func(prov P.RuleProvider) {
@@ -978,17 +1100,10 @@ func registerProviderCallback() {
 				}
 			}
 			if affected {
-				log.Infoln("[RUST-HOT] rule provider %s updated, snapshot invalidated, re-probing", prov.Name())
 				clearRustHot("rule provider updated")
 				clearRustFakeIP("rule provider updated")
 			}
-			shadowLastKey.Store("")
-			shadowMu.Lock()
-			raw, cfg := lastRawCfg, lastCfg
-			shadowMu.Unlock()
-			if raw != nil && cfg != nil {
-				enqueueShadow(raw, cfg)
-			}
+			scheduleProviderReprobe()
 		})
 	})
 }
@@ -1325,6 +1440,7 @@ func resetRustShadowState() {
 	lastCfg = nil
 	shadowMu.Unlock()
 	shadowLastKey.Store("")
+	providerCoalescer.reset()
 	clearRustHot("config changed")
 	clearRustFakeIP("fake-ip-filter not in rule mode")
 }

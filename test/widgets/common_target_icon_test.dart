@@ -119,4 +119,79 @@ void main() {
       expect(await centerColor(tester, key), 'blue');
     });
   }
+
+  // Combined53 icon cache race: the cached SVG file deleted
+  // under a mounted icon (clearCache/storage pruning) is a
+  // cache miss — the icon reloads instead of parking in the
+  // failure cooldown or surfacing a PathNotFound ui-error.
+  testWidgets('deleted cached svg reloads instead of failing', (tester) async {
+    color = 'red';
+    await tester.runAsync(CommonTargetIcon.clearCache);
+    final key = GlobalKey();
+    final url = 'http://127.0.0.1:${server.port}/race.svg';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: ColoredBox(
+              color: Colors.white,
+              child: CommonTargetIcon(src: url, size: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(await centerColor(tester, key), 'red');
+    // Delete the cache file under the mounted icon, then force
+    // a rebuild with a fresh widget key so the module cache
+    // hands back the now-missing file.
+    await tester.runAsync(() async {
+      final dir = Directory('$tmp/icon_raw_cache');
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    });
+    color = 'blue';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RepaintBoundary(
+            key: key,
+            child: ColoredBox(
+              color: Colors.white,
+              child: CommonTargetIcon(
+                key: const ValueKey('race-2'),
+                src: url,
+                size: 40,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(await centerColor(tester, key), 'blue');
+  });
+
+  test('isMissingIconCacheFile classifies the race only', () {
+    expect(
+      isMissingIconCacheFile(
+        const PathNotFoundException('/cache/icon.svg', OSError('no', 2)),
+      ),
+      isTrue,
+    );
+    expect(
+      isMissingIconCacheFile(
+        const FileSystemException(
+          'denied',
+          '/cache/icon.svg',
+          OSError('x', 13),
+        ),
+      ),
+      isFalse,
+    );
+    expect(isMissingIconCacheFile(StateError('boom')), isFalse);
+  });
 }

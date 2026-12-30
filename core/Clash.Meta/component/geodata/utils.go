@@ -2,6 +2,7 @@ package geodata
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -51,6 +52,15 @@ func SetSiteMatcher(newMatcher string) {
 		geoSiteMatcher = "succinct"
 	}
 }
+
+// ErrGeoEntryNotFound marks a structurally valid geodata file
+// that simply has no entry for the requested list/country.
+// Loaders wrap it so callers can tell "good file, missing CN"
+// apart from corruption: the former must never trigger the
+// download-replacement self-heal, which would delete a good
+// file as "still invalid" and replay the invalid -> download
+// -> still-invalid loop (combined53).
+var ErrGeoEntryNotFound = errors.New("geo entry not found")
 
 func Verify(name string) error {
 	// Dispatch on the literal file name, never a mutable global:

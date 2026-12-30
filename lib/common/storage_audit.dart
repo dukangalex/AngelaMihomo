@@ -307,6 +307,9 @@ Future<void> pruneStorageCachesIn(String home, String temp) async {
         }
       }
     }
+    final hasCanonicalGeoIP = entries.any(
+      (e) => e is File && p.basename(e.path) == 'GeoIP.dat',
+    );
     for (final e in entries) {
       final name = p.basename(e.path);
       if (name.startsWith('.backup-recovery.retired-')) {
@@ -323,14 +326,32 @@ Future<void> pruneStorageCachesIn(String home, String temp) async {
           continue;
         }
       } else if (e is File &&
-          (name.toLowerCase() == 'geoip.dat' ||
-              name.endsWith('.old-source') ||
+          name.toLowerCase() == 'geoip.dat' &&
+          name != 'GeoIP.dat') {
+        // combined53: only the lowercase residue is swept. The
+        // canonical GeoIP.dat is live geo data whenever
+        // geodata-mode is on (reachable via JSON/script/API
+        // configs even though the managed config keeps it off);
+        // deleting it at every startup forced a tunnel-required
+        // re-download at cold start and the sync error loop.
+        // A lowercase duplicate next to the canonical file is
+        // dead weight; a sole lowercase copy is promoted to the
+        // canonical name so the kernel and the sweep agree on
+        // one file.
+        if (hasCanonicalGeoIP) {
+          await _deleteEntry(e);
+        } else {
+          try {
+            await e.rename(p.join(home, 'GeoIP.dat'));
+          } on Object {
+            // Case-insensitive filesystems may refuse a
+            // case-only rename; the kernel finds the lowercase
+            // copy either way.
+          }
+        }
+      } else if (e is File &&
+          (name.endsWith('.old-source') ||
               (name.startsWith('config.json.bak-')))) {
-        // combined35 legacy duplicates: geoip.dat (any case —
-        // downloads land lowercase, the kernel name is GeoIP.dat,
-        // and a case-sensitive match kept the lowercase copy
-        // forever) is only read in geodata-mode, which the
-        // managed config keeps off;
         // *.old-source and dated config backups are superseded
         // copies. config.json.bak (the live fallback) stays.
         await _deleteEntry(e);

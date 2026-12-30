@@ -308,6 +308,36 @@ GeoIP.dat, and self-heal deleted every fresh GeoIP.dat download as
 - Tests: `component/geodata/geoip_selfheal_test.go`,
   `component/mmdb/mmdb_verify_test.go`.
 
+### GeoIP residual loop paths (combined53, 2026-12-30)
+
+The 2026-12-29 device log (invalid -> download -> still invalid,
+four rounds) predates the name-collision fix above; auditing the
+remaining paths that could replay it on current main found four:
+
+- `constant/path.go` — `MMDB()` returned the first EqualFold match
+  in ReadDir order, so a legacy `Country.mmdb` shadowed the seeded
+  `geoip.metadb`; the MMDB fallback verified the stale file, failed,
+  and never triggered. Resolution is now by explicit preference
+  (exact canonical name first, then case variants); canonical
+  `GeoIP.dat` wins over lowercase residue, a sole lowercase copy is
+  still found. `ASNName`/`BundleMRSName` are constants too.
+- `component/geodata/utils.go` + loaders — a structurally valid
+  GeoIP.dat/GeoSite.dat without the CN list was judged "invalid",
+  downloaded over, and deleted as still invalid. Loaders now wrap
+  `ErrGeoEntryNotFound`; Init accepts the file (GeoIP falls back to
+  MMDB for the session when a metadb is available so GEOIP,CN hits).
+- `component/geodata/init.go` — downloads are content-verified on
+  the temp file before rename (`downloadToPathVerified`), so a
+  garbage payload from a custom source never replaces the file on
+  disk; the MMDB fallback chain also downloads a metadb when the
+  on-disk copy is corrupt instead of giving up.
+- App side (`lib/common/storage_audit.dart`) — the startup prune
+  deleted `geoip.dat` in any case, including the canonical
+  `GeoIP.dat`, at every start; it now sweeps only the lowercase
+  duplicate and promotes a sole lowercase copy to the canonical name.
+- Tests: `component/geodata/geoip_c53_test.go`,
+  `constant/path_geo_test.go`, `test/common/storage_audit_test.dart`.
+
 ### T647 — geo cold-start bootstrap recovery (2026-12-10)
 
 Audit slice1 M7: with T614 tunnel-required downloads, a
@@ -652,3 +682,31 @@ starve the fallback stages. Tests:
 `adapter/outbound/wireguard_resolve_test.go`
 (`TestWireGuardResolveAAAAOnlyWithGlobalIPv6Off`,
 `TestWireGuardResolveSlowEntryDoesNotStarveFallback`).
+
+### DNS direct fallback tier + gate log hygiene (combined53, 2026-12-30)
+
+Device log 2026-12-30: warning 2501, DIRECT purpose=dns
+refused 413 / timeout 253 / canceled 212, resolve-failed 526
+(burst when the last answering direct DoH endpoint dropped).
+The direct/bootstrap slots are one raced DoH batch, so a total
+primary failure was a hard "couldn't find ip" even though the
+underlying network still resolved. New
+`dns.direct-nameserver-fallback` (`config/config.go` RawDNS +
+parse, `hub/executor/executor.go` wiring, `dns/resolver.go`
+`Resolver.directFallback`): a sequential second tier queried
+only after the whole primary batch errors, never raced beside
+it, riding only the direct / proxy-server / default-bootstrap
+resolvers — never the main proxied resolver, so non-China
+names cannot fall back direct; follow-policy direct resolvers
+do not fall back on policy matches (private/intranet entries).
+Empty (NODATA) answers do not fall back. The patch layer fills
+domestic UDP + system and sanitizes subscription-nominated
+entries. Gate hygiene (`tunnel/patch_internal_gate.go`):
+caller-canceled dials (batch race losers) never log, and
+dns-purpose warnings dedupe over 30m instead of 5m; cooldown
+and probe cadence unchanged. Tests:
+`dns/patch_direct_fallback_test.go`,
+`tunnel/patch_internal_gate_test.go`
+(`TestInternalGateCanceledNeverLogs`), core
+`c53_backend_test.go`. Re-sync: re-apply unless upstream
+gains a sequential direct-nameserver fallback tier.

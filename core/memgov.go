@@ -196,6 +196,17 @@ func isMemLogPayload(payload string) bool {
 	return strings.HasPrefix(payload, "[MEM] ")
 }
 
+// memReadingMiB formats a split's home-figure reading and
+// live alloc for event log lines (force GC, post-probe
+// reclaim) that previously carried no numbers at all: the
+// 2026-12-30 log has 47 "Request force GC" and 18
+// "post-probe memory reclaim done" lines with no way to tell
+// whether either moved the reading. Numbers only — no hosts,
+// paths or names ever ride a [MEM] line.
+func memReadingMiB(s memSplit) (reading, alloc float64) {
+	return float64(s.reading) / 1048576, float64(s.alloc) / 1048576
+}
+
 func logMemSplit(tag string, s memSplit) {
 	// Over-target splits log at Warn: the desktop runtime
 	// log forwards Warning+ only, and the composition of
