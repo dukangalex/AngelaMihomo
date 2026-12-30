@@ -351,22 +351,19 @@ void main() {
 
     testWidgets('T565 long node name stays whole ($tag)', (tester) async {
       const longName = 'Example City · 第三十六号超长节点名称示例';
-      await _seatStack(
-        tester,
-        brightness,
-        _fixture(groupLocation: longName),
-      );
+      await _seatStack(tester, brightness, _fixture(groupLocation: longName));
       expect(tester.takeException(), isNull);
       final f = find.text(longName);
       expect(f, findsOneWidget, reason: 'the long name is present whole');
       final rect = tester.getRect(f);
       // The group row seats inside the subscription
-      // chain below the start card (design y
-      // 334..386); the name stays whole inside it.
+      // chain below the enlarged start card
+      // (combined52 design y 376..428); the name
+      // stays whole inside it.
       expect(rect.left, greaterThanOrEqualTo(18));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(334));
-      expect(rect.bottom, lessThanOrEqualTo(386 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(368));
+      expect(rect.bottom, lessThanOrEqualTo(428 + 0.5));
       expect(tester.takeException(), isNull);
     });
 
@@ -388,11 +385,7 @@ void main() {
       // Working: the wheel turns (same tree shape, so
       // the held-signal state survives the change).
       await tester.pumpWidget(
-        _stackApp(
-          brightness,
-          _fixture(taps: taps, wheelUpdating: true),
-          key,
-        ),
+        _stackApp(brightness, _fixture(taps: taps, wheelUpdating: true), key),
       );
       await tester.pump();
       expect(
@@ -410,18 +403,10 @@ void main() {
       // builder allows, then reads the state on fake
       // time alone.
       await tester.pumpWidget(
-        _stackApp(
-          brightness,
-          _fixture(taps: taps, wheelUpdating: true),
-          key,
-        ),
+        _stackApp(brightness, _fixture(taps: taps, wheelUpdating: true), key),
       );
       await tester.pumpWidget(
-        _stackApp(
-          brightness,
-          _fixture(taps: taps, wheelUpdating: false),
-          key,
-        ),
+        _stackApp(brightness, _fixture(taps: taps, wheelUpdating: false), key),
       );
       await tester.pump(const Duration(milliseconds: 300));
       expect(
@@ -441,7 +426,11 @@ void main() {
 
     testWidgets('T565 concentric speed button ($tag)', (tester) async {
       await _seatStack(tester, brightness, _fixture());
-      expect(_speedPaint(), findsWidgets, reason: 'the concentric face is painted');
+      expect(
+        _speedPaint(),
+        findsWidgets,
+        reason: 'the concentric face is painted',
+      );
       dynamic painterOf() =>
           (tester.widgetList<CustomPaint>(_speedPaint()).first).painter
               as dynamic;
@@ -450,7 +439,11 @@ void main() {
 
       await _seatStack(tester, brightness, _fixture(nodeTesting: true));
       final first = painterOf();
-      expect(first.testing as bool, isTrue, reason: 'testing face while probing');
+      expect(
+        first.testing as bool,
+        isTrue,
+        reason: 'testing face while probing',
+      );
       await tester.pump(const Duration(milliseconds: 300));
       final later = painterOf();
       expect(
@@ -472,56 +465,59 @@ void main() {
   };
   for (final entry in kindDesigns.entries) {
     for (final brightness in Brightness.values) {
-      testWidgets(
-        'T565 capture ${entry.key.name} (${brightness.name})',
-        (tester) async {
-          await _loadFonts(tester);
-          await AppLocalizations.load(
-            const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
-          );
-          _seedState(brightness);
-          tester.view.devicePixelRatio = 1.0;
-          tester.view.physicalSize = entry.value;
-          addTearDown(tester.view.reset);
-          final key = GlobalKey();
-          await tester.pumpWidget(
-            ProviderScope(
-              child: MaterialApp(
-                theme: _theme(brightness),
-                locale: const Locale.fromSubtags(
-                  languageCode: 'zh',
-                  countryCode: 'CN',
-                ),
-                localizationsDelegates: const [
-                  AppLocalizations.delegate,
-                  ...GlobalMaterialLocalizations.delegates,
-                ],
-                supportedLocales: AppLocalizations.delegate.supportedLocales,
-                home: Scaffold(
-                  body: Align(
-                    alignment: Alignment.topLeft,
-                    child: RepaintBoundary(
-                      key: key,
-                      child: SizedBox(
-                        width: entry.value.width,
-                        height: entry.value.height,
-                        child: BlockHomePanel(
-                          data: _fixture(),
-                          gapScaleOverride: 1.0,
-                          layoutKindOverride: entry.key,
-                        ),
+      testWidgets('T565 capture ${entry.key.name} (${brightness.name})', (
+        tester,
+      ) async {
+        await _loadFonts(tester);
+        await AppLocalizations.load(
+          const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+        );
+        _seedState(brightness);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = entry.value;
+        addTearDown(tester.view.reset);
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: _theme(brightness),
+              locale: const Locale.fromSubtags(
+                languageCode: 'zh',
+                countryCode: 'CN',
+              ),
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.delegate.supportedLocales,
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.topLeft,
+                  child: RepaintBoundary(
+                    key: key,
+                    child: SizedBox(
+                      width: entry.value.width,
+                      height: entry.value.height,
+                      child: BlockHomePanel(
+                        data: _fixture(),
+                        gapScaleOverride: 1.0,
+                        layoutKindOverride: entry.key,
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          );
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-          await _capture(tester, key, 'kind-${entry.key.name}-${brightness.name}');
-        },
-      );
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await _capture(
+          tester,
+          key,
+          'kind-${entry.key.name}-${brightness.name}',
+        );
+      });
     }
   }
 
@@ -579,7 +575,11 @@ void main() {
       'crop-helm-turn-b',
     );
     // The radar pulse, three frames.
-    key = await _seatStack(tester, Brightness.dark, _fixture(nodeTesting: true));
+    key = await _seatStack(
+      tester,
+      Brightness.dark,
+      _fixture(nodeTesting: true),
+    );
     await _captureCrop(
       tester,
       key,

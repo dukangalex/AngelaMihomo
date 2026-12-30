@@ -61,7 +61,7 @@ class GlobalState {
 
   set config(Config value) => _config = value;
   late AppState appState;
-  bool isPre = true;
+  bool isPre = false;
   String? coreSHA256;
   late PackageInfo packageInfo;
   Function? updateCurrentDelayDebounce;
@@ -162,7 +162,13 @@ class GlobalState {
         (coreSHA256 == null || coreSHA256!.isEmpty)) {
       coreSHA256 = await _calcCoreSHA256();
     }
-    isPre = const String.fromEnvironment('APP_ENV') != 'stable';
+    // combined52: PRE badge is opt-in — trial/pre
+    // builds only (APP_ENV=pre from the pipeline, or
+    // --dart-define=APP_PRE=true); formal and
+    // flag-less builds carry no badge.
+    isPre =
+        const String.fromEnvironment('APP_ENV') == 'pre' ||
+        const bool.fromEnvironment('APP_PRE');
     appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,

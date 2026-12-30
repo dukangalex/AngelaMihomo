@@ -200,9 +200,25 @@ BlockHomeData _fixture(
 /// toggles through their own hit zones) — first is
 /// the VPN block's, last the system proxy's, in the
 /// panel's piece order.
-Finder _switchFinder() => find.byWidgetPredicate(
-  (w) => w.runtimeType.toString() == '_BlockSwitch',
-);
+Finder _switchFinder() =>
+    find.byWidgetPredicate((w) => w.runtimeType.toString() == '_BlockSwitch');
+
+/// combined52: three switches stand in the launch
+/// card (VPN, system proxy, Tailscale); tree order
+/// differs per tier, so tap the top row by position.
+Future<void> _tapSwitch(WidgetTester tester, int index) async {
+  final finder = _switchFinder();
+  final rects = [
+    for (var i = 0; i < finder.evaluate().length; i++)
+      tester.getRect(finder.at(i)),
+  ]..sort((a, b) => a.top.compareTo(b.top));
+  final topRow = [
+    for (final r in rects)
+      if ((r.top - rects.first.top).abs() < 8) r,
+  ]..sort((a, b) => a.left.compareTo(b.left));
+  await tester.tapAt(topRow[index].center);
+  await tester.pump();
+}
 
 List<NavigationItem> _navItems() => [
   NavigationItem(
@@ -294,9 +310,7 @@ void main() {
                               horizontal: dashboardHorizontalPadding,
                             ),
                             child: Stack(
-                              children: [
-                                BlockHomePanel(data: _fixture(taps)),
-                              ],
+                              children: [BlockHomePanel(data: _fixture(taps))],
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -337,9 +351,7 @@ void main() {
       // T624: line-art watermark at the lower RIGHT,
       // ink one third of the screen width, bottom edge
       // clear of the capsule bar's top edge.
-      final watermark = tester.getRect(
-        find.byType(ZodiacGuardianWatermark),
-      );
+      final watermark = tester.getRect(find.byType(ZodiacGuardianWatermark));
       expect(watermark.right, closeTo(411, 1));
       expect(watermark.width, closeTo(watermarkArtWidth(411), 1));
     });
@@ -369,9 +381,7 @@ void main() {
                       child: SizedBox(
                         width: 1088,
                         child: Stack(
-                          children: [
-                            BlockHomePanel(data: _fixture(taps)),
-                          ],
+                          children: [BlockHomePanel(data: _fixture(taps))],
                         ),
                       ),
                     ),
@@ -446,8 +456,8 @@ void main() {
               data: MediaQueryData(disableAnimations: disableAnimations),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                              horizontal: dashboardHorizontalPadding,
-                            ),
+                  horizontal: dashboardHorizontalPadding,
+                ),
                 child: BlockHomePanel(data: data),
               ),
             ),
@@ -475,7 +485,7 @@ void main() {
     await tester.tap(find.text('VPN'));
     expect(taps.tunSheet, 1, reason: 'VPN block body opens its sheet');
     expect(taps.tun, 0, reason: 'VPN block body never toggles');
-    await tester.tap(_switchFinder().first);
+    await _tapSwitch(tester, 0);
     expect(taps.tun, 1, reason: 'VPN switch toggles');
     expect(taps.tunSheet, 1, reason: 'VPN switch never opens the sheet');
     await tester.tap(find.text('工具箱'));
@@ -487,7 +497,7 @@ void main() {
       reason: 'system proxy block body opens its sheet',
     );
     expect(taps.sysProxy, 0, reason: 'system proxy body never toggles');
-    await tester.tap(_switchFinder().last);
+    await _tapSwitch(tester, 1);
     expect(taps.sysProxy, 1, reason: 'system proxy switch toggles');
     expect(
       taps.sysProxySheet,
@@ -514,9 +524,7 @@ void main() {
     expect(taps.nodeInfo, 1, reason: 'node line body opens the IP detail');
     expect(taps.testNode, 0, reason: 'the body no longer tests the node');
     await tester.tap(
-      find.byWidgetPredicate(
-        (w) => w.runtimeType.toString() == '_SpeedButton',
-      ),
+      find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SpeedButton'),
     );
     expect(taps.testNode, 1, reason: 'speed button tests the current node');
     expect(taps.nodeInfo, 1, reason: 'the button does not open the detail');
@@ -553,9 +561,9 @@ void main() {
       _fixture(taps, tunOn: false, sysProxyOn: true),
       disableAnimations: true,
     );
-    await tester.tap(_switchFinder().first);
+    await _tapSwitch(tester, 0);
     expect(taps.tun, 1);
-    await tester.tap(_switchFinder().last);
+    await _tapSwitch(tester, 1);
     expect(taps.sysProxy, 1);
     expect(tester.takeException(), isNull);
   });

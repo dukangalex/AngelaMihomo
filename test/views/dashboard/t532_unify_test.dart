@@ -340,11 +340,11 @@ void main() {
     // tabs of the row below (which paint over the hero's
     // bottom band and would double the composite there).
     // Start-card shell band below the mode cabin
-    // inset (hub 0..178, cabin 134..170): the
-    // shell's own main-tier fill, clear of controls.
+    // inset (combined52 hub 0..218, cabin 174..210):
+    // the shell's own main-tier fill, clear of controls.
     final hero = await _showThrough(
       tester,
-      designY: 174,
+      designY: 214,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -352,7 +352,8 @@ void main() {
     expect(
       hero,
       inInclusiveRange(0.18, 0.38),
-      reason: 'hero main tier show-through $hero (2026-12-27 去漏光 thick tier ≈0.11, not solid)',
+      reason:
+          'hero main tier show-through $hero (2026-12-27 去漏光 thick tier ≈0.11, not solid)',
     );
     // Sub tier (connections block, lower band, clear of the
     // group block's drop shadow). T559: the phone stack
@@ -413,7 +414,7 @@ void main() {
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 174,
+      designY: 214,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -437,7 +438,7 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 174,
+      designY: 214,
       fromX: 150,
       toX: 230,
       brightness: Brightness.light,
@@ -454,9 +455,7 @@ void main() {
 
   // Item 2 — the watermark trio, stacked composition, in the
   // dashboard strip seat (same harness shape as T530).
-  testWidgets('item2: watercolor watermark top-right large', (
-    tester,
-  ) async {
+  testWidgets('item2: watercolor watermark top-right large', (tester) async {
     await _loadFonts(tester);
     _seedState(Brightness.dark);
     tester.view.devicePixelRatio = 2.0;
@@ -561,7 +560,7 @@ void main() {
       final switches = find.byWidgetPredicate(
         (w) => w.runtimeType.toString() == '_BlockSwitch',
       );
-      expect(switches, findsNWidgets(2));
+      expect(switches, findsNWidgets(3)); // + Tailscale row (combined52)
       final swRect = tester.getRect(switches.first);
       final (bytes, w, _) = await _shot(tester, key);
       final px = _px(bytes, w, swRect.left + 9, swRect.center.dy);

@@ -75,33 +75,32 @@ void main() {
       expect(wholesale.willDisable, 3);
     });
 
-    test('double layer: profile off, global off wins, defaults on', () {
+    test('combined52: stored switches are safely ignored', () {
+      // The subscription-rule switches left with the cut;
+      // stored values read in without crashing and never
+      // disable the subscription's own rules again.
       const global = AutonomousRouting();
       const profile = AutonomousRouting();
-      expect(
+      for (final effective in [
         resolveAutonomousRouting(
           global: global,
           profile: profile,
           legacyManaged: false,
-        ).subscriptionRulesEnabled,
-        isTrue,
-      );
-      expect(
+        ),
         resolveAutonomousRouting(
           global: global,
           profile: profile.copyWith(enableSubscriptionRules: false),
           legacyManaged: false,
-        ).subscriptionRulesEnabled,
-        isFalse,
-      );
-      expect(
+        ),
         resolveAutonomousRouting(
           global: global.copyWith(disableSubscriptionRules: true),
           profile: profile,
           legacyManaged: false,
-        ).subscriptionRulesEnabled,
-        isFalse,
-      );
+        ),
+      ]) {
+        expect(effective.subscriptionRulesEnabled, isTrue);
+        expect(effective.disabledSubscriptionRuleFingerprints, isEmpty);
+      }
     });
   });
 
@@ -162,7 +161,7 @@ void main() {
       expect(proxy.compiledLine, 'RULE-SET,aiset,默认代理');
     });
 
-    test('sort is priority, disabled and dormant stay out', () {
+    test('combined52: stored groups are safely ignored', () {
       const profile = AutonomousRouting(
         mode: AutonomousRoutingMode.custom,
         diversionGroups: [
@@ -209,10 +208,10 @@ void main() {
         profile: profile,
         legacyManaged: false,
       );
-      expect(effective.compiledUserRuleLines, [
-        'DOMAIN,a.example,REJECT',
-        'DOMAIN,b.example,DIRECT',
-      ]);
+      // Groups no longer execute; the stored objects parse
+      // and are ignored, so nothing reaches the user layer.
+      expect(effective.compiledUserRuleLines, isEmpty);
+      expect(effective.diversionGroups, isEmpty);
       final dormant = resolveAutonomousRouting(
         global: const AutonomousRouting(),
         profile: profile.copyWith(mode: AutonomousRoutingMode.original),
@@ -328,7 +327,7 @@ void main() {
       );
     });
 
-    test('append and replace merge positions', () {
+    test('combined52: stored packages are safely ignored', () {
       const profile = AutonomousRouting(mode: AutonomousRoutingMode.custom);
       final appended = resolveAutonomousRouting(
         global: const AutonomousRouting(),
@@ -338,7 +337,8 @@ void main() {
         legacyManaged: false,
       );
       expect(appended.compiledUserRuleLines, isEmpty);
-      expect(appended.appendRuleLines, hasLength(2));
+      expect(appended.appendRuleLines, isEmpty);
+      expect(appended.overridePackages, isEmpty);
       expect(appended.subscriptionRulesEnabled, isTrue);
       final replaced = resolveAutonomousRouting(
         global: const AutonomousRouting(),
@@ -347,8 +347,8 @@ void main() {
         ),
         legacyManaged: false,
       );
-      expect(replaced.hasReplacePackage, isTrue);
-      expect(replaced.subscriptionRulesEnabled, isFalse);
+      expect(replaced.hasReplacePackage, isFalse);
+      expect(replaced.subscriptionRulesEnabled, isTrue);
       final buckets = previewOverridePackageMerge(
         sample(merge: OverrideMergePosition.replace),
         const ['DOMAIN,sub.example,DIRECT', 'MATCH,Main'],

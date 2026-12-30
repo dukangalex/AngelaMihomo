@@ -25,7 +25,6 @@ import 'package:angelamihomo/views/proxies/proxies_guide.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/hotkey.dart';
 import 'package:angelamihomo/views/other_setting.dart';
-import 'package:angelamihomo/views/profiles/autonomous_routing_page.dart';
 import 'package:angelamihomo/views/profiles/scripts.dart';
 import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -248,17 +247,13 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     // look — every entry is its own radius-20 subtle card, titles in
     // titleMedium, subtitles in light labelMedium, and navigation
     // rows carry the circular tonal chevron of the group headers.
-    return ListItemStyleScope(
-      titleStyle: context.textTheme.titleMedium,
-      // T543: tool descriptions are read — secondary tier.
-      subtitleStyle: context.textTheme.bodyMedium,
-      circularTrailing: true,
-      child: SectionContainer(
-        title: title,
-        items: items,
-        isFirst: isFirst,
-        cards: true,
-      ),
+    // combined52: search results wear the same equal
+    // module grid as the page itself.
+    return _buildDomainSection(
+      context,
+      title: title,
+      items: items,
+      isFirst: isFirst,
     );
   }
 
@@ -307,25 +302,23 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: StarRailType.labelSm.copyWith(
-                    color: tokens.textSecondary,
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      style: StarRailType.labelSm.copyWith(
+                        color: tokens.textSecondary,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: CommonCard(
-                radius: StarRailRadius.sheetRow,
-                subtle: true,
-                type: CommonCardType.filled,
-                child: item,
-              ),
-            ),
+          _EqualModuleGrid(items: items),
         ],
       ),
     );
@@ -349,18 +342,32 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       circularTrailing: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: CommonCard(
-          radius: StarRailRadius.sheetRow,
-          subtle: true,
-          type: CommonCardType.filled,
-          child: ListItem.next(
-            leading: const Icon(Icons.construction),
-            title: Text(appLocalizations.toolbox),
-            subtitle: Text(appLocalizations.toolboxDesc),
-            delegate: NextDelegate(
-              title: appLocalizations.toolbox,
-              builder: (_) => const ToolboxPage(),
-              wrap: false,
+        child: SizedBox(
+          height: _EqualModuleGrid.cellHeight(context),
+          child: CommonCard(
+            radius: StarRailRadius.sheetRow,
+            subtle: true,
+            type: CommonCardType.filled,
+            child: Center(
+              child: LayoutBuilder(
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: ListItem.next(
+                      leading: const Icon(Icons.construction),
+                      title: Text(appLocalizations.toolbox),
+                      subtitle: Text(appLocalizations.toolboxDesc),
+                      delegate: NextDelegate(
+                        title: appLocalizations.toolbox,
+                        builder: (_) => const ToolboxPage(),
+                        wrap: false,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -542,22 +549,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           context,
           appLocalizations.basicConfig,
           const ConfigView(),
-        ),
-      ),
-      _SearchItem(
-        title: appLocalizations.autonomousRouting,
-        // The subtitle carries the managed / custom / rules
-        // keywords, so searching any of them lands here.
-        subtitle: appLocalizations.autonomousSearchDesc,
-        category: settingsCategory,
-        // call_split (a decision fork), not alt_route: the
-        // chain entry already owns alt_route, and the two
-        // must not read as the same destination.
-        leading: const Icon(Icons.call_split_outlined),
-        onTap: (context, _) => _pushPage(
-          context,
-          appLocalizations.autonomousRouting,
-          const AutonomousRoutingPage(),
         ),
       ),
       _SearchItem(
@@ -1556,16 +1547,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 isFirst: true,
                 items: [
                   _ConfigItem(),
-                  ListItem.next(
-                    title: Text(appLocalizations.autonomousRouting),
-                    subtitle: Text(appLocalizations.autonomousSearchDesc),
-                    leading: const Icon(Icons.call_split_outlined),
-                    delegate: NextDelegate(
-                      title: appLocalizations.autonomousRouting,
-                      maxWidth: 720,
-                      builder: (_) => const AutonomousRoutingPage(),
-                    ),
-                  ),
                   _OtherSettingItem(),
                   // T672: weak-network adaptation, explicit
                   // on the settings page (the same shared
@@ -1598,16 +1579,35 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                     ),
                   ],
                 ),
+              // combined52 classification: homogeneous items
+              // together, each group titled — general (language,
+              // application, hotkeys), data & privacy
+              // (resources, scripts, backup, privacy mode),
+              // about & advanced (about, disclaimer,
+              // developer). Nothing is hidden or dropped; the
+              // old single mixed section only regroups.
+              _buildDomainSection(
+                context,
+                title: appLocalizations.general,
+                items: [
+                  _LocaleItem(),
+                  _SettingItem(),
+                  if (system.isDesktop) _HotkeyItem(),
+                ],
+              ),
               _buildDomainSection(
                 context,
                 title: appLocalizations.toolsSectionDataPrivacy,
                 items: [
-                  _LocaleItem(),
                   ...navigationRows([PageLabel.resources, PageLabel.script]),
                   _BackupItem(),
                   const _PrivacyModeItem(),
-                  _SettingItem(),
-                  if (system.isDesktop) _HotkeyItem(),
+                ],
+              ),
+              _buildDomainSection(
+                context,
+                title: appLocalizations.toolsSectionAboutAdvanced,
+                items: [
                   _InfoItem(),
                   _DisclaimerItem(),
                   if (vm2.b) _DeveloperItem(),
@@ -1647,6 +1647,85 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// combined52 （更多页模块等大）: every entry module on
+/// the more page stands the same width and height in
+/// a grid — one column on phones, two on wide
+/// surfaces, three on very wide — never大小不一 by
+/// subtitle presence or copy length. Long copy
+/// shrink-fits inside its cell (the ListItem one-line
+/// rule), so no cell stretches or overflows; the cell
+/// height steps once with the text scaler and is the
+/// same for every module on the page.
+class _EqualModuleGrid extends StatelessWidget {
+  final List<Widget> items;
+  const _EqualModuleGrid({required this.items});
+
+  static double cellHeight(BuildContext context) =>
+      100 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final cols = width >= 1100
+            ? 3
+            : width >= 640
+            ? 2
+            : 1;
+        final height = cellHeight(context);
+        final cellW = (width - 32 - (cols - 1) * 8) / cols;
+        final rows = <Widget>[];
+        for (var i = 0; i < items.length; i += cols) {
+          final rowItems = items.sublist(
+            i,
+            i + cols > items.length ? items.length : i + cols,
+          );
+          rows.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var c = 0; c < cols; c++) ...[
+                    if (c > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: c < rowItems.length
+                          ? SizedBox(
+                              height: height,
+                              child: CommonCard(
+                                radius: StarRailRadius.sheetRow,
+                                subtle: true,
+                                type: CommonCardType.filled,
+                                // Long copy / tall rows scale
+                                // down inside the equal cell
+                                // instead of stretching it.
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: SizedBox(
+                                      width: cellW - 20,
+                                      child: rowItems[c],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+        return Column(mainAxisSize: MainAxisSize.min, children: rows);
+      },
     );
   }
 }

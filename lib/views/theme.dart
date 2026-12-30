@@ -42,7 +42,11 @@ class ThemeView extends ConsumerWidget {
 
     final items = <Widget>[
       const _StarrySeaThemeItem(),
-      if (toggleItems.isNotEmpty) ...generateSection(items: toggleItems),
+      if (toggleItems.isNotEmpty)
+        ...generateSection(
+          title: appLocalizations.toolsSectionAppearance,
+          items: toggleItems,
+        ),
     ];
     return generateListView(items);
   }

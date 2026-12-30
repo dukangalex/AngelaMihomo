@@ -408,20 +408,37 @@ class ApplicationSettingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    List<Widget> items = [
+    // combined52 classification: launch, interface, and
+    // statistics & updates — homogeneous items together,
+    // each group titled; platform-gated groups simply have
+    // fewer rows, never a mixed remainder.
+    final launchItems = <Widget>[
       AutoLaunchItem(),
-      if (system.isDesktop) ...[SilentLaunchItem()],
+      if (system.isDesktop) SilentLaunchItem(),
       AutoRunItem(),
-      if (system.isAndroid) ...[HiddenItem()],
-      if (system.isDesktop) ...[
-        if (system.isWindows || system.isLinux) const AlwaysShowTitleBarItem(),
-      ],
+      if (system.isAndroid) HiddenItem(),
+    ];
+    final interfaceItems = <Widget>[
+      if (system.isDesktop && (system.isWindows || system.isLinux))
+        const AlwaysShowTitleBarItem(),
       if (system.isDesktop) const SidebarFlyoutItem(),
       if (system.isAndroid) const NavBarHapticFeedbackItem(),
       if (system.isMacOS) const KeepDockIconItem(),
-      UsageItem(),
-      AutoCheckUpdateItem(),
     ];
-    return generateListView(generateSection(items: items));
+    return generateListView([
+      ...generateSection(
+        title: appLocalizations.appSectionLaunch,
+        items: launchItems,
+      ),
+      if (interfaceItems.isNotEmpty)
+        ...generateSection(
+          title: appLocalizations.appSectionInterface,
+          items: interfaceItems,
+        ),
+      ...generateSection(
+        title: appLocalizations.appSectionStatsUpdate,
+        items: [UsageItem(), AutoCheckUpdateItem()],
+      ),
+    ]);
   }
 }

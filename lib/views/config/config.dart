@@ -291,6 +291,24 @@ class _ConfigViewState extends State<ConfigView> {
       ),
     ];
 
-    return generateListView(generateSection(items: items));
+    // combined52 classification: the eight category entries
+    // group by what they govern — core (general, network),
+    // resolution (DNS, NTP, Hosts, sniffer), advanced
+    // (tunnel, experimental) — each group titled, every
+    // entry still one tap from here.
+    return generateListView([
+      ...generateSection(
+        title: appLocalizations.configSectionCore,
+        items: items.sublist(0, 2),
+      ),
+      ...generateSection(
+        title: appLocalizations.configSectionResolve,
+        items: items.sublist(2, 6),
+      ),
+      ...generateSection(
+        title: appLocalizations.advancedSettings,
+        items: items.sublist(6),
+      ),
+    ]);
   }
 }

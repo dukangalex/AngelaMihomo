@@ -20,7 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'add_profile.dart';
-import 'autonomous_routing_page.dart';
+import 'override_profile.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
 import 'scripts.dart';
@@ -936,14 +936,19 @@ class _ProfileItemState extends State<ProfileItem> {
         ? subtitleBase?.copyWith(color: expiryColor)
         : subtitleBase;
     final hasSubtitle = subtitleText != null && subtitleText.isNotEmpty;
+    // combined52: the current card carries the managed
+    // switch row itself, so the title badge would only
+    // repeat it; non-current cards keep the badge.
+    final routingLabel = profile.id == groupValue
+        ? null
+        : _routingBadgeLabel(profile);
     final badges = <Widget>[
       if (profile.id == groupValue) const _CurrentProfileBadge(),
       // T152: status markers in the same pill language as the current
       // badge — managed shows only when on (no color semantics), the
       // chain marker only when a chain is enabled (green when both
       // ends resolve, red when any end is stale).
-      if (_routingBadgeLabel(profile) != null)
-        _ManagedProfileBadge(label: _routingBadgeLabel(profile)!),
+      if (routingLabel != null) _ManagedProfileBadge(label: routingLabel),
       if (chainHealth == ChainCardHealth.healthy ||
           chainHealth == ChainCardHealth.stale)
         _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
@@ -953,7 +958,7 @@ class _ProfileItemState extends State<ProfileItem> {
       badgesWidth +=
           8 + _badgePillWidth(context, appLocalizations.profileCurrent);
     }
-    if (_routingBadgeLabel(profile) case final label?) {
+    if (routingLabel case final label?) {
       badgesWidth += 8 + _badgePillWidth(context, label);
     }
     if (chainHealth == ChainCardHealth.healthy ||
@@ -1377,26 +1382,86 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  // Routing note (2026-12-29): name the mode the rules are
-  // currently running under, nothing more — no retargeted
-  // count, which read as if the subscription had been
-  // tampered with. Managed says so; autonomous (custom)
-  // says so; original routing respects the subscription
-  // as authored and carries no note at all. The effective
-  // mode folds the global default, the per-profile choice
-  // and the legacy managed flag, so a globally-managed
-  // profile is labelled too.
+  // Routing note (combined52): managed says so, and only
+  // that — no retargeted count, which read as if the
+  // subscription had been tampered with. A non-managed
+  // profile runs the subscription as authored (plus any
+  // rules the user added through the rules entry) and
+  // carries no note at all.
   String _withRoutingNote(String text) {
-    final mode = profile
+    final managed = profile
         .effectiveRouting(globalState.config.autonomousRouting)
-        .mode;
-    final note = switch (mode) {
-      AutonomousRoutingMode.managed => appLocalizations.currentRulesManaged,
-      AutonomousRoutingMode.custom => appLocalizations.currentRulesAutonomous,
-      _ => null,
-    };
-    if (note == null) return text;
+        .isManaged;
+    if (!managed) return text;
+    final note = appLocalizations.currentRulesManaged;
     return text.isEmpty ? note : '$text · $note';
+  }
+
+  /// The one routing control left on the card (combined52):
+  /// the managed switch. Off runs the subscription exactly
+  /// as authored; on is managed routing (China direct,
+  /// everything else proxy). Custom rules live in the
+  /// existing rules entry, not here. A bundle's managed
+  /// routing is baked into its file, so its switch is
+  /// shown on and disabled rather than pretending.
+  Widget _buildManagedSwitchRow(BuildContext context) {
+    final managed = profile
+        .effectiveRouting(globalState.config.autonomousRouting)
+        .isManaged;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appLocalizations.managedMode,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  managed
+                      ? appLocalizations.managedModeOnDesc
+                      : appLocalizations.managedModeOffDesc,
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: managed
+                        ? context.colorScheme.primary
+                        : context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          CommonSwitch(
+            value: managed,
+            onChanged: profile.bundle != null
+                ? null
+                : (value) {
+                    AppHaptics.toggle();
+                    final appController = globalState.appController;
+                    final latest =
+                        appController.ref
+                            .read(profilesProvider)
+                            .getProfile(profile.id) ??
+                        profile;
+                    appController.setProfileAndAutoApply(
+                      profileWithManagedSwitch(
+                        latest,
+                        globalState.config.autonomousRouting,
+                        managed: value,
+                      ),
+                    );
+                  },
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildProviderUsages(
@@ -1698,20 +1763,16 @@ class _ProfileItemState extends State<ProfileItem> {
         ),
       ],
       PopupMenuItemData(
-        // call_split, not alt_route: the chain entry below
-        // owns alt_route and the two must stay distinct.
-        icon: Icons.call_split_outlined,
-        label: appLocalizations.autonomousRouting,
+        // combined52: custom rules go through the existing
+        // override-rules entry; the separate routing page
+        // is gone and the card keeps only the managed
+        // switch.
+        icon: Icons.rule_outlined,
+        label: appLocalizations.override,
         onPressed: () {
-          // The page is body-only (the More/search entries
-          // wrap it in AdaptiveSheetScaffold); this entry
-          // supplies the same single title bar itself.
           BaseNavigator.push(
             context,
-            CommonScaffold(
-              title: appLocalizations.autonomousRouting,
-              body: AutonomousRoutingPage(profileId: profile.id),
-            ),
+            OverrideProfileView(profileId: profile.id),
           );
         },
       ),
@@ -1985,6 +2046,8 @@ class _ProfileItemState extends State<ProfileItem> {
               // T543: a state the user reads — secondary tier.
               style: context.textTheme.labelSmall,
             ),
+          const Divider(height: 16),
+          _buildManagedSwitchRow(context),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -2097,7 +2160,14 @@ class _ProfileItemState extends State<ProfileItem> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
-                children: [_buildTitleRow(context), _buildContentInfo(context)],
+                children: [
+                  _buildTitleRow(context),
+                  _buildContentInfo(context),
+                  if (profile.id == groupValue) ...[
+                    const Divider(height: 16),
+                    _buildManagedSwitchRow(context),
+                  ],
+                ],
               ),
             ),
           ),
@@ -2268,11 +2338,7 @@ String? _routingBadgeLabel(Profile profile) {
   final effective = profile.effectiveRouting(
     globalState.config.autonomousRouting,
   );
-  return switch (effective.mode) {
-    AutonomousRoutingMode.custom => appLocalizations.autonomousCustom,
-    AutonomousRoutingMode.managed => appLocalizations.managedMode,
-    _ => null,
-  };
+  return effective.isManaged ? appLocalizations.managedMode : null;
 }
 
 class _ManagedProfileBadge extends StatelessWidget {

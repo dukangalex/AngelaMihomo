@@ -286,10 +286,7 @@ Future<Rect> _pumpBench(
     ProviderScope(
       child: MaterialApp(
         theme: _theme(brightness),
-        locale: const Locale.fromSubtags(
-          languageCode: 'zh',
-          countryCode: 'CN',
-        ),
+        locale: const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
@@ -313,11 +310,7 @@ Future<Rect> _pumpBench(
                         const SizedBox(height: 4),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Stack(
-                            children: [
-                              BlockHomePanel(data: data),
-                            ],
-                          ),
+                          child: Stack(children: [BlockHomePanel(data: data)]),
                         ),
                         const SizedBox(height: 12),
                         const HomeWatermarkStrip(themeId: 'scorpio'),
@@ -362,7 +355,12 @@ void main() {
   // T608: the phone card widened (margin 18 -> 12,
   // card 375 -> 387); Combined24 widened it again
   // (margin 12 -> 8, card 395); the seat follows.
-  const subPieceDesign = Rect.fromLTWH(8, 183, 395, 150);
+  const subPieceDesign = Rect.fromLTWH(
+    8,
+    226,
+    395,
+    150,
+  ); // combined52 hub 218 + gap
 
   final panelHeights = <String, double>{};
 
@@ -405,15 +403,24 @@ void main() {
       expect(expiryRect.left, greaterThanOrEqualTo(piece.left - 1));
       expect(expiryRect.bottom, lessThanOrEqualTo(piece.bottom + 1));
 
-      // Reference rows: remaining/total share one row,
-      // expiry rides the rates row below.
+      // Reference rows: remaining/total/expiry share
+      // one compact row (combined52).
       expect(
         (tester.getRect(find.text('938.54 GB')).center.dy -
                 tester.getRect(find.text('1024.00 GB')).center.dy)
             .abs(),
-        lessThanOrEqualTo(2),
+        // Baseline-seated row: the 20-unit remaining
+        // value and 12.5-unit total share a baseline,
+        // so centres differ by a few units.
+        lessThanOrEqualTo(6),
       );
-      expect(expiryRect.top, greaterThan(tester.getRect(find.text('938.54 GB')).bottom));
+      expect(
+        (expiryRect.center.dy -
+                tester.getRect(find.text('938.54 GB')).center.dy)
+            .abs(),
+        lessThanOrEqualTo(24),
+        reason: 'expiry shares the remaining row',
+      );
     });
 
     testWidgets('near-expiry short value still fits ($tag)', (tester) async {

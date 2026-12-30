@@ -300,17 +300,20 @@ void main() {
     // wide, cabin at 20/371, tiles 126.33 wide.
     // 2026-12-25 swap: hero seat 126 tall with the
     // short VPN pair at its foot, mode cabin below.
-    'hero': Rect.fromLTWH(8, 0, 395, 126),
-    'tun': Rect.fromLTWH(22, 88, 100, 36),
-    'sysProxy': Rect.fromLTWH(122, 88, 155, 36),
-    'subscription': Rect.fromLTWH(8, 183, 395, 150),
-    'group': Rect.fromLTWH(8, 334, 395, 52),
-    'nodeLine': Rect.fromLTWH(8, 387, 395, 48),
-    'todayTraffic': Rect.fromLTWH(8, 446, 126.33, 92.5),
-    'connections': Rect.fromLTWH(142.33, 446, 126.33, 92.5),
-    'memory': Rect.fromLTWH(276.67, 446, 126.33, 92.5),
-    'intranet': Rect.fromLTWH(8, 546.5, 126.33, 92.5),
-    'zodiac': Rect.fromLTWH(8, 650, 395, 112),
+    // combined52: launch card +40 (Tailscale row in
+    // the cabin), merged six-card -40 (3x2 hairline
+    // cells 131.67 wide); panel total unchanged.
+    'hero': Rect.fromLTWH(8, 0, 395, 134),
+    'tun': Rect.fromLTWH(22, 98, 112, 34),
+    'sysProxy': Rect.fromLTWH(134, 98, 138, 34),
+    'subscription': Rect.fromLTWH(8, 226, 395, 150),
+    'group': Rect.fromLTWH(8, 377, 395, 52),
+    'nodeLine': Rect.fromLTWH(8, 430, 395, 48),
+    'todayTraffic': Rect.fromLTWH(8, 486, 131.67, 75),
+    'connections': Rect.fromLTWH(139.67, 486, 131.67, 75),
+    'memory': Rect.fromLTWH(271.33, 486, 131.67, 75),
+    'intranet': Rect.fromLTWH(8, 561, 131.67, 75),
+    'zodiac': Rect.fromLTWH(8, 644, 395, 112),
   };
 
   for (final brightness in Brightness.values) {
@@ -501,7 +504,9 @@ void main() {
       final switches = find.byWidgetPredicate(
         (w) => w.runtimeType.toString() == '_BlockSwitch',
       );
-      expect(switches, findsNWidgets(2));
+      // combined52: VPN + system proxy + the
+      // Tailscale row's switch in the launch card.
+      expect(switches, findsNWidgets(3));
       // Row 3 pair seats (2026-12-19): label + switch
       // only — the switch itself shows the state, no
       // state word in either pair seat.
