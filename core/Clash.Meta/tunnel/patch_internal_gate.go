@@ -88,6 +88,11 @@ const (
 	// internalGateProbeStale bounds a claimed probe whose dial
 	// never records an outcome (panic/abandoned caller).
 	internalGateProbeStale = 60 * time.Second
+	// PRE pre2 unreachable burst window: user-traffic
+	// unreachable warnings aggregate per (proxy, dst family)
+	// for this long. Dialing itself is never gated for user
+	// traffic — only the warning line is.
+	unreachableLogWindow = 60 * time.Second
 )
 
 type internalGateEntry struct {
@@ -124,10 +129,30 @@ type internalGateProbeMark struct {
 	at  time.Time
 }
 
+// dstFamilyLabel names the destination family for dial
+// warning lines (v4/v6/host), so an unreachable burst can be
+// read as which family has no route without parsing the
+// address (PRE pre2).
+func dstFamilyLabel(metadata *C.Metadata) string {
+	if metadata == nil || !metadata.DstIP.IsValid() {
+		return "host"
+	}
+	if metadata.DstIP.Unmap().Is6() {
+		return "v6"
+	}
+	return "v4"
+}
+
+type unreachableLogEntry struct {
+	lastLog    time.Time
+	suppressed int
+}
+
 var (
-	internalGateMu      sync.Mutex
-	internalGateEntries = map[string]*internalGateEntry{}
-	internalGateProbes  = map[string]internalGateProbeMark{}
+	unreachableLogEntries = map[string]*unreachableLogEntry{}
+	internalGateMu        sync.Mutex
+	internalGateEntries   = map[string]*internalGateEntry{}
+	internalGateProbes    = map[string]internalGateProbeMark{}
 	// internalGateNow is a test seam.
 	internalGateNow = time.Now
 )
@@ -141,7 +166,7 @@ func internalPurposeLabel(metadata *C.Metadata) string {
 		return "inner"
 	}
 	switch metadata.InternalPurpose {
-	case "dns", "provider-proxy", "provider-rule", "geo", "core-update", "external-ui":
+	case "dns", "provider-proxy", "provider-rule", "geo", "core-update", "external-ui", "chain":
 		return metadata.InternalPurpose
 	default:
 		return "inner"
@@ -368,6 +393,38 @@ func internalGateLogWindowFor(metadata *C.Metadata) time.Duration {
 
 func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bool {
 	if !internalGateApplies(metadata, proxyName) {
+		// PRE pre2: user traffic (and chain-hop failures
+		// surfacing through it) never passes the dial gate,
+		// but an unreachable burst — TUN/network switch, an
+		// exit without v6, a dead chain hop — logged one
+		// warning per connection attempt (495 lines in the
+		// 2026-12-30 10:00 burst, amplified by retry()).
+		// Aggregate the warning per (proxy, dst family);
+		// the dial itself is untouched, and the suppressed
+		// count rides the next visible line.
+		if err == nil || !isUnreachableDialError(err) || isDialCanceledError(err) {
+			return true
+		}
+		internalGateMu.Lock()
+		defer internalGateMu.Unlock()
+		key := proxyName + "|" + dstFamilyLabel(metadata)
+		entry := unreachableLogEntries[key]
+		if entry == nil {
+			entry = &unreachableLogEntry{}
+			unreachableLogEntries[key] = entry
+		}
+		now := internalGateNow()
+		if !entry.lastLog.IsZero() && now.Sub(entry.lastLog) < unreachableLogWindow {
+			entry.suppressed++
+			return false
+		}
+		if entry.suppressed > 0 {
+			log.Warnln("[%s] dial %s (dst=%s) suppressed %d repeated unreachable dial warnings in the last %s",
+				metadata.NetWork.String(), proxyName, dstFamilyLabel(metadata),
+				entry.suppressed, unreachableLogWindow)
+			entry.suppressed = 0
+		}
+		entry.lastLog = now
 		return true
 	}
 	if err == nil {

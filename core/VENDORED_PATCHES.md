@@ -739,3 +739,28 @@ timeout and the batch/gate react fast. Tests:
 (`TestInternalGateProxiedDNSUnreachableBackoff`). Re-sync:
 re-apply unless upstream gains nameserver family preference
 plus proxied-DNS unreachable backoff.
+
+### Unreachable burst: retry stop + hop/family log markers (PRE v1.20.4-chain.36-pre2, 2026-12-30)
+
+2026-12-30 10:00 device log: 495 `unreachable` dial warnings
+in one burst. Root cause is not the pre1 DNS path (that gate
+held): `tunnel.retry()` re-dialed every user connection up to
+10 times on unreachable-class errors (`shouldStopRetry` only
+stopped timeouts), each attempt logging, and chain-hop
+(dialer-proxy) failures surfaced only as the outer proxy name
+plus user destination, so which hop/family had no route was
+unreadable. Changes: (1) `tunnel/tunnel.go` — unreachable
+class stops the in-connection retry (no route cannot appear
+inside slowdown waits; caller backoff owns the next attempt);
+dial warning lines carry `(dst=v4|v6|host)`. (2)
+`tunnel/patch_internal_gate.go` — user-traffic unreachable
+warnings aggregate per (proxy, dst family) over 60s with a
+suppressed count on the next visible line; user dialing
+itself is never gated or rerouted. (3)
+`component/proxydialer` — chain-hop dial failures wrap as
+`chain hop via <hop> (dst=v4|v6|host): <err>` (server address
+not repeated) and carry InternalPurpose `chain`. Tests:
+`tunnel/patch_unreachable_test.go`,
+`component/proxydialer/patch_chain_hop_test.go`. Re-sync:
+re-apply unless upstream stops retrying unreachable and
+marks chain hops.

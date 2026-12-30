@@ -699,9 +699,9 @@ func logMetadataErr(metadata *C.Metadata, rule C.Rule, proxy C.ProxyAdapter, err
 		purpose = fmt.Sprintf(" (purpose=%s)", internalPurposeLabel(metadata))
 	}
 	if rule == nil {
-		log.Warnln("[%s] dial %s%s %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), purpose, metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
+		log.Warnln("[%s] dial %s%s (dst=%s) %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), purpose, dstFamilyLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
 	} else {
-		log.Warnln("[%s] dial %s%s (match %s/%s) %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), purpose, rule.RuleType().String(), rule.Payload(), metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
+		log.Warnln("[%s] dial %s%s (match %s/%s, dst=%s) %s --> %s error: %s", strings.ToUpper(metadata.NetWork.String()), proxy.Name(), purpose, rule.RuleType().String(), rule.Payload(), dstFamilyLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(), err.Error())
 	}
 }
 
@@ -855,6 +855,15 @@ func shouldStopRetry(err error) bool {
 	// re-dialed inside the same retry loop; the next attempt
 	// belongs to the caller's backoff, not an immediate storm.
 	if isDialTimeoutError(err) {
+		return true
+	}
+	// PRE pre2: no-route/unreachable cannot appear inside the
+	// slowdown waits (TUN/network switch, exit without the
+	// destination family, dead chain hop). Retrying up to 10
+	// times per connection only multiplied the warning lines
+	// (495 in one burst); the caller's own backoff owns the
+	// next attempt, by which time a route may exist.
+	if isUnreachableDialError(err) {
 		return true
 	}
 	return false
