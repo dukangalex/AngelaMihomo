@@ -126,7 +126,13 @@ func TestInternalGateLogDedupe(t *testing.T) {
 			t.Fatalf("repeat warning %d inside window must be suppressed", i)
 		}
 	}
+	// Combined53: dns-purpose warnings dedupe over the longer
+	// DNS window; the old 5m mark must still be suppressed.
 	advanceGateClock(internalGateLogWindow + time.Second)
+	if internalGateShouldLog(m, "DIRECT", errTimeout) {
+		t.Fatal("dns warning inside the 30m window must stay suppressed")
+	}
+	advanceGateClock(internalGateDNSLogWindow)
 	if !internalGateShouldLog(m, "DIRECT", errTimeout) {
 		t.Fatal("warning after window must log again")
 	}
@@ -263,5 +269,33 @@ func TestInternalGateProbeSingleFlightAndBudget(t *testing.T) {
 	// Manual and user traffic are never budgeted.
 	if err := internalGateCheck(gateMetadata("dns", true), "DIRECT"); err != nil {
 		t.Fatalf("manual must bypass probe budget: %v", err)
+	}
+}
+
+// Combined53: caller-canceled dials (DNS batch race losers,
+// shutdown, TUN transition) never earn a warning line — 212
+// such purpose=dns lines in the 2026-12-30 log — and never
+// create a gate entry that could budget a healthy target.
+func TestInternalGateCanceledNeverLogs(t *testing.T) {
+	resetGate(t)
+	m := gateMetadata("dns", false)
+	for _, msg := range []string{
+		"dial tcp 192.0.2.53:443: operation was canceled",
+		"dial tcp: operation canceled",
+		"context canceled",
+	} {
+		if internalGateShouldLog(m, "DIRECT", errors.New(msg)) {
+			t.Fatalf("%q must never log", msg)
+		}
+	}
+	internalGateMu.Lock()
+	_, exists := internalGateEntries[internalGateKey(m)]
+	internalGateMu.Unlock()
+	if exists {
+		t.Fatal("canceled dial must not create a gate entry")
+	}
+	// A real failure after cancellations still logs first time.
+	if !internalGateShouldLog(m, "DIRECT", errTimeout) {
+		t.Fatal("first real failure must log")
 	}
 }

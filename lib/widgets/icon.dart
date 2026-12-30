@@ -7,6 +7,17 @@ import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import 'package:path/path.dart' as path;
 
+/// A cached icon file that vanished under its reader
+/// (clearCache racing a download/validate/render, storage
+/// audit pruning the cache dir) is a cache miss, not a load
+/// failure: the 2026-12-30 log carries PathNotFoundException
+/// ui-errors from icon_raw_cache/*.svg for exactly this race.
+/// Callers treat it as "download again", never warn, and never
+/// park the icon in the failure cooldown.
+bool isMissingIconCacheFile(Object error) =>
+    error is PathNotFoundException ||
+    (error is FileSystemException && error.osError?.errorCode == 2);
+
 class _IconFileManager {
   static final Dio _dio = Dio(
     BaseOptions(
@@ -131,7 +142,12 @@ class CommonTargetIcon extends StatefulWidget {
         // and the orphan is overwritten on download.
       }
     }
-    _IconFileManager._inFlightDownloads.clear();
+    // In-flight downloads are NOT forgotten: clearing the map
+    // orphaned the running future, so the reload below started
+    // a duplicate download racing the first one's rename —
+    // one of the two could delete/rename under the other's
+    // reader. Joining the same future is the dedupe the map
+    // exists for; the download recreates the cache dir itself.
     _CommonTargetIconState._moduleFileCache.clear();
     _CommonTargetIconState._moduleSvgCache.clear();
     _CommonTargetIconState._moduleFailureCache.clear();
@@ -215,10 +231,23 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
 
     final exactFile = _moduleFileCache[widget.src];
     if (exactFile != null) {
-      _cachedSrc = widget.src;
-      _cachedSize = cacheSize;
-      _file = exactFile;
-      return;
+      if (!exactFile.existsSync()) {
+        // Stale module-cache entry: the file was deleted under
+        // us (clearCache/storage pruning). Drop it and reload;
+        // handing the missing file to SvgPicture/Image is the
+        // PathNotFound ui-error from the 2026-12-30 log. The
+        // decoded-picture caches key by path, so they must go
+        // too or the re-downloaded file renders the old bytes.
+        _moduleFileCache.remove(widget.src);
+        _moduleSvgCache.remove(widget.src);
+        svg.cache.clear();
+        PaintingBinding.instance.imageCache.evict(FileImage(exactFile));
+      } else {
+        _cachedSrc = widget.src;
+        _cachedSize = cacheSize;
+        _file = exactFile;
+        return;
+      }
     }
     _init(cacheSize);
   }
@@ -286,7 +315,9 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
       }
       return true;
     } catch (e) {
-      commonPrint.warn('SVG validation failed: $e');
+      if (!isMissingIconCacheFile(e)) {
+        commonPrint.warn('SVG validation failed: $e');
+      }
       return false;
     }
   }
@@ -357,10 +388,34 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
     }
   }
 
-  Future<void> _processFile(File file, int cacheSize, String key) async {
+  Future<void> _processFile(
+    File file,
+    int cacheSize,
+    String key, {
+    bool retriedMissing = false,
+  }) async {
+    if (!await file.exists()) {
+      // The cache file was deleted between download and
+      // processing (clearCache/storage pruning). That is a
+      // cache miss: download once more instead of null-caching
+      // the icon until the next reset.
+      if (retriedMissing) return;
+      final again = await _IconFileManager.downloadFile(widget.src);
+      if (again != null && mounted && widget.src.isNotEmpty) {
+        await _processFile(again, cacheSize, key, retriedMissing: true);
+      }
+      return;
+    }
     if (widget.src.isSvg || await _sniffSvg(file)) {
       final isValid = await _validateSvg(file);
       if (!isValid) {
+        if (!await file.exists() && !retriedMissing) {
+          final again = await _IconFileManager.downloadFile(widget.src);
+          if (again != null && mounted && widget.src.isNotEmpty) {
+            await _processFile(again, cacheSize, key, retriedMissing: true);
+          }
+          return;
+        }
         await _IconFileManager.removeFile(widget.src);
         _moduleFileCache[key] = null;
         _moduleFailureCache.remove(key);
@@ -398,6 +453,30 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
         _cachedSize = cacheSize;
       });
     }
+  }
+
+  final Set<String> _missingReloadScheduled = {};
+
+  void _scheduleMissingReload(String key, int cacheSize) {
+    if (!_missingReloadScheduled.add(key)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _missingReloadScheduled.remove(key);
+      if (!mounted || widget.src != key) return;
+      // Decoded-picture caches key by path: without eviction
+      // the re-downloaded file at the same path renders the
+      // stale picture (or never re-reads the file at all).
+      svg.cache.clear();
+      final missing = _file;
+      if (missing != null) {
+        PaintingBinding.instance.imageCache.evict(FileImage(missing));
+      }
+      setState(() {
+        _file = null;
+        _cachedSrc = null;
+        _cachedSize = null;
+      });
+      _init(cacheSize);
+    });
   }
 
   Widget _defaultIcon() {
@@ -450,10 +529,18 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
           theme: _svgTheme(),
           placeholderBuilder: (_) => _defaultIcon(),
           errorBuilder: (_, error, _) {
-            commonPrint.warn('Failed to load SVG: $error');
-            _IconFileManager.removeFile(widget.src);
             _moduleFileCache.remove(key);
             _moduleSvgCache.remove(widget.src);
+            if (isMissingIconCacheFile(error)) {
+              // Cache file deleted under the renderer: a miss,
+              // not a failure. Reload once (post-frame, never
+              // setState during build) without warning or
+              // failure cooldown.
+              _scheduleMissingReload(key, cacheSize);
+              return _defaultIcon();
+            }
+            commonPrint.warn('Failed to load SVG: $error');
+            _IconFileManager.removeFile(widget.src);
             _moduleFailureCache[key] = DateTime.now();
             return _defaultIcon();
           },
@@ -465,8 +552,12 @@ class _CommonTargetIconState extends State<CommonTargetIcon> {
         fit: BoxFit.contain,
         cacheWidth: cacheSize,
         cacheHeight: cacheSize,
-        errorBuilder: (_, _, _) {
+        errorBuilder: (_, error, _) {
           _moduleFileCache.remove(key);
+          if (isMissingIconCacheFile(error)) {
+            _scheduleMissingReload(key, cacheSize);
+            return _defaultIcon();
+          }
           _moduleFailureCache[key] = DateTime.now();
           return _defaultIcon();
         },

@@ -57,6 +57,16 @@ const (
 	internalGateDNSMax       = 5 * time.Minute
 	internalGateFetchMax     = 2 * time.Minute
 	internalGateLogWindow    = 5 * time.Minute
+	// Combined53: DNS-purpose warnings get a longer log
+	// window. The 2026-12-30 log still carried 878 visible
+	// purpose=dns dial warnings in a day — not a storm (the
+	// gate held real attempts to probe cadence) but one line
+	// per dead endpoint per 5m window, forever, for endpoints
+	// that stay dead. The cooldown/probe cadence is unchanged
+	// (recovery detection is not slowed); only the visible
+	// line rate drops, with the suppressed count aggregating
+	// the real attempts over the longer window.
+	internalGateDNSLogWindow = 30 * time.Minute
 	// internalGateProbeInterval is the aggregate probe budget
 	// per purpose across distinct targets.
 	internalGateProbeInterval = 2 * time.Minute
@@ -276,6 +286,28 @@ func internalGateRecord(metadata *C.Metadata, proxyName string, err error) {
 // rejection never dialed: it is silent and uncounted. Other
 // error classes (canceled, TUN transitioning) are deduped
 // silently so churn cannot flood the log either.
+// isDialCanceledError reports caller-side cancellation: the
+// DNS batch race loser, a shutdown, a TUN transition. It says
+// nothing about the target (212 such purpose=dns warnings in
+// the 2026-12-30 log, every one a race we cancelled ourselves),
+// so it never earns a warning line and never arms the gate.
+func isDialCanceledError(err error) bool {
+	if err == nil {
+		return false
+	}
+	text := strings.ToLower(err.Error())
+	return strings.Contains(text, "operation was canceled") ||
+		strings.Contains(text, "operation canceled") ||
+		strings.Contains(text, "context canceled")
+}
+
+func internalGateLogWindowFor(metadata *C.Metadata) time.Duration {
+	if internalPurposeLabel(metadata) == "dns" {
+		return internalGateDNSLogWindow
+	}
+	return internalGateLogWindow
+}
+
 func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bool {
 	if !internalGateApplies(metadata, proxyName) {
 		return true
@@ -284,6 +316,9 @@ func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bo
 		return true
 	}
 	if errors.Is(err, ErrInternalDirectCooldown) {
+		return false
+	}
+	if isDialCanceledError(err) {
 		return false
 	}
 	internalGateMu.Lock()
@@ -295,7 +330,8 @@ func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bo
 		internalGateEntries[key] = entry
 	}
 	now := internalGateNow()
-	if !entry.lastLog.IsZero() && now.Sub(entry.lastLog) < internalGateLogWindow {
+	window := internalGateLogWindowFor(metadata)
+	if !entry.lastLog.IsZero() && now.Sub(entry.lastLog) < window {
 		if isDialFailureError(err) {
 			entry.suppressed++
 			switch dialFailureClass(err) {
@@ -313,7 +349,7 @@ func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bo
 		log.Warnln("[TCP] dial DIRECT (purpose=%s) %s --> %s suppressed %d repeated dial failure warnings (timeout %d, refused %d, other %d) in the last %s",
 			internalPurposeLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(),
 			entry.suppressed, entry.suppressedTimeout, entry.suppressedRefused,
-			entry.suppressedOther, internalGateLogWindow)
+			entry.suppressedOther, window)
 		entry.suppressed = 0
 		entry.suppressedTimeout = 0
 		entry.suppressedRefused = 0
