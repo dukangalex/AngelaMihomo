@@ -128,9 +128,25 @@ ThemeData _theme() => ThemeData(
   ],
 );
 
-Finder _switchFinder() => find.byWidgetPredicate(
-  (w) => w.runtimeType.toString() == '_BlockSwitch',
-);
+Finder _switchFinder() =>
+    find.byWidgetPredicate((w) => w.runtimeType.toString() == '_BlockSwitch');
+
+/// combined52: three switches stand in the launch
+/// card (VPN, system proxy, Tailscale); tree order
+/// differs per tier, so tap the top row by position.
+Future<void> _tapSwitch(WidgetTester tester, int index) async {
+  final finder = _switchFinder();
+  final rects = [
+    for (var i = 0; i < finder.evaluate().length; i++)
+      tester.getRect(finder.at(i)),
+  ]..sort((a, b) => a.top.compareTo(b.top));
+  final topRow = [
+    for (final r in rects)
+      if ((r.top - rects.first.top).abs() < 8) r,
+  ]..sort((a, b) => a.left.compareTo(b.left));
+  await tester.tapAt(topRow[index].center);
+  await tester.pump();
+}
 
 Future<void> _pumpPanel(
   WidgetTester tester,
@@ -172,15 +188,15 @@ Future<void> _contract(
   _Counts counts, {
   required String tunBodyLabel,
 }) async {
-  expect(_switchFinder(), findsNWidgets(2));
+  expect(_switchFinder(), findsNWidgets(3)); // + Tailscale row (combined52)
 
   // The switch's rendered centre is the ground
   // truth for its hit zone: a tap there toggles
   // and opens nothing.
-  await tester.tap(_switchFinder().first);
+  await _tapSwitch(tester, 0);
   expect(counts.tunToggle, 1, reason: 'VPN switch tap toggles');
   expect(counts.tunSheet, 0, reason: 'VPN switch tap opens no sheet');
-  await tester.tap(_switchFinder().last);
+  await _tapSwitch(tester, 1);
   expect(counts.sysToggle, 1, reason: 'system proxy switch tap toggles');
   expect(counts.sysSheet, 0, reason: 'system proxy switch opens no sheet');
 
@@ -206,7 +222,11 @@ Future<void> _contract(
     2,
     reason: 'system proxy long-press lands as the body tap',
   );
-  expect(counts.sysToggle, 1, reason: 'system proxy long-press toggles nothing');
+  expect(
+    counts.sysToggle,
+    1,
+    reason: 'system proxy long-press toggles nothing',
+  );
   expect(tester.takeException(), isNull);
 }
 

@@ -7,7 +7,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/views/fcm_status.dart';
-import 'package:angelamihomo/views/profiles/autonomous_routing_page.dart';
+import 'package:angelamihomo/views/profiles/override_profile.dart';
 import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -251,15 +251,10 @@ List<_ToolItem> _buildTools() {
           globalState.showNotifier(appLocalizations.nullProfileDesc);
           return;
         }
-        // combined51: override rules live inside
-        // autonomous routing now; no bypass entry.
-        push(
-          context,
-          CommonScaffold(
-            title: appLocalizations.autonomousRouting,
-            body: AutonomousRoutingPage(profileId: profileId),
-          ),
-        );
+        // combined52: custom rules go through the existing
+        // override-rules entry; there is no separate
+        // routing page any more.
+        push(context, OverrideProfileView(profileId: profileId));
       },
     ),
     _ToolItem(

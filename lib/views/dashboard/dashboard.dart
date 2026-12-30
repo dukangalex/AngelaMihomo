@@ -11,9 +11,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:angelamihomo/views/config/tailscale.dart';
-import 'package:angelamihomo/views/config/tailscale_common.dart';
-
 import 'widgets/widgets.dart';
 
 class DashboardView extends ConsumerStatefulWidget {
@@ -96,22 +93,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   List<Widget> _buildActions(bool watermark) {
     return [
-      // Tailscale header switch (user rulings 2026-12-16/17):
-      // same per-profile state as the settings page; the
-      // switch toggles, tapping the icon/phase word goes
-      // straight to the Tailscale page itself — not through
-      // the settings hierarchy — and back returns home. The
-      // page needs its own scaffold here: TailscaleListView
-      // is a bare body (the settings entry wraps it via
-      // NextDelegate), and pushing it unwrapped left it
-      // floating transparent over the home page with no
-      // title or back button (double-page ghosting).
-      TailscaleHomeSwitch(
-        onOpen: () => BaseNavigator.push(
-          context,
-          const CommonScaffold(title: 'Tailscale', body: TailscaleListView()),
-        ),
-      ),
+      // combined52: the top bar keeps only the title
+      // and the nine-grid — Tailscale moved into the
+      // launch card with VPN / system proxy.
       // T521 (user ruling 2026-12-04 06:01): the
       // edit mode is retired — under the fixed home
       // layout there is nothing left for it to edit.
@@ -707,8 +691,10 @@ class DashboardTitlePlate extends StatelessWidget {
 
   /// Slot width below which the PRE badge hides: the
   /// title alone needs this much to stay readable
-  /// beside the Tailscale switch and the menu button.
-  static const double preBadgeMinSlotWidth = 170;
+  /// beside the nine-grid (combined52: Tailscale
+  /// moved into the launch card, so the eyebrow has
+  /// room for the badge again).
+  static const double preBadgeMinSlotWidth = 120;
 
   @override
   Widget build(BuildContext context) {

@@ -297,9 +297,26 @@ Future<void> _contract(WidgetTester tester, _Counts c) async {
   final switches = find.byWidgetPredicate(
     (w) => w.runtimeType.toString() == '_BlockSwitch',
   );
-  expect(switches, findsNWidgets(2));
-  await click(switches.first);
-  await click(switches.last);
+  // combined52: three switches in the launch card —
+  // VPN, system proxy, and the Tailscale row's static
+  // fixture form (production renders the live switch).
+  expect(switches, findsNWidgets(3));
+  // Tree order differs per tier; the VPN/system-proxy
+  // pair is the top row, Tailscale below it.
+  final allRects = [
+    for (var i = 0; i < 3; i++) tester.getRect(switches.at(i)),
+  ]..sort((a, b) => a.top.compareTo(b.top));
+  // Same-row switches' tops differ by a few px
+  // (different switch heights); cluster by row, then
+  // order the top row left to right.
+  final switchRects = [
+    for (final r in allRects)
+      if ((r.top - allRects.first.top).abs() < 8) r,
+  ]..sort((a, b) => a.left.compareTo(b.left));
+  await tester.tapAt(switchRects[0].center, kind: PointerDeviceKind.mouse);
+  await tester.pump();
+  await tester.tapAt(switchRects[1].center, kind: PointerDeviceKind.mouse);
+  await tester.pump();
   await click(
     find.byWidgetPredicate(
       (w) => w.runtimeType.toString() == 'PowerButtonWell',

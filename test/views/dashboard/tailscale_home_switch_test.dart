@@ -1,4 +1,5 @@
-// Homepage header Tailscale switch (2026-12-16 user
+// Launch-card Tailscale row (combined52; header switch
+// 2026-12-16 user
 // ruling): the switch reads the same per-profile
 // enabled state as the settings page and says the
 // phase in words next to the dot — 未开启 while off,
@@ -56,7 +57,10 @@ Future<void> _pumpSwitch(
         home: Scaffold(
           body: Align(
             alignment: Alignment.topRight,
-            child: TailscaleHomeSwitch(onOpen: onOpen ?? () {}),
+            child: SizedBox(
+              width: 360,
+              child: TailscaleHomeSwitch(onOpen: onOpen ?? () {}, unit: 0.92),
+            ),
           ),
         ),
       ),

@@ -6,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-// 2026-12-20: the header Tailscale switch carried only the
-// phase word, so with the home page scrolled it was mistaken
-// for the core start switch. The name now sits above the
-// phase word; both must render in full, without overflow,
-// at phone and desktop widths.
+// combined52: Tailscale lives in the launch card as a
+// full-width row (mark + name + phase + switch); the top
+// bar keeps only title and nine-grid. Name and phase must
+// render in full, without overflow, at phone and desktop
+// widths.
 class _FakeAppSetting extends AppSetting {
   @override
   AppSettingProps build() => const AppSettingProps();
@@ -41,9 +41,9 @@ void main() {
       ],
       supportedLocales: AppLocalizations.delegate.supportedLocales,
       home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Angela Mihomo'),
-          actions: [TailscaleHomeSwitch(onOpen: () {})],
+        body: Padding(
+          padding: const EdgeInsets.all(18),
+          child: TailscaleHomeSwitch(onOpen: () {}, unit: 0.92),
         ),
       ),
     ),
@@ -64,9 +64,8 @@ void main() {
         final l10n = await AppLocalizations.load(locale);
         expect(find.text(l10n.tailscale), findsOneWidget);
         expect(find.text(l10n.tailscaleStatusOff), findsOneWidget);
-        // Off reads white (user ruling 2026-12-17).
-        final label = tester.widget<Text>(find.text(l10n.tailscale));
-        expect(label.style?.color, const Color(0xFFFFFFFF));
+        // The mark rides with the name （带标）.
+        expect(find.byType(TailscaleMarkIcon), findsOneWidget);
         expect(find.byType(Switch), findsOneWidget);
       });
     }

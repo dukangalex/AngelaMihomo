@@ -510,79 +510,28 @@ EffectiveRouting resolveAutonomousRouting({
           if (globalRulesActive) ...global.enabledRules,
         ]
       : const <AutonomousRule>[];
-  List<DiversionGroup> activeGroups(AutonomousRouting layer, bool active) =>
-      active ? sortedEnabledDiversionGroups(layer.diversionGroups) : const [];
-  List<OverridePackage> activePackages(
-    AutonomousRouting layer,
-    bool active,
-    OverridePackageScope scope,
-  ) {
-    if (!active) return const [];
-    final packages = [
-      for (final package in layer.overridePackages)
-        if (package.scope == scope) package,
-    ];
-    packages.sort((a, b) {
-      final byOrder = a.order.compareTo(b.order);
-      if (byOrder != 0) return byOrder;
-      final byName = a.name.compareTo(b.name);
-      return byName != 0 ? byName : a.id.compareTo(b.id);
-    });
-    return packages;
-  }
-
-  final effectiveGroups = effectiveMode == AutonomousRoutingMode.custom
-      ? [
-          ...activeGroups(profile, profileRulesActive),
-          ...activeGroups(global, globalRulesActive),
-        ]
-      : const <DiversionGroup>[];
-  final effectivePackages = effectiveMode == AutonomousRoutingMode.custom
-      ? [
-          ...activePackages(
-            profile,
-            profileRulesActive,
-            OverridePackageScope.profile,
-          ),
-          ...activePackages(
-            global,
-            globalRulesActive,
-            OverridePackageScope.global,
-          ),
-        ]
-      : const <OverridePackage>[];
-  final replaceActive = effectivePackages.any(
-    (p) => p.canCompile && p.mergePosition == OverrideMergePosition.replace,
-  );
-  final disabledFingerprints = <String>{
-    for (final entry in profile.disabledSubscriptionRules) entry.fingerprint,
-    for (final entry in global.disabledSubscriptionRules) entry.fingerprint,
-  }.toList()..sort();
+  // combined52 migration (regression to the simple model):
+  // the stored combined51 objects — diversion groups,
+  // override packages, SSID scenes, per-app inbound lists,
+  // subscription-rule switches and the leak reminder — are
+  // read tolerantly by safeFromJson and then safely ignored
+  // here. They never execute, and because no surface can
+  // edit them any more, leaving them live would strand the
+  // user with invisible state. What survives the cut is
+  // exactly what the card switch and the rules entry own:
+  // the managed state (mode/baseMode above, mapped onto
+  // the switch) and the user's own custom rules, which
+  // keep compiling through the existing user-rules layer
+  // in their stored order. Dormant rules under an
+  // original/managed choice stay dormant, as before.
   return EffectiveRouting(
     mode: effectiveMode,
     baseMode: effectiveBase,
     rules: rules,
-    leakReminder: profile.leakReminder || global.leakReminder,
+    leakReminder: false,
     fromGlobal: fromGlobal,
     profileMode: profile.mode,
     legacyManaged: legacyManaged && !profileExplicit,
-    subscriptionRulesEnabled:
-        profile.enableSubscriptionRules &&
-        !global.disableSubscriptionRules &&
-        !replaceActive,
-    disabledSubscriptionRuleFingerprints: disabledFingerprints,
-    sceneRules: [
-      for (final scene in profile.sceneRules)
-        if (scene.enabled) scene,
-      for (final scene in global.sceneRules)
-        if (scene.enabled) scene,
-    ],
-    inboundPackages:
-        profile.inboundPackages.mode == InboundPackageMode.followAccessControl
-        ? global.inboundPackages
-        : profile.inboundPackages,
-    diversionGroups: effectiveGroups,
-    overridePackages: effectivePackages,
   );
 }
 

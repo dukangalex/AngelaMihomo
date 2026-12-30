@@ -15,6 +15,22 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Managed direct-retarget strengthening (2026-12-29, combined52)
+
+Bridge layer only (`core/patch.go`, outside the vendored tree —
+recorded here per dispatch instruction; nothing to re-apply on
+core re-sync): the direct-exception classifier now also exempts
+the fake-ip pool range 198.18.0.0/15, provably-.cn DOMAIN-REGEX
+patterns, and inline rule providers whose payload is provably
+all China/private/intranet content (third-party sets recognised
+by verifiable content, never by name). Managed script
+(`assets/scripts/managed.js`) drops the WeChat inline rules —
+seeded geosite cn covers the domains (geolocation-cn does not),
+cn_ip covers the server ranges — and adds `RULE-SET,cn,直连`
+plus a cn branch in the process pack. Audit:
+`direct-retarget-audit-20261229.md`; tests:
+`core/managed52_retarget_test.go`.
+
 ### cache.db startup compaction (2026-12-26, combined35)
 
 `component/profile/cachefile/cache.go`: before opening the

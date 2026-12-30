@@ -1054,7 +1054,7 @@ class AppController {
           '(unknown target or rule set), running as PASS',
     );
     globalState.showNotifier(
-      appLocalizations.autonomousRulesNotApplied(dropped.length),
+      appLocalizations.userRulesNotApplied(dropped.length),
     );
   }
 
