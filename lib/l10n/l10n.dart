@@ -21023,6 +21023,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Managed mode sets overall routing; override rules are added on top of the original rules. Both can be on at once, neither replaces the other.`
+  String get managedOverrideRelation {
+    return Intl.message(
+      'Managed mode sets overall routing; override rules are added on top of the original rules. Both can be on at once, neither replaces the other.',
+      name: 'managedOverrideRelation',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `About & Advanced`
   String get toolsSectionAboutAdvanced {
     return Intl.message(

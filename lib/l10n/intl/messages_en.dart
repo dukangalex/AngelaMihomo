@@ -2579,6 +2579,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "managedOptions": MessageLookupByLibrary.simpleMessage("Default options"),
     "managedOptionsDesc": m55,
+    "managedOverrideRelation": MessageLookupByLibrary.simpleMessage(
+      "Managed mode sets overall routing; override rules are added on top of the original rules. Both can be on at once, neither replaces the other.",
+    ),
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "Restore the built-in script and regenerate all merged subscriptions?",
     ),

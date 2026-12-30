@@ -1991,6 +1991,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "managedNodeTip": MessageLookupByLibrary.simpleMessage("地區群組不存在時按一般節點使用"),
     "managedOptions": MessageLookupByLibrary.simpleMessage("預設選項"),
     "managedOptionsDesc": m55,
+    "managedOverrideRelation": MessageLookupByLibrary.simpleMessage(
+      "託管管整體分流，覆寫規則附加在原始規則上，兩者可同時開，互不替代",
+    ),
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "恢復內建版本，並重新生成所有合併訂閱",
     ),

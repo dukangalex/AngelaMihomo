@@ -143,7 +143,9 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
                   SliverToBoxAdapter(child: SizedBox(height: 8)),
                   SliverPadding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverToBoxAdapter(child: OverrideSwitch()),
+                    sliver: SliverToBoxAdapter(
+                      child: OverrideSwitch(profileId: widget.profileId),
+                    ),
                   ),
                   SliverToBoxAdapter(
                     child: Padding(
@@ -261,8 +263,21 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
   }
 }
 
+/// Top homogeneous group (combined53): the managed switch
+/// and the override switch are the same kind of item — both
+/// decide how this profile's routing is rewritten — so they
+/// sit in one card, managed first. The managed switch is
+/// the very same state as the profile card's: one write via
+/// [profileWithManagedSwitch], applied at once, so the two
+/// surfaces can never disagree. The override switch keeps
+/// its staged save with the rules below. Managed sets the
+/// overall routing; override rules are added on top of the
+/// original rules — both can be on, neither replaces the
+/// other, and the relation line under the rows says so.
 class OverrideSwitch extends ConsumerWidget {
-  const OverrideSwitch({super.key});
+  final String profileId;
+
+  const OverrideSwitch({super.key, required this.profileId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -271,7 +286,13 @@ class OverrideSwitch extends ConsumerWidget {
         (state) => state.overrideData?.enable,
       ),
     );
-    void toggle(bool value) {
+    final profile = ref.watch(
+      profilesProvider.select((state) => state.getProfile(profileId)),
+    );
+    final managed = profile
+        ?.effectiveRouting(globalState.config.autonomousRouting)
+        .isManaged;
+    void toggleOverride(bool value) {
       ref.read(profileOverrideStateProvider.notifier).updateState((state) {
         final data = state.overrideData;
         if (data == null) return state;
@@ -279,20 +300,68 @@ class OverrideSwitch extends ConsumerWidget {
       });
     }
 
-    // T647 M4/C3: card body tap toggles like the switch; until
-    // data is ready both are honestly disabled, not fake-live.
+    void toggleManaged(bool value) {
+      final current = profile;
+      if (current == null) return;
+      AppHaptics.toggle();
+      globalState.appController.setProfileAndAutoApply(
+        profileWithManagedSwitch(
+          current,
+          globalState.config.autonomousRouting,
+          managed: value,
+        ),
+      );
+    }
+
+    // A bundle's managed routing is baked into its file, so
+    // its switch is shown on and disabled, as on the card.
+    final managedLocked = profile?.bundle != null;
     return CommonCard(
-      onPressed: enable == null ? null : () => toggle(!enable),
       type: CommonCardType.filled,
       radius: 18,
-      child: ListItem.switchItem(
-        padding: const EdgeInsets.only(left: 16, right: 16),
-        title: Text(appLocalizations.enableOverride),
-        subtitle: Text(appLocalizations.enableOverrideDesc),
-        delegate: SwitchDelegate(
-          value: enable ?? false,
-          onChanged: enable == null ? null : toggle,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListItem.switchItem(
+            padding: const EdgeInsets.only(left: 16, right: 16),
+            title: Text(appLocalizations.managedMode),
+            subtitle: Text(
+              managed == true
+                  ? appLocalizations.managedModeOnDesc
+                  : appLocalizations.managedModeOffDesc,
+            ),
+            delegate: SwitchDelegate(
+              value: managed ?? false,
+              onChanged: managed == null || managedLocked
+                  ? null
+                  : toggleManaged,
+            ),
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          // T647 M4/C3: until data is ready the override
+          // switch is honestly disabled, not fake-live.
+          ListItem.switchItem(
+            padding: const EdgeInsets.only(left: 16, right: 16),
+            title: Text(appLocalizations.enableOverride),
+            subtitle: Text(appLocalizations.enableOverrideDesc),
+            delegate: SwitchDelegate(
+              value: enable ?? false,
+              onChanged: enable == null ? null : toggleOverride,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                appLocalizations.managedOverrideRelation,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

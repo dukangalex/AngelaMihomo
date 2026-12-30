@@ -2696,6 +2696,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Параметры по умолчанию",
     ),
     "managedOptionsDesc": m55,
+    "managedOverrideRelation": MessageLookupByLibrary.simpleMessage(
+      "Управляемый режим задаёт общую маршрутизацию, правила переопределения добавляются к исходным. Оба можно включить одновременно, они не заменяют друг друга.",
+    ),
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "Вернуть встроенный скрипт и пересоздать все объединённые подписки?",
     ),

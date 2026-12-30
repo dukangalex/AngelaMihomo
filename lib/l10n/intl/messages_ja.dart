@@ -2204,6 +2204,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "managedOptions": MessageLookupByLibrary.simpleMessage("デフォルトのオプション"),
     "managedOptionsDesc": m55,
+    "managedOverrideRelation": MessageLookupByLibrary.simpleMessage(
+      "マネージドは全体の振り分け、覆写ルールは元のルールへの追加です。両方同時にオンにでき、互いに置き換わりません",
+    ),
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "内蔵のスクリプトに戻し、すべての統合サブスクリプションを再生成しますか？",
     ),

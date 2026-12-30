@@ -2441,6 +2441,7 @@
   },
   "managedModeOffDesc": "オフ：購読そのまま",
   "managedModeOnDesc": "オン：中国は直接、その他はプロキシ",
+  "managedOverrideRelation": "マネージドは全体の振り分け、覆写ルールは元のルールへの追加です。両方同時にオンにでき、互いに置き換わりません",
   "toolsSectionAboutAdvanced": "情報と詳細",
   "configSectionCore": "一般とネットワーク",
   "configSectionResolve": "解決とスニッフィング",

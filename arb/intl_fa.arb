@@ -2441,6 +2441,7 @@
   },
   "managedModeOffDesc": "خاموش: اشتراک همان‌طور که هست",
   "managedModeOnDesc": "روشن: چین مستقیم، بقیه از پروکسی",
+  "managedOverrideRelation": "حالت مدیریت‌شده مسیریابی کلی را تعیین می‌کند؛ قواعد بازنویسی به قواعد اصلی افزوده می‌شوند. هر دو را می‌توان هم‌زمان روشن کرد و جای یکدیگر را نمی‌گیرند.",
   "toolsSectionAboutAdvanced": "درباره و پیشرفته",
   "configSectionCore": "عمومی و شبکه",
   "configSectionResolve": "تفکیک و اسنیف",

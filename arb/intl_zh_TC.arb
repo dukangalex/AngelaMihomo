@@ -2441,6 +2441,7 @@
   },
   "managedModeOffDesc": "關：按訂閱原樣",
   "managedModeOnDesc": "開：中國直連 · 國外代理",
+  "managedOverrideRelation": "託管管整體分流，覆寫規則附加在原始規則上，兩者可同時開，互不替代",
   "toolsSectionAboutAdvanced": "關於與進階",
   "configSectionCore": "常規與網路",
   "configSectionResolve": "解析與嗅探",

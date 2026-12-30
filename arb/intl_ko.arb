@@ -2441,6 +2441,7 @@
   },
   "managedModeOffDesc": "끔: 구독 원본 그대로",
   "managedModeOnDesc": "켬: 중국은 직접, 그 외는 프록시",
+  "managedOverrideRelation": "관리 모드는 전체 분류를 정하고, 덮어쓰기 규칙은 원본 규칙에 추가됩니다. 둘 다 동시에 켤 수 있으며 서로 대체하지 않습니다",
   "toolsSectionAboutAdvanced": "정보 및 고급",
   "configSectionCore": "일반 및 네트워크",
   "configSectionResolve": "해석 및 스니핑",

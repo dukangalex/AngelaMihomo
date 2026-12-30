@@ -2204,6 +2204,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "managedOptions": MessageLookupByLibrary.simpleMessage("기본 옵션"),
     "managedOptionsDesc": m55,
+    "managedOverrideRelation": MessageLookupByLibrary.simpleMessage(
+      "관리 모드는 전체 분류를 정하고, 덮어쓰기 규칙은 원본 규칙에 추가됩니다. 둘 다 동시에 켤 수 있으며 서로 대체하지 않습니다",
+    ),
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "내장 스크립트로 복원하고 모든 병합 구독을 다시 생성할까요?",
     ),

@@ -2584,6 +2584,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "managedOptions": MessageLookupByLibrary.simpleMessage("گزینه‌های پیش‌فرض"),
     "managedOptionsDesc": m55,
+    "managedOverrideRelation": MessageLookupByLibrary.simpleMessage(
+      "حالت مدیریت‌شده مسیریابی کلی را تعیین می‌کند؛ قواعد بازنویسی به قواعد اصلی افزوده می‌شوند. هر دو را می‌توان هم‌زمان روشن کرد و جای یکدیگر را نمی‌گیرند.",
+    ),
     "managedRestoreTip": MessageLookupByLibrary.simpleMessage(
       "اسکریپت داخلی بازگردانی و همه اشتراک‌های ادغام‌شده دوباره ساخته شوند؟",
     ),

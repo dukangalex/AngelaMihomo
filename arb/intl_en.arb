@@ -2441,6 +2441,7 @@
   },
   "managedModeOffDesc": "Off: subscription as authored",
   "managedModeOnDesc": "On: China direct, elsewhere proxy",
+  "managedOverrideRelation": "Managed mode sets overall routing; override rules are added on top of the original rules. Both can be on at once, neither replaces the other.",
   "toolsSectionAboutAdvanced": "About & Advanced",
   "configSectionCore": "General & Network",
   "configSectionResolve": "Resolution & Sniffing",
