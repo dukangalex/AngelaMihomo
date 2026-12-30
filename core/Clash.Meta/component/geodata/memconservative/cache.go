@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/geodata/router"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
@@ -49,7 +50,7 @@ func (g GeoIPCache) Unmarshal(filename, code string) (*router.GeoIP, error) {
 		return &geoip, nil
 
 	case errCodeNotFound:
-		return nil, fmt.Errorf("country code %s%s%s", code, " not found in ", filename)
+		return nil, fmt.Errorf("%w: country code %s in %s", geodata.ErrGeoEntryNotFound, code, filename)
 
 	case errFailedToReadBytes, errFailedToReadExpectedLenBytes,
 		errInvalidGeodataFile, errInvalidGeodataVarintLength:
@@ -73,7 +74,7 @@ func (g GeoIPCache) Unmarshal(filename, code string) (*router.GeoIP, error) {
 		return nil, err
 	}
 
-	return nil, fmt.Errorf("country code %s%s%s", code, " not found in ", filename)
+	return nil, fmt.Errorf("%w: country code %s in %s", geodata.ErrGeoEntryNotFound, code, filename)
 }
 
 type GeoSiteCache map[string]*router.GeoSite
@@ -114,7 +115,7 @@ func (g GeoSiteCache) Unmarshal(filename, code string) (*router.GeoSite, error) 
 		return &geosite, nil
 
 	case errCodeNotFound:
-		return nil, fmt.Errorf("list %s%s%s", code, " not found in ", filename)
+		return nil, fmt.Errorf("%w: list %s in %s", geodata.ErrGeoEntryNotFound, code, filename)
 
 	case errFailedToReadBytes, errFailedToReadExpectedLenBytes,
 		errInvalidGeodataFile, errInvalidGeodataVarintLength:
@@ -138,5 +139,5 @@ func (g GeoSiteCache) Unmarshal(filename, code string) (*router.GeoSite, error) 
 		return nil, err
 	}
 
-	return nil, fmt.Errorf("list %s%s%s", code, " not found in ", filename)
+	return nil, fmt.Errorf("%w: list %s in %s", geodata.ErrGeoEntryNotFound, code, filename)
 }

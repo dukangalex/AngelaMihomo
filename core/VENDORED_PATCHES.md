@@ -308,6 +308,36 @@ GeoIP.dat, and self-heal deleted every fresh GeoIP.dat download as
 - Tests: `component/geodata/geoip_selfheal_test.go`,
   `component/mmdb/mmdb_verify_test.go`.
 
+### GeoIP residual loop paths (combined53, 2026-12-30)
+
+The 2026-12-29 device log (invalid -> download -> still invalid,
+four rounds) predates the name-collision fix above; auditing the
+remaining paths that could replay it on current main found four:
+
+- `constant/path.go` — `MMDB()` returned the first EqualFold match
+  in ReadDir order, so a legacy `Country.mmdb` shadowed the seeded
+  `geoip.metadb`; the MMDB fallback verified the stale file, failed,
+  and never triggered. Resolution is now by explicit preference
+  (exact canonical name first, then case variants); canonical
+  `GeoIP.dat` wins over lowercase residue, a sole lowercase copy is
+  still found. `ASNName`/`BundleMRSName` are constants too.
+- `component/geodata/utils.go` + loaders — a structurally valid
+  GeoIP.dat/GeoSite.dat without the CN list was judged "invalid",
+  downloaded over, and deleted as still invalid. Loaders now wrap
+  `ErrGeoEntryNotFound`; Init accepts the file (GeoIP falls back to
+  MMDB for the session when a metadb is available so GEOIP,CN hits).
+- `component/geodata/init.go` — downloads are content-verified on
+  the temp file before rename (`downloadToPathVerified`), so a
+  garbage payload from a custom source never replaces the file on
+  disk; the MMDB fallback chain also downloads a metadb when the
+  on-disk copy is corrupt instead of giving up.
+- App side (`lib/common/storage_audit.dart`) — the startup prune
+  deleted `geoip.dat` in any case, including the canonical
+  `GeoIP.dat`, at every start; it now sweeps only the lowercase
+  duplicate and promotes a sole lowercase copy to the canonical name.
+- Tests: `component/geodata/geoip_c53_test.go`,
+  `constant/path_geo_test.go`, `test/common/storage_audit_test.dart`.
+
 ### T647 — geo cold-start bootstrap recovery (2026-12-10)
 
 Audit slice1 M7: with T614 tunnel-required downloads, a

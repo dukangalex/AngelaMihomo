@@ -2,6 +2,7 @@ package geodata
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -82,7 +83,19 @@ var downloadTunnelRequired = true
 // 128 MiB fixture.
 var maxGeoDownloadBytes int64 = 128 << 20
 
-func downloadToPath(url string, path string) (err error) {
+func downloadToPath(url string, path string) error {
+	return downloadToPathVerified(url, path, nil)
+}
+
+// downloadToPathVerified is downloadToPath plus a content check
+// on the temp file before it is renamed into place
+// (combined53): a garbage payload from a custom geo source
+// (e.g. an MMDB served at the GeoIP.dat URL) must never replace
+// the file already on disk. Previously the payload landed
+// first and was verified after, so a good file misjudged as
+// invalid was destroyed by the replacement download and then
+// deleted as "still invalid", looping on every sync.
+func downloadToPathVerified(url string, path string, verify func(tmpPath string) error) (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*90)
 	defer cancel()
 	var options []mihomoHttp.Option
@@ -168,7 +181,29 @@ func downloadToPath(url string, path string) (err error) {
 	if err = tmpFile.Close(); err != nil {
 		return err
 	}
+	if verify != nil {
+		if err := verify(tmpPath); err != nil {
+			return fmt.Errorf("downloaded payload for %s is invalid, existing file kept: %w", filepath.Base(path), err)
+		}
+	}
 	return os.Rename(tmpPath, path)
+}
+
+// verifyGeoDatTmp structurally validates a downloaded
+// GeoIP.dat/GeoSite.dat temp file (stream walk; the CN entry
+// check runs against the installed file in Verify).
+func verifyGeoDatTmp(site bool) func(string) error {
+	return func(tmpPath string) error {
+		return verifyGeoDataStream(tmpPath, site)
+	}
+}
+
+// verifyMMDBTmp validates a downloaded metadb/ASN temp file.
+func verifyMMDBTmp(tmpPath string) error {
+	if !mmdb.Verify(tmpPath) {
+		return fmt.Errorf("not a valid MMDB database")
+	}
+	return nil
 }
 
 // downloadGeoBootstrap is the cold-start recovery path for a
@@ -184,8 +219,8 @@ func downloadToPath(url string, path string) (err error) {
 // file is removed and the error says so explicitly instead of
 // surfacing a bare tunnel-required refusal. Direct download
 // is never used as the bootstrap fallback.
-func downloadGeoBootstrap(url, path, name string) error {
-	if err := downloadToPath(url, path); err != nil {
+func downloadGeoBootstrapVerified(url, path, name string, verify func(string) error) error {
+	if err := downloadToPathVerified(url, path, verify); err != nil {
 		_ = os.Remove(path)
 		return fmt.Errorf("can't download %s (tunnel-required, no direct fallback); invalid copy removed so the bundled seed is restored on next app start: %w", name, err)
 	}
@@ -198,7 +233,7 @@ func InitGeoSite() error {
 	defer initGeoSiteMutex.Unlock()
 	if _, err := os.Stat(C.Path.GeoSite()); os.IsNotExist(err) {
 		log.Infoln("Can't find GeoSite.dat, start download")
-		if err := downloadToPath(GeoSiteUrl(), C.Path.GeoSite()); err != nil {
+		if err := downloadToPathVerified(GeoSiteUrl(), C.Path.GeoSite(), verifyGeoDatTmp(true)); err != nil {
 			return fmt.Errorf("can't download GeoSite.dat: %s", err.Error())
 		}
 		log.Infoln("Download GeoSite.dat finish")
@@ -206,16 +241,27 @@ func InitGeoSite() error {
 	}
 	if !initGeoSite {
 		if err := Verify(C.GeositeName); err != nil {
+			if errors.Is(err, ErrGeoEntryNotFound) {
+				// Structurally valid file without a CN list:
+				// not corruption. Downloading the same file
+				// again and deleting it as still invalid was
+				// the combined53 loop; accept the file and let
+				// rules for lists it does carry work.
+				log.Warnln("GeoSite.dat has no CN list (%s); keeping the valid file", err)
+				initGeoSite = true
+				return nil
+			}
 			log.Warnln("GeoSite.dat invalid, download replacement: %s", err)
-			if err := downloadGeoBootstrap(GeoSiteUrl(), C.Path.GeoSite(), "GeoSite.dat"); err != nil {
+			if err := downloadGeoBootstrapVerified(GeoSiteUrl(), C.Path.GeoSite(), "GeoSite.dat", verifyGeoDatTmp(true)); err != nil {
 				return err
 			}
+			ClearGeoSiteCache()
 			// T612: re-verify the fresh copy before trusting it. A
 			// download cut short without a Content-Length to check
 			// against (e.g. a cleanly closed chunked stream) is only
 			// detectable here; without the second check it would be
 			// used as-is until the next process start.
-			if err := Verify(C.GeositeName); err != nil {
+			if err := Verify(C.GeositeName); err != nil && !errors.Is(err, ErrGeoEntryNotFound) {
 				_ = os.Remove(C.Path.GeoSite())
 				return fmt.Errorf("downloaded GeoSite.dat still invalid: %s", err.Error())
 			}
@@ -234,17 +280,37 @@ func InitGeoIP() error {
 		if err == nil {
 			return nil
 		}
-		// GeoIP.dat could not be obtained valid (missing/corrupt and
-		// the tunnel-required download failed or delivered garbage).
-		// If a valid metadb is already on disk, fall back to MMDB
-		// mode for this session instead of failing setup on every
-		// sync; the next config apply restores geodata mode from
-		// config and retries. No direct download is attempted.
+		// GeoIP.dat could not be obtained usable (missing/corrupt
+		// and the tunnel-required download failed or delivered
+		// garbage, or a valid file without the CN list the rules
+		// need). Fall back to MMDB mode for this session instead
+		// of failing setup on every sync; the next config apply
+		// restores geodata mode from config and retries. The
+		// fallback chain (combined53): a valid metadb already on
+		// disk, else download one through the same
+		// tunnel-required channel — a corrupt metadb used to
+		// block the fallback entirely even when the MMDB source
+		// was reachable. No direct download is attempted.
 		if mmdb.Verify(C.Path.MMDB()) {
 			log.Warnln("GeoIP.dat unavailable (%s); falling back to MMDB mode for this session", err)
 			SetGeodataMode(false)
 			initGeoIP = 2
 			return nil
+		}
+		if errors.Is(err, ErrGeoEntryNotFound) {
+			// Valid GeoIP.dat, just no CN list, and no metadb to
+			// fall back to: keep geodata mode (other countries
+			// still hit) rather than failing setup.
+			log.Warnln("GeoIP.dat has no CN list and no valid metadb to fall back to; keeping geodata mode")
+			initGeoIP = 1
+			return nil
+		}
+		if mmdbErr := initGeoIPMMDB(); mmdbErr == nil {
+			log.Warnln("GeoIP.dat unavailable (%s); downloaded metadb, falling back to MMDB mode for this session", err)
+			SetGeodataMode(false)
+			return nil
+		} else {
+			log.Warnln("MMDB fallback download failed: %s", mmdbErr)
 		}
 		return err
 	}
@@ -252,11 +318,15 @@ func InitGeoIP() error {
 }
 
 // initGeoIPGeodata ensures a valid GeoIP.dat: missing or invalid
-// copies are downloaded and the fresh copy re-verified (T612).
+// copies are downloaded (payload verified before it lands) and
+// the fresh copy re-verified (T612). A structurally valid file
+// without the CN list returns ErrGeoEntryNotFound unwrapped
+// from the download path — it is not corruption and must not
+// be downloaded over or deleted (combined53).
 func initGeoIPGeodata() error {
 	if _, err := os.Stat(C.Path.GeoIP()); os.IsNotExist(err) {
 		log.Infoln("Can't find GeoIP.dat, start download")
-		if err := downloadToPath(GeoIpUrl(), C.Path.GeoIP()); err != nil {
+		if err := downloadToPathVerified(GeoIpUrl(), C.Path.GeoIP(), verifyGeoDatTmp(false)); err != nil {
 			return fmt.Errorf("can't download GeoIP.dat: %s", err.Error())
 		}
 		log.Infoln("Download GeoIP.dat finish")
@@ -264,11 +334,18 @@ func initGeoIPGeodata() error {
 	}
 	if initGeoIP != 1 {
 		if err := Verify(C.GeoipName); err != nil {
-			log.Warnln("GeoIP.dat invalid, download replacement: %s", err)
-			if err := downloadGeoBootstrap(GeoIpUrl(), C.Path.GeoIP(), "GeoIP.dat"); err != nil {
+			if errors.Is(err, ErrGeoEntryNotFound) {
 				return err
 			}
+			log.Warnln("GeoIP.dat invalid, download replacement: %s", err)
+			if err := downloadGeoBootstrapVerified(GeoIpUrl(), C.Path.GeoIP(), "GeoIP.dat", verifyGeoDatTmp(false)); err != nil {
+				return err
+			}
+			ClearGeoIPCache()
 			if err := Verify(C.GeoipName); err != nil {
+				if errors.Is(err, ErrGeoEntryNotFound) {
+					return err
+				}
 				_ = os.Remove(C.Path.GeoIP())
 				return fmt.Errorf("downloaded GeoIP.dat still invalid: %s", err.Error())
 			}
@@ -283,7 +360,7 @@ func initGeoIPGeodata() error {
 func initGeoIPMMDB() error {
 	if _, err := os.Stat(C.Path.MMDB()); os.IsNotExist(err) {
 		log.Infoln("Can't find MMDB, start download")
-		if err := downloadToPath(MmdbUrl(), C.Path.MMDB()); err != nil {
+		if err := downloadToPathVerified(MmdbUrl(), C.Path.MMDB(), verifyMMDBTmp); err != nil {
 			return fmt.Errorf("can't download MMDB: %s", err.Error())
 		}
 		initGeoIP = 0
@@ -291,7 +368,7 @@ func initGeoIPMMDB() error {
 	if initGeoIP != 2 {
 		if !mmdb.Verify(C.Path.MMDB()) {
 			log.Warnln("MMDB invalid, download replacement")
-			if err := downloadGeoBootstrap(MmdbUrl(), C.Path.MMDB(), "MMDB"); err != nil {
+			if err := downloadGeoBootstrapVerified(MmdbUrl(), C.Path.MMDB(), "MMDB", verifyMMDBTmp); err != nil {
 				return err
 			}
 			if !mmdb.Verify(C.Path.MMDB()) {
@@ -310,7 +387,7 @@ func InitASN() error {
 	defer initASNMutex.Unlock()
 	if _, err := os.Stat(C.Path.ASN()); os.IsNotExist(err) {
 		log.Infoln("Can't find ASN.mmdb, start download")
-		if err := downloadToPath(ASNUrl(), C.Path.ASN()); err != nil {
+		if err := downloadToPathVerified(ASNUrl(), C.Path.ASN(), verifyMMDBTmp); err != nil {
 			return fmt.Errorf("can't download ASN.mmdb: %s", err.Error())
 		}
 		log.Infoln("Download ASN.mmdb finish")
@@ -319,7 +396,7 @@ func InitASN() error {
 	if !initASN {
 		if !mmdb.Verify(C.Path.ASN()) {
 			log.Warnln("ASN invalid, download replacement")
-			if err := downloadGeoBootstrap(ASNUrl(), C.Path.ASN(), "ASN"); err != nil {
+			if err := downloadGeoBootstrapVerified(ASNUrl(), C.Path.ASN(), "ASN", verifyMMDBTmp); err != nil {
 				return err
 			}
 			// T612: re-verify the fresh copy, same as InitGeoSite.
