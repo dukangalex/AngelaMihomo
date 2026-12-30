@@ -331,9 +331,9 @@ class CommonCard extends StatelessWidget {
           // Liquid-glass specular rim (combined31,
           // strengthened 2026-12-27 for the floating
           // read): mirror top edge only, static stroke
-          // — cards never blur
-          // (the blur budget is the bottom bar and
-          // the start card).
+          // — cards never blur (combined53: the launch
+          // card's private backdrop sample is gone too;
+          // the blur budget is the floating bottom bar).
           Positioned.fill(
             child: LiquidSpecularEdge(
               radius: actualRadius,

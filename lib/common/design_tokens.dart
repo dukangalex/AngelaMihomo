@@ -214,6 +214,26 @@ abstract final class PorcelainSurface {
     return lightColor.withValues(alpha: emphasisAlphaFor(setting));
   }
 
+  /// The layer alpha a nested inset (the launch card's
+  /// mode cabin) must paint OVER a module face so the
+  /// region composites to exactly the emphasis tier —
+  /// one step over the module face on the same slider
+  /// curve (combined53). Painting [emphasisAlphaFor]
+  /// itself as the layer alpha stacks on the face's
+  /// [moduleAlphaFor] and lands near-opaque (~0.94 at
+  /// the default stop): a local patch whose
+  /// transparency matches no other card. Solved here,
+  /// the one alpha authority, so no painter restates
+  /// the stacking arithmetic.
+  static double emphasisLayerAlphaFor([
+    double setting = defaultSetting,
+  ]) {
+    final under = moduleAlphaFor(setting);
+    final target = emphasisAlphaFor(setting);
+    if (under >= 1) return 1;
+    return ((target - under) / (1 - under)).clamp(0.0, 1.0);
+  }
+
   /// The modal barrier scrim per brightness (T546 D3): the
   /// values application.dart's bottomSheetTheme ships
   /// (0x99000000 light / 0xCC000000 dark), tokenised so every
