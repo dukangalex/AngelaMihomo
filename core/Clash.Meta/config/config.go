@@ -503,7 +503,7 @@ func DefaultRawConfig() *RawConfig {
 		ProxyGroup:        []map[string]any{},
 		TCPConcurrent:     false,
 		FindProcessMode:   process.FindProcessStrict,
-		GlobalUA:          "AngelaMihomo/1.19.35",
+		GlobalUA:          "AngelaMihomo/1.19.36",
 		ETagSupport:       true,
 		DNS: RawDNS{
 			Enable:         false,
