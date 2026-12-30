@@ -9,9 +9,11 @@
   内部代号与实现细节、行为变更单独 ⚠️ 段置前、禁用营销词。
 -->
 
-# AngelaMihomo vVERSION 预览版 / Preview
+# AngelaMihomo vVERSION 预发布版 / PRE
 
-**注意：预览版本通常包含最新的功能修复增强或不确定性，如遇问题请提交 issue [[反馈]](https://github.com/dukangalex/AngelaMihomo/issues/new?template=bug_report.yml) 联系社区交流。**
+**GeoIP 自愈修到根因：旧数据文件不再遮蔽新数据，启动也不再误删——这是本 PRE 版的头号修复。**
+
+本版为 v1.20.4-chain.36-pre1，PRE 预发布版，不计入正式版序列；当前正式版仍为 v1.20.3-chain.36。预发布版包含最新修复，也可能有未充分验证之处，遇到问题请提交 issue [[反馈]](https://github.com/dukangalex/AngelaMihomo/issues/new?template=bug_report.yml)。内核仍为 Mihomo v1.19.36（chain.36）。
 
 <div align="left">
 
@@ -22,33 +24,29 @@
 ---
 </div>
 
-⚠️ **一处行为变更**：TODO_FILL_行为变更一句话（没有就整段删掉）
+### 修复
 
-### 变更
-
-- TODO_FILL_下架、移除或行为模式变化，及对存量用户的影响（没有就整组删掉）
-
-### 新功能
-
-- **TODO_FILL_模块** TODO_FILL_用户视角一句话：用户现在能做什么
+- **GeoIP 自愈** 修复旧版 Country.mmdb 遮蔽新数据的根因，启动清理不再误删正在使用的 GeoIP 数据，地理判定恢复以最新数据为准。
+- **DNS 直连回退** 直连解析失败时回退路径更稳，减少解析无结果导致的连接异常。
+- **Auto 空组** 自动选择组为空时不再产生异常选择，界面与连接状态保持一致。
+- **图标竞态** 修复图标加载竞态，图标不再偶发错位或空白。
+- **规则引擎抖动** 修复 Rust 规则判定抖动，判定结果更稳定。
 
 ### 改进
 
-- **TODO_FILL_模块** TODO_FILL_已有能力的变化及对用户的影响
+- **启动卡透明度** 首页启动卡透明度与版面透明度统一调节，每一页观感一致。
+- **内存日志** 核心内存占用写入日志，排查占用问题有据可查。
+- **主题** 深色十二星座，无浅色变体，与正式版一致。
 
-### 修复
+### 签名说明 / Signing
 
-- **TODO_FILL_模块** TODO_FILL_修了什么、什么条件下触发
+- Windows 安装包暂未签名，安装时 Windows SmartScreen 会提示，请点击"更多信息" → "仍要运行"。
+  (Windows installer is currently unsigned. Click "More info" → "Run anyway" on SmartScreen.)
+- macOS 安装包未公证，首次打开如被拦截，请在系统设置中允许打开。
+- 每个安装包都在本页附有 SHA-256 校验值，请核对后安装。
+- 仅通过 GitHub 分发，未上架任何应用商店。
 
-### 性能
-
-- **TODO_FILL_模块** TODO_FILL_变化＋实测数字与测试条件（无实测整组删掉）
-
-内核 Mihomo TODO_FILL_内核版本
-
-### ⚠️ 已知问题 / Known issues
-
-- TODO_FILL_现象与临时办法（无已知问题时整节删掉）
+内核：Mihomo v1.19.36。完整资产共 20 件（18 个安装包，含 Android lite 精简版 1 件，另加 sha256sums.txt 校验清单与其签名），见本页 Assets 列表。
 
 ### ⬇️ Download / 下载链接
 
