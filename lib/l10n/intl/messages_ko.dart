@@ -996,7 +996,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "문제가 생겼을 때",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "소스를 입력하세요. 구독 링크 또는 개별 노드 링크를 한 줄에 하나씩(| 구분도 가능). 여러 소스는 하나의 설정으로 합쳐집니다. 또는 \"기존 구독 사용\"을 눌러 앱에 이미 있는 구독에서 시작하세요. 원하면 이름을 지정하고 \"변환하여 가져오기\"를 누르세요. 지원 입력: 구독 URL(Clash YAML, sing-box JSON, base64 목록, proxy-provider 문서를 자동 감지)과 직접 노드 링크(Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS, HTTP(S) 프록시). 변환된 설정은 표준 레이아웃입니다. 자동 선택 지역 그룹, 서비스 그룹, 규칙 세트, 자동 선택이 앞서는 기본 프록시.",
+      "소스를 입력하세요. 구독 링크 또는 개별 노드 링크를 한 줄에 하나씩(| 구분도 가능). 여러 소스는 하나의 설정으로 합쳐집니다. 또는 \"기존 구독 사용\"을 눌러 앱에 이미 있는 구독에서 시작하세요. 원하면 이름을 지정하고 \"변환하여 가져오기\"를 누르세요. 지원 입력: 구독 URL(Clash YAML, sing-box JSON, base64 목록, proxy-provider 문서를 자동 감지)과 직접 노드 링크(Shadowsocks, SSR, VMess, VLESS, Trojan, Hysteria, Hysteria2, TUIC, AnyTLS, Snell, NaiveProxy, WireGuard, SOCKS5, HTTP(S), GOST Relay)와 WireGuard .conf 프로필 전체. 변환된 설정은 표준 레이아웃입니다. 자동 선택 지역 그룹, 서비스 그룹, 규칙 세트, 자동 선택이 앞서는 기본 프록시.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "변환 및 가져오기",

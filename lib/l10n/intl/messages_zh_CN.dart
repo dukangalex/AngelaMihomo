@@ -906,7 +906,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出问题时"),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "填入来源——订阅链接或单个节点链接，一行一个（也可以用 | 分隔）。多个来源会合并成一份配置。也可以点“选已有订阅”，从应用里已有的订阅开始。愿意的话起个名字，然后点“转换并导入”。支持的输入：订阅地址（Clash YAML、sing-box JSON、base64 列表、proxy-providers 文档都会自动识别），以及直接的节点链接（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS 和 HTTP(S) 代理端点）。转换出的配置是标准布局：地区组自动选择、服务分组、规则集，默认代理以自动选择打头。",
+      "填入来源——订阅链接或单个节点链接，一行一个（也可以用 | 分隔）。多个来源会合并成一份配置。也可以点“选已有订阅”，从应用里已有的订阅开始。愿意的话起个名字，然后点“转换并导入”。支持的输入：订阅地址（Clash YAML、sing-box JSON、base64 列表、proxy-providers 文档都会自动识别），以及直接的节点链接（Shadowsocks、SSR、VMess、VLESS、Trojan、Hysteria、Hysteria2、TUIC、AnyTLS、Snell、NaiveProxy、WireGuard、SOCKS5、HTTP(S)、GOST Relay），以及 WireGuard .conf 配置文件。转换出的配置是标准布局：地区组自动选择、服务分组、规则集，默认代理以自动选择打头。",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage("转换与导入"),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(

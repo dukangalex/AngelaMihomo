@@ -992,6 +992,54 @@ ConvNode? parseUri(String line) {
       }
       return node;
     }
+    if (scheme == 'ssr') {
+      // ssr://base64(server:port:protocol:method:obfs:
+      // base64(password)/?obfsparam=&protoparam=&remarks=)
+      // — the whole payload is base64, params base64 again.
+      final payload = b64ToText(rest.split('#')[0]);
+      final qIdx = payload.indexOf('/?');
+      final main = qIdx >= 0 ? payload.substring(0, qIdx) : payload;
+      final parts = main.split(':');
+      if (parts.length < 6) return null;
+      final params = <String, String>{};
+      if (qIdx >= 0) {
+        for (final kv in payload.substring(qIdx + 2).split('&')) {
+          final eq = kv.indexOf('=');
+          if (eq > 0) {
+            try {
+              params[kv.substring(0, eq)] = b64ToText(kv.substring(eq + 1));
+            } catch (_) {}
+          }
+        }
+      }
+      String dec(String v) {
+        try {
+          return b64ToText(v);
+        } catch (_) {
+          return v;
+        }
+      }
+
+      final node = <String, dynamic>{
+        'name': (params['remarks']?.isNotEmpty ?? false)
+            ? params['remarks']
+            : 'ssr',
+        'type': 'ssr',
+        'server': parts[0],
+        'port': intOr(parts[1], 8388),
+        'protocol': parts[2],
+        'cipher': parts[3],
+        'obfs': parts[4],
+        'password': dec(parts.sublist(5).join(':')),
+      };
+      if ((params['obfsparam'] ?? '').isNotEmpty) {
+        node['obfs-param'] = params['obfsparam'];
+      }
+      if ((params['protoparam'] ?? '').isNotEmpty) {
+        node['protocol-param'] = params['protoparam'];
+      }
+      return node;
+    }
     final u = ConvUrl.parse(line);
     if (u == null) return null;
     final host = u.hostname.isNotEmpty ? u.hostname : null;
@@ -1334,6 +1382,50 @@ ConvNode? parseUri(String line) {
       if (ic > 0) node['insecure-concurrency'] = ic;
       return node;
     }
+    if (scheme == 'socks5' || scheme == 'socks' || scheme == 'socks5h') {
+      final node = <String, dynamic>{
+        'name': name,
+        'type': 'socks5',
+        'server': host,
+        'port': portOr(1080),
+      };
+      if (user.isNotEmpty) node['username'] = user;
+      if (u.password.isNotEmpty) {
+        node['password'] = safeDecode(u.password);
+      }
+      if (q1(q, 'udp') == '1' || q1(q, 'udp') == 'true') {
+        node['udp'] = true;
+      }
+      return node;
+    }
+    if (scheme == 'hysteria') {
+      // Hysteria v1 share link: hysteria://host:port?
+      // protocol=udp&auth=&peer=<sni>&insecure=1&upmbps=&
+      // downmbps=&obfsParam= (v2rayN form).
+      final node = <String, dynamic>{
+        'name': name,
+        'type': 'hysteria',
+        'server': host,
+        'port': portOr(443),
+      };
+      final proto = q1(q, 'protocol');
+      if (proto != null) node['protocol'] = proto;
+      final auth = q1(q, 'auth') ?? (user.isNotEmpty ? user : null);
+      if (auth != null) node['auth-str'] = auth;
+      final peer = q1(q, 'peer') ?? q1(q, 'sni');
+      if (peer != null) node['sni'] = peer;
+      final ins = q1(q, 'insecure');
+      if (ins == '1' || ins == 'true') node['skip-cert-verify'] = true;
+      final up = intOr(q1(q, 'upmbps') ?? q1(q, 'up'), 0);
+      if (up > 0) node['up'] = '$up Mbps';
+      final down = intOr(q1(q, 'downmbps') ?? q1(q, 'down'), 0);
+      if (down > 0) node['down'] = '$down Mbps';
+      final obfs = q1(q, 'obfsParam') ?? q1(q, 'obfs');
+      if (obfs != null) node['obfs'] = obfs;
+      final alpn = q1(q, 'alpn');
+      if (alpn != null) node['alpn'] = [alpn];
+      return node;
+    }
     if (scheme == 'http' || scheme == 'https') {
       // Only the strict endpoint shape counts (explicit
       // port, no path, no query); anything else is a
@@ -1499,6 +1591,33 @@ ConvNode sbToNode(Map<String, dynamic> o) {
     } else if (obfs is String && obfs.isNotEmpty) {
       node['obfs'] = obfs;
     }
+  }
+  if (t == 'socks') {
+    node['type'] = 'socks5';
+    if (o['username'] != null) node['username'] = o['username'];
+    if (o['password'] != null) node['password'] = o['password'];
+  }
+  if (t == 'http' || t == 'naive') {
+    if (o['username'] != null) node['username'] = o['username'];
+    if (o['password'] != null) node['password'] = o['password'];
+  }
+  if (t == 'shadowtls') {
+    if (o['version'] != null) node['version'] = o['version'];
+    if (o['password'] != null) node['password'] = o['password'];
+  }
+  if (t == 'hysteria') {
+    if (o['auth_str'] != null) node['auth-str'] = o['auth_str'];
+    if (o['auth'] != null) node['auth'] = o['auth'];
+    final up = o['up_mbps'];
+    if (up != null) node['up'] = '$up Mbps';
+    final down = o['down_mbps'];
+    if (down != null) node['down'] = '$down Mbps';
+    if (o['obfs'] != null) node['obfs'] = o['obfs'];
+  }
+  if (t == 'ssh') {
+    if (o['user'] != null) node['username'] = o['user'];
+    if (o['password'] != null) node['password'] = o['password'];
+    if (o['private_key'] != null) node['private-key'] = o['private_key'];
   }
   if (t == 'wireguard') {
     // sing-box endpoint form (peers[]) and the legacy

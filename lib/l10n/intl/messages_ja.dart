@@ -988,7 +988,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "うまくいかないとき",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "ソースを入力してください。購読リンクまたは個別ノードリンクを1行に1つ（| 区切りも可）。複数ソースは1つの設定に統合されます。「既存の購読を使う」からアプリ内の購読で始めることもできます。名前を付けたい場合は付け、「変換してインポート」をタップしてください。対応入力：購読URL（Clash YAML、sing-box JSON、base64リスト、proxy-providerドキュメントを自動判定）と直接のノードリンク（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS、HTTP(S)プロキシ）。変換後の設定は標準レイアウトです。自動選択の地域グループ、サービスグループ、ルールセット、自動選択を先頭にしたデフォルトプロキシ。",
+      "ソースを入力してください。購読リンクまたは個別ノードリンクを1行に1つ（| 区切りも可）。複数ソースは1つの設定に統合されます。「既存の購読を使う」からアプリ内の購読で始めることもできます。名前を付けたい場合は付け、「変換してインポート」をタップしてください。対応入力：購読URL（Clash YAML、sing-box JSON、base64リスト、proxy-providerドキュメントを自動判定）と直接のノードリンク（Shadowsocks、SSR、VMess、VLESS、Trojan、Hysteria、Hysteria2、TUIC、AnyTLS、Snell、NaiveProxy、WireGuard、SOCKS5、HTTP(S)、GOST Relay）と WireGuard .conf プロファイル全体。変換後の設定は標準レイアウトです。自動選択の地域グループ、サービスグループ、ルールセット、自動選択を先頭にしたデフォルトプロキシ。",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "変換とインポート",

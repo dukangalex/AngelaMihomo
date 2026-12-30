@@ -1797,7 +1797,7 @@
   "converterGuideWhatTitle": "这是做什么的？",
   "converterGuideWhatBody": "有些订阅要先转换，这个应用才能用：格式各不相同、节点需要分组、流量和到期信息也要带过来。这个转换器完全在本机运行——和独立转换服务做的是同一套转换，只是搬到了本地。不用注册账号、不用粘贴令牌、中间没有任何服务器：粘贴订阅链接（或选一个已有的订阅），点转换，结果就作为一个普通订阅导入。之后更新这个订阅时，会在本机重新转换一遍，新节点带着同样的分组和规则回来。",
   "converterGuideImportTitle": "转换与导入",
-  "converterGuideImportBody": "填入来源——订阅链接或单个节点链接，一行一个（也可以用 | 分隔）。多个来源会合并成一份配置。也可以点“选已有订阅”，从应用里已有的订阅开始。愿意的话起个名字，然后点“转换并导入”。支持的输入：订阅地址（Clash YAML、sing-box JSON、base64 列表、proxy-providers 文档都会自动识别），以及直接的节点链接（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS 和 HTTP(S) 代理端点）。转换出的配置是标准布局：地区组自动选择、服务分组、规则集，默认代理以自动选择打头。",
+  "converterGuideImportBody": "填入来源——订阅链接或单个节点链接，一行一个（也可以用 | 分隔）。多个来源会合并成一份配置。也可以点“选已有订阅”，从应用里已有的订阅开始。愿意的话起个名字，然后点“转换并导入”。支持的输入：订阅地址（Clash YAML、sing-box JSON、base64 列表、proxy-providers 文档都会自动识别），以及直接的节点链接（Shadowsocks、SSR、VMess、VLESS、Trojan、Hysteria、Hysteria2、TUIC、AnyTLS、Snell、NaiveProxy、WireGuard、SOCKS5、HTTP(S)、GOST Relay），以及 WireGuard .conf 配置文件。转换出的配置是标准布局：地区组自动选择、服务分组、规则集，默认代理以自动选择打头。",
   "converterGuideErrorsTitle": "出问题时",
   "converterGuideErrorsBody": "没有可用节点：所有来源都没能产出节点——链接可能不完整、订阅为空或已过期，或者格式不在支持范围内。可以先在浏览器里打开来源链接，确认它能正常应答。\\n订阅地址打不开：设备根本拉不到订阅。检查网络（应用走的是和订阅下载同一条受保护的通道）和地址本身。\\n某个来源返回错误页时，转换器会换几种客户端身份多试几次，最后跳过它；只要有一个来源产出节点，转换就用这些节点完成。\\n转换出的配置被应用拒绝：请向来源提供方反馈——转换器只产出标准布局的配置，被拒绝通常意味着来源本身格式有问题。",
   "converterGuideDataTitle": "隐私与你的数据",

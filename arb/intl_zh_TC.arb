@@ -1797,7 +1797,7 @@
   "converterGuideWhatTitle": "這是什麼",
   "converterGuideWhatBody": "有些訂閱要先轉換，這個應用才能用：格式各不相同、節點需要分組、流量和到期資訊也要帶過來。這個轉換器完全在本機執行——和獨立轉換服務做的是同一套轉換，只是搬到了本地。不用註冊帳號、不用貼上令牌、中間沒有任何伺服器：貼上訂閱連結（或選一個已有的訂閱），點轉換，結果就作為一個普通訂閱匯入。之後更新這個訂閱時，會在本機重新轉換一遍，新節點帶著同樣的分組和規則回來。",
   "converterGuideImportTitle": "轉換與匯入",
-  "converterGuideImportBody": "填入來源——訂閱連結或單個節點連結，一行一個（也可以用 | 分隔）。多個來源會合併成一份設定。也可以點「選已有訂閱」，從應用裡已有的訂閱開始。願意的話起個名字，然後點「轉換並匯入」。支援的輸入：訂閱地址（Clash YAML、sing-box JSON、base64 清單、proxy-providers 文件都會自動識別），以及直接的節點連結（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS 和 HTTP(S) 代理端點）。轉換出的設定是標準佈局：地區組自動選擇、服務分組、規則集，預設代理以自動選擇打頭。",
+  "converterGuideImportBody": "填入來源——訂閱連結或單個節點連結，一行一個（也可以用 | 分隔）。多個來源會合併成一份設定。也可以點「選已有訂閱」，從應用裡已有的訂閱開始。願意的話起個名字，然後點「轉換並匯入」。支援的輸入：訂閱地址（Clash YAML、sing-box JSON、base64 清單、proxy-providers 文件都會自動識別），以及直接的節點連結（Shadowsocks、SSR、VMess、VLESS、Trojan、Hysteria、Hysteria2、TUIC、AnyTLS、Snell、NaiveProxy、WireGuard、SOCKS5、HTTP(S)、GOST Relay），以及 WireGuard .conf 設定檔。轉換出的設定是標準佈局：地區組自動選擇、服務分組、規則集，預設代理以自動選擇打頭。",
   "converterGuideErrorsTitle": "出錯了怎麼辦",
   "converterGuideErrorsBody": "沒有可用節點：所有來源都沒能產出節點——連結可能不完整、訂閱為空或已過期，或者格式不在支援範圍內。可以先在瀏覽器裡打開來源連結，確認它能正常應答。\n訂閱地址打不開：裝置根本拉不到訂閱。檢查網路（應用走的是和訂閱下載同一條受保護的通道）和地址本身。\n某個來源返回錯誤頁時，轉換器會換幾種用戶端身分多試幾次，最後跳過它；只要有一個來源產出節點，轉換就用這些節點完成。\n轉換出的設定被應用拒絕：請向來源提供方回報——轉換器只產出標準佈局的設定，被拒絕通常意味著來源本身格式有問題。",
   "converterGuideDataTitle": "隱私與你的資料",
