@@ -164,10 +164,9 @@ void main() {
     Locale('zh','CN'), Locale('zh','TW'), Locale('en'), Locale('ja'),
     Locale('ko'), Locale('ru'), Locale('fa'),
   ];
+  // pre2: phone home drops the theme card; the date
+  // audit covers the desktop forms that keep it.
   const frames = <(String, Size, double, bool)>[
-    ('phone360', Size(360, 740), 84, false),
-    ('phone390', Size(390, 844), 84, false),
-    ('phone430', Size(430, 932), 84, false),
     ('desktop1280', Size(1280, 800), 90, true),
     ('desktop1920', Size(1920, 1080), 90, true),
   ];

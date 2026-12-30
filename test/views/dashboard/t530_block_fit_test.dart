@@ -306,14 +306,13 @@ void main() {
     'hero': Rect.fromLTWH(8, 0, 395, 134),
     'tun': Rect.fromLTWH(22, 98, 112, 34),
     'sysProxy': Rect.fromLTWH(134, 98, 138, 34),
-    'subscription': Rect.fromLTWH(8, 226, 395, 150),
-    'group': Rect.fromLTWH(8, 377, 395, 52),
-    'nodeLine': Rect.fromLTWH(8, 430, 395, 48),
-    'todayTraffic': Rect.fromLTWH(8, 486, 131.67, 75),
-    'connections': Rect.fromLTWH(139.67, 486, 131.67, 75),
-    'memory': Rect.fromLTWH(271.33, 486, 131.67, 75),
-    'intranet': Rect.fromLTWH(8, 561, 131.67, 75),
-    'zodiac': Rect.fromLTWH(8, 644, 395, 112),
+    'subscription': Rect.fromLTWH(8, 226, 395, 206),
+    'group': Rect.fromLTWH(8, 433, 395, 80),
+    'nodeLine': Rect.fromLTWH(8, 514, 395, 84),
+    'todayTraffic': Rect.fromLTWH(8, 606, 131.67, 75),
+    'connections': Rect.fromLTWH(139.67, 606, 131.67, 75),
+    'memory': Rect.fromLTWH(271.33, 606, 131.67, 75),
+    'intranet': Rect.fromLTWH(8, 681, 131.67, 75),
   };
 
   for (final brightness in Brightness.values) {
@@ -450,12 +449,9 @@ void main() {
       final gName = tester.getRect(find.text('默认代理'));
       final gLoc = tester.getRect(find.text('Example City'));
       expect(gLabel.right, lessThanOrEqualTo(gName.left + 1));
-      // T605: in the chain card the group row is the
-      // sample's row form — label over name at the
-      // left, the location at the right end — so the
-      // second stacking assertion becomes a
-      // side-by-side non-overlap assertion.
-      expect(gName.right, lessThanOrEqualTo(gLoc.left + 1));
+      // pre2: the group row stands two lines — the
+      // location on its own line under the title.
+      expect(gLoc.top, greaterThanOrEqualTo(gName.bottom - 1));
       _expectFullyShown(tester, '默认代理');
       _expectInside(tester, '默认代理', piece('group'), 'group name seated');
 
@@ -491,8 +487,11 @@ void main() {
       final nodeRect = piece('nodeLine');
       final nameRect = tester.getRect(find.text('US example-01'));
       final delayRect = tester.getRect(find.text('239 ms'));
-      expect(speedRect.right, lessThanOrEqualTo(nameRect.left + 0.5));
-      expect(nameRect.right, lessThanOrEqualTo(delayRect.left + 0.5));
+      // pre2: the node name stands on its own line
+      // under the title; the delay pill rides the
+      // title line at the right.
+      expect(nameRect.top, greaterThanOrEqualTo(speedRect.bottom - 0.5));
+      expect(delayRect.left, greaterThanOrEqualTo(speedRect.right - 0.5));
       expect(
         delayRect.right,
         lessThanOrEqualTo(nodeRect.right - 48 * s + 1),
@@ -527,81 +526,8 @@ void main() {
       _expectFullyShown(tester, '系统代理');
       _expectFullyShown(tester, 'VPN');
 
-      // 6 — zodiac (T549 B1 invariant, T605 face):
-      // the glyphs are the app's own vector line work
-      // — never a text glyph (the T530 text approach
-      // fell through to each platform's emoji / symbol
-      // font on real devices: purple squares on
-      // Windows, OEM colour discs on the phone). The
-      // T605 sealed composition changes the FACE: the
-      // twelve signs ride the arc band as bare vector
-      // glyphs (no filled discs), and the SELECTED
-      // sign is the small filled disc in its own sign
-      // colour with the halo ring (a soft shadow, not
-      // the retired white border ring).
-      for (final (id, glyph) in kZodiacSigns) {
-        expect(
-          find.textContaining(glyph),
-          findsNothing,
-          reason: '$id glyph is vector work, never text',
-        );
-        expect(
-          find.byKey(ValueKey('t605-zodiac-disc-$id')),
-          findsOneWidget,
-          reason: '$id orb seated on the arc',
-        );
-      }
-      final glyphPainters = find.byWidgetPredicate(
-        (w) =>
-            w is CustomPaint &&
-            w.painter != null &&
-            w.painter.runtimeType.toString() == '_ZodiacGlyphPainter',
-      );
-      // Twelve orbs + the centre label's glyph + the
-      // footer watermark's glyph.
-      expect(
-        glyphPainters,
-        findsNWidgets(13), // 12 elevator glyphs + header glyph
-        reason: 'fourteen vector glyph painters',
-      );
-      final ariesDisc = find.byWidgetPredicate((w) {
-        if (w is! Container) return false;
-        final d = w.decoration;
-        return d is BoxDecoration &&
-            d.shape == BoxShape.circle &&
-            d.color == zodiacSignColor('aries', brightness) &&
-            d.border == null;
-      });
-      expect(
-        ariesDisc,
-        findsNothing,
-        reason: 'unselected signs carry no filled disc on the arc',
-      );
-      final selectedDisc = find.byWidgetPredicate((w) {
-        if (w is! Container) return false;
-        if (w.key != const ValueKey('t605-zodiac-disc-scorpio')) {
-          return false;
-        }
-        final d = w.decoration;
-        if (d is! BoxDecoration) return false;
-        // Go-stone disc: the sign colour rides the
-        // radial gradient's middle stop, no border.
-        final gradient = d.gradient;
-        return d.shape == BoxShape.circle &&
-            d.border == null &&
-            gradient is RadialGradient &&
-            gradient.colors.contains(zodiacSignColor('scorpio', brightness));
-      });
-      expect(
-        selectedDisc,
-        findsOneWidget,
-        reason: 'selected elevator button: sign colour fill',
-      );
-      final discRect = tester.getRect(selectedDisc);
-      expect(
-        discRect.center.dx,
-        inInclusiveRange(piece('zodiac').left, piece('zodiac').right),
-      );
+      // 6 — pre2: no theme card on the home page.
+      expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
 
       // 7 — T624 watermark: line art only, ink one
       // third of the screen, lower-right, whole above

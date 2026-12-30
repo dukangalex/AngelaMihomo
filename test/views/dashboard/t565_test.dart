@@ -356,14 +356,14 @@ void main() {
       final f = find.text(longName);
       expect(f, findsOneWidget, reason: 'the long name is present whole');
       final rect = tester.getRect(f);
-      // The group row seats inside the subscription
-      // chain below the enlarged start card
-      // (combined52 design y 376..428); the name
-      // stays whole inside it.
+      // pre2: the group row stands two lines inside
+      // the enlarged subscription chain (design
+      // y 433..513); the long location name stays
+      // whole on its own line inside it.
       expect(rect.left, greaterThanOrEqualTo(18));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(368));
-      expect(rect.bottom, lessThanOrEqualTo(428 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(425));
+      expect(rect.bottom, lessThanOrEqualTo(513 + 0.5));
       expect(tester.takeException(), isNull);
     });
 

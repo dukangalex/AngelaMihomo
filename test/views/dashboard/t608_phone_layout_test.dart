@@ -374,29 +374,11 @@ void main() {
         expect((rects[i].left - rects[i - 3].left).abs(), lessThan(0.6));
       }
 
-      // (2) The theme card's footer watermark row:
-      // fully inside the card with real bottom
-      // clearance, and fully above the floating
-      // bar's clearance line (914 - 84).
-      final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-      // Elevator card: the date capsule rides the
-      // header; containment + clearance still hold.
-      final footer = tester.getRect(
-        find.byKey(const Key('t649-zodiac-capsule')),
-      );
-      expect(footer.left, greaterThanOrEqualTo(card.left - 0.5));
-      expect(footer.right, lessThanOrEqualTo(card.right + 0.5));
-      expect(footer.top, greaterThanOrEqualTo(card.top));
-      expect(
-        card.bottom - footer.bottom,
-        greaterThanOrEqualTo(8 * fit.scale),
-        reason: 'watermark row still rides the card rim',
-      );
-      expect(
-        footer.bottom,
-        lessThanOrEqualTo(914 - 84),
-        reason: 'watermark row under the floating bar clearance',
-      );
+      // (2) pre2: no theme card; the six-card band
+      // closes the stack above the floating bar's
+      // clearance line (914 - 84).
+      expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
+      expect(rects.last.bottom, lessThanOrEqualTo(914 - 84));
 
       await _capture(tester, key, 't608-phone-$tag');
       expect(File('$_outDir/t608-phone-$tag.png').existsSync(), isTrue);
@@ -444,16 +426,8 @@ void main() {
       isFalse,
       reason: 'stats row strikes the rates zone at text scale 1.4',
     );
-    // Containment: the selected disc stays inside
-    // the theme card at the large font scale.
-    final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-    final disc = tester.getRect(
-      find.byKey(const ValueKey('t605-zodiac-disc-aquarius')),
-    );
-    expect(disc.left, greaterThanOrEqualTo(card.left - 0.5));
-    expect(disc.right, lessThanOrEqualTo(card.right + 0.5));
-    expect(disc.top, greaterThanOrEqualTo(card.top - 0.5));
-    expect(disc.bottom, lessThanOrEqualTo(card.bottom + 0.5));
+    // pre2: no theme card at the large font scale.
+    expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
     // Full display: every tile label, reading and
     // footnote of the worst-case set still renders.
     for (final text in [
@@ -474,11 +448,6 @@ void main() {
     ]) {
       expect(find.text(text), findsWidgets, reason: 'rendered: $text');
     }
-    // The watermark row still clears the card rim
-    // and the bar's clearance line.
-    final footer = tester.getRect(find.byKey(const Key('t649-zodiac-capsule')));
-    expect(card.bottom - footer.bottom, greaterThanOrEqualTo(8 * fit.scale));
-    expect(footer.bottom, lessThanOrEqualTo(914 - 84));
     await _capture(tester, key, 't608-phone-dark-font14');
     expect(File('$_outDir/t608-phone-dark-font14.png').existsSync(), isTrue);
   });
