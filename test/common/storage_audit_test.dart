@@ -122,15 +122,25 @@ void main() {
     expect(await File(p.join(dir.path, 'keep')).exists(), isTrue);
   });
 
-  test('prune deletes geoip.dat in any case, keeps live geo', () async {
+  test('prune sweeps lowercase geoip.dat residue, keeps canonical', () async {
     await write('home/geoip.dat', 10);
     await write('home/GeoIP.dat', 10);
     await write('home/geoip.metadb', 10);
     await write('home/GeoSite.dat', 10);
     await pruneStorageCachesIn(home.path, temp.path);
     expect(await File(p.join(home.path, 'geoip.dat')).exists(), isFalse);
-    expect(await File(p.join(home.path, 'GeoIP.dat')).exists(), isFalse);
+    // combined53: GeoIP.dat is live geo data in geodata-mode;
+    // deleting it at every startup forced the cold-start
+    // re-download error loop.
+    expect(await File(p.join(home.path, 'GeoIP.dat')).exists(), isTrue);
     expect(await File(p.join(home.path, 'geoip.metadb')).exists(), isTrue);
     expect(await File(p.join(home.path, 'GeoSite.dat')).exists(), isTrue);
+  });
+
+  test('prune promotes a sole lowercase geoip.dat to canonical', () async {
+    await write('home/geoip.dat', 10);
+    await pruneStorageCachesIn(home.path, temp.path);
+    expect(await File(p.join(home.path, 'geoip.dat')).exists(), isFalse);
+    expect(await File(p.join(home.path, 'GeoIP.dat')).exists(), isTrue);
   });
 }

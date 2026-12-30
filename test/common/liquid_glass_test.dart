@@ -201,7 +201,7 @@ void main() {
     expect(
       find.byType(BackdropFilter),
       findsNothing,
-      reason: 'blur budget: bottom bar + start card only',
+      reason: 'blur budget: floating bottom bar only (combined53)',
     );
   });
 
@@ -259,7 +259,7 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('home panel: one blur (start card), mode lens, long thumb', (
+  testWidgets('home panel: no blur (launch card matches peers), mode lens, long thumb', (
     tester,
   ) async {
     globalState.appState = AppState(
@@ -379,11 +379,14 @@ void main() {
       ),
     );
     await tester.pump();
-    // Blur budget: exactly one BackdropFilter on the
-    // whole home panel — the start card's. The six
-    // tiles wear the painted specular rim only.
-    expect(find.byType(BackdropFilter), findsOneWidget);
-    expect(find.byKey(const Key('start-card-glass-blur')), findsOneWidget);
+    // Combined53: no BackdropFilter anywhere on the
+    // home panel. The launch card used to blur +
+    // saturate + lift its backdrop privately, so its
+    // transparency and tone differed from every other
+    // card at the same module alpha; now every shell
+    // composites through the one painter and curve.
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byKey(const Key('start-card-glass-blur')), findsNothing);
     expect(find.byKey(const Key('mode-lens')), findsOneWidget);
     final thumbs = find.byKey(const Key('block-switch-thumb'));
     expect(thumbs, findsWidgets);

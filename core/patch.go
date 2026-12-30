@@ -625,6 +625,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	raw.ProxyGroup = filterGroups(raw.ProxyGroup, func(name string) bool {
 		return name != "GLOBAL"
 	})
+	ensureEmptyProxyGroups(raw)
 	raw.Rule = rules
 	return global, report, nil
 }
@@ -1086,6 +1087,21 @@ var dnsBootstrapProxyServers = []string{"https://223.5.5.5/dns-query#DIRECT", "h
 var dnsBootstrapDefaults = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT", "https://[2400:3200::1]/dns-query#DIRECT", "https://[2402:4e00::]/dns-query#DIRECT"}
 var dnsCnPolicyFallback = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT", "https://[2400:3200::1]/dns-query#DIRECT", "https://[2402:4e00::]/dns-query#DIRECT"}
 
+// Combined53 (2026-12-30 device log): the direct DoH endpoints
+// above failed chronically all day (DIRECT purpose=dns refused
+// 413 / timeout 253 / canceled 212) and resolve-failed burst to
+// 526 when the last answering endpoint dropped, even though the
+// underlying network still resolved. The kernel now carries a
+// sequential direct fallback tier (dns.Resolver.directFallback)
+// that is queried only after the whole primary direct batch
+// errors — never raced beside it — so plain UDP/system
+// exposure is confined to direct-bound (China/bootstrap) names
+// while DoH is down. Domestic UDP first (same providers as the
+// DoH tier, dual-stack), system last: on Android that is the
+// underlying network's own resolver, the one path that survives
+// a domestic-DoH outage on carrier/Wi-Fi DNS.
+var dnsDirectFallbackServers = []string{"udp://223.5.5.5#DIRECT", "udp://119.29.29.29#DIRECT", "udp://[2400:3200::1]#DIRECT", "system"}
+
 // Domestic resolver hosts recognised when harvesting a profile's own
 // nameservers for the geosite:cn policy (the profile's choice is kept
 // and merely retagged direct — resolver addresses are never replaced).
@@ -1435,6 +1451,16 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 			dns.DirectNameServer = sanitizeBootstrapServers(
 				dns.DirectNameServer, dnsCnPolicyFallback)
 		}
+		if len(dns.DirectNameServerFallback) > 0 {
+			// Same authorship bound as the bootstrap slots: a
+			// subscription may not nominate the resolver that
+			// receives direct-bound queries when DoH is down.
+			dns.DirectNameServerFallback = sanitizeBootstrapServers(
+				dns.DirectNameServerFallback, dnsDirectFallbackServers)
+		}
+	}
+	if len(dns.DirectNameServerFallback) == 0 {
+		dns.DirectNameServerFallback = append([]string{}, dnsDirectFallbackServers...)
 	}
 	if len(dns.ProxyServerNameserver) == 0 {
 		dns.ProxyServerNameserver = append([]string{}, dnsBootstrapProxyServers...)
@@ -1471,6 +1497,12 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 			dns.DirectNameServer = filterIPv6LiteralServers(dns.DirectNameServer)
 			if len(dns.DirectNameServer) == 0 {
 				dns.DirectNameServer = filterIPv6LiteralServers(dnsCnPolicyFallback)
+			}
+		}
+		if len(dns.DirectNameServerFallback) > 0 {
+			dns.DirectNameServerFallback = filterIPv6LiteralServers(dns.DirectNameServerFallback)
+			if len(dns.DirectNameServerFallback) == 0 {
+				dns.DirectNameServerFallback = filterIPv6LiteralServers(dnsDirectFallbackServers)
 			}
 		}
 		if dns.NameServerPolicy != nil {
@@ -2043,6 +2075,76 @@ func disableGroups(groups []map[string]any, disabled map[string]bool) []map[stri
 	return filterGroups(groups, func(name string) bool {
 		return !disabled[name]
 	})
+}
+
+// ensureEmptyProxyGroups is the Auto empty-group fallback
+// (combined53). A subscription update whose provider set
+// shrank can ship a group (the log's "Auto") with neither
+// `use` nor `proxies`; the kernel parser rejects the whole
+// config ("`use` or `proxies` missing"), so one empty group
+// took the entire profile down and the update was refused.
+// Runs over the final group table: any group still memberless
+// (no proxies, no use, no include-all source the kernel
+// expands itself) gets a fail-closed REJECT member — never
+// DIRECT, which would turn an empty auto group into a direct
+// landing — honouring an explicit non-direct empty-fallback
+// as the member when the profile named one. The group stays
+// visible and selectable; it simply rejects until a later
+// subscription update refills it.
+func ensureEmptyProxyGroups(raw *config.RawConfig) {
+	repaired := 0
+	for _, group := range raw.ProxyGroup {
+		if groupMemberCount(group, "proxies") > 0 ||
+			groupMemberCount(group, "use") > 0 {
+			continue
+		}
+		if value, ok := group["include-all"].(bool); ok && value {
+			continue
+		}
+		if value, ok := group["include-all-proxies"].(bool); ok && value {
+			// The kernel fills an empty include-all-proxies
+			// group with its empty-fallback itself.
+			continue
+		}
+		if value, ok := group["include-all-providers"].(bool); ok && value &&
+			len(raw.ProxyProvider) > 0 {
+			// The kernel expands include-all-providers to
+			// use=[every provider] itself (the chain entry /
+			// landing groups are built this way); adding a
+			// static REJECT member would pollute the filtered
+			// enumeration. With no providers at all the
+			// expansion is empty and the group still needs
+			// the fail-closed member below.
+			continue
+		}
+		member := "REJECT"
+		if fallback, ok := group["empty-fallback"].(string); ok {
+			switch strings.TrimSpace(fallback) {
+			case "", "DIRECT", "COMPATIBLE", "PASS":
+				group["empty-fallback"] = "REJECT"
+			default:
+				member = fallback
+			}
+		} else {
+			group["empty-fallback"] = "REJECT"
+		}
+		group["proxies"] = []any{member}
+		repaired++
+	}
+	if repaired > 0 {
+		log.Infoln("[APP] empty proxy group fallback: %d group(s) had no use/proxies, fail-closed REJECT member installed", repaired)
+	}
+}
+
+func groupMemberCount(group map[string]any, key string) int {
+	switch value := group[key].(type) {
+	case []any:
+		return len(value)
+	case []string:
+		return len(value)
+	default:
+		return 0
+	}
 }
 
 func hasGroupSource(group map[string]any) bool {

@@ -173,7 +173,11 @@ type DNS struct {
 	ProxyServerNameserver []dns.NameServer
 	ProxyServerPolicy     []dns.Policy
 	DirectNameServer      []dns.NameServer
-	DirectFollowPolicy    bool
+	// AngelaMihomo (combined53): sequential fallback tier for
+	// the direct/bootstrap resolvers, queried only when every
+	// primary direct nameserver fails (see dns.Resolver).
+	DirectNameServerFallback []dns.NameServer
+	DirectFollowPolicy       bool
 }
 
 // Profile config
@@ -247,6 +251,7 @@ type RawDNS struct {
 	ProxyServerNameserver        []string                            `yaml:"proxy-server-nameserver" json:"proxy-server-nameserver"`
 	ProxyServerNameserverPolicy  *orderedmap.OrderedMap[string, any] `yaml:"proxy-server-nameserver-policy" json:"proxy-server-nameserver-policy"`
 	DirectNameServer             []string                            `yaml:"direct-nameserver" json:"direct-nameserver"`
+	DirectNameServerFallback     []string                            `yaml:"direct-nameserver-fallback" json:"direct-nameserver-fallback"`
 	DirectNameServerFollowPolicy bool                                `yaml:"direct-nameserver-follow-policy" json:"direct-nameserver-follow-policy"`
 }
 
@@ -1467,6 +1472,9 @@ func parseDNS(rawCfg *RawConfig, ruleProviders map[string]P.RuleProvider) (*DNS,
 	}
 
 	if dnsCfg.DirectNameServer, err = parseNameServer(cfg.DirectNameServer, false, cfg.PreferH3); err != nil {
+		return nil, err
+	}
+	if dnsCfg.DirectNameServerFallback, err = parseNameServer(cfg.DirectNameServerFallback, false, cfg.PreferH3); err != nil {
 		return nil, err
 	}
 	dnsCfg.DirectFollowPolicy = cfg.DirectNameServerFollowPolicy

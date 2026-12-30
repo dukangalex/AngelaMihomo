@@ -2586,6 +2586,11 @@ class _BlockPainter extends CustomPainter {
   final List<_DividerLayout> dividers;
   final BlockPalette palette;
   final double opacityRatio;
+
+  /// The raw 版面透明度 setting behind [opacityRatio],
+  /// for tiers that derive from the same curve (the
+  /// cabin's emphasis composite).
+  final double opacitySetting;
   final bool desktop;
   final double designWidth;
 
@@ -2595,6 +2600,7 @@ class _BlockPainter extends CustomPainter {
     this.dividers = const [],
     required this.palette,
     required this.opacityRatio,
+    this.opacitySetting = PorcelainSurface.defaultSetting,
     required this.desktop,
     required this.designWidth,
   });
@@ -2623,6 +2629,23 @@ class _BlockPainter extends CustomPainter {
           Radius.circular(shell.radius),
         );
         final (insetTop, insetBottom) = palette.moduleInsetGradient;
+        // Combined53 (launch-card alpha): the cabin is a
+        // nested inset, so its LAYER alpha is solved from
+        // the composite it must land on — the emphasis
+        // tier, one step over the module face on the same
+        // slider curve (PorcelainSurface.emphasisAlphaFor
+        // is moduleAlphaFor + 0.06, and opacityRatio IS
+        // moduleAlphaFor). Painting the emphasis alpha as
+        // a layer over the already-translucent shell
+        // stacked to ~0.94 at the default stop: a near-
+        // opaque patch inside the launch card while every
+        // other card sat at 0.72. Solved, the cabin region
+        // composites to exactly the emphasis tier at
+        // every slider stop, like the emphasis card on
+        // the profiles page.
+        final cabinAlpha = PorcelainSurface.emphasisLayerAlphaFor(
+          opacitySetting,
+        );
         canvas.drawRRect(
           rrect,
           Paint()
@@ -2630,12 +2653,8 @@ class _BlockPainter extends CustomPainter {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                insetTop.withValues(
-                  alpha: (opacityRatio + 0.06).clamp(0.0, 1.0),
-                ),
-                insetBottom.withValues(
-                  alpha: (opacityRatio + 0.06).clamp(0.0, 1.0),
-                ),
+                insetTop.withValues(alpha: cabinAlpha),
+                insetBottom.withValues(alpha: cabinAlpha),
               ],
             ).createShader(shell.rect),
         );
@@ -2786,8 +2805,10 @@ class _BlockPainter extends CustomPainter {
     // a mirror highlight along the top edge fading
     // down the sides to a dim foot. One static
     // stroke in the painter — the six tiles wear it
-    // quieter and never blur; only the start card
-    // (and the bottom bar) carry a backdrop filter.
+    // quieter and never blur; no home module carries
+    // a backdrop filter (combined53: the start card's
+    // private blur sample was the one surface whose
+    // tone and show-through differed from its peers).
     final rimStrength = piece.tier == _BlockTier.sub ? 0.55 : 1.0;
     final topAlpha =
         (palette.brightness == Brightness.dark ? 0.40 : 0.52) * rimStrength;
@@ -2822,6 +2843,7 @@ class _BlockPainter extends CustomPainter {
       oldDelegate.dividers != dividers ||
       oldDelegate.palette != palette ||
       oldDelegate.opacityRatio != opacityRatio ||
+      oldDelegate.opacitySetting != opacitySetting ||
       oldDelegate.desktop != desktop ||
       oldDelegate.designWidth != designWidth;
 }
@@ -4380,47 +4402,26 @@ class BlockHomePanel extends StatelessWidget {
               data.fontScale.clamp(0.90, 1.25) * homeDensityTypeFactor(density),
           halo: data.customBackgroundActive,
         );
-        // Liquid-glass blur budget (combined31): the
-        // start card is the homepage's ONE backdrop
-        // filter (the bottom bar is the app's other).
-        // The hub shell containing the hero piece is
-        // the start card; the six tiles and every
-        // other module wear the specular rim only.
-        _ShellLayout? startShell;
-        for (final shell in layout.shells) {
-          if (shell.cabin) continue;
-          final hero = layout.pieces
-              .where((piece) => piece.piece == BlockPiece.hero)
-              .firstOrNull;
-          if (hero != null && shell.rect.contains(hero.rect.center)) {
-            if (startShell == null ||
-                shell.rect.width * shell.rect.height >
-                    startShell.rect.width * startShell.rect.height) {
-              startShell = shell;
-            }
-          }
-        }
+        // Combined53 (launch-card alpha): no home module
+        // carries a private backdrop sample. The start
+        // card used to sit over the panel's one
+        // BackdropFilter (xiheGlassFilter: blur +
+        // saturation 1.5 + lift), so its backdrop was
+        // blurred, saturated and lifted while every
+        // other card showed the field sharp — same
+        // painter alpha, visibly different transparency
+        // and tone, and a localised patch on the page.
+        // Every shell now composites through the one
+        // _BlockPainter at PorcelainSurface.moduleAlphaFor
+        // with the shared module gradient, glaze and rim:
+        // one alpha curve, one tone, no local spot. The
+        // bottom bar keeps the app's backdrop blur; it
+        // floats over scrolling content, unlike a module.
         return SizedBox(
           width: constraints.maxWidth,
           height: layout.size.height * scale,
           child: Stack(
             children: [
-              if (startShell != null)
-                Positioned.fromRect(
-                  rect: seat(startShell.rect),
-                  child: RepaintBoundary(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        startShell.radius * scale,
-                      ),
-                      child: BackdropFilter(
-                        key: const Key('start-card-glass-blur'),
-                        filter: xiheGlassFilter(sigma: 14),
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ),
-                ),
               Positioned(
                 left: surplusLeft,
                 width: panelWidth,
@@ -4438,6 +4439,7 @@ class BlockHomePanel extends StatelessWidget {
                       dividers: layout.dividers,
                       palette: panelPalette,
                       opacityRatio: ratio,
+                      opacitySetting: data.opacitySetting,
                       desktop: desktop,
                       designWidth: layout.size.width,
                     ),

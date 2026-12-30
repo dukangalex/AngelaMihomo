@@ -10,11 +10,12 @@ import 'package:material_ui/material_ui.dart';
 /// deform while they move and the specular rim they
 /// wear at rest.
 ///
-/// Performance gate (sample ruling): backdrop blur
-/// stays on exactly two surfaces — the bottom capsule
-/// bar and the start card. The six home tiles and
-/// every other card get the specular edge only (one
-/// static stroke, no filter). All deformation runs
+/// Performance gate (sample ruling, combined53):
+/// backdrop blur stays on the floating bottom capsule
+/// bar only. Every module card — the launch card
+/// included — gets the specular edge only (one static
+/// stroke, no filter), so no card's tone or show-
+/// through differs from its peers. All deformation runs
 /// through Transform / opacity so a morph repaints
 /// nothing but the moving piece's own layer.
 

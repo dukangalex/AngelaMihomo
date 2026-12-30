@@ -272,6 +272,7 @@ func updateDNS(c *config.DNS, generalIPv6 bool) {
 		ProxyServer:          c.ProxyServerNameserver,
 		ProxyServerPolicy:    c.ProxyServerPolicy,
 		DirectServer:         c.DirectNameServer,
+		DirectFallback:       c.DirectNameServerFallback,
 		DirectFollowPolicy:   c.DirectFollowPolicy,
 		CacheAlgorithm:       c.CacheAlgorithm,
 		CacheMaxSize:         c.CacheMaxSize,

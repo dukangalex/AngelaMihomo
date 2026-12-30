@@ -41,7 +41,7 @@ func loadIP(geoipBytes []byte, country string) ([]*router.CIDR, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("country %s not found", country)
+	return nil, fmt.Errorf("%w: country %s", geodata.ErrGeoEntryNotFound, country)
 }
 
 func loadSite(geositeBytes []byte, list string) ([]*router.Domain, error) {
@@ -56,7 +56,7 @@ func loadSite(geositeBytes []byte, list string) ([]*router.Domain, error) {
 		}
 	}
 
-	return nil, fmt.Errorf("list %s not found", list)
+	return nil, fmt.Errorf("%w: list %s", geodata.ErrGeoEntryNotFound, list)
 }
 
 type standardLoader struct{}

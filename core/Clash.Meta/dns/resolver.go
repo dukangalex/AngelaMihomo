@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/common/arc"
@@ -38,10 +39,36 @@ type result struct {
 }
 
 type Resolver struct {
-	ipv6                  bool
-	ipv6Timeout           time.Duration
-	main                  []dnsClient
-	fallback              []dnsClient
+	ipv6        bool
+	ipv6Timeout time.Duration
+	main        []dnsClient
+	fallback    []dnsClient
+	// AngelaMihomo (combined53): directFallback is a sequential
+	// second tier for the direct/bootstrap resolvers only
+	// (direct-nameserver, proxy-server-nameserver,
+	// default-nameserver). The 2026-12-30 device log shows the
+	// primary direct DoH endpoints failing chronically
+	// (refused/timeout/canceled all day, resolve-failed bursts
+	// when the last answering endpoint dropped): with every
+	// primary in one raced batch, a total primary failure was
+	// a hard "couldn't find ip" even though plain UDP/system
+	// resolution on the same network still worked. The tier is
+	// queried only after the whole primary batch errors, never
+	// raced alongside it, so plain-DNS/system exposure stays
+	// confined to names that already resolve direct (China /
+	// bootstrap) and only while DoH is down. The main
+	// (proxied) resolver never gets this tier: non-China names
+	// must not fall back to a direct resolver.
+	directFallback []dnsClient
+	// fallbackOnPolicy bounds the tier on policy-matched
+	// queries. DirectResolver with direct-nameserver-follow-
+	// policy inherits the main policy, whose private/intranet
+	// entries must never be retried against domestic/system
+	// fallback servers, so that combination disables the
+	// policy path (the direct main batch still falls back).
+	fallbackOnPolicy      bool
+	directFallbackHits    atomic.Int64
+	directFallbackLog     atomic.Int64
 	fallbackDomainFilters []C.DomainMatcher
 	fallbackIPFilters     []C.IpMatcher
 	fallbackLazyQuery     bool
@@ -227,9 +254,19 @@ func (r *Resolver) exchangeWithoutCache(ctx context.Context, m *D.Msg) (msg *D.M
 
 		if matched := r.matchPolicy(m); len(matched) != 0 {
 			result, cache, err = batchExchange(ctx, matched, m)
+			if err != nil && r.fallbackOnPolicy {
+				if fb, fbErr := r.exchangeDirectFallback(ctx, m); fbErr == nil {
+					result, err = fb, nil
+				}
+			}
 			return
 		}
 		result, cache, err = batchExchange(ctx, r.main, m)
+		if err != nil {
+			if fb, fbErr := r.exchangeDirectFallback(ctx, m); fbErr == nil {
+				result, err = fb, nil
+			}
+		}
 		return
 	}
 
@@ -312,6 +349,11 @@ func (r *Resolver) shouldOnlyQueryFallback(m *D.Msg) bool {
 func (r *Resolver) ipExchange(ctx context.Context, m *D.Msg) (msg *D.Msg, err error) {
 	if matched := r.matchPolicy(m); len(matched) != 0 {
 		res := <-r.asyncExchange(ctx, matched, m)
+		if res.Error != nil && r.fallbackOnPolicy {
+			if fb, fbErr := r.exchangeDirectFallback(ctx, m); fbErr == nil {
+				return fb, nil
+			}
+		}
 		return res.Msg, res.Error
 	}
 
@@ -327,6 +369,11 @@ func (r *Resolver) ipExchange(ctx context.Context, m *D.Msg) (msg *D.Msg, err er
 	if r.fallback == nil { // directly return if no fallback servers are available
 		res := <-msgCh
 		msg, err = res.Msg, res.Error
+		if err != nil {
+			if fb, fbErr := r.exchangeDirectFallback(ctx, m); fbErr == nil {
+				msg, err = fb, nil
+			}
+		}
 		return
 	}
 
@@ -353,6 +400,29 @@ func (r *Resolver) ipExchange(ctx context.Context, m *D.Msg) (msg *D.Msg, err er
 	res = <-fallbackMsg
 	msg, err = res.Msg, res.Error
 	return
+}
+
+// exchangeDirectFallback runs the sequential direct fallback
+// tier (see Resolver.directFallback). A nil tier is an error so
+// callers keep the primary failure. Success is logged at most
+// once per five minutes per resolver, without the queried name:
+// the count is the evidence that DoH-down fallback is carrying
+// resolution, the name is nobody's business in a log export.
+func (r *Resolver) exchangeDirectFallback(ctx context.Context, m *D.Msg) (*D.Msg, error) {
+	if len(r.directFallback) == 0 {
+		return nil, errors.New("no direct fallback nameserver")
+	}
+	msg, _, err := batchExchange(ctx, r.directFallback, m)
+	if err != nil {
+		return nil, err
+	}
+	hits := r.directFallbackHits.Add(1)
+	now := time.Now().Unix()
+	if last := r.directFallbackLog.Load(); now-last >= 300 &&
+		r.directFallbackLog.CompareAndSwap(last, now) {
+		log.Infoln("[DNS] direct fallback answered after primary direct DNS failed (fallback answers=%d)", hits)
+	}
+	return msg, nil
 }
 
 func (r *Resolver) lookupIP(ctx context.Context, host string, dnsType uint16) (ips []netip.Addr, err error) {
@@ -493,6 +563,7 @@ type Config struct {
 	Default              []NameServer
 	ProxyServer          []NameServer
 	DirectServer         []NameServer
+	DirectFallback       []NameServer
 	DirectFollowPolicy   bool
 	IPv6                 bool
 	IPv6Timeout          uint
@@ -631,22 +702,36 @@ func NewResolver(config Config) (rs Resolvers) {
 	r.defaultResolver = defaultResolver
 	rs.Resolver = r
 
+	// AngelaMihomo (combined53): the direct fallback tier rides
+	// the bootstrap/direct resolvers only, never the main
+	// proxied resolver above.
+	var directFallback []dnsClient
+	if len(config.DirectFallback) != 0 {
+		directFallback = cacheTransform(config.DirectFallback)
+		defaultResolver.directFallback = directFallback
+		defaultResolver.fallbackOnPolicy = true
+	}
+
 	if len(config.ProxyServer) != 0 {
 		rs.ProxyResolver = &Resolver{
-			ipv6:        config.IPv6,
-			main:        cacheTransform(config.ProxyServer),
-			cache:       config.newCache(),
-			ipv6Timeout: time.Duration(config.IPv6Timeout) * time.Millisecond,
-			policy:      makePolicy(config.ProxyServerPolicy),
+			ipv6:             config.IPv6,
+			main:             cacheTransform(config.ProxyServer),
+			cache:            config.newCache(),
+			ipv6Timeout:      time.Duration(config.IPv6Timeout) * time.Millisecond,
+			policy:           makePolicy(config.ProxyServerPolicy),
+			directFallback:   directFallback,
+			fallbackOnPolicy: true,
 		}
 	}
 
 	if len(config.DirectServer) != 0 {
 		rs.DirectResolver = &Resolver{
-			ipv6:        config.IPv6,
-			main:        cacheTransform(config.DirectServer),
-			cache:       config.newCache(),
-			ipv6Timeout: time.Duration(config.IPv6Timeout) * time.Millisecond,
+			ipv6:             config.IPv6,
+			main:             cacheTransform(config.DirectServer),
+			cache:            config.newCache(),
+			ipv6Timeout:      time.Duration(config.IPv6Timeout) * time.Millisecond,
+			directFallback:   directFallback,
+			fallbackOnPolicy: !config.DirectFollowPolicy,
 		}
 		if config.DirectFollowPolicy {
 			rs.DirectResolver.policy = r.policy
