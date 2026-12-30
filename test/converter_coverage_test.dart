@@ -18,7 +18,7 @@ void main() {
     skeletonJson: skeleton,
   );
 
-  const uuid = '11111111-2222-3333-4444-555555555555';
+  const uuid = '11111111-1111-1111-1111-111111111111';
   String b64(String s) => base64Encode(utf8.encode(s));
   final vmess = 'vmess://${b64(jsonEncode({'v': '2', 'ps': 'VM', 'add': 'vm.example.com', 'port': '443', 'id': uuid, 'aid': '0', 'net': 'tcp', 'tls': 'tls'}))}';
   final ssrPayload =
