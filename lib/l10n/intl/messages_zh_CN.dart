@@ -3471,7 +3471,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "前置代理：Tailscale 自己怎么连服务器",
     ),
     "tailscaleGuideHostnameBody": MessageLookupByLibrary.simpleMessage(
-      "是什么：这台设备在设备列表里显示的名字，也是其他设备找它用的名字。\n默认：自动，按平台生成（如 angelamihomo-android）。想好认才改。\n怎么操作：点这一行，输入名字（字母、数字、连字符，不能以连字符开头或结尾），确认。清空即恢复自动。\n动了会怎样：改名会重连并需要重新登录，后台里可能多出一条新设备记录，旧的可在后台删掉。\n常见问题：名字和别的设备重了，服务器会自动加后缀。改完其他设备按名字找不到它时，去状态详情页核对新名字。",
+      "是什么：这台设备在设备列表里显示的名字，也是其他设备找它用的名字。\n默认：自动，按平台生成（如 my-phone）。想好认才改。\n怎么操作：点这一行，输入名字（字母、数字、连字符，不能以连字符开头或结尾），确认。清空即恢复自动。\n动了会怎样：改名会重连并需要重新登录，后台里可能多出一条新设备记录，旧的可在后台删掉。\n常见问题：名字和别的设备重了，服务器会自动加后缀。改完其他设备按名字找不到它时，去状态详情页核对新名字。",
     ),
     "tailscaleGuideHostnameTitle": MessageLookupByLibrary.simpleMessage("设备名"),
     "tailscaleGuideLogoutBody": MessageLookupByLibrary.simpleMessage(

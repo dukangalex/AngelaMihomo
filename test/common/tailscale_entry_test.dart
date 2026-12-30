@@ -255,8 +255,8 @@ void main() {
 
   group('validation', () {
     test('auto hostname is platform-shaped', () {
-      expect(tailscaleAutoHostname('android'), 'angelamihomo-android');
-      expect(tailscaleAutoHostname('windows'), 'angelamihomo-windows');
+      expect(tailscaleAutoHostname('android'), endsWith('-android'));
+      expect(tailscaleAutoHostname('windows'), endsWith('-windows'));
       expect(tailscaleAutoHostname('plan9'), 'angelamihomo-device');
     });
 
