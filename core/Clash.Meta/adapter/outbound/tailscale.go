@@ -1098,10 +1098,21 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	// longer floor only stretches the black-hole window
 	// (and delays the failure streak that falls back)
 	// when the path dies mid-flight.
-	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < 10*time.Second {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 12*time.Second)
-		defer cancel()
+	// DNS-purpose dials keep the caller's budget: the DNS
+	// exchange already times out at resolver.DNSTimeout, and
+	// extending a v6 nameserver dial through an exit that
+	// cannot carry v6 to a 12s floor only kept the dead dial
+	// (and its warning) alive long after the v4 nameservers
+	// in the same batch had answered and cancelled it
+	// (PRE v1.20.4-chain.36-pre1). Failing inside the DNS
+	// budget is what lets the batch fall back fast and the
+	// internal gate arm its backoff.
+	if metadata.InternalPurpose != "dns" {
+		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < 10*time.Second {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 12*time.Second)
+			defer cancel()
+		}
 	}
 	if err = t.ensureStarted(ctx); err != nil {
 		return nil, err

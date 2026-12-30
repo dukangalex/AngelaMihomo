@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"strconv"
 	"strings"
@@ -423,6 +424,73 @@ func msgToLogString(msg *D.Msg) string {
 // client has settled, so a genuinely absent record stays fast.
 var dnsEmptyAnswerGrace = 300 * time.Millisecond
 
+// dnsV6NameserverStagger bounds how long an IPv6-literal
+// nameserver in a mixed batch waits before dialing, giving the
+// IPv4 (and hostname/system) nameservers a head start
+// (PRE v1.20.4-chain.36-pre1). A v6 nameserver dialed through
+// a Tailscale exit node that cannot carry v6 failed
+// unreachable on every query and burned the dial budget even
+// though the v4 entries in the same batch answered; with the
+// stagger, a prompt v4 answer cancels the batch before the v6
+// dial ever starts, and a slow or failing v4 tier still gets
+// the v6 attempt 300ms in — dual-stack is preserved, v6 is
+// only deprioritised as a nameserver transport, never removed
+// (no ipv4_only, fake-ip/TUN v6 untouched). A batch with no
+// non-v6 client dials immediately: v6-only stays v6-only.
+var dnsV6NameserverStagger = 300 * time.Millisecond
+
+// nameserverIsIPv6Literal reports whether a client's endpoint
+// host is an IPv6 literal. Hostnames, system/dhcp/tailscale
+// forms and IPv4 literals are not: their transport family is
+// chosen at dial time (already IPv4-preferring) or is not an
+// internet family at all.
+func nameserverIsIPv6Literal(c dnsClient) bool {
+	addr := c.Address()
+	if i := strings.Index(addr, "://"); i >= 0 {
+		addr = addr[i+3:]
+	}
+	if i := strings.IndexAny(addr, "/?#"); i >= 0 {
+		addr = addr[:i]
+	}
+	host := addr
+	if h, _, err := net.SplitHostPort(addr); err == nil {
+		host = h
+	}
+	ip, err := netip.ParseAddr(strings.Trim(host, "[]"))
+	return err == nil && ip.Unmap().Is6()
+}
+
+// v6StaggerFor returns the start delay for one client in a
+// batch: the stagger only when the batch also carries a
+// non-v6 client that can answer first.
+func v6StaggerFor(clients []dnsClient, c dnsClient) time.Duration {
+	if !nameserverIsIPv6Literal(c) {
+		return 0
+	}
+	for _, other := range clients {
+		if !nameserverIsIPv6Literal(other) {
+			return dnsV6NameserverStagger
+		}
+	}
+	return 0
+}
+
+// waitStagger sleeps for d or until ctx ends; false means the
+// batch already settled and the dial must not start.
+func waitStagger(ctx context.Context, d time.Duration) bool {
+	if d <= 0 {
+		return true
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
 func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.Msg, cache bool, err error) {
 	cache = true
 	domain := msgToDomain(m)
@@ -438,7 +506,11 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 		defer fast.Close()
 		for _, client := range clients {
 			client := client
+			stagger := v6StaggerFor(clients, client)
 			fast.Go(func() (*D.Msg, error) {
+				if !waitStagger(fctx, stagger) {
+					return nil, fctx.Err()
+				}
 				log.Debugln("[DNS] resolve %s %s from %s", domain, qTypeStr, client.Address())
 				m, err := client.ExchangeContext(fctx, m)
 				if err != nil {
@@ -472,7 +544,12 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 	results := make(chan exchangeResult, len(clients))
 	for _, client := range clients {
 		client := client
+		stagger := v6StaggerFor(clients, client)
 		go func() {
+			if !waitStagger(rctx, stagger) {
+				results <- exchangeResult{err: rctx.Err()}
+				return
+			}
 			log.Debugln("[DNS] resolve %s %s from %s", domain, qTypeStr, client.Address())
 			m, err := client.ExchangeContext(rctx, m)
 			if err == nil && (m.Rcode == D.RcodeServerFailure || m.Rcode == D.RcodeRefused) {

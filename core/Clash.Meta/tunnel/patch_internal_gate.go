@@ -35,6 +35,21 @@ import (
 // clients in the same batch are unaffected, so resolution
 // keeps working through the servers that do answer.
 //
+// PRE v1.20.4-chain.36-pre1: DNS-purpose dials through a proxy
+// ride the same gate for unreachable-class failures. A v6
+// nameserver dialed through a Tailscale exit node that cannot
+// carry v6 failed "unreachable" on every query — the gate only
+// covered DIRECT, so each query re-dialed, burned the dial
+// budget and logged a warning, even though the v4 nameservers
+// in the same batch answered. Only the unreachable class arms
+// the cooldown for proxied DNS (a proxied timeout can be
+// transient congestion; an unreachable family cannot land
+// until the exit changes), while warning dedupe covers every
+// DNS-purpose dial. The gate key carries the proxy name, so
+// switching exit/group never inherits another path's cooldown.
+// Other internal purposes stay DIRECT-only, and user traffic
+// never passes the gate.
+//
 // Combined12 (2026-12-21 user-log review): the suppressed
 // counter used to count cooldown rejections — fail-fast
 // returns that never dialed — so the expanded rate read
@@ -133,20 +148,52 @@ func internalPurposeLabel(metadata *C.Metadata) string {
 	}
 }
 
-func internalGateKey(metadata *C.Metadata) string {
+func internalGateKey(metadata *C.Metadata, proxyName string) string {
 	// Network is part of the key: a UDP socket opening always
 	// succeeds, and its success must not clear the TCP failure
-	// streak for the same host:port (and vice versa).
+	// streak for the same host:port (and vice versa). The proxy
+	// name is part of the key too: the same nameserver can be
+	// unreachable through one exit and fine through another,
+	// and switching paths must not inherit a cooldown.
 	return internalPurposeLabel(metadata) + "|" +
 		metadata.NetWork.String() + "|" +
+		proxyName + "|" +
 		strings.ToLower(metadata.RemoteAddress())
 }
 
 func internalGateApplies(metadata *C.Metadata, proxyName string) bool {
-	return metadata != nil &&
-		metadata.Type == C.INNER &&
-		!metadata.InternalManual &&
-		proxyName == "DIRECT"
+	if metadata == nil || metadata.Type != C.INNER || metadata.InternalManual {
+		return false
+	}
+	// DIRECT internal dials of every purpose, plus DNS-purpose
+	// dials through any proxy (see the header note: v6
+	// nameserver unreachable through a Tailscale exit).
+	return proxyName == "DIRECT" || internalPurposeLabel(metadata) == "dns"
+}
+
+// isUnreachableDialError reports the failure class that arms
+// the gate for proxied DNS dials: the address family or route
+// cannot land through this path at all (v6 nameserver via an
+// exit without v6, single-family exit rejecting the family),
+// so retrying at query rate only burns budget and log lines
+// until the path changes.
+func isUnreachableDialError(err error) bool {
+	if err == nil {
+		return false
+	}
+	text := strings.ToLower(err.Error())
+	for _, marker := range []string{
+		"unreachable",
+		"no route",
+		"ip version error",
+		"address family not supported",
+		"does not grant this address family",
+	} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 // isDialTimeoutError is the narrower timeout-only class used
@@ -184,6 +231,8 @@ func isDialFailureError(err error) bool {
 		"no route to host",
 		"host is unreachable",
 		"unreachable",
+		"does not grant this address family",
+		"address family not supported",
 	} {
 		if strings.Contains(text, marker) {
 			return true
@@ -207,7 +256,7 @@ func internalGateCheck(metadata *C.Metadata, proxyName string) error {
 	}
 	internalGateMu.Lock()
 	defer internalGateMu.Unlock()
-	key := internalGateKey(metadata)
+	key := internalGateKey(metadata, proxyName)
 	entry := internalGateEntries[key]
 	if entry == nil || entry.failures == 0 {
 		// No failure streak (a log-only entry from a canceled
@@ -244,12 +293,13 @@ func internalGateCheck(metadata *C.Metadata, proxyName string) error {
 
 // internalGateRecord folds one dial outcome into the gate.
 func internalGateRecord(metadata *C.Metadata, proxyName string, err error) {
-	if metadata == nil || metadata.Type != C.INNER || proxyName != "DIRECT" {
+	if metadata == nil || metadata.Type != C.INNER ||
+		(proxyName != "DIRECT" && internalPurposeLabel(metadata) != "dns") {
 		return
 	}
 	internalGateMu.Lock()
 	defer internalGateMu.Unlock()
-	key := internalGateKey(metadata)
+	key := internalGateKey(metadata, proxyName)
 	if err == nil {
 		delete(internalGateEntries, key)
 		return
@@ -261,6 +311,14 @@ func internalGateRecord(metadata *C.Metadata, proxyName string, err error) {
 		entry.probing = false
 	}
 	if errors.Is(err, ErrInternalDirectCooldown) || !isDialFailureError(err) {
+		return
+	}
+	// Proxied DNS: only the unreachable class arms the
+	// cooldown. A proxied timeout/refusal can be transient
+	// congestion on a path that usually lands; gating it
+	// would strand resolution for the cooldown. DIRECT keeps
+	// arming on every dial-failure class.
+	if proxyName != "DIRECT" && !isUnreachableDialError(err) {
 		return
 	}
 	if entry == nil {
@@ -323,7 +381,7 @@ func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bo
 	}
 	internalGateMu.Lock()
 	defer internalGateMu.Unlock()
-	key := internalGateKey(metadata)
+	key := internalGateKey(metadata, proxyName)
 	entry := internalGateEntries[key]
 	if entry == nil {
 		entry = &internalGateEntry{}
@@ -346,8 +404,8 @@ func internalGateShouldLog(metadata *C.Metadata, proxyName string, err error) bo
 		return false
 	}
 	if entry.suppressed > 0 {
-		log.Warnln("[TCP] dial DIRECT (purpose=%s) %s --> %s suppressed %d repeated dial failure warnings (timeout %d, refused %d, other %d) in the last %s",
-			internalPurposeLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(),
+		log.Warnln("[TCP] dial %s (purpose=%s) %s --> %s suppressed %d repeated dial failure warnings (timeout %d, refused %d, other %d) in the last %s",
+			proxyName, internalPurposeLabel(metadata), metadata.SourceDetail(), metadata.RemoteAddress(),
 			entry.suppressed, entry.suppressedTimeout, entry.suppressedRefused,
 			entry.suppressedOther, window)
 		entry.suppressed = 0
