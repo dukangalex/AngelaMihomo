@@ -427,7 +427,7 @@ class NodeItem extends ConsumerWidget {
                 ],
               ),
             ),
-            Switch(
+            CommonSwitch(
               value: node.enable,
               onChanged: (value) {
                 ref

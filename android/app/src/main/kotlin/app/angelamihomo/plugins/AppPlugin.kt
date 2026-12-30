@@ -53,6 +53,8 @@ import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentHashMap
 import android.content.res.Configuration
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.net.Uri
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -67,6 +69,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     private lateinit var channel: MethodChannel
     private lateinit var scope: CoroutineScope
     private var vpnCallBack: ((Boolean) -> Unit)? = null
+    private var scenePermissionResult: Result? = null
     @Volatile
     private var packages: List<Package> = emptyList()
     private val packagesMutex = Mutex()
@@ -82,6 +85,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         private const val ICON_SIZE_DP = 48
         private const val VPN_PERMISSION_REQUEST_CODE = 1001
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1002
+        private const val SCENE_PERMISSION_REQUEST_CODE = 1003
         private const val CACHE_MAX_FILES = 500
         private const val PNG_MAGIC_SIZE = 8
 
@@ -308,6 +312,12 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             "openAppSettings" -> {
                 openAppSettings()
                 result.success(true)
+            }
+            "getSceneNetwork" -> {
+                result.success(getSceneNetwork())
+            }
+            "requestScenePermission" -> {
+                requestScenePermission(result)
             }
             "isAndroidTV" -> {
                 result.success(isAndroidTV())
@@ -705,7 +715,110 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     private fun onRequestPermissionsResultListener(requestCode: Int, permissions: Array<String>, grantResults: IntArray): Boolean {
         if (!isActivityAttached) return false
         if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE) isBlockNotification = true
+        if (requestCode == SCENE_PERMISSION_REQUEST_CODE) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            scenePermissionResult?.success(granted)
+            scenePermissionResult = null
+        }
         return true
+    }
+
+    /// SSID scenes: the permission that gates reading the
+    /// current Wi-Fi name. Android 13+ accepts the
+    /// nearby-Wi-Fi permission (declared neverForLocation);
+    /// older versions require fine location.
+    private fun scenePermissionName(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.NEARBY_WIFI_DEVICES
+        } else {
+            Manifest.permission.ACCESS_FINE_LOCATION
+        }
+
+    private fun hasScenePermission(): Boolean {
+        val context = AngelaMihomoApplication.getAppContext()
+        if (ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        ) return true
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.NEARBY_WIFI_DEVICES
+            ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestScenePermission(result: Result) {
+        if (hasScenePermission()) {
+            result.success(true)
+            return
+        }
+        val activity = activityRef?.get()
+        if (activity == null) {
+            result.success(false)
+            return
+        }
+        scenePermissionResult?.success(false)
+        scenePermissionResult = result
+        ActivityCompat.requestPermissions(
+            activity,
+            arrayOf(scenePermissionName()),
+            SCENE_PERMISSION_REQUEST_CODE
+        )
+    }
+
+    /// Current network for SSID scenes. The SSID is returned
+    /// only to the Dart scene judge on this device; it is
+    /// never logged here. Without permission Android reports
+    /// "<unknown ssid>", which reads as unreadable so Wi-Fi
+    /// scenes degrade instead of pretending.
+    private fun getSceneNetwork(): Map<String, Any> {
+        val context = AngelaMihomoApplication.getAppContext()
+        val granted = hasScenePermission()
+        var ssid = ""
+        var readable = false
+        runCatching {
+            val wifiManager = context.applicationContext
+                .getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            @Suppress("DEPRECATION")
+            val raw = wifiManager?.connectionInfo?.ssid?.trim().orEmpty()
+            val unquoted = raw.removeSurrounding("\"")
+            if (unquoted.isNotEmpty() && unquoted != "<unknown ssid>") {
+                ssid = unquoted
+                readable = true
+            }
+        }
+        var transport = "other"
+        runCatching {
+            val connectivity = context
+                .getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            // Scan every network, not just the active one: an
+            // unvalidated Wi-Fi (no internet capability) or a
+            // VPN default network hides the Wi-Fi transport
+            // from activeNetwork, seen on the Android 9 spare.
+            val all = connectivity?.allNetworks.orEmpty().mapNotNull {
+                connectivity?.getNetworkCapabilities(it)
+            }
+            val active = connectivity?.activeNetwork?.let {
+                connectivity.getNetworkCapabilities(it)
+            }
+            transport = when {
+                all.any { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) } ->
+                    "wifi"
+                active?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true ->
+                    "cellular"
+                all.any { it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) } ->
+                    "cellular"
+                all.isEmpty() -> "offline"
+                else -> "other"
+            }
+        }
+        if (transport != "wifi" && readable) transport = "wifi"
+        return mapOf(
+            "ssid" to ssid,
+            "ssidReadable" to readable,
+            "permissionGranted" to granted,
+            "transport" to transport
+        )
     }
 
     private fun isIgnoringBatteryOptimizations(): Boolean =

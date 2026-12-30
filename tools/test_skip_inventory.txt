@@ -28,3 +28,4 @@ core/toolbox/mrs_lookup_test.go: t.Skip -- needs MRS_REAL=1 with a real extracte
 core/toolbox/mrs_lookup_test.go: t.Skip -- needs MRS_DIR pointing at an extracted asn bundle; opt-in local verification only
 core/chain_mediator_synthetic_test.go: t.Skip -- synthetic mediator suite needs real UDP sockets; opt-in via ANGELA_SYNTHETIC_MEDIATOR=1, verified on desktop rig
 core/memleak_long_test.go: t.Skip -- long memory churn regression is opt-in via MEMLEAK_LONG=1; too slow for CI, run locally per batch
+test/widgets/c51_visual_test.dart: skip: !Platform.isLinux -- golden text rasterisation differs on Windows/macOS (font fallback pixel diffs in CI); golden pinned and runs in Linux CI

@@ -230,46 +230,70 @@ func InitGeoIP() error {
 	initGeoIPMutex.Lock()
 	defer initGeoIPMutex.Unlock()
 	if GeodataMode() {
-		if _, err := os.Stat(C.Path.GeoIP()); os.IsNotExist(err) {
-			log.Infoln("Can't find GeoIP.dat, start download")
-			if err := downloadToPath(GeoIpUrl(), C.Path.GeoIP()); err != nil {
-				return fmt.Errorf("can't download GeoIP.dat: %s", err.Error())
-			}
-			log.Infoln("Download GeoIP.dat finish")
-			initGeoIP = 0
+		err := initGeoIPGeodata()
+		if err == nil {
+			return nil
 		}
-
-		if initGeoIP != 1 {
-			if err := Verify(C.GeoipName); err != nil {
-				log.Warnln("GeoIP.dat invalid, download replacement: %s", err)
-				if err := downloadGeoBootstrap(GeoIpUrl(), C.Path.GeoIP(), "GeoIP.dat"); err != nil {
-					return err
-				}
-				// T612: re-verify the fresh copy, same as InitGeoSite.
-				if err := Verify(C.GeoipName); err != nil {
-					_ = os.Remove(C.Path.GeoIP())
-					return fmt.Errorf("downloaded GeoIP.dat still invalid: %s", err.Error())
-				}
-			}
-			initGeoIP = 1
+		// GeoIP.dat could not be obtained valid (missing/corrupt and
+		// the tunnel-required download failed or delivered garbage).
+		// If a valid metadb is already on disk, fall back to MMDB
+		// mode for this session instead of failing setup on every
+		// sync; the next config apply restores geodata mode from
+		// config and retries. No direct download is attempted.
+		if mmdb.Verify(C.Path.MMDB()) {
+			log.Warnln("GeoIP.dat unavailable (%s); falling back to MMDB mode for this session", err)
+			SetGeodataMode(false)
+			initGeoIP = 2
+			return nil
 		}
-		return nil
+		return err
 	}
+	return initGeoIPMMDB()
+}
 
+// initGeoIPGeodata ensures a valid GeoIP.dat: missing or invalid
+// copies are downloaded and the fresh copy re-verified (T612).
+func initGeoIPGeodata() error {
+	if _, err := os.Stat(C.Path.GeoIP()); os.IsNotExist(err) {
+		log.Infoln("Can't find GeoIP.dat, start download")
+		if err := downloadToPath(GeoIpUrl(), C.Path.GeoIP()); err != nil {
+			return fmt.Errorf("can't download GeoIP.dat: %s", err.Error())
+		}
+		log.Infoln("Download GeoIP.dat finish")
+		initGeoIP = 0
+	}
+	if initGeoIP != 1 {
+		if err := Verify(C.GeoipName); err != nil {
+			log.Warnln("GeoIP.dat invalid, download replacement: %s", err)
+			if err := downloadGeoBootstrap(GeoIpUrl(), C.Path.GeoIP(), "GeoIP.dat"); err != nil {
+				return err
+			}
+			if err := Verify(C.GeoipName); err != nil {
+				_ = os.Remove(C.Path.GeoIP())
+				return fmt.Errorf("downloaded GeoIP.dat still invalid: %s", err.Error())
+			}
+		}
+		initGeoIP = 1
+	}
+	return nil
+}
+
+// initGeoIPMMDB ensures a valid metadb, same download/re-verify
+// discipline as the geodata path.
+func initGeoIPMMDB() error {
 	if _, err := os.Stat(C.Path.MMDB()); os.IsNotExist(err) {
 		log.Infoln("Can't find MMDB, start download")
 		if err := downloadToPath(MmdbUrl(), C.Path.MMDB()); err != nil {
 			return fmt.Errorf("can't download MMDB: %s", err.Error())
 		}
+		initGeoIP = 0
 	}
-
 	if initGeoIP != 2 {
 		if !mmdb.Verify(C.Path.MMDB()) {
 			log.Warnln("MMDB invalid, download replacement")
 			if err := downloadGeoBootstrap(MmdbUrl(), C.Path.MMDB(), "MMDB"); err != nil {
 				return err
 			}
-			// T612: re-verify the fresh copy, same as InitGeoSite.
 			if !mmdb.Verify(C.Path.MMDB()) {
 				_ = os.Remove(C.Path.MMDB())
 				return fmt.Errorf("downloaded MMDB still invalid")

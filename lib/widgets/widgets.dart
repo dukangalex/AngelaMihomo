@@ -12,6 +12,7 @@ export 'segment_button.dart';
 export 'color_scheme_box.dart';
 export 'disabled_mask.dart';
 export 'fade_box.dart';
+export 'magic_motion.dart';
 export 'float_layout.dart';
 export 'editable_grid.dart';
 export 'grid.dart';

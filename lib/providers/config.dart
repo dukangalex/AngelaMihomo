@@ -423,6 +423,26 @@ class ManagedSetting extends _$ManagedSetting with AutoDisposeNotifierMixin {
 }
 
 @riverpod
+class AutonomousRoutingSetting extends _$AutonomousRoutingSetting
+    with AutoDisposeNotifierMixin {
+  @override
+  AutonomousRouting build() {
+    return globalState.config.autonomousRouting;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(autonomousRouting: value);
+  }
+
+  void updateState(
+    AutonomousRouting Function(AutonomousRouting state) builder,
+  ) {
+    state = builder(state);
+  }
+}
+
+@riverpod
 class PatchClashConfig extends _$PatchClashConfig
     with AutoDisposeNotifierMixin {
   @override

@@ -155,3 +155,42 @@ class GuideInfoButton extends StatelessWidget {
     );
   }
 }
+
+/// The one switch every page seats (combined51 开关
+/// 共用组件). Colour already had a single source
+/// (zodiacSwitchTheme in the app theme); size did not —
+/// the grouped-list delegate scaled its switch to 0.86
+/// (≈46×27, the HomeBodyMetrics phone switch) while
+/// twenty page-level raw Switch sites rendered at the
+/// full Material 52×32, so the same control read two
+/// sizes across pages. This widget owns the scale;
+/// call sites pass only value/onChanged. Disabled is
+/// onChanged == null, exactly like Switch.
+class CommonSwitch extends StatelessWidget {
+  const CommonSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.materialTapTargetSize,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final MaterialTapTargetSize? materialTapTargetSize;
+
+  /// The grouped-list scale, now the house scale.
+  static const scale = 0.86;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.scale(
+      scale: scale,
+      alignment: Alignment.centerRight,
+      child: Switch(
+        value: value,
+        onChanged: onChanged,
+        materialTapTargetSize: materialTapTargetSize,
+      ),
+    );
+  }
+}

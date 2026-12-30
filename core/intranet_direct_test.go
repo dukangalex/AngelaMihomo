@@ -83,7 +83,7 @@ rules:
   - DOMAIN-SUFFIX,example.com,DIRECT
   - MATCH,MainSelect
 `)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{

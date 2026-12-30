@@ -77,6 +77,7 @@ rules:
   - MATCH,DIRECT
 `
 	patch := &PatchParams{
+		Managed:            true,
 		General:            []byte(`{"mode":"rule","mixed-port":7891,"log-level":"info"}`),
 		HealthCheckTimeout: defaultHealthCheckTimeout,
 		PrependRules:       []string{"DOMAIN,a.com,DIRECT"},
@@ -165,6 +166,7 @@ func TestRuntimeConfigScriptedExplicitPriorityAndSourceUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	params := &SetupParams{ProfilePath: profilePath, ScriptedConfig: path, Patch: &PatchParams{
+		Managed:             true,
 		PrependRules:        []string{"GEOIP,CN,REJECT,no-resolve", "DOMAIN-SUFFIX,other.example,DIRECT"},
 		SystemExplicitRules: []string{"GEOSITE,geolocation-cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve"},
 	}}

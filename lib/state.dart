@@ -61,7 +61,7 @@ class GlobalState {
 
   set config(Config value) => _config = value;
   late AppState appState;
-  bool isPre = true;
+  bool isPre = false;
   String? coreSHA256;
   late PackageInfo packageInfo;
   Function? updateCurrentDelayDebounce;
@@ -162,7 +162,13 @@ class GlobalState {
         (coreSHA256 == null || coreSHA256!.isEmpty)) {
       coreSHA256 = await _calcCoreSHA256();
     }
-    isPre = const String.fromEnvironment('APP_ENV') != 'stable';
+    // combined52: PRE badge is opt-in — trial/pre
+    // builds only (APP_ENV=pre from the pipeline, or
+    // --dart-define=APP_PRE=true); formal and
+    // flag-less builds carry no badge.
+    isPre =
+        const String.fromEnvironment('APP_ENV') == 'pre' ||
+        const bool.fromEnvironment('APP_PRE');
     appState = AppState(
       brightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,
       version: version,
@@ -913,8 +919,39 @@ class GlobalState {
 
   CoreState getCoreState() {
     final currentProfile = config.currentProfile;
+    // Inbound per-app layer: fold the autonomous-routing
+    // inbound lists over AccessControl into the one pair
+    // the VPN layer consumes. Follow mode passes the
+    // existing setting through untouched.
+    final inbound = currentProfile == null
+        ? null
+        : effectiveInboundPackages(
+            currentProfile
+                .effectiveRouting(config.autonomousRouting)
+                .inboundPackages,
+            accessControlEnabled: config.vpnProps.accessControl.enable,
+            accessControlAcceptSelected:
+                config.vpnProps.accessControl.mode ==
+                AccessControlMode.acceptSelected,
+            accessControlAcceptList: config.vpnProps.accessControl.acceptList,
+            accessControlRejectList: config.vpnProps.accessControl.rejectList,
+          );
+    final vpnProps =
+        inbound == null ||
+            inbound.mode == InboundPackageMode.followAccessControl
+        ? config.vpnProps
+        : config.vpnProps.copyWith(
+            accessControl: config.vpnProps.accessControl.copyWith(
+              enable: true,
+              mode: inbound.mode == InboundPackageMode.acceptSelected
+                  ? AccessControlMode.acceptSelected
+                  : AccessControlMode.rejectSelected,
+              acceptList: inbound.accept,
+              rejectList: inbound.reject,
+            ),
+          );
     return CoreState(
-      vpnProps: config.vpnProps,
+      vpnProps: vpnProps,
       onlyStatisticsProxy: config.appSetting.onlyStatisticsProxy,
       currentProfileName: currentProfile?.label ?? currentProfile?.id ?? '',
       bypassDomain: effectiveBypassDomains(
@@ -968,7 +1005,8 @@ class GlobalState {
   }
 
   bool _scriptActive(Profile profile) =>
-      profile.runsManagedScript || config.scriptProps.scriptOf(profile) != null;
+      profile.runsManagedScriptFor(config.autonomousRouting) ||
+      config.scriptProps.scriptOf(profile) != null;
 
   Future<SetupParams?> buildValidateParams(Profile profile) async {
     final currentProfileId = config.currentProfileId;
@@ -988,12 +1026,14 @@ class GlobalState {
   }
 
   /// combined37: setup params for the report-only validation
-  /// that stamps a profile's direct-rules-retargeted count.
-  /// Unlike [buildValidateParams] this applies to every
-  /// profile — current or not, managed/scripted or not — so
-  /// identical converter profiles report the same count.
-  /// Null only in the Android service isolate, which has no
-  /// profile UI to stamp for.
+  /// that stamps a managed profile's direct-rules-retargeted
+  /// count. Unlike [buildValidateParams] this applies to a
+  /// managed profile whether it is current or not, so
+  /// identical managed profiles report the same count.
+  /// Non-managed profiles never reach here (their count is
+  /// cleared without a core report). Null only in the
+  /// Android service isolate, which has no profile UI to
+  /// stamp for.
   Future<SetupParams?> buildReportParams(Profile profile) async {
     if (isService) return null;
     final patchConfig = config.patchClashConfig;
@@ -1025,7 +1065,7 @@ class GlobalState {
 
   Future<String> _writeScriptedConfig(Profile profile) async {
     if (!_scriptActive(profile)) return '';
-    final managed = profile.runsManagedScript;
+    final managed = profile.runsManagedScriptFor(config.autonomousRouting);
     try {
       final script = managed
           ? await ManagedScript.script(config.managedProps)
@@ -1391,7 +1431,13 @@ class GlobalState {
       'proxies': [
         ...?activeConfig['proxies'] as List?,
         for (final node in config.nodes)
-          if (node.activeOf(profile.id, managed: profile.isManaged)) node.proxy,
+          if (node.activeOf(
+            profile.id,
+            managed: profile
+                .effectiveRouting(config.autonomousRouting)
+                .isManaged,
+          ))
+            node.proxy,
       ],
     };
     final chainForm = exitLanding == null
@@ -1557,7 +1603,8 @@ class GlobalState {
       'global-ua': patchConfig.globalUa,
     };
 
-    final scriptActive = profile.isManaged || _scriptActive(profile);
+    final routing = profile.effectiveRouting(config.autonomousRouting);
+    final scriptActive = routing.isManaged || _scriptActive(profile);
     // T436: the node library rides the same patch channel —
     // the core injects bound nodes into the generated config
     // (core/nodes.go patchNodes), so stored nodes take effect
@@ -1566,10 +1613,10 @@ class GlobalState {
     // the core side; the region names travel with the patch.
     final nodesPatch = config.nodes.patchOf(
       profile.id,
-      managed: profile.isManaged,
+      managed: routing.isManaged,
     );
     var regionNames = const <String>[];
-    if (profile.isManaged && nodesPatch.isNotEmpty) {
+    if (routing.isManaged && nodesPatch.isNotEmpty) {
       final catalog = await ManagedScript.catalog(config.managedProps);
       regionNames = managedRegions(
         catalog.catalog,
@@ -1583,6 +1630,12 @@ class GlobalState {
     final listenPorts = patchConfig.listenPorts;
 
     return {
+      // Only a profile the user put in managed mode may have
+      // its own routing rewritten by the core patch (direct
+      // rules retargeted, MATCH tail guarded). A non-managed
+      // profile is the original subscription and its routing
+      // stands as authored.
+      'managed': routing.isManaged,
       'general': general,
       'geox-url': patchConfig.geoXUrl.toJson(),
       // chain.28 (T199): the core-side geo auto-update follows the
@@ -1634,6 +1687,31 @@ class GlobalState {
       'override-rules': overrideData.enable
           ? {'rules': overrideData.runningRule}
           : null,
+      // Autonomous routing user rules: per-profile first,
+      // then global. Core inserts them above the mode layer
+      // (below the app safety block) and never rewrites
+      // them. Desktop inbound process rules lead the user
+      // layer; Android feeds its package lists to the VPN
+      // layer instead and compiles none.
+      'user-rules': routing.ruleLinesForPlatform(
+        system.isAndroid
+            ? AutonomousPlatform.android
+            : system.isWindows
+            ? AutonomousPlatform.windows
+            : system.isMacOS
+            ? AutonomousPlatform.macos
+            : system.isLinux
+            ? AutonomousPlatform.linux
+            : AutonomousPlatform.other,
+      ),
+      // Subscription-rule switches: wholesale off, or the
+      // per-rule fingerprints switched off one by one.
+      'disable-subscription-rules': !routing.subscriptionRulesEnabled,
+      'disabled-subscription-rule-fingerprints':
+          routing.disabledSubscriptionRuleFingerprints,
+      // Append-position override packages merge behind
+      // the subscription rules, above the MATCH tail.
+      'append-rules': routing.appendRuleLines,
       'prepend-rules': [
         if (config.vpnProps.loopbackProtection) ...[
           if (listenPorts.isNotEmpty) ...[
@@ -1643,7 +1721,7 @@ class GlobalState {
           if (system.isAndroid)
             'AND,((DST-PORT,853),(IP-CIDR,198.51.100.0/30,no-resolve)),REJECT',
         ],
-        if (config.vpnProps.disableQuic && !profile.isManaged)
+        if (config.vpnProps.disableQuic && !routing.isManaged)
           quicBlockRule(
             exemptChina: quicBlockExemptsChina(
               // Upstream v1.19.8 dropped VpnProps.excludeChina (and its

@@ -348,7 +348,7 @@ class _SnifferPortDialogState extends State<_SnifferPortDialog> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(appLocalizations.overrideDestination),
-                Switch(
+                CommonSwitch(
                   value: _overrideDest,
                   onChanged: (value) {
                     setState(() {

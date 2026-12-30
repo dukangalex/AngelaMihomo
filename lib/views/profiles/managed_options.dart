@@ -628,7 +628,7 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
                 ),
               ),
             )
-          : Switch(
+          : CommonSwitch(
               value: route?.enabled ?? _options[name] ?? true,
               onChanged: (value) => route == null
                   ? _change(() => _options[name] = value)
@@ -1034,7 +1034,7 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     leading: _RouteIcon(url: widget.icons[region.name]),
                     title: Text(region.name),
-                    trailing: Switch(
+                    trailing: CommonSwitch(
                       value: _enabled.contains(region.name),
                       onChanged: (value) => setState(() {
                         if (value) {
@@ -1076,7 +1076,7 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () => _handleDeleteCustomRegion(customIndex),
                       ),
-                      Switch(
+                      CommonSwitch(
                         value: _enabled.contains(customRegion.name),
                         onChanged: (value) => setState(() {
                           if (value) {

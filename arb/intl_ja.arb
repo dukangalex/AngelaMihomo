@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "現在のノードは利用不可",
   "currentNodeUnknown": "ノードの状態は不明",
   "groupNodeCount": "{count} ノード",
-  "directRulesRetargeted": "直接接続ルール {count} 件をプロキシ経由にしました。中国向けトラフィックは直接接続のままです",
+  "currentRulesManaged": "現在のルール：管理モード",
   "addProfile": "プロファイル追加",
   "customUrl": "カスタムURL",
   "sync": "同期",
@@ -1477,7 +1477,7 @@
   "bundleCollapse": "メンバーを折りたたむ",
   "bundleCollapseDesc": "有効にすると、一覧には統合後のサブスクリプション情報のみ表示され、カード右下をタップして展開・折りたたみができます",
   "bundleExpand": "展開",
-  "managedModeDesc": "内蔵スクリプトでプロキシグループとルールを生成します",
+  "managedModeDesc": "内蔵スクリプトでプロキシグループとルールを生成します。オフのときは購読内容どおりにルーティングします",
   "disableQuicManagedDesc": "スクリプト有効時は QUIC 無効化は適用されません",
   "addRoute": "振り分け管理",
   "editRoute": "振り分けを編集",
@@ -2430,5 +2430,23 @@
   "storageAuditing": "ストレージを計測中…",
   "storageAuditFailed": "計測に失敗しました。再試行してください。",
   "storageEmpty": "計測できるストレージ使用量はまだありません",
-  "storageTotal": "合計"
+  "storageTotal": "合計",
+  "userRulesNotApplied": "あなたのルーティングルール {count} 件が適用されませんでした（宛先またはルールセットが存在しません）",
+  "@userRulesNotApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "managedModeOffDesc": "オフ：購読そのまま",
+  "managedModeOnDesc": "オン：中国は直接、その他はプロキシ",
+  "toolsSectionAboutAdvanced": "情報と詳細",
+  "configSectionCore": "一般とネットワーク",
+  "configSectionResolve": "解決とスニッフィング",
+  "appSectionLaunch": "起動",
+  "appSectionInterface": "インターフェース",
+  "appSectionStatsUpdate": "統計と更新",
+  "proxiesSectionHealth": "速度テストとヘルス",
+  "proxiesSectionNodeDisplay": "ノードと表示"
 }

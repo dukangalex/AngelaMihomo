@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "گره فعلی در دسترس نیست",
   "currentNodeUnknown": "وضعیت گره نامشخص است",
   "groupNodeCount": "{count} گره",
-  "directRulesRetargeted": "{count} قانون اتصال مستقیم اکنون از طریق پروکسی می‌رود؛ ترافیک چین همچنان مستقیم است",
+  "currentRulesManaged": "قوانین فعلی: حالت مدیریت‌شده",
   "addProfile": "افزودن پروفایل",
   "customUrl": "آدرس URL سفارشی",
   "sync": "همگام‌سازی",
@@ -1477,7 +1477,7 @@
   "bundleCollapse": "جمع کردن اعضا",
   "bundleCollapseDesc": "در صورت فعال بودن، فقط اطلاعات اشتراک ادغام‌شده در فهرست نمایش داده می‌شود؛ برای باز یا بسته کردن، گوشه پایین سمت راست کارت را لمس کنید",
   "bundleExpand": "باز کردن",
-  "managedModeDesc": "ساخت گروه‌های پروکسی و قوانین با اسکریپت داخلی",
+  "managedModeDesc": "ساخت گروه‌های پروکسی و قوانین با اسکریپت داخلی؛ در حالت خاموش، مسیریابی دقیقاً طبق اشتراک است",
   "disableQuicManagedDesc": "با فعال بودن اسکریپت، غیرفعال‌سازی QUIC اعمال نمی‌شود",
   "addRoute": "مدیریت مسیرها",
   "editRoute": "ویرایش مسیر",
@@ -2430,5 +2430,23 @@
   "storageAuditing": "در حال اندازه‌گیری فضای ذخیره‌سازی…",
   "storageAuditFailed": "اندازه‌گیری ناموفق بود. دوباره تلاش کنید.",
   "storageEmpty": "هنوز استفاده قابل اندازه‌گیری از ذخیره‌سازی وجود ندارد",
-  "storageTotal": "مجموع"
+  "storageTotal": "مجموع",
+  "userRulesNotApplied": "{count} قانون مسیریابی شما اعمال نشد (مقصد یا مجموعه قانون ناموجود)",
+  "@userRulesNotApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "managedModeOffDesc": "خاموش: اشتراک همان‌طور که هست",
+  "managedModeOnDesc": "روشن: چین مستقیم، بقیه از پروکسی",
+  "toolsSectionAboutAdvanced": "درباره و پیشرفته",
+  "configSectionCore": "عمومی و شبکه",
+  "configSectionResolve": "تفکیک و اسنیف",
+  "appSectionLaunch": "راه‌اندازی",
+  "appSectionInterface": "رابط کاربری",
+  "appSectionStatsUpdate": "آمار و به‌روزرسانی",
+  "proxiesSectionHealth": "تست سرعت و سلامت",
+  "proxiesSectionNodeDisplay": "گره‌ها و نمایش"
 }

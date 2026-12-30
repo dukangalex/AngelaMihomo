@@ -648,21 +648,36 @@ class _SecretDialogState extends ConsumerState<_SecretDialog> {
   }
 }
 
-List<Widget> get generalItems => generateSection(
-  items: [
-    const LogLevelItem(),
-    const UaItem(),
-    if (system.isDesktop) const KeepAliveIntervalItem(),
-    const TestUrlItem(),
-    const PortItem(),
-    const Ipv6Item(),
-    const AllowLanItem(),
-    const UnifiedDelayItem(),
-    const FindProcessItem(),
-    const TcpConcurrentItem(),
-    const ExternalControllerItem(),
-  ],
-);
+// combined52 classification: general (log, UA, keep-alive,
+// test URL), network (ports, IPv6, LAN, delay, process
+// lookup, TCP concurrency), advanced (external controller).
+// Same items, same order inside each group.
+List<Widget> get generalItems => [
+  ...generateSection(
+    title: appLocalizations.general,
+    items: [
+      const LogLevelItem(),
+      const UaItem(),
+      if (system.isDesktop) const KeepAliveIntervalItem(),
+      const TestUrlItem(),
+    ],
+  ),
+  ...generateSection(
+    title: appLocalizations.network,
+    items: [
+      const PortItem(),
+      const Ipv6Item(),
+      const AllowLanItem(),
+      const UnifiedDelayItem(),
+      const FindProcessItem(),
+      const TcpConcurrentItem(),
+    ],
+  ),
+  ...generateSection(
+    title: appLocalizations.advancedSettings,
+    items: const [ExternalControllerItem()],
+  ),
+];
 
 class GeneralListView extends StatelessWidget {
   const GeneralListView({super.key});

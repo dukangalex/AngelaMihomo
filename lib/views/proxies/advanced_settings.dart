@@ -17,18 +17,28 @@ class ProxiesAdvancedSettings extends ConsumerWidget {
     return ScrollEdgeRise(
       builder: (_, rise) => ListView(
         padding: EdgeInsets.only(top: 8 + rise, bottom: 20),
-        children: generateSection(
-          items: [
-            const _NodeExclusionWithInverseItem(),
-            const _ConcurrencyLimitItem(),
-            const _HealthCheckTimeoutItem(),
-            const _TestIntervalItem(),
-            const _TestToleranceItem(),
-            const WeakNetworkItem(),
-            const _DelayAnimationItem(),
-            const _IconConfigItem(),
-          ],
-        ),
+        // combined52 classification: speed-test & health
+        // together, node filtering & display together.
+        children: [
+          ...generateSection(
+            title: appLocalizations.proxiesSectionHealth,
+            items: const [
+              _ConcurrencyLimitItem(),
+              _HealthCheckTimeoutItem(),
+              _TestIntervalItem(),
+              _TestToleranceItem(),
+              WeakNetworkItem(),
+            ],
+          ),
+          ...generateSection(
+            title: appLocalizations.proxiesSectionNodeDisplay,
+            items: const [
+              _NodeExclusionWithInverseItem(),
+              _DelayAnimationItem(),
+              _IconConfigItem(),
+            ],
+          ),
+        ],
       ),
     );
   }

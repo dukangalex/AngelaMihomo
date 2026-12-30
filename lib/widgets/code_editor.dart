@@ -85,10 +85,10 @@ const _suggestionItemGap = 4.0;
 const _suggestionItemPadding = 10.0;
 const _suggestionMinWidth = 160.0;
 const _suggestionDetailGap = 16.0;
-const _suggestionItemShape = RoundedRectangleBorder(
+const _suggestionItemShape = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.all(Radius.circular(8)),
 );
-const _suggestionShape = RoundedRectangleBorder(
+const _suggestionShape = RoundedSuperellipseBorder(
   borderRadius: BorderRadius.all(Radius.circular(8 + _suggestionInset)),
 );
 

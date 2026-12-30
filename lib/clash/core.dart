@@ -226,9 +226,15 @@ class ClashCore {
   /// non-current profiles and does not disturb the prepared
   /// setup cache, so identical converter profiles report the
   /// same count whether or not they were ever made current.
-  Future<({String message, int directRulesRetargeted})> validateConfigReport(
-    SetupParams setup,
-  ) async {
+  Future<
+    ({
+      String message,
+      int directRulesRetargeted,
+      List<UserRuleNotApplied> userRulesNotApplied,
+      int subscriptionRulesDisabled,
+    })
+  >
+  validateConfigReport(SetupParams setup) async {
     final raw = await _withSetupProfile(
       setup,
       (effective) async =>
@@ -242,6 +248,11 @@ class ClashCore {
       message: decoded['message']?.toString() ?? '',
       directRulesRetargeted:
           (decoded['direct-rules-retargeted'] as num?)?.toInt() ?? 0,
+      userRulesNotApplied: UserRuleNotApplied.listFromJson(
+        decoded['user-rules-not-applied'],
+      ),
+      subscriptionRulesDisabled:
+          (decoded['subscription-rules-disabled'] as num?)?.toInt() ?? 0,
     );
   }
 

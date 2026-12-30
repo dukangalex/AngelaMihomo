@@ -90,7 +90,7 @@ bool isInBottomSheet(BuildContext context) =>
 
 ShapeDecoration panelTileDecoration(BuildContext context) {
   final colorScheme = context.colorScheme;
-  final borderRadius = BorderRadius.circular(20);
+  final borderRadius = BorderRadius.circular(StarRailRadius.dialog);
   // T524 浮层组： panel tiles inside and outside sheets take the
   // one PorcelainSurface fill; the in-sheet border side stays.
   final fill = contentFillFor(context);
@@ -239,15 +239,11 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     // guards still run) instead of relying on the implied one.
     final showBack =
         type == SheetType.page || (sideSheet && actions.isNotEmpty);
-    final appBar = AppBar(
+    final appBar = commonAppBar(
       automaticallyImplyLeading: false,
       leading: showBack
           ? BackButton(onPressed: () => Navigator.of(context).maybePop())
           : null,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
       title: _SheetTitle(title: title, badge: badge),
       actions: genActions([
         if (actions.isEmpty && sideSheet) const CloseButton(),
@@ -485,14 +481,9 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     final maxHeight = scopeProps.maxHeight ?? (screenHeight * maxFraction);
     final travel = maxHeight - initialHeight;
 
-    final appBar = AppBar(
-      forceMaterialTransparency: true,
+    final appBar = commonAppBar(
       automaticallyImplyLeading: false,
       centerTitle: true,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      surfaceTintColor: Colors.transparent,
       title: _SheetTitle(title: widget.title, badge: widget.badge),
       actions: genActions([
         ...widget.actions,
@@ -668,8 +659,10 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     // round; the floating form rounds all four.
     final sheetShape = RoundedSuperellipseBorder(
       borderRadius: scopeProps.nearFullScreen
-          ? const BorderRadius.vertical(top: Radius.circular(28.0))
-          : const BorderRadius.all(Radius.circular(28.0)),
+          ? const BorderRadius.vertical(
+              top: Radius.circular(StarRailRadius.sheet),
+            )
+          : const BorderRadius.all(Radius.circular(StarRailRadius.sheet)),
     );
 
     final sheetContent = Container(

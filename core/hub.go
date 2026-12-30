@@ -261,8 +261,10 @@ func handleValidateConfig(params *ValidateConfigParams) string {
 		// setup cache — validating a non-current profile must
 		// not evict the current profile's prepared setup.
 		verdict := struct {
-			Message               string `json:"message"`
-			DirectRulesRetargeted int    `json:"direct-rules-retargeted"`
+			Message                   string               `json:"message"`
+			DirectRulesRetargeted     int                  `json:"direct-rules-retargeted"`
+			UserRulesNotApplied       []UserRuleNotApplied `json:"user-rules-not-applied"`
+			SubscriptionRulesDisabled int                  `json:"subscription-rules-disabled"`
 		}{}
 		// No ParseRawConfig here: a full kernel parse can
 		// trigger geo downloads (GEOSITE rules) and fail the
@@ -274,6 +276,8 @@ func handleValidateConfig(params *ValidateConfigParams) string {
 			verdict.Message = err.Error()
 		} else if report != nil {
 			verdict.DirectRulesRetargeted = report.directRulesRetargeted
+			verdict.UserRulesNotApplied = report.userRulesNotApplied
+			verdict.SubscriptionRulesDisabled = report.subscriptionRulesDisabled
 		}
 		data, marshalErr := json.Marshal(verdict)
 		if marshalErr != nil {
@@ -1708,6 +1712,8 @@ func handleSetupConfig(bytes []byte) *SetupResult {
 	if report != nil {
 		result.DirectRulesRetargeted = report.directRulesRetargeted
 		result.RuleSetsRestored = report.ruleSetsRestored
+		result.UserRulesNotApplied = report.userRulesNotApplied
+		result.SubscriptionRulesDisabled = report.subscriptionRulesDisabled
 	}
 	return result
 }

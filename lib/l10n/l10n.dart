@@ -4250,13 +4250,13 @@ class AppLocalizations {
     );
   }
 
-  /// `{count} direct rules now go via proxy; China traffic still goes direct`
-  String directRulesRetargeted(Object count) {
+  /// `Current rules: managed mode`
+  String get currentRulesManaged {
     return Intl.message(
-      '$count direct rules now go via proxy; China traffic still goes direct',
-      name: 'directRulesRetargeted',
+      'Current rules: managed mode',
+      name: 'currentRulesManaged',
       desc: '',
-      args: [count],
+      args: [],
     );
   }
 
@@ -12698,10 +12698,10 @@ class AppLocalizations {
     return Intl.message('Expand', name: 'bundleExpand', desc: '', args: []);
   }
 
-  /// `Generate proxy groups and rules with the built-in script`
+  /// `Generate proxy groups and rules with the built-in script; when off, routing follows the subscription as written`
   String get managedModeDesc {
     return Intl.message(
-      'Generate proxy groups and rules with the built-in script',
+      'Generate proxy groups and rules with the built-in script; when off, routing follows the subscription as written',
       name: 'managedModeDesc',
       desc: '',
       args: [],
@@ -20991,6 +20991,111 @@ class AppLocalizations {
   /// `Total`
   String get storageTotal {
     return Intl.message('Total', name: 'storageTotal', desc: '', args: []);
+  }
+
+  /// `{count} of your routing rules could not be applied (unknown target or rule set)`
+  String userRulesNotApplied(int count) {
+    return Intl.message(
+      '$count of your routing rules could not be applied (unknown target or rule set)',
+      name: 'userRulesNotApplied',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Off: subscription as authored`
+  String get managedModeOffDesc {
+    return Intl.message(
+      'Off: subscription as authored',
+      name: 'managedModeOffDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On: China direct, elsewhere proxy`
+  String get managedModeOnDesc {
+    return Intl.message(
+      'On: China direct, elsewhere proxy',
+      name: 'managedModeOnDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `About & Advanced`
+  String get toolsSectionAboutAdvanced {
+    return Intl.message(
+      'About & Advanced',
+      name: 'toolsSectionAboutAdvanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `General & Network`
+  String get configSectionCore {
+    return Intl.message(
+      'General & Network',
+      name: 'configSectionCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolution & Sniffing`
+  String get configSectionResolve {
+    return Intl.message(
+      'Resolution & Sniffing',
+      name: 'configSectionResolve',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Launch`
+  String get appSectionLaunch {
+    return Intl.message('Launch', name: 'appSectionLaunch', desc: '', args: []);
+  }
+
+  /// `Interface`
+  String get appSectionInterface {
+    return Intl.message(
+      'Interface',
+      name: 'appSectionInterface',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Statistics & Updates`
+  String get appSectionStatsUpdate {
+    return Intl.message(
+      'Statistics & Updates',
+      name: 'appSectionStatsUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Speed Test & Health`
+  String get proxiesSectionHealth {
+    return Intl.message(
+      'Speed Test & Health',
+      name: 'proxiesSectionHealth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nodes & Display`
+  String get proxiesSectionNodeDisplay {
+    return Intl.message(
+      'Nodes & Display',
+      name: 'proxiesSectionNodeDisplay',
+      desc: '',
+      args: [],
+    );
   }
 }
 

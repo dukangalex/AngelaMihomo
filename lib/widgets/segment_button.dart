@@ -21,7 +21,7 @@ class SegmentOption<T> {
 }
 
 class SegmentButton extends StatelessWidget {
-  static const defaultHeight = 36.0;
+  static const defaultHeight = SegmentMetrics.height;
 
   final String label;
   final bool selected;
@@ -61,8 +61,8 @@ class SegmentButton extends StatelessWidget {
 
     Widget buildButton(double currentHeight) {
       final full = Radius.circular(currentHeight / 2);
-      const inner = Radius.circular(8);
-      final shape = RoundedRectangleBorder(
+      const inner = Radius.circular(StarRailRadius.segmentInner);
+      final shape = RoundedSuperellipseBorder(
         borderRadius: BorderRadius.horizontal(
           left: selected || first ? full : inner,
           right: selected || last ? full : inner,
@@ -169,7 +169,7 @@ class SegmentButtonGroup<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
-    this.height = 40.0,
+    this.height = SegmentMetrics.height,
     this.maxWidth,
     this.expand = true,
     this.alignment = Alignment.centerLeft,
@@ -199,7 +199,7 @@ class SegmentButtonGroup<T> extends StatelessWidget {
       crossAxisAlignment: height == null
           ? CrossAxisAlignment.stretch
           : CrossAxisAlignment.center,
-      spacing: 2,
+      spacing: SegmentMetrics.gap,
       children: [
         for (final (i, option) in options.indexed) buildItem(i, option),
       ],

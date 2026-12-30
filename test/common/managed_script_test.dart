@@ -414,8 +414,9 @@ void main() {
     expect(plain.content, contains('T420 D9 明示'));
     expect(plain.content, contains('绝不静默变直拨'));
     expect(plain.content, contains('bettboxRoutes'));
-    // 规则补齐：微信直连、进程名直连包、STUN 域名正则
-    expect(plain.content, contains('DOMAIN,szlong.weixin.qq.com,直连'));
+    // 规则补齐：cn 集直连（微信域名由种子 cn 集覆盖）、进程名直连包
+    expect(plain.content, contains('RULE-SET,cn,直连'));
+    expect(plain.content, isNot(contains('DOMAIN,szlong.weixin.qq.com,直连')));
     expect(plain.content, contains('const processDirectRules'));
     // T336 二版：远控组改按目标判别，tailscale 进程规则与 SRC-IP 死规则已删，
     // Tailscale 基础设施域名与 WireGuard 数据面端口（41641）指向远控工具
@@ -476,8 +477,8 @@ void main() {
       expect(plain.content, contains('geosite-$name.mrs'), reason: name);
       expect(plain.content, contains('RULE-SET,$name,Media'), reason: name);
     }
-    // 微信官方无源，维持 T325 内联过渡，本批不切换
-    expect(plain.content, contains('DOMAIN,szlong.weixin.qq.com,直连'));
+    // 微信官方无源；combined52 起由种子 cn 集覆盖，内联已删
+    expect(plain.content, isNot(contains('DOMAIN,szlong.weixin.qq.com,直连')));
     expect(plain.content, isNot(contains('geosite-wechat')));
   });
 

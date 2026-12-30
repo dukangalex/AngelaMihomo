@@ -79,6 +79,19 @@ type PatchChainPolicy struct {
 }
 
 type PatchParams struct {
+	// Managed reports that the user deliberately put this
+	// profile in managed mode (Dart Profile.isManaged: the
+	// bundled managed script, or an app-generated bundle).
+	// Only then may the patch rewrite the profile's own
+	// routing — the direct-rule retarget (T578) and the
+	// China-routing tail guard (T87). A non-managed profile
+	// is the user's original subscription and its routing
+	// stands as authored, direct rules and MATCH included:
+	// that may be exactly the intent behind it (user
+	// direction 2026-12-29). Default false, so any caller
+	// that does not state managed mode respects the
+	// original routing.
+	Managed            bool            `json:"managed"`
 	General            json.RawMessage `json:"general"`
 	GeoXUrl            json.RawMessage `json:"geox-url"`
 	Hosts              []PatchHost     `json:"hosts"`
@@ -102,13 +115,45 @@ type PatchParams struct {
 	TestTolerance *int `json:"test-tolerance"`
 	// Weak-network tier judged Dart-side from the health data
 	// (weak_network_patch.go). Both false on a normal network.
-	WeakNetwork         bool        `json:"weak-network"`
-	WeakUdpRestricted   bool        `json:"weak-udp-restricted"`
-	OverrideRules       *PatchRules `json:"override-rules"`
-	PrependRules        []string    `json:"prepend-rules"`
-	SystemExplicitRules []string    `json:"system-explicit-rules"`
-	DisabledGroups      []string    `json:"disabled-groups"`
-	SelectGlobal        bool        `json:"select-global"`
+	WeakNetwork       bool        `json:"weak-network"`
+	WeakUdpRestricted bool        `json:"weak-udp-restricted"`
+	OverrideRules     *PatchRules `json:"override-rules"`
+	// UserRules are the user's own autonomous-routing rules
+	// (global + per-profile, per-profile first). They outrank
+	// the chosen mode: inserted after the managed retarget
+	// and tail guard so managed routing never rewrites a rule
+	// the user wrote themselves — a foreign DIRECT rule the
+	// user deliberately added stays DIRECT. App safety rules
+	// (loopback guard, intranet/tailnet) still sit ahead.
+	UserRules []string `json:"user-rules"`
+	// DisableSubscriptionRules drops every
+	// subscription-authored rule (the per-profile
+	// enableSubscriptionRules / global
+	// disableSubscriptionRules switches, resolved
+	// Dart-side). The app safety block, system-explicit
+	// and prepend rules, and the user's own rules are
+	// not subscription rules and stay. When the drop
+	// leaves no MATCH tail, the patch appends one at the
+	// default proxy choice (DIRECT only when the profile
+	// has no proxy choice) so unmatched traffic never
+	// falls through to the kernel's implicit DIRECT.
+	DisableSubscriptionRules bool `json:"disable-subscription-rules"`
+	// DisabledSubscriptionRuleFingerprints are content
+	// fingerprints (subscriptionRuleFingerprint) of
+	// subscription rules the user switched off one by
+	// one. Every occurrence drops; the count is
+	// reported as subscription-rules-disabled and must
+	// match the Dart preview count exactly.
+	DisabledSubscriptionRuleFingerprints []string `json:"disabled-subscription-rule-fingerprints"`
+	// AppendRules are append-position override-package
+	// lines: inserted behind the subscription rules,
+	// above the MATCH tail, with the same target
+	// resolution and PASS-neutralisation as user rules.
+	AppendRules         []string `json:"append-rules"`
+	PrependRules        []string `json:"prepend-rules"`
+	SystemExplicitRules []string `json:"system-explicit-rules"`
+	DisabledGroups      []string `json:"disabled-groups"`
+	SelectGlobal        bool     `json:"select-global"`
 	// Node library injection (upstream Bettbox parity):
 	// library nodes bound to this profile, assembled Dart-side
 	// by ProxyNode.patchOf. Injected by patchNodes right after
@@ -322,6 +367,21 @@ func hasPatchValue(data json.RawMessage) bool {
 type patchReport struct {
 	directRulesRetargeted int
 	ruleSetsRestored      int
+	userRulesNotApplied   []UserRuleNotApplied
+	// subscriptionRulesDisabled counts subscription
+	// rules dropped by the user's switches (wholesale
+	// or per-rule), occurrences included.
+	subscriptionRulesDisabled int
+}
+
+// UserRuleNotApplied is one autonomous-routing user rule the
+// patch could not apply as written and neutralised to PASS
+// instead of dropping silently. Reason is a stable key:
+// unknown-target, unknown-rule-set, unknown-sub-rule,
+// disabled-group, unknown-type or malformed.
+type UserRuleNotApplied struct {
+	Rule   string `json:"rule"`
+	Reason string `json:"reason"`
 }
 
 func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
@@ -424,7 +484,13 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// group table so generated and chain groups are covered.
 	excludeInfoNodesFromGroupLandings(raw)
 
+	report := &patchReport{}
 	rules := raw.Rule
+	if params.DisableSubscriptionRules ||
+		len(params.DisabledSubscriptionRuleFingerprints) > 0 {
+		rules, report.subscriptionRulesDisabled = dropDisabledSubscriptionRules(
+			rules, params)
+	}
 	if params.OverrideRules != nil {
 		params.OverrideRules.Rules = dropRulesWithUnknownTarget(raw, params.OverrideRules.Rules)
 		if params.OverrideRules.Override {
@@ -489,32 +555,67 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// no lawful proxy path (fail closed, never direct).
 	patchNtpPosture(raw, disabled)
 
-	// T578 (F5): a DIRECT entry may only live in a group with an
-	// explicit direct-traffic purpose. Subscription-authored rules
-	// that send non-China traffic to DIRECT — or to a group whose
-	// reachable members can only land on a direct adapter — sit
-	// outside every stated exception, so they are retargeted to the
-	// profile's default proxy path (the first proxy-carrying group,
-	// the tail guard's convention). China/private/intranet rules keep their
-	// direct target: that traffic is the standing exception. The
-	// retarget count is reported for the profile page.
-	report := &patchReport{}
-	rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
+	// T578 (F5), managed profiles only: a DIRECT entry may only
+	// live in a group with an explicit direct-traffic purpose.
+	// Subscription-authored rules that send non-China traffic to
+	// DIRECT — or to a group whose reachable members can only
+	// land on a direct adapter — sit outside every stated
+	// exception, so they are retargeted to the profile's default
+	// proxy path (the first proxy-carrying group, the tail
+	// guard's convention). China/private/intranet rules keep
+	// their direct target: that traffic is the standing
+	// exception. The retarget count is reported for the profile
+	// page. A non-managed profile keeps its original routing
+	// untouched (see PatchParams.Managed).
+	if params.Managed {
+		rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
+	}
 
-	// T87: China-routing invariant (rule mode). The assembled rule
-	// list must end at a proxy choice: the kernel falls back to
-	// DIRECT for any connection no rule matches (tunnel match()), so
-	// a subscription that omits MATCH, points it at DIRECT, or routes
-	// it through a disabled/direct-only group would silently send
-	// non-China traffic direct. The guard is armed by default in rule
-	// mode (see tailGuardArmed); the China-direct pair is not the
-	// trigger — when present, the pair itself already sits ahead of
+	// T87, managed profiles only: China-routing invariant (rule
+	// mode). The assembled rule list must end at a proxy choice:
+	// the kernel falls back to DIRECT for any connection no rule
+	// matches (tunnel match()), so a subscription that omits
+	// MATCH, points it at DIRECT, or routes it through a
+	// disabled/direct-only group would silently send non-China
+	// traffic direct. The guard is armed in rule mode (see
+	// tailGuardArmed); the China-direct pair is not the trigger
+	// — when present, the pair itself already sits ahead of
 	// every surviving profile rule via
-	// replaceExplicitRuleCategories. Only the tail needs the guard,
-	// and it runs last so it sees the final group universe and the
-	// disabled-group retargeting above.
-	if tailGuardArmed(raw, params.SystemExplicitRules) {
+	// replaceExplicitRuleCategories. Only the tail needs the
+	// guard, and it runs last so it sees the final group
+	// universe and the disabled-group retargeting above. A
+	// non-managed profile's tail stands as authored.
+	if params.Managed && tailGuardArmed(raw, params.SystemExplicitRules) {
 		rules = enforceChinaRoutingTail(rules, raw, disabled)
+	}
+
+	// Autonomous routing: the user's own rules go in last,
+	// below app safety/intranet head rules and above every
+	// mode/profile rule, untouched by the managed retarget
+	// above. Their priority is the product promise: your
+	// rules > chosen mode > fallback.
+	if len(params.UserRules) > 0 {
+		rules, report.userRulesNotApplied = insertUserRules(rules, raw, params, disabled, intranetTarget)
+	}
+
+	if len(params.AppendRules) > 0 {
+		rules, report.userRulesNotApplied = insertAppendRules(
+			rules, raw, params, disabled, report.userRulesNotApplied)
+	}
+
+	// Subscription rules switched off wholesale: if no
+	// MATCH tail survived (the subscription's was dropped
+	// and the user wrote none), unmatched traffic must
+	// land on an explicit choice, never the kernel's
+	// implicit DIRECT. The default proxy choice is the
+	// tail; DIRECT only when the profile has none.
+	if params.DisableSubscriptionRules && !hasMatchRule(rules) {
+		tail := firstProxyChoiceTarget(
+			newProxyChoiceIndex(raw, raw.ProxyGroup), raw.ProxyGroup, disabled)
+		if tail == "" {
+			tail = "DIRECT"
+		}
+		rules = append(rules, "MATCH,"+tail)
 	}
 
 	global := ""
@@ -3942,6 +4043,245 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 	}
 }
 
+// userRuleTypes are the Mihomo rule types a user rule may
+// use (the Dart editor's list). Anything else would fail the
+// whole config load, so it is neutralised and reported.
+var userRuleTypes = map[string]bool{
+	"DOMAIN": true, "DOMAIN-SUFFIX": true, "DOMAIN-KEYWORD": true,
+	"DOMAIN-REGEX": true, "DOMAIN-WILDCARD": true, "IP-CIDR": true,
+	"IP-CIDR6": true, "IP-SUFFIX": true, "IP-ASN": true,
+	"GEOIP": true, "GEOSITE": true, "RULE-SET": true,
+	"PROCESS-NAME": true, "PROCESS-PATH": true,
+	"PROCESS-NAME-REGEX": true, "PROCESS-PATH-REGEX": true,
+	"UID": true, "IN-PORT": true, "SRC-PORT": true, "DST-PORT": true,
+	"SRC-IP-CIDR": true, "SRC-IP-SUFFIX": true, "SRC-IP-ASN": true,
+	"IN-TYPE": true, "IN-USER": true, "IN-NAME": true,
+	"NETWORK": true, "DSCP": true, "AND": true, "OR": true,
+	"NOT": true, "SUB-RULE": true, "MATCH": true,
+}
+
+var logicRuleSetRef = regexp.MustCompile(`(?i)\(\s*RULE-SET\s*,\s*([^,\)]+)\)`)
+
+// insertUserRules resolves and inserts autonomous-routing
+// user rules. Targets naming the managed default/manual
+// groups alias to this profile's first proxy-choice group
+// when those groups do not exist here (a global rule must
+// work on a non-managed profile too). A rule that cannot
+// apply as written — unknown target, unknown rule set or
+// sub-rule, a disabled group, an unknown type — is
+// neutralised to PASS (never dropped silently, never left
+// to fail the whole profile) and collected for the report
+// the Dart side surfaces.
+//
+// Placement: below the whole app safety block, above every
+// mode/profile rule. The safety block is recognised by
+// category, not by contiguous position: app prepends,
+// system-explicit additions, intranet/tailnet rules and
+// LAN/private destination rules are gathered (stable order)
+// ahead of the user rules wherever assembly left them, so a
+// scattered safety rule can never be jumped by a user MATCH
+// hijacking tailnet/LAN traffic. Leading REJECT safety
+// blocks keep their precedence too.
+func insertUserRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, intranetTarget string) ([]string, []UserRuleNotApplied) {
+	resolved, notApplied := resolveUserRuleLines(params.UserRules, raw, disabled)
+	if len(resolved) == 0 {
+		return rules, notApplied
+	}
+	safety, rest := partitionSafetyHead(rules, params, intranetTarget)
+	out := make([]string, 0, len(rules)+len(resolved))
+	out = append(out, safety...)
+	out = append(out, resolved...)
+	out = append(out, rest...)
+	return out, notApplied
+}
+
+// resolveUserRuleLines is the one resolution authority for
+// every user-layer line (plain rules, diversion groups and
+// override packages all compile to these): alias mapping,
+// rule-set case resolution, and PASS-neutralisation with a
+// report entry for anything that cannot apply as written.
+func resolveUserRuleLines(lines []string, raw *config.RawConfig, disabled map[string]bool) ([]string, []UserRuleNotApplied) {
+	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
+	for _, g := range raw.ProxyGroup {
+		if n, _ := g["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	for _, px := range raw.Proxy {
+		if n, _ := px["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	alias := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
+	resolved := make([]string, 0, len(lines))
+	var notApplied []UserRuleNotApplied
+	neutralise := func(original, reason string) {
+		notApplied = append(notApplied, UserRuleNotApplied{Rule: original, Reason: reason})
+		resolved = append(resolved, "MATCH,PASS")
+	}
+	for _, r := range lines {
+		parsed := parseRule(r)
+		action := strings.ToUpper(strings.TrimSpace(parsed.action))
+		if !userRuleTypes[action] {
+			neutralise(r, "unknown-type")
+			continue
+		}
+		if action == "RULE-SET" {
+			// Rule-set names enter the model lower-cased;
+			// resolve back to the provider's real spelling.
+			if canonical, ok := canonicalRuleProviderName(raw, parsed.content); ok {
+				if canonical != strings.TrimSpace(parsed.content) {
+					parsed.content = canonical
+					r = parsed.String()
+				}
+			} else {
+				neutralise(r, "unknown-rule-set")
+				continue
+			}
+		}
+		if action == "AND" || action == "OR" || action == "NOT" {
+			missing := false
+			for _, ref := range logicRuleSetRef.FindAllStringSubmatch(r, -1) {
+				canonical, ok := canonicalRuleProviderName(raw, ref[1])
+				if !ok {
+					missing = true
+					break
+				}
+				if canonical != strings.TrimSpace(ref[1]) {
+					r = strings.Replace(r, ref[0],
+						strings.Replace(ref[0], ref[1], canonical, 1), 1)
+				}
+			}
+			if missing {
+				neutralise(r, "unknown-rule-set")
+				continue
+			}
+		}
+		if action == "SUB-RULE" {
+			if _, ok := raw.SubRules[strings.TrimSpace(parsed.subRule)]; !ok {
+				neutralise(r, "unknown-sub-rule")
+				continue
+			}
+			resolved = append(resolved, r)
+			continue
+		}
+		if !parsed.hasTarget || strings.TrimSpace(parsed.target) == "" {
+			neutralise(r, "malformed")
+			continue
+		}
+		// Disabled groups are already removed from the group
+		// table, so this check must precede the unknown-target
+		// check or every disabled group reports as unknown.
+		if disabled[parsed.target] {
+			notApplied = append(notApplied, UserRuleNotApplied{Rule: r, Reason: "disabled-group"})
+			parsed.target = "PASS"
+			r = parsed.String()
+		} else if !known[parsed.target] {
+			if (parsed.target == "默认代理" || parsed.target == "手动选择" || parsed.target == "GLOBAL") && alias != "" {
+				parsed.target = alias
+				r = parsed.String()
+			} else {
+				notApplied = append(notApplied, UserRuleNotApplied{Rule: r, Reason: "unknown-target"})
+				parsed.target = "PASS"
+				resolved = append(resolved, parsed.String())
+				continue
+			}
+		}
+		resolved = append(resolved, r)
+	}
+	return resolved, notApplied
+}
+
+// partitionSafetyHead splits assembled rules into the app
+// safety block and everything else, preserving relative
+// order inside each part. A rule belongs to the safety block
+// when it is an app prepend or system-explicit addition
+// (matched by action+content, so a disabled-group PASS
+// rewrite or a retargeted target still counts), an
+// intranet/tailnet rule, a LAN/private destination rule, the
+// Tailscale exit selector MATCH, or a REJECT block in the
+// leading segment. The synthesized system-explicit MATCH
+// tail (global/direct mode) is a mode tail, not a safety
+// rule, and stays in rest.
+func partitionSafetyHead(rules []string, params *PatchParams, intranetTarget string) (safety, rest []string) {
+	appKeys := map[string]bool{}
+	addKey := func(rule string) {
+		parsed := parseRule(rule)
+		if strings.ToUpper(strings.TrimSpace(parsed.action)) == "MATCH" {
+			return
+		}
+		appKeys[ruleActionContentKey(parsed)] = true
+	}
+	for _, r := range params.PrependRules {
+		addKey(r)
+	}
+	for _, r := range params.SystemExplicitRules {
+		addKey(r)
+	}
+	for _, r := range intranetRulesFor(intranetTarget) {
+		addKey(r)
+	}
+	for _, r := range intranetDirectRules {
+		addKey(r)
+	}
+	for _, r := range tailscaleProcessDirectRules {
+		addKey(r)
+	}
+	leading := true
+	for _, rule := range rules {
+		parsed := parseRule(rule)
+		if isSafetyHeadRule(parsed, appKeys, intranetTarget) ||
+			(leading && explicitSafetyBlockRule(rule)) {
+			safety = append(safety, rule)
+			continue
+		}
+		leading = false
+		rest = append(rest, rule)
+	}
+	return safety, rest
+}
+
+func ruleActionContentKey(parsed parsedRule) string {
+	return strings.ToUpper(strings.TrimSpace(parsed.action)) + "\x00" +
+		strings.ToLower(strings.TrimSpace(parsed.content))
+}
+
+func isSafetyHeadRule(parsed parsedRule, appKeys map[string]bool, intranetTarget string) bool {
+	action := strings.ToUpper(strings.TrimSpace(parsed.action))
+	if action == "MATCH" {
+		// Only the Tailscale exit selector MATCH is safety:
+		// a user MATCH above it would hijack the exit node.
+		target := strings.TrimSpace(parsed.target)
+		return intranetTarget != "" && intranetTarget != "DIRECT" &&
+			(target == intranetTarget || strings.HasPrefix(target, intranetTarget+" 出口"))
+	}
+	if appKeys[ruleActionContentKey(parsed)] {
+		return true
+	}
+	switch explicitRuleCategory(parsed.action + "," + parsed.content) {
+	case "lan-domain", "lan-ip", "intranet-ip", "intranet-domain", "intranet-process":
+		return true
+	}
+	content := strings.TrimSpace(parsed.content)
+	lower := strings.ToLower(content)
+	switch action {
+	case "GEOIP", "GEOSITE":
+		return lower == "private"
+	case "IP-CIDR", "IP-CIDR6", "IP-SUFFIX":
+		return cidrIsPrivate(content) || cidrIsIntranet(content)
+	case "DOMAIN", "DOMAIN-SUFFIX":
+		return lower == "local" || lower == "lan" || lower == "home.arpa" ||
+			strings.HasSuffix(lower, ".lan") ||
+			strings.HasSuffix(lower, ".local") ||
+			strings.HasSuffix(lower, ".home.arpa") ||
+			lower == "ts.net" || strings.HasSuffix(lower, ".ts.net")
+	case "AND":
+		return isNarrowTailscaleUnderlayRule(content)
+	}
+	return false
+}
+
 // dropRulesWithUnknownTarget tolerates override rules pointing at a
 // group that no longer exists: drop that rule instead of failing
 // the whole profile load (Bettbox config-tolerance).
@@ -4693,6 +5033,90 @@ func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
 	return chinaRuleSetBundlePaths[path.Clean(filepath.ToSlash(strings.TrimSpace(seeded)))]
 }
 
+// inlineChinaRuleSet reports whether an inline rule provider's
+// payload is provably all China/private/intranet content
+// (combined52): every entry must classify on its own — a .cn /
+// LAN / intranet domain entry, a contained private CIDR, or a
+// classical rule line that is itself a direct exception. This
+// is how third-party sets are recognised: by verifiable
+// content, never by name. A lancidr-style inline set of private
+// ranges qualifies whatever it is called; a ChinaDomain-style
+// http set does not, because its content cannot be verified at
+// patch time — its China traffic still goes direct via the
+// seeded geolocation-cn/cn/cn_ip rules placed ahead, so
+// retargeting the unverifiable set changes no China routing,
+// it only stops the set from also carrying foreign traffic
+// direct. An empty or partly unclassifiable payload never
+// qualifies.
+func inlineChinaRuleSet(name string, raw *config.RawConfig) bool {
+	if raw == nil {
+		return false
+	}
+	provider, ok := raw.RuleProvider[strings.TrimSpace(name)]
+	if !ok || provider == nil {
+		return false
+	}
+	if typ, _ := provider["type"].(string); !strings.EqualFold(strings.TrimSpace(typ), "inline") {
+		return false
+	}
+	payload, ok := provider["payload"].([]any)
+	if !ok || len(payload) == 0 {
+		return false
+	}
+	behavior, _ := provider["behavior"].(string)
+	for _, item := range payload {
+		entry, ok := item.(string)
+		if !ok {
+			return false
+		}
+		entry = strings.TrimSpace(entry)
+		switch strings.ToLower(strings.TrimSpace(behavior)) {
+		case "domain":
+			domain := strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(entry, "+."), "*."))
+			if !domainDirectException(domain) {
+				return false
+			}
+		case "ipcidr":
+			if !explicitChinaDnsCIDR(entry) && !explicitLanCIDR(entry) &&
+				!cidrIsPrivate(entry) && !cidrIsIntranet(entry) {
+				return false
+			}
+		case "classical":
+			parsed := parseRule(entry)
+			if parsed.action == "" || !isDirectExceptionRule(parsed, raw) {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// domainDirectException reports whether a domain (already
+// lower-cased) belongs to a standing direct exception class:
+// .cn, LAN suffixes, the intranet MagicDNS suffix, or a China
+// public DNS service domain. A China .com domain (baidu.com,
+// qq.com, ...) is deliberately not recognised here: the name
+// alone proves nothing about where traffic lands, and managed
+// mode already routes those domains direct through the seeded
+// geosite cn set ahead of subscription rules.
+func domainDirectException(lower string) bool {
+	if lower == "cn" || strings.HasSuffix(lower, ".cn") ||
+		lower == "local" || lower == "lan" || lower == "home.arpa" ||
+		strings.HasSuffix(lower, ".lan") || strings.HasSuffix(lower, ".local") ||
+		strings.HasSuffix(lower, ".home.arpa") ||
+		lower == "ts.net" || strings.HasSuffix(lower, ".ts.net") {
+		return true
+	}
+	for _, domain := range []string{"alidns.com", "doh.pub", "dot.pub", "onedns.net"} {
+		if lower == domain || strings.HasSuffix(lower, "."+domain) {
+			return true
+		}
+	}
+	return false
+}
+
 // isNarrowTailscaleUnderlayRule reports the generated
 // process+destination underlay shape: a tailscale process
 // conjunct plus a control/DERP domain or WireGuard/STUN
@@ -4739,10 +5163,10 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 	case "GEOIP":
 		return lower == "cn" || lower == "private"
 	case "GEOSITE":
-		return lower == "cn" || lower == "geolocation-cn" || lower == "private" ||
+		return lower == "cn" || lower == "geolocation-cn" || lower == "private" || lower == "bilibili" ||
 			strings.HasSuffix(lower, "@cn")
 	case "RULE-SET":
-		return seededChinaRuleSet(content, raw)
+		return seededChinaRuleSet(content, raw) || inlineChinaRuleSet(content, raw)
 	// Destination CIDRs only. SRC-IP-CIDR/SRC-IP-SUFFIX classify by
 	// source address — every LAN device's traffic to anywhere would
 	// go direct — so they are never a destination exception (C9).
@@ -4752,19 +5176,15 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 		}
 		return cidrIsPrivate(content) || cidrIsIntranet(content)
 	case "DOMAIN", "DOMAIN-SUFFIX":
-		if lower == "cn" || strings.HasSuffix(lower, ".cn") ||
-			lower == "local" || lower == "lan" || lower == "home.arpa" ||
-			strings.HasSuffix(lower, ".lan") || strings.HasSuffix(lower, ".local") ||
-			strings.HasSuffix(lower, ".home.arpa") ||
-			lower == "ts.net" || strings.HasSuffix(lower, ".ts.net") {
-			return true
-		}
-		for _, domain := range []string{"alidns.com", "doh.pub", "dot.pub", "onedns.net"} {
-			if lower == domain || strings.HasSuffix(lower, "."+domain) {
-				return true
-			}
-		}
-		return false
+		return domainDirectException(lower)
+	case "DOMAIN-REGEX":
+		// Only a pattern that provably matches nothing but
+		// .cn-ending domains: no alternation anywhere and an
+		// escaped .cn anchored at the end. Anything looser
+		// (a keyword, an unanchored regex) can match foreign
+		// domains and is retargeted; DOMAIN-KEYWORD likewise
+		// never qualifies — a substring proves no class.
+		return !strings.Contains(content, "|") && strings.HasSuffix(lower, `\.cn$`)
 	case "PROCESS-NAME":
 		// A blanket tailscale process direct rule is NOT an
 		// exception: it also exempts exit-node forwarding
@@ -4794,6 +5214,24 @@ func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 			}
 		}
 		return false
+	case "OR":
+		// A disjunction is inside the exception class only
+		// when every branch is: OR,((GEOIP,CN),(GEOIP,private))
+		// is a subset of China/private, so the managed
+		// process packs AND,((PROCESS...),(OR,((RULE-SET,
+		// geolocation-cn),(RULE-SET,cn_ip),...))) are China
+		// rules, not foreign direct leaks. One foreign branch
+		// broadens past the class and the rule is retargeted.
+		branches := logicConjuncts(content)
+		if len(branches) == 0 {
+			return false
+		}
+		for _, branch := range branches {
+			if !isDirectExceptionRule(branch, raw) {
+				return false
+			}
+		}
+		return true
 	}
 	return false
 }
@@ -4929,6 +5367,10 @@ func cidrIsIntranet(value string) bool {
 // network address alone exempted 0.0.0.0/0, ::/0 and 10.0.0.0/7 —
 // ranges that cover public space — as "private".
 var privatePrefixes = []netip.Prefix{
+	// 198.18.0.0/15 is the benchmarking range the fake-ip pool
+	// is carved from: a direct rule for it can only ever name
+	// locally synthesised addresses, never a foreign host.
+	netip.MustParsePrefix("198.18.0.0/15"),
 	netip.MustParsePrefix("10.0.0.0/8"),
 	netip.MustParsePrefix("172.16.0.0/12"),
 	netip.MustParsePrefix("192.168.0.0/16"),
@@ -5310,4 +5752,157 @@ func stripPublicNat64(raw *config.RawConfig) {
 		}
 		delete(proxy, "nat64-public")
 	}
+}
+
+// ------------------------------------------------------------------
+// Autonomous routing: subscription-rule switches. The Dart model
+// (lib/models/autonomous_routing.dart) canonicalises and
+// fingerprints a subscription rule identically; the two
+// implementations must agree byte for byte and both pin the same
+// test vectors.
+// ------------------------------------------------------------------
+
+// canonicalSubscriptionRuleLine mirrors the Dart canonical form:
+// type upper-cased, operand case-normalised (domains, process and
+// package names, rule-set names, geosite/geoip tags and network
+// names lower-cased, a domain suffix's leading dots stripped),
+// target case preserved, trailing options in fixed src-then-
+// no-resolve order. An unparseable line canonicalises to its
+// trimmed, comma-tightened spelling.
+func canonicalSubscriptionRuleLine(line string) string {
+	parsed := parseRule(line)
+	action := strings.ToUpper(strings.TrimSpace(parsed.action))
+	target := parsed.target
+	if action == "SUB-RULE" {
+		target = parsed.subRule
+	}
+	if action == "" || strings.TrimSpace(target) == "" ||
+		(action != "MATCH" && strings.TrimSpace(parsed.content) == "") {
+		return tightenRuleCommas(strings.TrimSpace(line))
+	}
+	parts := []string{action}
+	if action != "MATCH" && strings.TrimSpace(parsed.content) != "" {
+		parts = append(parts, normalizeRuleOperand(action, parsed.content))
+	}
+	parts = append(parts, strings.TrimSpace(target))
+	if parsed.src {
+		parts = append(parts, "src")
+	}
+	if parsed.noResolve {
+		parts = append(parts, "no-resolve")
+	}
+	return strings.Join(parts, ",")
+}
+
+func tightenRuleCommas(line string) string {
+	parts := strings.Split(line, ",")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return strings.Join(parts, ",")
+}
+
+// normalizeRuleOperand mirrors Dart normalizeAutonomousRuleValue.
+func normalizeRuleOperand(action, value string) string {
+	trimmed := strings.TrimSpace(value)
+	switch action {
+	case "DOMAIN", "DOMAIN-KEYWORD", "PROCESS-NAME", "RULE-SET",
+		"GEOSITE", "GEOIP", "NETWORK":
+		return strings.ToLower(trimmed)
+	case "DOMAIN-SUFFIX":
+		return strings.TrimLeft(strings.ToLower(trimmed), ".")
+	default:
+		return trimmed
+	}
+}
+
+// subscriptionRuleFingerprint is FNV-1a 64 over the canonical
+// line, 16 lower-case hex digits — identical to Dart
+// subscriptionRuleFingerprint.
+func subscriptionRuleFingerprint(line string) string {
+	var hash uint64 = 14695981039346656037
+	const prime uint64 = 1099511628211
+	for _, b := range []byte(canonicalSubscriptionRuleLine(line)) {
+		hash = (hash ^ uint64(b)) * prime
+	}
+	return fmt.Sprintf("%016x", hash)
+}
+
+// dropDisabledSubscriptionRules removes subscription-authored
+// rules the user switched off: all of them when
+// DisableSubscriptionRules is set, else every occurrence whose
+// fingerprint is listed. Only the profile's own rule list passes
+// through here — app safety, system-explicit, prepend and user
+// rules are assembled later and can never be dropped by this.
+func dropDisabledSubscriptionRules(rules []string, params *PatchParams) ([]string, int) {
+	if params.DisableSubscriptionRules {
+		return nil, len(rules)
+	}
+	disabled := make(map[string]bool, len(params.DisabledSubscriptionRuleFingerprints))
+	for _, fingerprint := range params.DisabledSubscriptionRuleFingerprints {
+		disabled[strings.ToLower(strings.TrimSpace(fingerprint))] = true
+	}
+	kept := make([]string, 0, len(rules))
+	dropped := 0
+	for _, rule := range rules {
+		if disabled[subscriptionRuleFingerprint(rule)] {
+			dropped++
+			continue
+		}
+		kept = append(kept, rule)
+	}
+	return kept, dropped
+}
+
+func hasMatchRule(rules []string) bool {
+	for _, rule := range rules {
+		if strings.EqualFold(strings.TrimSpace(parseRule(rule).action), "MATCH") {
+			return true
+		}
+	}
+	return false
+}
+
+// canonicalRuleProviderName resolves a rule-set reference to the
+// provider's real name, case-insensitively: names enter the Dart
+// model lower-cased, and a set its author capitalised must still
+// be found. Exact match wins; otherwise the first provider whose
+// name differs only by case.
+func canonicalRuleProviderName(raw *config.RawConfig, name string) (string, bool) {
+	trimmed := strings.TrimSpace(name)
+	if _, ok := raw.RuleProvider[trimmed]; ok {
+		return trimmed, true
+	}
+	for provider := range raw.RuleProvider {
+		if strings.EqualFold(provider, trimmed) {
+			return provider, true
+		}
+	}
+	return "", false
+}
+
+// insertAppendRules resolves append-position override-package
+// lines exactly like user rules (alias, unknown-target PASS
+// neutralisation, rule-set case resolution) and inserts them
+// behind the assembled rules, above the first MATCH tail so
+// they can still match. The app safety block is already ahead
+// of everything here; append lines never jump it.
+func insertAppendRules(rules []string, raw *config.RawConfig, params *PatchParams, disabled map[string]bool, notApplied []UserRuleNotApplied) ([]string, []UserRuleNotApplied) {
+	resolved, extra := resolveUserRuleLines(params.AppendRules, raw, disabled)
+	notApplied = append(notApplied, extra...)
+	if len(resolved) == 0 {
+		return rules, notApplied
+	}
+	insertAt := len(rules)
+	for i, rule := range rules {
+		if strings.EqualFold(strings.TrimSpace(parseRule(rule).action), "MATCH") {
+			insertAt = i
+			break
+		}
+	}
+	out := make([]string, 0, len(rules)+len(resolved))
+	out = append(out, rules[:insertAt]...)
+	out = append(out, resolved...)
+	out = append(out, rules[insertAt:]...)
+	return out, notApplied
 }

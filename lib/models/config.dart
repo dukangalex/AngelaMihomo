@@ -923,6 +923,12 @@ abstract class Config with _$Config {
     // handling and core probing adapt so traffic stays smooth
     // (see weak_network.dart).
     @Default(true) bool weakNetworkEnabled,
+    // Autonomous routing global default: applies to every
+    // profile that has not made its own choice. Defaults to
+    // original routing (followGlobal resolves to original).
+    @JsonKey(fromJson: AutonomousRouting.safeFromJson)
+    @Default(AutonomousRouting())
+    AutonomousRouting autonomousRouting,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) => _$ConfigFromJson(json);
@@ -1299,6 +1305,9 @@ abstract class Config with _$Config {
           ? rawSmartSensitivity
           : 'balanced',
       weakNetworkEnabled: rawWeakNetwork is bool ? rawWeakNetwork : true,
+      autonomousRouting: AutonomousRouting.safeFromJson(
+        json['autonomousRouting'],
+      ),
     );
   }
 }

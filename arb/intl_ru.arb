@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "Текущий узел недоступен",
   "currentNodeUnknown": "Статус узла неизвестен",
   "groupNodeCount": "Узлов: {count}",
-  "directRulesRetargeted": "Правил прямого подключения перенаправлено через прокси: {count}; трафик Китая по-прежнему идёт напрямую",
+  "currentRulesManaged": "Текущие правила: управляемый режим",
   "addProfile": "Добавить профиль",
   "customUrl": "Пользовательский URL",
   "sync": "Синхронизировать",
@@ -1477,7 +1477,7 @@
   "bundleCollapse": "Свернуть участников",
   "bundleCollapseDesc": "При включении в списке отображается только информация об объединённой подписке; нажмите в правом нижнем углу карточки, чтобы развернуть или свернуть",
   "bundleExpand": "Развернуть",
-  "managedModeDesc": "Группы прокси и правила создаются встроенным скриптом",
+  "managedModeDesc": "Группы прокси и правила создаются встроенным скриптом; когда выключено, маршрутизация идёт по подписке как есть",
   "disableQuicManagedDesc": "При включённом скрипте отключение QUIC не действует",
   "addRoute": "Управление маршрутами",
   "editRoute": "Изменить маршрут",
@@ -2430,5 +2430,23 @@
   "storageAuditing": "Измерение хранилища…",
   "storageAuditFailed": "Не удалось измерить. Повторите попытку.",
   "storageEmpty": "Пока нет измеримого использования хранилища",
-  "storageTotal": "Итого"
+  "storageTotal": "Итого",
+  "userRulesNotApplied": "{count} ваших правил маршрутизации не применено (нет цели или набора правил)",
+  "@userRulesNotApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "managedModeOffDesc": "Выкл.: подписка как есть",
+  "managedModeOnDesc": "Вкл.: Китай напрямую, остальное через прокси",
+  "toolsSectionAboutAdvanced": "О программе и расширенные",
+  "configSectionCore": "Общие и сеть",
+  "configSectionResolve": "Разрешение и сниффинг",
+  "appSectionLaunch": "Запуск",
+  "appSectionInterface": "Интерфейс",
+  "appSectionStatsUpdate": "Статистика и обновления",
+  "proxiesSectionHealth": "Тест скорости и состояние",
+  "proxiesSectionNodeDisplay": "Узлы и отображение"
 }

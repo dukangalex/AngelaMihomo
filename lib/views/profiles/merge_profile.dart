@@ -251,7 +251,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    Switch(
+                    CommonSwitch(
                       value: _collapsed,
                       onChanged: (value) => update(() => _collapsed = value),
                     ),

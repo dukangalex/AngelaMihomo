@@ -125,6 +125,19 @@ class SpecularEdgePainter extends CustomPainter {
       old.radius != radius || old.strength != strength || old.dark != dark;
 }
 
+/// Specular strength tiers (combined51 阴影高光
+/// 收敛): one ladder instead of per-widget literals —
+/// module faces wear [module], a travelling lens one
+/// step up, the floating bottom bar the brightest.
+/// The rim is a horizontally uniform stroke only;
+/// localised light patches on module faces stay
+/// banned (see SpecularEdgePainter).
+abstract final class SpecularStrength {
+  static const module = 0.7;
+  static const lens = 0.8;
+  static const bar = 0.9;
+}
+
 /// [SpecularEdgePainter] as a fill-the-seat overlay.
 class LiquidSpecularEdge extends StatelessWidget {
   final double radius;

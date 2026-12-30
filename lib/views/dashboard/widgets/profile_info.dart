@@ -922,7 +922,7 @@ class SwitchTileCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Switch(
+                CommonSwitch(
                   // 48dp hit seat; painted switch unchanged.
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   value: value,

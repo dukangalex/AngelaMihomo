@@ -538,6 +538,37 @@ class Build {
     return 'alpha';
   }
 
+  /// REA c51 item 10: release core builds must stamp a clean tree
+  /// (the formal chain.36 libmeta carried vcs.modified=true, so the
+  /// shipped core could not be traced to an exact commit). When
+  /// ANGELA_REQUIRE_CLEAN_TREE=1 (set by CI on tag builds), refuse
+  /// to build if any tracked file under core/ is modified. Untracked
+  /// build outputs (downloaded geo assets, libclash products) do
+  /// not count: they are not source. Local/dev builds are ungated.
+  static Future<void> assertCleanCoreTreeIfRequired() async {
+    if (Platform.environment['ANGELA_REQUIRE_CLEAN_TREE'] != '1') return;
+    final result = await Process.run('git', [
+      '-C',
+      _coreDir,
+      'status',
+      '--porcelain',
+      '--untracked-files=no',
+      '--',
+      '.',
+    ], runInShell: true);
+    if (result.exitCode != 0) {
+      throw 'clean-tree gate: git status failed in $_coreDir: '
+          '${result.stderr}';
+    }
+    final dirty = (result.stdout as String).trim();
+    if (dirty.isNotEmpty) {
+      throw 'clean-tree gate: tracked files under core/ are modified, '
+          'refusing release core build (vcs.modified would be true):\n'
+          '$dirty';
+    }
+    print('clean-tree gate: core/ tracked tree is clean');
+  }
+
   static Future<List<String>> buildCore({
     required Mode mode,
     required Target target,
@@ -546,6 +577,7 @@ class Build {
     bool lite = false,
     String? coreVersion,
   }) async {
+    await assertCleanCoreTreeIfRequired();
     final isLib = mode == Mode.lib;
     final resolvedVersion = await resolveCoreVersion(
       explicitVersion: coreVersion,

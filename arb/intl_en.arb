@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "Current node unavailable",
   "currentNodeUnknown": "Node status unknown",
   "groupNodeCount": "{count} nodes",
-  "directRulesRetargeted": "{count} direct rules now go via proxy; China traffic still goes direct",
+  "currentRulesManaged": "Current rules: managed mode",
   "addProfile": "Add Profile",
   "customUrl": "Custom URL",
   "sync": "Sync",
@@ -1477,7 +1477,7 @@
   "bundleCollapse": "Collapse members",
   "bundleCollapseDesc": "When enabled, only merged subscription info is shown in the list; tap the bottom-right corner of the card to expand or collapse",
   "bundleExpand": "Expand",
-  "managedModeDesc": "Generate proxy groups and rules with the built-in script",
+  "managedModeDesc": "Generate proxy groups and rules with the built-in script; when off, routing follows the subscription as written",
   "disableQuicManagedDesc": "Disable QUIC has no effect with scripts enabled",
   "addRoute": "Manage routes",
   "editRoute": "Edit route",
@@ -2430,5 +2430,23 @@
   "storageAuditing": "Measuring storage…",
   "storageAuditFailed": "Measurement failed. Please retry.",
   "storageEmpty": "No measurable storage use yet",
-  "storageTotal": "Total"
+  "storageTotal": "Total",
+  "userRulesNotApplied": "{count} of your routing rules could not be applied (unknown target or rule set)",
+  "@userRulesNotApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "managedModeOffDesc": "Off: subscription as authored",
+  "managedModeOnDesc": "On: China direct, elsewhere proxy",
+  "toolsSectionAboutAdvanced": "About & Advanced",
+  "configSectionCore": "General & Network",
+  "configSectionResolve": "Resolution & Sniffing",
+  "appSectionLaunch": "Launch",
+  "appSectionInterface": "Interface",
+  "appSectionStatsUpdate": "Statistics & Updates",
+  "proxiesSectionHealth": "Speed Test & Health",
+  "proxiesSectionNodeDisplay": "Nodes & Display"
 }

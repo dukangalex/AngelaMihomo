@@ -209,7 +209,11 @@ void _assertThreeRows(
     // blank pools under the duration.
     expect(statusRect.height, greaterThan(22));
     expect(durationRect.height, greaterThan(26));
-    expect(vpnRect.top - durationRect.bottom, lessThan(28));
+    // combined52: the launch card stands taller
+    // (Tailscale row under the switch pair), so the
+    // status column's foot sits further from the
+    // switch labels than the old 28-unit bound.
+    expect(vpnRect.top - durationRect.bottom, lessThan(40));
     // Enlarged well (112 design at panel scale 1),
     // clear of the switch labels and the panel edge.
     final wellRect = tester.getRect(find.byType(PowerButtonWell));
@@ -226,7 +230,9 @@ void _assertThreeRows(
     // sharing one left edge (equal icon seats).
     expect(vpnRect.left, closeTo(26, 1.5));
     expect(statusRect.left, closeTo(durationRect.left, 1.5));
-    expect(wellRect.top, closeTo(8, 1.5));
+    // combined52: well enlarged to 124 in the
+    // 134 hero seat, centred — 5-unit top margin.
+    expect(wellRect.top, closeTo(5, 1.5));
     expect(wellRect.right, closeTo(panelWidth - 26, 1.5));
   }
 }

@@ -279,8 +279,18 @@ abstract final class StarRailRadius {
   /// SectionContainer cards mode (both ship 20).
   static const groupedCard = 16.0;
 
-  /// Bottom sheet top corners (application.dart theme value, 28).
-  static const sheet = 24.0;
+  /// Bottom sheet top corners. Combined51: the shipped
+  /// expandable sheet painted 28 while this rung said 24
+  /// and the detent sheet 26 — three radii for one
+  /// floating form. The rung now pins the shipped 28
+  /// and every sheet (theme, expandable, detent) reads
+  /// it, so the floating ladder is dialog 20 / sheet 28
+  /// / menu 14 with no per-widget literals.
+  static const sheet = 28.0;
+
+  /// Segmented-control inner corners (the unselected
+  /// segment's square-ish side; outer ends are pills).
+  static const segmentInner = 8.0;
 
   /// Popup menus (application.dart theme value, 16).
   static const menu = 14.0;
@@ -338,6 +348,21 @@ abstract final class HomeRadius {
 /// buttons, the metering bar and panel padding, per tier.
 /// Sealed sample numbers; layout code reads these instead of
 /// restating literals.
+/// Segmented controls, one metrics source (combined51
+/// 分段收敛): the settings-tier group and the sliding
+/// lens control used to restate heights (36/40/44),
+/// inner radii and label sizes per widget. Both now
+/// read here — [height] is the settings tier, the
+/// sliding primary (home mode / rule category) keeps
+/// one step up at [primaryHeight], and the label size
+/// is the bodySm rung both already rendered at.
+abstract final class SegmentMetrics {
+  static const height = 40.0;
+  static const primaryHeight = 44.0;
+  static const gap = 2.0;
+  static const trackPadding = 4.0;
+}
+
 abstract final class HomeBodyMetrics {
   // Switches: desktop/tablet 58x34 knob 28; phone 44x26 knob 20
   // (T614 G: the 54x32 phone switch nearly filled its 38-unit
@@ -430,6 +455,36 @@ abstract final class StarRailSpace {
 /// Only the CTA glow (a button halo, not a module
 /// shadow) remains tokenised here.
 abstract final class StarRailShadow {
+  /// The one floating-layer shadow (dialogs, toasts):
+  /// modules themselves carry no shadow (ruling above);
+  /// only surfaces that genuinely float over a barrier
+  /// or page take this soft lift. Combined51: the
+  /// toast stack and dialog elevation were restated
+  /// per widget; they resolve here now.
+  static List<BoxShadow> floating(Brightness brightness) => [
+    BoxShadow(
+      color: Colors.black.withValues(
+        alpha: brightness == Brightness.light ? 0.18 : 0.45,
+      ),
+      blurRadius: 32,
+      offset: const Offset(0, 16),
+      spreadRadius: -12,
+    ),
+  ];
+
+  /// The selected segment lens's lift — the only
+  /// shadow inside a module, kept to a contact shade
+  /// so the pill reads raised without a drop blob.
+  static List<BoxShadow> segmentLens(Brightness brightness) => [
+    BoxShadow(
+      color: Colors.black.withValues(
+        alpha: brightness == Brightness.dark ? 0.35 : 0.14,
+      ),
+      blurRadius: 8,
+      offset: const Offset(0, 2),
+    ),
+  ];
+
   static List<BoxShadow> ctaGlow(Color tint) => [
     BoxShadow(
       color: tint.withValues(alpha: 0.5),
@@ -494,6 +549,12 @@ abstract final class StarRailType {
   static const labelSm = TextStyle(
     fontSize: 12.5,
     fontWeight: FontWeight.w600,
+    // Combined51 字体补档: every rung now carries its
+    // own height/weight instead of silently inheriting
+    // the Material slot's through the merge. Each value
+    // below equals what the merge already produced, so
+    // completing the table changes no pixel.
+    height: 16 / 11,
     letterSpacing: 0.2,
   );
 
@@ -555,16 +616,32 @@ abstract final class StarRailType {
   static const titleMd = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w500,
+    height: 24 / 16,
     letterSpacing: -0.1,
   );
   static const titleSm = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w500,
+    height: 20 / 14,
     letterSpacing: -0.1,
   );
-  static const bodySm = TextStyle(fontSize: 14, letterSpacing: 0.15);
-  static const labelLg = TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
-  static const labelMd = TextStyle(fontSize: 14, letterSpacing: 0.1);
+  static const bodySm = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: 16 / 12,
+    letterSpacing: 0.15,
+  );
+  static const labelLg = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    height: 20 / 14,
+  );
+  static const labelMd = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 16 / 12,
+    letterSpacing: 0.1,
+  );
 }
 
 /// Applies the token type scale onto [base]. Since T523 the scale

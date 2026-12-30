@@ -150,7 +150,7 @@ rules:
 
 func TestDirectRulesRetargeted(t *testing.T) {
 	raw := parsePatchProfile(t, t578RulesProfile)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]string{
@@ -203,7 +203,7 @@ func TestDirectRulesRetargeted(t *testing.T) {
 
 func TestDirectRulesRetargetCountReported(t *testing.T) {
 	raw := parsePatchProfile(t, t578RulesProfile)
-	_, report, err := applyPatchWithReport(raw, patchParams(t, `{}`))
+	_, report, err := applyPatchWithReport(raw, patchParams(t, `{"managed": true}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestDirectRulesRetargetCountReported(t *testing.T) {
 
 func TestDirectRulesUntouchedOutsideRuleMode(t *testing.T) {
 	raw := parsePatchProfile(t, "mode: global\n"+t578RulesProfile)
-	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+	if _, err := applyPatch(raw, patchParams(t, `{"managed": true}`)); err != nil {
 		t.Fatal(err)
 	}
 	for _, rule := range raw.Rule {

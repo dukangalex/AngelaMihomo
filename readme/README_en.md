@@ -31,7 +31,7 @@
 
 - **One version, four platforms**: the same version and feature set ships on Android, Windows, macOS and Linux; the bundled core tracks official Mihomo releases.
 - **Chained proxying**: the entry hop may be a proxy group; the generated chain-landing group lists every landing with manual selection and an automatic best-pick entry; if the entry dies, the whole chain goes down with it — traffic never falls back to a direct connection around the entry.
-- **No direct connection once a proxy is chosen**: in rule mode, China traffic goes direct and everything else goes through the proxy, guaranteed by app-injected rules that subscription rules cannot pierce; WebRTC blocking, China public-DNS direct routing, ad blocking and the other explicit rules stay in force in rule, global and direct modes alike.
+- **Original routing respected; managed mode rewrites it**: a profile without managed mode routes exactly as its subscription says — the app does not rewrite its rules. With managed mode on, rule mode sends China traffic direct and everything else through the proxy. WebRTC blocking, China public-DNS direct routing, ad blocking and the other user-explicit rules stay in force in rule, global and direct modes alike.
 - **DNS arbitration**: with override on, the app's DNS settings win globally; with it off, the subscription profile's own DNS applies. Exactly one rule set is in charge at any moment.
 - **Local subscription conversion**: the toolbox converter runs entirely on the device, and the subscription content never leaves it; input may be a single-node link, subscription content, a YAML fragment, a sing-box node array, base64-wrapped content or a WireGuard `.conf` file; node and group counts are previewed before a profile is generated, and information nodes in a subscription are shown as information only, never landing in any proxy group.
 - **Managed mode**: turn managed mode on for a profile and the bundled script generates its proxy groups and rules; it is never enabled by default and is strictly opt-in per profile, and the script content stays customizable.
@@ -46,9 +46,9 @@
 
 The project rests on six foundation pillars of equal rank, and no trade-off may sacrifice one to serve another: privacy, data security, efficiency, stability, explicit capabilities, and out-of-the-box usability. Privacy details: [PRIVACY-GUIDELINES.md](../PRIVACY-GUIDELINES.md).
 
-### v1.20.2-chain.36 highlights
+### v1.20.3-chain.36 highlights
 
-v1.20.2-chain.36 is formally released (kernel Mihomo v1.19.36), same version on four platforms, 20 release assets; download the topmost release on the Releases page. This patch fixes the blank-screen root cause (navigation stack invariant guard, safePop checks, transition watchdog blind spots) plus full-audit fixes: Rust GEOIP source alignment, atomic geo writes and invalidation, Tailscale exit fallback review, restart resume, and privacy-render plaintext cache cleanup. The chain.38 points below still apply:
+v1.20.3-chain.36 is formally released (kernel Mihomo v1.19.36), same version on four platforms, 20 release assets; download the topmost release on the Releases page. Routing choice returns to the user: profiles without managed mode run exactly as the subscription says, with no rule rewriting and no prompt; the managed-mode switch sits on the profile card, and when on, China traffic goes direct and other traffic via proxy, with the card noting only that managed mode is current. The autonomous-routing page is removed; the per-app system entry stays. Also: home launch card with Tailscale entry, merged six-tile card, equal-height more-page modules, calmer entrance motion, GEO loader and Android network-reading fixes, Android v3 signing. The chain.38 points below still apply:
 
 ### chain.38 release highlights
 

@@ -38,6 +38,16 @@ void main() {
       'lib/widgets/open_container.dart',
       // The primitive's own documentation.
       'lib/widgets/a11y.dart',
+      // combined52: enlarged launch-card switch seat;
+      // scaleDown only caps overflow of the scaled-up
+      // switch inside its fixed box, never shrinks the
+      // tap target below the unscaled switch.
+      'lib/views/config/tailscale_common.dart',
+      // combined52: equal-size more-page modules;
+      // scaleDown whole-piece safety net so long titles
+      // and rows stay fully visible inside equal cells
+      // instead of clipping or stretching the module.
+      'lib/views/tools.dart',
     };
     expect(counts.keys.toSet(), allowed, reason: '$counts');
   });

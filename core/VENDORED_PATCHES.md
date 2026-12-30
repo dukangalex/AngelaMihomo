@@ -15,6 +15,22 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Managed direct-retarget strengthening (2026-12-29, combined52)
+
+Bridge layer only (`core/patch.go`, outside the vendored tree —
+recorded here per dispatch instruction; nothing to re-apply on
+core re-sync): the direct-exception classifier now also exempts
+the fake-ip pool range 198.18.0.0/15, provably-.cn DOMAIN-REGEX
+patterns, and inline rule providers whose payload is provably
+all China/private/intranet content (third-party sets recognised
+by verifiable content, never by name). Managed script
+(`assets/scripts/managed.js`) drops the WeChat inline rules —
+seeded geosite cn covers the domains (geolocation-cn does not),
+cn_ip covers the server ranges — and adds `RULE-SET,cn,直连`
+plus a cn branch in the process pack. Audit:
+`direct-retarget-audit-20261229.md`; tests:
+`core/managed52_retarget_test.go`.
+
 ### cache.db startup compaction (2026-12-26, combined35)
 
 `component/profile/cachefile/cache.go`: before opening the
@@ -265,6 +281,32 @@ truncation point then failed with a misleading "list not found".
   detect; the download-side `Content-Length` comparison is the guard
   for that case when the server provides a length.
 - Tests: `component/geodata/init_test.go`.
+
+### GeoIP.dat / geoip.metadb name collision self-heal (2026-12-29)
+
+Device error: `can't initial GeoIP: downloaded GeoIP.dat still
+invalid: failed to decode geodata file: geoip.metadb, proto: cannot
+parse invalid wire-format data`, repeating every sync. Root cause:
+`constant/path.go` `Path.MMDB()` rewrote the global `GeoipName` to
+the metadb file name it found on disk; the geodata loader opens
+`GeoipName`, so it decoded the MaxMind metadb as a protobuf
+GeoIP.dat, and self-heal deleted every fresh GeoIP.dat download as
+"still invalid" while the metadb itself was never touched.
+
+- `constant/path.go` — `GeoipName`/`GeositeName` are constants;
+  `MMDB()`/`GeoIP()`/`GeoSite()` no longer mutate globals.
+- `component/geodata/geodata.go` — loader resolves the on-disk
+  GeoIP.dat/GeoSite.dat name per load; `utils.go` `Verify`
+  dispatches on the literal file name.
+- `component/geodata/init.go` — `InitGeoIP` split into
+  geodata/MMDB helpers; if GeoIP.dat cannot be obtained valid and
+  a valid metadb is on disk, fall back to MMDB mode for the session
+  (warn logged, no direct download) instead of failing every sync.
+- `component/mmdb/mmdb.go` — `Verify` probes metadata sanity plus
+  real lookups; `Open` alone let a corrupt search tree through to
+  `Fatalln` in `IPInstance`.
+- Tests: `component/geodata/geoip_selfheal_test.go`,
+  `component/mmdb/mmdb_verify_test.go`.
 
 ### T647 — geo cold-start bootstrap recovery (2026-12-10)
 

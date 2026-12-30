@@ -1,4 +1,4 @@
-// @version 2026121001
+// @version 2026122901
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -186,20 +186,6 @@ const prefixRules = [
   // 腾讯云监控 SDK 上报端点单独钉死，不随国内直连集放行（T325）
   'DOMAIN-SUFFIX,teg.tencent-cloud.net,REJECT-DROP',
 
-  // 微信长连接域名与服务器段直连（T325）：先内联落地，
-  // 等五藏产出 wechat 规则集后改集引用
-  'DOMAIN,szlong.weixin.qq.com,直连',
-  'DOMAIN,szminorshort.weixin.qq.com,直连',
-  'DOMAIN,szshort.weixin.qq.com,直连',
-  'DOMAIN,sz.weixin.qq.com,直连',
-  'DOMAIN,long.weixin.qq.com,直连',
-  'DOMAIN,short.weixin.qq.com,直连',
-  'DOMAIN-SUFFIX,weixin.qq.com,直连',
-  'DOMAIN-SUFFIX,servicewechat.com,直连',
-  'DOMAIN-SUFFIX,weixinbridge.com,直连',
-  'DOMAIN-SUFFIX,url.cn,直连',
-  'IP-CIDR,101.226.0.0/16,DIRECT,no-resolve',
-  'IP-CIDR,140.207.0.0/16,DIRECT,no-resolve',
 
   // 社区刚需：B 站国际版与 Disney+ 走默认代理，便于按地区解锁。
   // 必须排在 geolocation-cn 之前：两集与国内集存在重叠域名，
@@ -209,6 +195,14 @@ const prefixRules = [
 
   // 国内直连
   'RULE-SET,geolocation-cn,直连',
+  // geosite cn 集直连（combined52）：geolocation-cn 不含
+  // weixin.qq.com/servicewechat.com/qq.com/taobao.com 等中国
+  // .com 域名，cn 集全含（2026-12-29 对种子 BundleMRS 实测）；
+  // 微信长连接域名与 url.cn 由此集覆盖，服务器段
+  // 101.226.0.0/16、140.207.0.0/16 由尾部 cn_ip 覆盖，
+  // T325 微信内联 12 条据此删除。biliintl/disney 已在上方
+  // 先命中，解锁意图不受影响。
+  'RULE-SET,cn,直连',
   'RULE-SET,games_cn,直连', // 已包含 steam 下载域名
   'RULE-SET,nvidia_cn,直连',
   'RULE-SET,apple_cn,直连',
@@ -234,44 +228,44 @@ const prefixRules = [
 // 国内 IP 集（cn_ip）或私有集（private_ip）时才直连；这些 App 打向
 // 境外端点的流量不再被进程名无条件放行直连，回到正常分流。
 const processDirectRules = [
-  'AND,((PROCESS-NAME-WILDCARD,*com.android.bank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.icbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.ccb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.boc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.abchina*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.cmbchina*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.cmbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.bankcomm*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.psbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.spdb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.cib*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.pingan*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.cgbchina*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.hxb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.cebbank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.citic*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.tenpay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.tencent.mm*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*WeChat*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*Weixin*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.MobileTicket*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.hicorenational.antifraud*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.service.android.gov.cn*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*cn.hsa.app*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*cn.gov.tax.its*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.greenpoint.android.mc10086*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.sinovatech.unicom.ui*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.ct.client*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.unionpay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.eg.android.Alipay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.chinamworld*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.bankabc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*cmb.pb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.yitong.mbank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.cgb.mobilebank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.czbank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.bjrcb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
-  'AND,((PROCESS-NAME-WILDCARD,*com.android.mobilebank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.android.bank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.icbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.ccb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.boc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.abchina*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.cmbchina*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.cmbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.bankcomm*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.psbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.spdb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.cib*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.pingan*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.cgbchina*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.hxb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.cebbank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.citic*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.tenpay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.tencent.mm*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*WeChat*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*Weixin*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.MobileTicket*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.hicorenational.antifraud*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.service.android.gov.cn*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*cn.hsa.app*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*cn.gov.tax.its*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.greenpoint.android.mc10086*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.sinovatech.unicom.ui*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.ct.client*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.unionpay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.eg.android.Alipay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.chinamworld*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.bankabc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*cmb.pb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.yitong.mbank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.cgb.mobilebank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.czbank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.bjrcb*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+  'AND,((PROCESS-NAME-WILDCARD,*com.android.mobilebank*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
 ];
 
 // 定义全局排除节点的正则表达式，用于排除非地区节点

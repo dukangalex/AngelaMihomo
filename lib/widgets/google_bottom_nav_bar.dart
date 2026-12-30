@@ -208,7 +208,7 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
         context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
 
     const itemTextStyle = TextStyle(
-      fontSize: 12.5,
+      fontSize: StarRailType.microLabelSize,
       fontWeight: FontWeight.w500,
     );
 

@@ -93,8 +93,15 @@ jobs:
           keytool -list -keystore "$keystore_path" -alias "${KEY_ALIAS}" -storepass:env STORE_PASSWORD >/dev/null
           KEYSTORE_PATH="$keystore_path" python3 tools/write-signing-properties.py
 
+      - name: Install cargo-auditable
+        shell: bash
+        run: cargo install --locked --version 0.7.8 cargo-auditable
+
       - name: Build universal APK
         shell: bash
+        env:
+          CARGOKIT_CARGO_AUDITABLE: '1'
+          ANGELA_REQUIRE_CLEAN_TREE: '1'
         run: |
           set -euo pipefail
           flutter pub get

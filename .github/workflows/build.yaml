@@ -347,9 +347,19 @@ jobs:
           FILE="${MOD_CACHE}/github.com/metacubex/sing-tun@${SING_TUN_VERSION}/tun_windows.go"
           echo "Patching ${FILE}"
           chmod +w "${FILE}"
+      # REA c51 item 5: libcode_forge ships its .dep-v0 dependency
+      # list (cargo-auditable) for supply-chain rescans.
+      - name: Install cargo-auditable
+        shell: bash
+        run: cargo install --locked --version 0.7.8 cargo-auditable
+
       - name: Build AngelaMihomo (Non-Windows)
         if: matrix.platform != 'windows'
         shell: bash
+        env:
+          CARGOKIT_CARGO_AUDITABLE: '1'
+          # REA c51 item 10: tag builds must stamp a clean core tree.
+          ANGELA_REQUIRE_CLEAN_TREE: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
         run: |
           flutter pub get
           dart run build_runner build
@@ -496,6 +506,8 @@ jobs:
       - name: Build Core (Windows)
         if: matrix.platform == 'windows'
         shell: bash
+        env:
+          ANGELA_REQUIRE_CLEAN_TREE: ${{ startsWith(github.ref, 'refs/tags/v') && '1' || '0' }}
         run: |
           flutter pub get
           dart run build_runner build
@@ -581,6 +593,8 @@ jobs:
       - name: Build AngelaMihomo (Windows)
         if: matrix.platform == 'windows'
         shell: pwsh
+        env:
+          CARGOKIT_CARGO_AUDITABLE: '1'
         run: |
           $coreHash = (Get-FileHash libclash/windows/AngelaMihomoCore.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "Core SHA256: $coreHash"

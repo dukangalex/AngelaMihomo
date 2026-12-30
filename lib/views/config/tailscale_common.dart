@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/widgets/setting.dart';
 import 'package:angelamihomo/common/foreground_gate.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
@@ -331,7 +332,23 @@ class _TailscaleEntrySubtitleState
 class TailscaleHomeSwitch extends ConsumerStatefulWidget {
   final VoidCallback onOpen;
 
-  const TailscaleHomeSwitch({super.key, required this.onOpen});
+  /// combined52: the launch-card row form. When [unit]
+  /// is set the switch renders as a full-width row —
+  /// the Tailscale mark (带标, user ruling), name and
+  /// phase word at the left, the switch at the right —
+  /// sized in the home panel's design units times
+  /// [unit], so it stands in the same type scale as
+  /// the VPN / system-proxy rows beside it. Null keeps
+  /// the retired header form for any other seat.
+  final double? unit;
+  final double labelDesign;
+
+  const TailscaleHomeSwitch({
+    super.key,
+    required this.onOpen,
+    this.unit,
+    this.labelDesign = 17,
+  });
 
   @override
   ConsumerState<TailscaleHomeSwitch> createState() =>
@@ -444,6 +461,98 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
       kind: status?.kind,
     );
     final scheme = Theme.of(context).colorScheme;
+    final unit = widget.unit;
+    if (unit != null) {
+      final label = widget.labelDesign;
+      final phaseColor = switch (phase) {
+        TailscalePhase.connected => const Color(0xFF3E9B4F),
+        TailscalePhase.connecting ||
+        TailscalePhase.needsLogin ||
+        TailscalePhase.needsApproval ||
+        TailscalePhase.idle => const Color(0xFFE0A100),
+        TailscalePhase.failed => scheme.error,
+        TailscalePhase.off => scheme.onSurface.withValues(alpha: 0.55),
+      };
+      // The launch-card seat has no Material ancestor
+      // (the header form rode the app bar's); the
+      // switch needs one for its ink.
+      return Material(
+        type: MaterialType.transparency,
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: appLocalizations.tailscale,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onOpen,
+                  onLongPress: widget.onOpen,
+                  child: Row(
+                    children: [
+                      TailscaleMarkIcon(
+                        size: label * 1.15 * unit,
+                        color: phaseColor,
+                      ),
+                      SizedBox(width: label * 0.5 * unit),
+                      Flexible(
+                        child: Text(
+                          appLocalizations.tailscale,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            fontSize: label * unit,
+                            height: 1.15,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: label * 0.6 * unit),
+                      Flexible(
+                        child: Text(
+                          tailscalePhaseText(phase),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            fontSize: label * 0.82 * unit,
+                            height: 1.15,
+                            fontWeight: FontWeight.w600,
+                            color: phaseColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Fixed layout seat: the switch's intrinsic
+            // width is theme-driven and must never size
+            // the row (it overflowed the launch card by
+            // five figures under a bare test theme).
+            SizedBox(
+              width: (label > 25 ? 118 : 54) * unit,
+              height: (label > 25 ? 62 : 36) * unit,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Transform.scale(
+                  scale: unit * (label > 25 ? 2.3 : 0.95),
+                  alignment: Alignment.centerRight,
+                  child: CommonSwitch(
+                    value: props.enabled,
+                    onChanged: _busy ? null : (on) => unawaited(_toggle(on)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final dotColor = switch (phase) {
       TailscalePhase.connected => const Color(0xFF3E9B4F),
       TailscalePhase.connecting ||
@@ -562,7 +671,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
           ),
           Transform.scale(
             scale: compact ? 0.72 : 0.8,
-            child: Switch(
+            child: CommonSwitch(
               value: props.enabled,
               onChanged: _busy ? null : (on) => unawaited(_toggle(on)),
             ),

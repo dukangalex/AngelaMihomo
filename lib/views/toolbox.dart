@@ -251,6 +251,9 @@ List<_ToolItem> _buildTools() {
           globalState.showNotifier(appLocalizations.nullProfileDesc);
           return;
         }
+        // combined52: custom rules go through the existing
+        // override-rules entry; there is no separate
+        // routing page any more.
         push(context, OverrideProfileView(profileId: profileId));
       },
     ),

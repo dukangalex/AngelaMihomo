@@ -15,7 +15,6 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/dashboard/dashboard.dart';
 import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -332,7 +331,7 @@ void main() {
     );
   });
 
-  testWidgets('eyebrow title, PRE and Tailscale switch do not overlap '
+  testWidgets('eyebrow holds only title, PRE and nine-grid, no overlap '
       'at 360dp, scaler 1.3', (tester) async {
     await _loadFonts(tester);
     await AppLocalizations.load(
@@ -366,7 +365,6 @@ void main() {
                 isPre: true,
               ),
               actions: [
-                TailscaleHomeSwitch(onOpen: () {}),
                 IconButton(
                   onPressed: () {},
                   icon: const Icon(Icons.more_horiz),
@@ -381,33 +379,23 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
 
-    // Function preserved: the switch and its phase
-    // word are still there and reachable.
-    expect(find.byType(Switch), findsOneWidget);
-    expect(find.text('未开启'), findsOneWidget);
+    // combined52: the eyebrow is clean — title, PRE
+    // badge and the nine-grid only; Tailscale lives in
+    // the launch card, no switch or phase word here.
+    expect(find.byType(Switch), findsNothing);
+    expect(find.text('未开启'), findsNothing);
     expect(find.text('Angela Mihomo'), findsOneWidget);
-
+    expect(find.text('DEBUG'), findsOneWidget); // PRE in release
     final titleRect = tester.getRect(find.text('Angela Mihomo'));
-    final tailscaleRect = tester.getRect(find.byType(TailscaleHomeSwitch));
+    final preRect = tester.getRect(find.text('DEBUG'));
+    final gridRect = tester.getRect(find.byType(IconButton));
+    expect(preRect.left, greaterThanOrEqualTo(titleRect.right - 0.5));
     expect(
-      titleRect.right,
-      lessThanOrEqualTo(tailscaleRect.left + 0.5),
-      reason: 'title runs under the Tailscale switch',
+      preRect.right,
+      lessThanOrEqualTo(gridRect.left + 0.5),
+      reason: 'PRE badge runs under the nine-grid',
     );
     expect(titleRect.left, greaterThanOrEqualTo(-0.5));
-    expect(tailscaleRect.right, lessThanOrEqualTo(360.5));
-
-    // The PRE badge may hide on the narrow slot, but
-    // when shown it must clear the switch too.
-    final pre = find.text('PRE');
-    if (pre.evaluate().isNotEmpty) {
-      final preRect = tester.getRect(pre);
-      expect(preRect.left, greaterThanOrEqualTo(titleRect.right - 0.5));
-      expect(
-        preRect.right,
-        lessThanOrEqualTo(tailscaleRect.left + 0.5),
-        reason: 'PRE badge runs under the Tailscale switch',
-      );
-    }
+    expect(gridRect.right, lessThanOrEqualTo(360.5));
   });
 }

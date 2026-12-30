@@ -83,7 +83,7 @@ class PrivacyMaskScope extends ConsumerWidget {
                             bottom: false,
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
+                                horizontal: StarRailSpace.md,
                                 vertical: 8,
                               ),
                               child: Row(

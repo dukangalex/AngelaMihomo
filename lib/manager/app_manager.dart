@@ -72,6 +72,15 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       if (prev == null || prev == next) return;
       globalState.appController.autoBackupDebounce();
     });
+    // The autonomous-routing global layer lives outside the
+    // profiles list, so the profiles listener below never
+    // sees it change; without this a global-only rule edit
+    // never reached the WebDAV auto-backup. (Per-profile
+    // layers ride the profiles listener via backupView.)
+    ref.listenManual(autonomousRoutingSettingProvider, (prev, next) {
+      if (prev == null || prev == next) return;
+      globalState.appController.autoBackupDebounce();
+    });
     ref.listenManual(initProvider, (prev, next) {
       if (next) {
         detectionState.flushPendingCheck();

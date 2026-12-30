@@ -487,7 +487,7 @@
   "currentNodeUnavailable": "当前节点不可用",
   "currentNodeUnknown": "节点状态未知",
   "groupNodeCount": "{count} 个节点",
-  "directRulesRetargeted": "已将 {count} 条直连规则改走代理，中国流量仍直连",
+  "currentRulesManaged": "当前规则为托管模式",
   "addProfile": "添加配置",
   "customUrl": "自定义URL",
   "sync": "同步",
@@ -1477,7 +1477,7 @@
   "bundleCollapse": "收起成员订阅",
   "bundleCollapseDesc": "开启后配置列表中只显示合并后的订阅信息，点按卡片右下角可展开或收起",
   "bundleExpand": "展开",
-  "managedModeDesc": "使用内置脚本生成代理组与规则",
+  "managedModeDesc": "使用内置脚本生成代理组与规则；未开启时按订阅原文分流",
   "disableQuicManagedDesc": "启用脚本时禁用 QUIC 功能不生效",
   "addRoute": "分流管理",
   "editRoute": "编辑分流",
@@ -2430,5 +2430,23 @@
   "storageAuditing": "正在统计存储构成…",
   "storageAuditFailed": "统计失败，请重试",
   "storageEmpty": "暂无可统计的存储占用",
-  "storageTotal": "合计"
+  "storageTotal": "合计",
+  "userRulesNotApplied": "有 {count} 条你的分流规则未能生效（走向或规则集不存在）",
+  "@userRulesNotApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "managedModeOffDesc": "关：按订阅原样",
+  "managedModeOnDesc": "开：中国直连 · 国外代理",
+  "toolsSectionAboutAdvanced": "关于与进阶",
+  "configSectionCore": "常规与网络",
+  "configSectionResolve": "解析与嗅探",
+  "appSectionLaunch": "启动",
+  "appSectionInterface": "界面",
+  "appSectionStatsUpdate": "统计与更新",
+  "proxiesSectionHealth": "测速与健康",
+  "proxiesSectionNodeDisplay": "节点与显示"
 }

@@ -1,6 +1,6 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
-import 'package:angelamihomo/widgets/fade_box.dart';
+import 'package:angelamihomo/widgets/magic_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'text.dart';
@@ -335,7 +335,10 @@ class CommonCard extends StatelessWidget {
           // (the blur budget is the bottom bar and
           // the start card).
           Positioned.fill(
-            child: LiquidSpecularEdge(radius: actualRadius, strength: 0.7),
+            child: LiquidSpecularEdge(
+              radius: actualRadius,
+              strength: SpecularStrength.module,
+            ),
           ),
         ],
       );
@@ -351,8 +354,11 @@ class CommonCard extends StatelessWidget {
     final semanticCard = isInteractive
         ? Semantics(selected: isSelected, child: card)
         : card;
+    // Magic UI blur-fade entrance (2026-12-29): cards
+    // that opt into an entrance resolve from soft blur
+    // instead of the old fade-scale pop.
     return switch (enterAnimated) {
-      true => FadeScaleEnterBox(child: semanticCard),
+      true => BlurFadeIn(child: semanticCard),
       false => semanticCard,
     };
   }

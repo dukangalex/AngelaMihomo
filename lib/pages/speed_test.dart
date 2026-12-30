@@ -2311,7 +2311,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                   ],
                 ),
               ),
-              Switch(
+              CommonSwitch(
                 value: _settings.useSystemDns,
                 onChanged: (value) => setState(
                   () => _settings = _settings.copyWith(useSystemDns: value),

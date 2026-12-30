@@ -93,6 +93,29 @@ Config clearedAppSettingsConfig(Config previous) => Config(
   nodes: previous.nodes,
 );
 
+/// The metadata half of the WebDAV auto-backup fingerprint:
+/// everything in the archive that is not a profile file.
+/// Per-profile autonomous routing rides each profile's
+/// backupView; the global layer is its own entry — without
+/// it a global-only rule change left the fingerprint (and
+/// the auto-backup) unmoved while the archive went stale.
+@visibleForTesting
+String webDavBackupFingerprintMeta({
+  required String davUri,
+  required String davFileName,
+  required List<Profile> profiles,
+  required AutonomousRouting autonomousRouting,
+}) {
+  return json.encode([
+    davUri,
+    davFileName,
+    autonomousRouting.toJson(),
+    ...profiles.map(
+      (profile) => profile.backupView.copyWith(lastUpdateDate: null),
+    ),
+  ]);
+}
+
 class AppController {
   int? lastProfileModified;
 
@@ -959,6 +982,7 @@ class AppController {
       }
       _applyGlobalSelection(result.global);
       _recordDirectRulesRetargeted(result.directRulesRetargeted);
+      _recordUserRulesNotApplied(result.userRulesNotApplied);
       _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
       _loadedProfileId = currentProfile.id;
       if (system.isDesktop) {
@@ -1012,6 +1036,26 @@ class AppController {
           'copies did not match BundleMRS and were not used',
     );
     globalState.showNotifier(ruleSetsRestoredNotice());
+  }
+
+  String _userRulesNotAppliedSignature = '';
+
+  // User rules the core could not apply (unknown target /
+  // rule set) run as PASS; tell the user instead of staying
+  // silent. Count only in the log: rule lines stay private.
+  void _recordUserRulesNotApplied(List<UserRuleNotApplied> dropped) {
+    final signature = dropped.map((e) => '${e.rule}|${e.reason}').join('\n');
+    if (signature == _userRulesNotAppliedSignature) return;
+    _userRulesNotAppliedSignature = signature;
+    if (dropped.isEmpty) return;
+    appEventLog.record(
+      'core',
+      '${dropped.length} user routing rule(s) not applied '
+          '(unknown target or rule set), running as PASS',
+    );
+    globalState.showNotifier(
+      appLocalizations.userRulesNotApplied(dropped.length),
+    );
   }
 
   void _recordDirectRulesRetargeted(int count) {
@@ -1699,11 +1743,13 @@ class AppController {
           '${profile.label ?? profile.id}: '
           '${appLocalizations.bundleFailures(failures.length)}',
           kind: ToastKind.error,
-          detail: [
-            for (final entry in failures.entries)
-              'bundle member ${profiles.getProfile(entry.key)?.label ?? entry.key}: '
-                  '${entry.value}',
-          ].join('\n'),
+          detail: redactSensitiveText(
+            [
+              for (final entry in failures.entries)
+                'bundle member ${profiles.getProfile(entry.key)?.label ?? entry.key}: '
+                    '${entry.value}',
+            ].join('\n'),
+          ),
         );
       }
       final stamps = bundleStamps(
@@ -4637,13 +4683,12 @@ class AppController {
   Future<String> _webDAVBackupFingerprint(DAV dav) async {
     final profiles = _ref.read(profilesProvider);
     final profilesPath = await appPath.profilesPath;
-    final meta = json.encode([
-      dav.uri,
-      dav.fileName,
-      ...profiles.map(
-        (profile) => profile.backupView.copyWith(lastUpdateDate: null),
-      ),
-    ]);
+    final meta = webDavBackupFingerprintMeta(
+      davUri: dav.uri,
+      davFileName: dav.fileName,
+      profiles: profiles,
+      autonomousRouting: _ref.read(autonomousRoutingSettingProvider),
+    );
     final ids = profiles.map((profile) => profile.id).toList();
     return Isolate.run(() {
       final builder = BytesBuilder(copy: false)..add(utf8.encode(meta));
@@ -4927,7 +4972,14 @@ class AppController {
   /// as ciphertext in the restored config. Fields encrypted by
   /// another install drop to empty (see unprotectConfigSecrets);
   /// the WebDAV loss/legacy flags keep their user warnings.
-  Future<({Config config, bool davCredentialsLost, bool davLegacyObscured})>
+  Future<
+    ({
+      Config config,
+      bool davCredentialsLost,
+      bool davLegacyObscured,
+      bool hasAutonomousRouting,
+    })
+  >
   _decodeBackupConfig(List<int> configContent) async {
     final decoded = json.decode(utf8.decode(configContent));
     if (decoded is! Map<String, dynamic>) {
@@ -4965,6 +5017,10 @@ class AppController {
       config: config,
       davCredentialsLost: davCredentialsLost,
       davLegacyObscured: davLegacyObscured,
+      // A backup written before autonomous routing existed has
+      // no such section; its parsed default must not be
+      // mistaken for a deliberate empty layer on restore.
+      hasAutonomousRouting: decoded['autonomousRouting'] is Map,
     );
   }
 
@@ -5131,7 +5187,8 @@ class AppController {
     if (configContent.isEmpty) {
       throw 'Config file is empty or corrupted';
     }
-    final backupConfig = (await _decodeBackupConfig(configContent)).config;
+    final decodedBackup = await _decodeBackupConfig(configContent);
+    final backupConfig = decodedBackup.config;
 
     final recoveryStrategy = _ref.read(
       appSettingProvider.select((state) => state.recoveryStrategy),
@@ -5166,6 +5223,17 @@ class AppController {
     await _restoreArchiveProfiles(profiles, profileFiles, homeDirPath);
 
     Config limitedConfig = globalState.config.copyWith(profiles: profiles);
+    // Legacy restore is partial, but a backup that actually
+    // carries an autonomous-routing global layer restores it
+    // too (per-profile layers ride the profiles themselves);
+    // a pre-feature backup without the section, or an
+    // only-profiles restore, leaves the local layer alone.
+    if (recoveryOption != RecoveryOption.onlyProfiles &&
+        decodedBackup.hasAutonomousRouting) {
+      limitedConfig = limitedConfig.copyWith(
+        autonomousRouting: backupConfig.autonomousRouting,
+      );
+    }
 
     if (system.isAndroid) {
       final vpnProps = backupConfig.vpnProps;
@@ -5282,6 +5350,16 @@ class AppController {
 
     // Restore subscriptions
     _restoreProfiles(profiles);
+
+    // Autonomous-routing global layer (already resolved
+    // against the backup's actual contents by the caller;
+    // an only-profiles restore never touches it). Writing
+    // the provider is what lands it in globalState.config
+    // before the save that follows.
+    if (recoveryOption != RecoveryOption.onlyProfiles) {
+      _ref.read(autonomousRoutingSettingProvider.notifier).value =
+          config.autonomousRouting;
+    }
 
     // Android: restore app list
     if (system.isAndroid) {
@@ -5452,6 +5530,14 @@ class AppController {
           config.delayHistoryEnabled;
       _ref.read(weakNetworkEnabledProvider.notifier).value =
           config.weakNetworkEnabled;
+      // 13. Autonomous-routing global default. Missing this
+      // write-back left the provider (and, through its
+      // onUpdate, globalState.config) holding the pre-restore
+      // layer, so the savePreferences right after recovery
+      // overwrote the restored global rules with the old ones.
+      // Per-profile layers ride _restoreProfiles above.
+      _ref.read(autonomousRoutingSettingProvider.notifier).value =
+          config.autonomousRouting;
     }
 
     // Ensure current profile exists

@@ -15,9 +15,16 @@ import (
 
 const Name = "mihomo"
 
+// GeoIP/GeoSite file names are constants, never rewritten at runtime:
+// MMDB() used to assign the metadb file name into GeoipName, after which
+// the geodata loader opened geoip.metadb as a protobuf GeoIP.dat and the
+// self-heal loop deleted every fresh download as "still invalid".
+const (
+	GeositeName = "GeoSite.dat"
+	GeoipName   = "GeoIP.dat"
+)
+
 var (
-	GeositeName   = "GeoSite.dat"
-	GeoipName     = "GeoIP.dat"
 	ASNName       = "ASN.mmdb"
 	BundleMRSName = "BundleMRS.7z"
 )
@@ -146,7 +153,6 @@ func (p *path) MMDB() string {
 			if strings.EqualFold(fi.Name(), "Country.mmdb") ||
 				strings.EqualFold(fi.Name(), "geoip.db") ||
 				strings.EqualFold(fi.Name(), "geoip.metadb") {
-				GeoipName = fi.Name()
 				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
@@ -211,7 +217,6 @@ func (p *path) GeoIP() string {
 			continue
 		} else {
 			if strings.EqualFold(fi.Name(), "GeoIP.dat") {
-				GeoipName = fi.Name()
 				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}
@@ -230,7 +235,6 @@ func (p *path) GeoSite() string {
 			continue
 		} else {
 			if strings.EqualFold(fi.Name(), "GeoSite.dat") {
-				GeositeName = fi.Name()
 				return P.Join(p.HomeDir(), fi.Name())
 			}
 		}

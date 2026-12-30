@@ -267,7 +267,10 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
     final labelPainter = TextPainter(
       text: TextSpan(
         text: selected.label.localizedName,
-        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          fontSize: StarRailType.microLabelSize,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       textDirection: Directionality.of(context),
     )..layout();
@@ -387,7 +390,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                     // frost (combined31).
                                     const LiquidSpecularEdge(
                                       radius: StarRailRadius.pill,
-                                      strength: 0.9,
+                                      strength: SpecularStrength.bar,
                                     ),
                                   ],
                                 ),
@@ -503,7 +506,8 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                                     const LiquidSpecularEdge(
                                                       radius:
                                                           StarRailRadius.pill,
-                                                      strength: 0.9,
+                                                      strength:
+                                                          SpecularStrength.bar,
                                                     ),
                                                   ],
                                                 ),
@@ -633,7 +637,8 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                                       'capsule-mini-label',
                                                     ),
                                                     style: TextStyle(
-                                                      fontSize: 12.5,
+                                                      fontSize: StarRailType
+                                                          .microLabelSize,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                       color: ink,
@@ -749,7 +754,7 @@ class _CapsuleFace extends StatelessWidget {
                       maxLines: 1,
                       hardMinFontSize: 10,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: StarRailType.microLabelSize,
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w500,

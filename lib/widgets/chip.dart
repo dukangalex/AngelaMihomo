@@ -80,7 +80,7 @@ class _ActionChip extends StatefulWidget {
 
 class _ActionChipState extends State<_ActionChip> {
   static const _minContentHeight = 16.0;
-  static const _defaultShape = RoundedRectangleBorder(
+  static const _defaultShape = RoundedSuperellipseBorder(
     borderRadius: BorderRadius.all(Radius.circular(8)),
   );
 

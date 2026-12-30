@@ -201,7 +201,7 @@ class CommonModal extends ConsumerWidget {
         height: size.height * 0.85,
         decoration: ShapeDecoration(
           shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(StarRailRadius.dialog),
           ),
         ),
         clipBehavior: Clip.antiAlias,

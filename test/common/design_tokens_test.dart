@@ -90,7 +90,9 @@ void main() {
     expect(StarRailRadius.fab, 16);
     expect(StarRailRadius.dialog, 20);
     expect(StarRailRadius.groupedCard, 16);
-    expect(StarRailRadius.sheet, 24);
+    // Combined51: shipped sheet painted 28, detent 26,
+    // token said 24 — unified on the shipped 28.
+    expect(StarRailRadius.sheet, 28);
     expect(StarRailRadius.menu, 14);
     expect(StarRailRadius.chip, 999);
     expect(StarRailRadius.tooltip, 10);

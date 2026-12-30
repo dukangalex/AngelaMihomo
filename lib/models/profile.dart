@@ -11,6 +11,7 @@ import 'package:angelamihomo/models/core.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'autonomous_routing.dart';
 import 'clash_config.dart';
 
 part 'generated/profile.freezed.dart';
@@ -138,12 +139,22 @@ abstract class Profile with _$Profile {
     @JsonKey(name: 'group-switches')
     @Default({})
     Map<String, bool> groupSwitches,
-    // T578: count reported by the core after the last setup —
-    // subscription rules retargeted off DIRECT onto the proxy
-    // path (see SetupResult.directRulesRetargeted). Shown on
-    // the profile card when greater than zero.
+    // T578: managed profiles only — count reported by the
+    // core after the last setup, subscription rules managed
+    // routing retargeted off DIRECT onto the proxy path (see
+    // SetupResult.directRulesRetargeted). Shown on the
+    // profile card when greater than zero. A non-managed
+    // profile's routing is never rewritten; its count is
+    // always zero.
     @Default(0) int directRulesRetargeted,
     @Default(ProfileUsageStyle.bar) ProfileUsageStyle usageStyle,
+    // Autonomous routing: this profile's own choice. Default
+    // follows the global default, which defaults to original
+    // routing — the subscription runs as authored until the
+    // user deliberately picks managed or custom.
+    @JsonKey(fromJson: AutonomousRouting.safeFromJson)
+    @Default(AutonomousRouting())
+    AutonomousRouting autonomousRouting,
     ProfileBundle? bundle,
   }) = _Profile;
 
@@ -414,6 +425,21 @@ extension ProfileExtension on Profile {
 
   bool get runsManagedScript => bundle == null && managed;
 
+  /// Autonomous routing resolved against the global default.
+  EffectiveRouting effectiveRouting(AutonomousRouting global) =>
+      resolveAutonomousRouting(
+        global: global,
+        profile: autonomousRouting,
+        legacyManaged: isManaged,
+        bundleLocked: bundle != null,
+      );
+
+  /// Whether the managed script should run for this profile
+  /// under [global]: legacy binding, or an autonomous choice
+  /// (global or per-profile) of managed / custom-on-managed.
+  bool runsManagedScriptFor(AutonomousRouting global) =>
+      bundle == null && effectiveRouting(global).isManaged;
+
   List<MapEntry<String, SubscriptionInfo>> get subscriptionUsages {
     final info = subscriptionInfo;
     if (info != null && info.hasUsage) return [MapEntry(label ?? id, info)];
@@ -546,14 +572,24 @@ extension ProfileExtension on Profile {
 
   /// combined37: recompute this profile's
   /// direct-rules-retargeted count through the core patch
-  /// pipeline and return a copy stamped with it. Runs for
-  /// every profile on save/update/import and as a backfill
-  /// for stored profiles — previously the count was only
-  /// recorded when a profile was made current and set up,
-  /// so identical converter profiles showed different
-  /// counts (53 vs nothing). A failed report keeps the old
-  /// count and never blocks the caller.
-  Future<Profile> refreshDirectRulesCount() async {
+  /// pipeline and return a copy stamped with it. Runs on
+  /// save/update/import and as a backfill for stored
+  /// profiles — previously the count was only recorded
+  /// when a profile was made current and set up, so
+  /// identical profiles showed different counts. Only
+  /// managed profiles have their routing rewritten, so a
+  /// non-managed profile's count is simply cleared (a
+  /// stale count from a managed spell, or from before
+  /// this scoping, must not linger). A failed report keeps
+  /// the old count and never blocks the caller.
+  Future<Profile> refreshDirectRulesCount([AutonomousRouting? global]) async {
+    if (!effectiveRouting(
+      global ?? globalState.config.autonomousRouting,
+    ).isManaged) {
+      return directRulesRetargeted == 0
+          ? this
+          : copyWith(directRulesRetargeted: 0);
+    }
     try {
       if (!await check()) return this;
       final setup = await globalState.buildReportParams(this);

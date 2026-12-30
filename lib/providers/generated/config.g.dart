@@ -996,6 +996,59 @@ abstract class _$ManagedSetting extends $Notifier<ManagedProps> {
   }
 }
 
+@ProviderFor(AutonomousRoutingSetting)
+final autonomousRoutingSettingProvider = AutonomousRoutingSettingProvider._();
+
+final class AutonomousRoutingSettingProvider
+    extends $NotifierProvider<AutonomousRoutingSetting, AutonomousRouting> {
+  AutonomousRoutingSettingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'autonomousRoutingSettingProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$autonomousRoutingSettingHash();
+
+  @$internal
+  @override
+  AutonomousRoutingSetting create() => AutonomousRoutingSetting();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AutonomousRouting value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AutonomousRouting>(value),
+    );
+  }
+}
+
+String _$autonomousRoutingSettingHash() =>
+    r'93dc5755e3329ba1146b1cd9e1bf60613a999bc5';
+
+abstract class _$AutonomousRoutingSetting extends $Notifier<AutonomousRouting> {
+  AutonomousRouting build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AutonomousRouting, AutonomousRouting>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AutonomousRouting, AutonomousRouting>,
+              AutonomousRouting,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(PatchClashConfig)
 final patchClashConfigProvider = PatchClashConfigProvider._();
 

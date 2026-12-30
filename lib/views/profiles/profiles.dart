@@ -14,13 +14,13 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/profile_chain.dart';
 import 'package:angelamihomo/views/profiles/edit_profile.dart';
 import 'package:angelamihomo/views/profiles/merge_profile.dart';
-import 'package:angelamihomo/views/profiles/override_profile.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'add_profile.dart';
+import 'override_profile.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
 import 'scripts.dart';
@@ -936,13 +936,19 @@ class _ProfileItemState extends State<ProfileItem> {
         ? subtitleBase?.copyWith(color: expiryColor)
         : subtitleBase;
     final hasSubtitle = subtitleText != null && subtitleText.isNotEmpty;
+    // combined52: the current card carries the managed
+    // switch row itself, so the title badge would only
+    // repeat it; non-current cards keep the badge.
+    final routingLabel = profile.id == groupValue
+        ? null
+        : _routingBadgeLabel(profile);
     final badges = <Widget>[
       if (profile.id == groupValue) const _CurrentProfileBadge(),
       // T152: status markers in the same pill language as the current
       // badge — managed shows only when on (no color semantics), the
       // chain marker only when a chain is enabled (green when both
       // ends resolve, red when any end is stale).
-      if (profile.runsManagedScript) const _ManagedProfileBadge(),
+      if (routingLabel != null) _ManagedProfileBadge(label: routingLabel),
       if (chainHealth == ChainCardHealth.healthy ||
           chainHealth == ChainCardHealth.stale)
         _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
@@ -952,8 +958,8 @@ class _ProfileItemState extends State<ProfileItem> {
       badgesWidth +=
           8 + _badgePillWidth(context, appLocalizations.profileCurrent);
     }
-    if (profile.runsManagedScript) {
-      badgesWidth += 8 + _badgePillWidth(context, appLocalizations.managedMode);
+    if (routingLabel case final label?) {
+      badgesWidth += 8 + _badgePillWidth(context, label);
     }
     if (chainHealth == ChainCardHealth.healthy ||
         chainHealth == ChainCardHealth.stale) {
@@ -1376,14 +1382,86 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  // T578: when the patch layer retargeted subscription rules
-  // off DIRECT at the last setup, append the count to the
-  // card's info line.
-  String _withRetargetedNote(String text) {
-    final count = profile.directRulesRetargeted;
-    if (count <= 0) return text;
-    final note = appLocalizations.directRulesRetargeted(count);
+  // Routing note (combined52): managed says so, and only
+  // that — no retargeted count, which read as if the
+  // subscription had been tampered with. A non-managed
+  // profile runs the subscription as authored (plus any
+  // rules the user added through the rules entry) and
+  // carries no note at all.
+  String _withRoutingNote(String text) {
+    final managed = profile
+        .effectiveRouting(globalState.config.autonomousRouting)
+        .isManaged;
+    if (!managed) return text;
+    final note = appLocalizations.currentRulesManaged;
     return text.isEmpty ? note : '$text · $note';
+  }
+
+  /// The one routing control left on the card (combined52):
+  /// the managed switch. Off runs the subscription exactly
+  /// as authored; on is managed routing (China direct,
+  /// everything else proxy). Custom rules live in the
+  /// existing rules entry, not here. A bundle's managed
+  /// routing is baked into its file, so its switch is
+  /// shown on and disabled rather than pretending.
+  Widget _buildManagedSwitchRow(BuildContext context) {
+    final managed = profile
+        .effectiveRouting(globalState.config.autonomousRouting)
+        .isManaged;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appLocalizations.managedMode,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  managed
+                      ? appLocalizations.managedModeOnDesc
+                      : appLocalizations.managedModeOffDesc,
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: managed
+                        ? context.colorScheme.primary
+                        : context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          CommonSwitch(
+            value: managed,
+            onChanged: profile.bundle != null
+                ? null
+                : (value) {
+                    AppHaptics.toggle();
+                    final appController = globalState.appController;
+                    final latest =
+                        appController.ref
+                            .read(profilesProvider)
+                            .getProfile(profile.id) ??
+                        profile;
+                    appController.setProfileAndAutoApply(
+                      profileWithManagedSwitch(
+                        latest,
+                        globalState.config.autonomousRouting,
+                        managed: value,
+                      ),
+                    );
+                  },
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildProviderUsages(
@@ -1424,7 +1502,7 @@ class _ProfileItemState extends State<ProfileItem> {
         const SizedBox(height: 8),
         _buildBottomText(
           context,
-          _withRetargetedNote(bottomText),
+          _withRoutingNote(bottomText),
           warning: warning,
         ),
       ],
@@ -1497,7 +1575,7 @@ class _ProfileItemState extends State<ProfileItem> {
           const SizedBox(height: 6),
           _buildBottomText(
             context,
-            _withRetargetedNote(meta),
+            _withRoutingNote(meta),
             warning: warning,
             compact: true,
           ),
@@ -1523,7 +1601,7 @@ class _ProfileItemState extends State<ProfileItem> {
     } else {
       bottomText = '${appLocalizations.lastEdit} · $updateTimeText';
     }
-    bottomText = _withRetargetedNote(bottomText);
+    bottomText = _withRoutingNote(bottomText);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1637,23 +1715,6 @@ class _ProfileItemState extends State<ProfileItem> {
     appController.setProfile(latest.copyWith(usageStyle: value));
   }
 
-  /// T139: per-profile managed-mode toggle, the profile card menu's
-  /// shortcut for the same single-choice binding the scripts page
-  /// picker writes (see [profileWithScriptChoice]). Off by default;
-  /// only a deliberate tap binds the bundled managed script. Applying
-  /// mirrors the edit page's managed switch: a running profile is
-  /// re-applied, any other profile just records the choice.
-  void _handleToggleManagedMode() {
-    final appController = globalState.appController;
-    final latest = appController.ref
-        .read(profilesProvider)
-        .getProfile(profile.id);
-    if (latest == null || latest.bundle != null) return;
-    appController.setProfileAndAutoApply(
-      profileWithScriptChoice(latest, latest.managed ? null : managedScriptId),
-    );
-  }
-
   Future<void> _handleExportFile(BuildContext context) async {
     final res = await globalState.appController.safeRun<bool>(
       () async {
@@ -1683,11 +1744,6 @@ class _ProfileItemState extends State<ProfileItem> {
     }
   }
 
-  void _handlePushGenProfilePage(BuildContext context, String id) {
-    final overrideProfileView = OverrideProfileView(profileId: id);
-    BaseNavigator.push(context, overrideProfileView);
-  }
-
   List<PopupMenuItemData> _buildMenuItems(BuildContext context) {
     return [
       PopupMenuItemData(
@@ -1707,22 +1763,19 @@ class _ProfileItemState extends State<ProfileItem> {
         ),
       ],
       PopupMenuItemData(
-        icon: Icons.extension_outlined,
+        // combined52: custom rules go through the existing
+        // override-rules entry; the separate routing page
+        // is gone and the card keeps only the managed
+        // switch.
+        icon: Icons.rule_outlined,
         label: appLocalizations.override,
         onPressed: () {
-          _handlePushGenProfilePage(context, profile.id);
+          BaseNavigator.push(
+            context,
+            OverrideProfileView(profileId: profile.id),
+          );
         },
       ),
-      if (profile.bundle == null)
-        PopupMenuItemData(
-          icon: profile.managed
-              ? Icons.check_circle_rounded
-              : Icons.circle_outlined,
-          label: appLocalizations.managedMode,
-          onPressed: () {
-            _handleToggleManagedMode();
-          },
-        ),
       PopupMenuItemData(
         icon: Icons.alt_route,
         label: appLocalizations.chainTitle,
@@ -1993,6 +2046,8 @@ class _ProfileItemState extends State<ProfileItem> {
               // T543: a state the user reads — secondary tier.
               style: context.textTheme.labelSmall,
             ),
+          const Divider(height: 16),
+          _buildManagedSwitchRow(context),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -2105,7 +2160,14 @@ class _ProfileItemState extends State<ProfileItem> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
-                children: [_buildTitleRow(context), _buildContentInfo(context)],
+                children: [
+                  _buildTitleRow(context),
+                  _buildContentInfo(context),
+                  if (profile.id == groupValue) ...[
+                    const Divider(height: 16),
+                    _buildManagedSwitchRow(context),
+                  ],
+                ],
               ),
             ),
           ),
@@ -2272,8 +2334,17 @@ class _CurrentProfileBadge extends StatelessWidget {
 /// managed script (the T139 authority, [Profile.runsManagedScript]).
 /// Neutral face, no color semantics — presence alone is the signal. Same
 /// pill geometry as [_CurrentProfileBadge].
+String? _routingBadgeLabel(Profile profile) {
+  final effective = profile.effectiveRouting(
+    globalState.config.autonomousRouting,
+  );
+  return effective.isManaged ? appLocalizations.managedMode : null;
+}
+
 class _ManagedProfileBadge extends StatelessWidget {
-  const _ManagedProfileBadge();
+  const _ManagedProfileBadge({this.label});
+
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -2285,7 +2356,7 @@ class _ManagedProfileBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        appLocalizations.managedMode,
+        label ?? appLocalizations.managedMode,
         style: TextStyle(
           color: colorScheme.onSurfaceVariant,
           fontSize: StarRailType.microLabelSize,
