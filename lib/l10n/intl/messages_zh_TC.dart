@@ -909,7 +909,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出錯了怎麼辦"),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "填入來源——訂閱連結或單個節點連結，一行一個（也可以用 | 分隔）。多個來源會合併成一份設定。也可以點「選已有訂閱」，從應用裡已有的訂閱開始。願意的話起個名字，然後點「轉換並匯入」。支援的輸入：訂閱地址（Clash YAML、sing-box JSON、base64 清單、proxy-providers 文件都會自動識別），以及直接的節點連結（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS 和 HTTP(S) 代理端點）。轉換出的設定是標準佈局：地區組自動選擇、服務分組、規則集，預設代理以自動選擇打頭。",
+      "填入來源——訂閱連結或單個節點連結，一行一個（也可以用 | 分隔）。多個來源會合併成一份設定。也可以點「選已有訂閱」，從應用裡已有的訂閱開始。願意的話起個名字，然後點「轉換並匯入」。支援的輸入：訂閱地址（Clash YAML、sing-box JSON、base64 清單、proxy-providers 文件都會自動識別），以及直接的節點連結（Shadowsocks、SSR、VMess、VLESS、Trojan、Hysteria、Hysteria2、TUIC、AnyTLS、Snell、NaiveProxy、WireGuard、SOCKS5、HTTP(S)、GOST Relay），以及 WireGuard .conf 設定檔。轉換出的設定是標準佈局：地區組自動選擇、服務分組、規則集，預設代理以自動選擇打頭。",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage("轉換與匯入"),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
@@ -3488,7 +3488,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "前置代理：Tailscale 自己怎麼連伺服器",
     ),
     "tailscaleGuideHostnameBody": MessageLookupByLibrary.simpleMessage(
-      "是什麼：這台裝置在裝置列表裡顯示的名字，也是其他裝置找它用的名字。\n預設：自動，按平台生成（如 angelamihomo-android）。想好認才改。\n怎麼操作：點這一行，輸入名字（字母、數字、連字號，不能以連字號開頭或結尾），確認。清空即恢復自動。\n動了會怎樣：改名會重連並需要重新登入，後台裡可能多出一條新裝置記錄，舊的可在後台刪掉。\n常見問題：名字和別的裝置重了，伺服器會自動加後綴。改完其他裝置按名字找不到它時，去狀態詳情頁核對新名字。",
+      "是什麼：這台裝置在裝置列表裡顯示的名字，也是其他裝置找它用的名字。\n預設：自動，按平台生成（如 my-phone）。想好認才改。\n怎麼操作：點這一行，輸入名字（字母、數字、連字號，不能以連字號開頭或結尾），確認。清空即恢復自動。\n動了會怎樣：改名會重連並需要重新登入，後台裡可能多出一條新裝置記錄，舊的可在後台刪掉。\n常見問題：名字和別的裝置重了，伺服器會自動加後綴。改完其他裝置按名字找不到它時，去狀態詳情頁核對新名字。",
     ),
     "tailscaleGuideHostnameTitle": MessageLookupByLibrary.simpleMessage("裝置名稱"),
     "tailscaleGuideLogoutBody": MessageLookupByLibrary.simpleMessage(

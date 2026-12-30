@@ -48,7 +48,11 @@ const kLocalConverterVersion = '1.1.16';
 /// Revision 5: the skeleton gains the 学术科研 group
 /// (T696), so earlier profiles re-convert to gain it
 /// instead of waiting for their update interval.
-const kLocalConverterRevision = 5;
+/// Revision 6: SSR/SOCKS5/Hysteria share links and sing-box
+/// socks/http/shadowtls/hysteria/naive/ssh outbounds parse
+/// instead of dropping (pre2 coverage), so profiles that
+/// silently lost those nodes re-convert.
+const kLocalConverterRevision = 6;
 
 /// Whether a converter-produced profile must be re-converted
 /// because its stored YAML predates the current converter.

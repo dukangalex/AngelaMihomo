@@ -996,7 +996,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "문제가 생겼을 때",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "소스를 입력하세요. 구독 링크 또는 개별 노드 링크를 한 줄에 하나씩(| 구분도 가능). 여러 소스는 하나의 설정으로 합쳐집니다. 또는 \"기존 구독 사용\"을 눌러 앱에 이미 있는 구독에서 시작하세요. 원하면 이름을 지정하고 \"변환하여 가져오기\"를 누르세요. 지원 입력: 구독 URL(Clash YAML, sing-box JSON, base64 목록, proxy-provider 문서를 자동 감지)과 직접 노드 링크(Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS, HTTP(S) 프록시). 변환된 설정은 표준 레이아웃입니다. 자동 선택 지역 그룹, 서비스 그룹, 규칙 세트, 자동 선택이 앞서는 기본 프록시.",
+      "소스를 입력하세요. 구독 링크 또는 개별 노드 링크를 한 줄에 하나씩(| 구분도 가능). 여러 소스는 하나의 설정으로 합쳐집니다. 또는 \"기존 구독 사용\"을 눌러 앱에 이미 있는 구독에서 시작하세요. 원하면 이름을 지정하고 \"변환하여 가져오기\"를 누르세요. 지원 입력: 구독 URL(Clash YAML, sing-box JSON, base64 목록, proxy-provider 문서를 자동 감지)과 직접 노드 링크(Shadowsocks, SSR, VMess, VLESS, Trojan, Hysteria, Hysteria2, TUIC, AnyTLS, Snell, NaiveProxy, WireGuard, SOCKS5, HTTP(S), GOST Relay)와 WireGuard .conf 프로필 전체. 변환된 설정은 표준 레이아웃입니다. 자동 선택 지역 그룹, 서비스 그룹, 규칙 세트, 자동 선택이 앞서는 기본 프록시.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "변환 및 가져오기",
@@ -3865,7 +3865,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "전치 프록시: Tailscale 자체의 연결 방식",
     ),
     "tailscaleGuideHostnameBody": MessageLookupByLibrary.simpleMessage(
-      "무엇인가요: 기기 목록에 표시되는 이름이며 다른 기기가 이 기기에 도달할 때 사용하는 이름입니다.\n기본값: 플랫폼에 따른 자동(예: angelamihomo-android). 알아보기 쉬운 이름을 원하지 않으면 그대로 두세요.\n사용법: 행을 눌러 문자, 숫자, 하이픈(하이픈으로 시작하거나 끝나지 않음)으로 이름을 입력하고 확인하세요. 지우면 자동으로 돌아갑니다.\n바뀌는 점: 이름을 바꾸면 Tailscale이 재연결되고 새로 로그인해야 하며, 관리 콘솔에 새 항목으로 나타날 수 있습니다. 이전 항목은 거기서 삭제할 수 있습니다.\n자주 묻는 문제: 다른 기기가 이미 쓰는 이름에는 서버가 접미사를 붙입니다. 이후 이름으로 도달할 수 없으면 상태 상세 페이지에서 새 이름을 확인하세요.",
+      "무엇인가요: 기기 목록에 표시되는 이름이며 다른 기기가 이 기기에 도달할 때 사용하는 이름입니다.\n기본값: 플랫폼에 따른 자동(예: my-phone). 알아보기 쉬운 이름을 원하지 않으면 그대로 두세요.\n사용법: 행을 눌러 문자, 숫자, 하이픈(하이픈으로 시작하거나 끝나지 않음)으로 이름을 입력하고 확인하세요. 지우면 자동으로 돌아갑니다.\n바뀌는 점: 이름을 바꾸면 Tailscale이 재연결되고 새로 로그인해야 하며, 관리 콘솔에 새 항목으로 나타날 수 있습니다. 이전 항목은 거기서 삭제할 수 있습니다.\n자주 묻는 문제: 다른 기기가 이미 쓰는 이름에는 서버가 접미사를 붙입니다. 이후 이름으로 도달할 수 없으면 상태 상세 페이지에서 새 이름을 확인하세요.",
     ),
     "tailscaleGuideHostnameTitle": MessageLookupByLibrary.simpleMessage(
       "기기 이름",

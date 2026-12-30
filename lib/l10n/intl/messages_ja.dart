@@ -988,7 +988,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "うまくいかないとき",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "ソースを入力してください。購読リンクまたは個別ノードリンクを1行に1つ（| 区切りも可）。複数ソースは1つの設定に統合されます。「既存の購読を使う」からアプリ内の購読で始めることもできます。名前を付けたい場合は付け、「変換してインポート」をタップしてください。対応入力：購読URL（Clash YAML、sing-box JSON、base64リスト、proxy-providerドキュメントを自動判定）と直接のノードリンク（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS、HTTP(S)プロキシ）。変換後の設定は標準レイアウトです。自動選択の地域グループ、サービスグループ、ルールセット、自動選択を先頭にしたデフォルトプロキシ。",
+      "ソースを入力してください。購読リンクまたは個別ノードリンクを1行に1つ（| 区切りも可）。複数ソースは1つの設定に統合されます。「既存の購読を使う」からアプリ内の購読で始めることもできます。名前を付けたい場合は付け、「変換してインポート」をタップしてください。対応入力：購読URL（Clash YAML、sing-box JSON、base64リスト、proxy-providerドキュメントを自動判定）と直接のノードリンク（Shadowsocks、SSR、VMess、VLESS、Trojan、Hysteria、Hysteria2、TUIC、AnyTLS、Snell、NaiveProxy、WireGuard、SOCKS5、HTTP(S)、GOST Relay）と WireGuard .conf プロファイル全体。変換後の設定は標準レイアウトです。自動選択の地域グループ、サービスグループ、ルールセット、自動選択を先頭にしたデフォルトプロキシ。",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "変換とインポート",
@@ -3876,7 +3876,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "前置プロキシ：Tailscale 自身の接続方法",
     ),
     "tailscaleGuideHostnameBody": MessageLookupByLibrary.simpleMessage(
-      "内容：デバイス一覧に表示される名前であり、他のデバイスがこのデバイスに到達するために使う名前です。\n既定：プラットフォームに基づく自動（angelamihomo-android など）。分かりやすい名前にしたい場合以外はそのままにしてください。\n操作：行をタップし、英字・数字・ハイフン（先頭と末尾はハイフン不可）で名前を入力して確定します。消去すると自動に戻ります。\n変更の影響：名前変更は Tailscale を再接続し再ログインが必要で、管理コンソールに新規エントリとして現れる場合があります。古いエントリはそこで削除できます。\nよくある問題：他のデバイスが使用中の名前にはサーバーがサフィックスを付けます。その後名前で到達できない場合は、ステータス詳細ページで新しい名前を確認してください。",
+      "内容：デバイス一覧に表示される名前であり、他のデバイスがこのデバイスに到達するために使う名前です。\n既定：プラットフォームに基づく自動（my-phone など）。分かりやすい名前にしたい場合以外はそのままにしてください。\n操作：行をタップし、英字・数字・ハイフン（先頭と末尾はハイフン不可）で名前を入力して確定します。消去すると自動に戻ります。\n変更の影響：名前変更は Tailscale を再接続し再ログインが必要で、管理コンソールに新規エントリとして現れる場合があります。古いエントリはそこで削除できます。\nよくある問題：他のデバイスが使用中の名前にはサーバーがサフィックスを付けます。その後名前で到達できない場合は、ステータス詳細ページで新しい名前を確認してください。",
     ),
     "tailscaleGuideHostnameTitle": MessageLookupByLibrary.simpleMessage(
       "デバイス名",

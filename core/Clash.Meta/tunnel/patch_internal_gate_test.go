@@ -19,6 +19,7 @@ func resetGate(t *testing.T) {
 	internalGateMu.Lock()
 	internalGateEntries = map[string]*internalGateEntry{}
 	internalGateProbes = map[string]internalGateProbeMark{}
+	unreachableLogEntries = map[string]*unreachableLogEntry{}
 	internalGateMu.Unlock()
 	now := time.Unix(1_700_000_000, 0)
 	internalGateNow = func() time.Time { return now }

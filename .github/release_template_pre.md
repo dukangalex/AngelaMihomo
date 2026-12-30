@@ -35,6 +35,9 @@
 ### 修复
 
 - 含 pre1 全部修复：GeoIP 自愈根因、DNS 直连回退与 DNS v6 经 Tailscale 出口快速回落退避、Auto 空组、图标竞态、Rust 规则判定抖动；启动卡透明度与版面统一调节、核心内存占用写入日志。
+- **隐私修正** Tailscale 指引里的设备名示例改通用占位名，不显示真实设备名。
+- **转换全覆盖** 补齐 SSR、SOCKS5、Hysteria 分享链接和 sing-box 的 socks/http/shadowtls/hysteria/naive/ssh 出站解析；转换说明列出的每种输入与协议都经夹具实测。
+- **无路由爆发修复** unreachable（无路由）时不再在单条连接内重试 10 次刷屏；日志标明死在哪一链跳、目标是 v4 还是 v6，同类警告 60 秒聚合计数，连接本身不改道。
 
 ### 签名说明 / Signing
 
