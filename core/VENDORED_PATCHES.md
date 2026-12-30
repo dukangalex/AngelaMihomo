@@ -710,3 +710,32 @@ and probe cadence unchanged. Tests:
 (`TestInternalGateCanceledNeverLogs`), core
 `c53_backend_test.go`. Re-sync: re-apply unless upstream
 gains a sequential direct-nameserver fallback tier.
+
+### DNS v6 nameserver via Tailscale exit unreachable (PRE v1.20.4-chain.36-pre1, 2026-12-30)
+
+A v6-literal nameserver dialed through a Tailscale exit node
+that cannot carry v6 failed `unreachable` on every query: the
+internal dial gate only covered DIRECT, the batch raced v6
+beside v4, and the Tailscale dial extended DNS dials to its
+12s floor. Three narrow changes, dual-stack untouched (no
+ipv4_only; fake-ip/TUN v6 unchanged; v6 nameservers remain):
+(1) `dns/util.go` — in a mixed batch an IPv6-literal
+nameserver starts after a 300ms stagger, so a prompt IPv4
+answer cancels the batch before the v6 dial starts; slow or
+failing v4 still gets the v6 attempt, v6-only batches dial
+immediately. (2) `tunnel/patch_internal_gate.go` —
+DNS-purpose dials through any proxy ride the internal gate
+for the unreachable class (incl. single-family-exit family
+rejection): cooldown backoff doubling 30s→5m, single-flight
+probes, 30m warning dedupe; proxied timeouts do not arm, the
+gate key carries the proxy name so switching exit never
+inherits a cooldown, other purposes stay DIRECT-only, user
+traffic never gated. (3) `adapter/outbound/tailscale.go` —
+DNS-purpose dials keep the caller's DNS budget instead of the
+12s exit floor, so a dead v6 dial fails inside the exchange
+timeout and the batch/gate react fast. Tests:
+`dns/patch_dnsv6_test.go`,
+`tunnel/patch_internal_gate_test.go`
+(`TestInternalGateProxiedDNSUnreachableBackoff`). Re-sync:
+re-apply unless upstream gains nameserver family preference
+plus proxied-DNS unreachable backoff.

@@ -158,7 +158,7 @@ func TestInternalGateCooldownRejectionNotCounted(t *testing.T) {
 		}
 	}
 	internalGateMu.Lock()
-	suppressed := internalGateEntries[internalGateKey(m)].suppressed
+	suppressed := internalGateEntries[internalGateKey(m, "DIRECT")].suppressed
 	internalGateMu.Unlock()
 	if suppressed != 0 {
 		t.Fatalf("cooldown rejections inflated suppressed to %d", suppressed)
@@ -171,7 +171,7 @@ func TestInternalGateCooldownRejectionNotCounted(t *testing.T) {
 		}
 	}
 	internalGateMu.Lock()
-	suppressed = internalGateEntries[internalGateKey(m)].suppressed
+	suppressed = internalGateEntries[internalGateKey(m, "DIRECT")].suppressed
 	internalGateMu.Unlock()
 	if suppressed != 3 {
 		t.Fatalf("real failures must count as suppressed, got %d", suppressed)
@@ -181,7 +181,7 @@ func TestInternalGateCooldownRejectionNotCounted(t *testing.T) {
 		t.Fatal("canceled churn inside window must be deduped")
 	}
 	internalGateMu.Lock()
-	suppressed = internalGateEntries[internalGateKey(m)].suppressed
+	suppressed = internalGateEntries[internalGateKey(m, "DIRECT")].suppressed
 	internalGateMu.Unlock()
 	if suppressed != 3 {
 		t.Fatalf("canceled must not count as suppressed, got %d", suppressed)
@@ -206,7 +206,7 @@ func TestInternalGateSuppressedSplitByClass(t *testing.T) {
 		}
 	}
 	internalGateMu.Lock()
-	entry := internalGateEntries[internalGateKey(m)]
+	entry := internalGateEntries[internalGateKey(m, "DIRECT")]
 	total, timeout, refused, other := entry.suppressed,
 		entry.suppressedTimeout, entry.suppressedRefused, entry.suppressedOther
 	internalGateMu.Unlock()
@@ -289,7 +289,7 @@ func TestInternalGateCanceledNeverLogs(t *testing.T) {
 		}
 	}
 	internalGateMu.Lock()
-	_, exists := internalGateEntries[internalGateKey(m)]
+	_, exists := internalGateEntries[internalGateKey(m, "DIRECT")]
 	internalGateMu.Unlock()
 	if exists {
 		t.Fatal("canceled dial must not create a gate entry")
@@ -297,5 +297,71 @@ func TestInternalGateCanceledNeverLogs(t *testing.T) {
 	// A real failure after cancellations still logs first time.
 	if !internalGateShouldLog(m, "DIRECT", errTimeout) {
 		t.Fatal("first real failure must log")
+	}
+}
+
+// PRE v1.20.4-chain.36-pre1: a v6 nameserver dialed through a
+// Tailscale exit that cannot carry v6 fails unreachable on
+// every query. DNS-purpose dials through a proxy now ride the
+// gate for the unreachable class: cooldown backoff, warning
+// dedupe, and a per-proxy key so switching exit is not gated
+// by the old path's failures. Proxied timeouts do not arm.
+func TestInternalGateProxiedDNSUnreachableBackoff(t *testing.T) {
+	resetGate(t)
+	m := gateMetadata("dns", false)
+	_ = m.SetRemoteAddress("[2001:db8::53]:443")
+	errUnreachable := errors.New("dial tcp [2001:db8::53]:443: connect: network is unreachable")
+	if err := internalGateCheck(m, "TailscaleExit"); err != nil {
+		t.Fatalf("first proxied dns dial must pass: %v", err)
+	}
+	internalGateRecord(m, "TailscaleExit", errUnreachable)
+	if err := internalGateCheck(m, "TailscaleExit"); !errors.Is(err, ErrInternalDirectCooldown) {
+		t.Fatalf("unreachable proxied dns must fail fast in cooldown, got %v", err)
+	}
+	// Same endpoint through another path is a different key.
+	if err := internalGateCheck(m, "OtherExit"); err != nil {
+		t.Fatalf("switching exit must not inherit cooldown: %v", err)
+	}
+	if err := internalGateCheck(m, "DIRECT"); err != nil {
+		t.Fatalf("direct path must not inherit proxied cooldown: %v", err)
+	}
+	// Single-family exit family rejection arms too.
+	resetGate(t)
+	internalGateRecord(m, "TailscaleExit", errors.New("exit node does not grant this address family"))
+	if err := internalGateCheck(m, "TailscaleExit"); !errors.Is(err, ErrInternalDirectCooldown) {
+		t.Fatalf("family rejection must arm cooldown, got %v", err)
+	}
+	// Proxied timeout does not arm: transient congestion on a
+	// path that usually lands must not strand resolution.
+	resetGate(t)
+	internalGateRecord(m, "TailscaleExit", errTimeout)
+	if err := internalGateCheck(m, "TailscaleExit"); err != nil {
+		t.Fatalf("proxied dns timeout must not arm cooldown: %v", err)
+	}
+	// Warning dedupe covers proxied DNS too.
+	if !internalGateShouldLog(m, "TailscaleExit", errUnreachable) {
+		t.Fatal("first proxied dns warning must log")
+	}
+	for i := 0; i < 50; i++ {
+		if internalGateShouldLog(m, "TailscaleExit", errUnreachable) {
+			t.Fatalf("repeat proxied dns warning %d must be suppressed", i)
+		}
+	}
+	// Non-DNS internal purposes through a proxy stay ungated.
+	other := gateMetadata("provider-rule", false)
+	internalGateRecord(other, "TailscaleExit", errUnreachable)
+	if err := internalGateCheck(other, "TailscaleExit"); err != nil {
+		t.Fatalf("non-dns proxied internal dial must not be gated: %v", err)
+	}
+	// Probe after cooldown, success resets.
+	resetGate(t)
+	internalGateRecord(m, "TailscaleExit", errUnreachable)
+	advanceGateClock(31 * time.Second)
+	if err := internalGateCheck(m, "TailscaleExit"); err != nil {
+		t.Fatalf("probe after cooldown must pass: %v", err)
+	}
+	internalGateRecord(m, "TailscaleExit", nil)
+	if err := internalGateCheck(m, "TailscaleExit"); err != nil {
+		t.Fatalf("success must reset the streak: %v", err)
 	}
 }
