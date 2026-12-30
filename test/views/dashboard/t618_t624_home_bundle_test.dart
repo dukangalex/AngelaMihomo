@@ -370,16 +370,11 @@ void main() {
       final subDy = dyOf('当前订阅');
       final hubDy = dyOf('已连接');
       final tilesDy = dyOf('今日流量');
-      final themeDy = dyOf('主题');
-      // ignore: avoid_print
-      print(
-        'bundle order $tag: sub=$subDy hub=$hubDy '
-        'tiles=$tilesDy theme=$themeDy',
-      );
+      // pre2: no theme card on the home page.
+      expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
       expect(hubDy, lessThan(subDy), reason: 'start card above subscription');
       expect(hubDy, lessThan(tilesDy));
       expect(subDy, lessThan(tilesDy));
-      expect(tilesDy, lessThan(themeDy));
       // T623 declutter: no duplicate used/remaining line.
       expect(find.textContaining('已用 211.50'), findsNothing);
       expect(find.textContaining('剩余 812.50 GB (79.3%)'), findsNothing);
@@ -431,7 +426,8 @@ void main() {
       print('bundle watermark $tag: rect=$wmRect');
       expect(wmRect.width, closeTo(watermarkArtWidth(411), 1));
       expect(wmRect.right, closeTo(411, 1));
-      expect(find.textContaining('11月22日'), findsOneWidget);
+      // pre2: no theme card, no sign date on home.
+      expect(find.textContaining('11月22日'), findsNothing);
       // User condition on approval: intranet IP half-display.
       expect(maskIntranetIp('192.168.3.8'), '192.16…');
       expect(maskIntranetIp('10.0.0.2'), '10.0.0…');

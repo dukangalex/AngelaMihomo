@@ -540,10 +540,9 @@ void main() {
       ),
     );
     expect(taps.wheel, 1, reason: 'round refresh button updates');
-    // Tap the leo disc by its containment key (the
-    // centre label carries the same glyph painter).
-    await tester.tap(find.byKey(const ValueKey('t605-zodiac-disc-leo')));
-    expect(taps.zodiac, 'leo', reason: 'zodiac chip switches the theme');
+    // pre2: no theme card on the home page (theme
+    // entry is in the nine-grid menu).
+    expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
     await tester.tap(find.text('96.28 GB'));
     expect(taps.select, 1, reason: 'usage row goes to profiles');
     await tester.tap(find.text('18.75 KB/s'));

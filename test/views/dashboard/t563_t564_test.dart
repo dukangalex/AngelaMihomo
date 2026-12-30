@@ -343,7 +343,9 @@ void main() {
             '内网 IP',
             '解锁检测',
             '工具箱',
-            '星座主题',
+            // pre2: the phone stack drops the theme
+            // card; duo/trio/wide keep it.
+            if (bench.kind != HomeLayoutKind.stack) '星座主题',
           ];
           final rects = <String, Rect>{};
           for (final label in labels) {
@@ -352,13 +354,7 @@ void main() {
             rects[label] = tester.getRect(f);
           }
           int columnOf(Rect r, String label) {
-            // The zodiac closes the page on every
-            // reflow: the duo/wide strip spans columns,
-            // and even the trio's column seat is the
-            // page's last piece — it reads after every
-            // column by rule.
             if (label == '星座主题') {
-              // elevator card closes stack too
               return bench.columnSplits.length + 1;
             }
             var col = 0;

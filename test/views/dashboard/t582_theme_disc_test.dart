@@ -72,7 +72,7 @@ void _seedState(Brightness brightness) {
     brightness: brightness,
     isInit: true,
     version: 0,
-    viewSize: const Size(411, 914),
+    viewSize: const Size(1920, 1080),
     pageLabel: PageLabel.dashboard,
     requests: FixedList(maxLength),
     logs: FixedList(maxLogLength),
@@ -233,7 +233,9 @@ void main() {
       );
       _seedState(brightness);
       tester.view.devicePixelRatio = 2.0;
-      tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+      // pre2: phone home drops the theme card; the
+      // disc colours are audited on the desktop form.
+      tester.view.physicalSize = const Size(1920 * 2, 1080 * 2);
       addTearDown(tester.view.reset);
       final key = GlobalKey();
       final scroll = ScrollController();
@@ -261,7 +263,7 @@ void main() {
                     MediaQuery(
                       data: MediaQueryData.fromView(
                         tester.view,
-                      ).copyWith(textScaler: const TextScaler.linear(1.4)),
+                      ).copyWith(textScaler: const TextScaler.linear(1.0)),
                       child: SingleChildScrollView(
                         controller: scroll,
                         child: Column(

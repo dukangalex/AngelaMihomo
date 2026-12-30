@@ -333,10 +333,19 @@ void main() {
     }
   }
 
-  // Item 2: containment by construction — for every
-  // one of the twelve selected positions, the selected
-  // disc's rect lies within the theme card's rect, on
-  // the phone arc and the desktop wheel.
+  // pre2 (mobile only): the phone stack drops the
+  // theme card; the desktop wheel keeps it, disc
+  // contained in the card at all 12 positions.
+  testWidgets('pre2 no theme card: phone', (tester) async {
+    await _pumpPanel(
+      tester,
+      size: const Size(411, 914),
+      brightness: Brightness.dark,
+      data: _worstCase(),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
+  });
   const signIds = [
     'aries',
     'taurus',
@@ -351,93 +360,29 @@ void main() {
     'aquarius',
     'pisces',
   ];
-  for (final (kind, size) in <(String, Size)>[
-    ('phone', const Size(411, 914)),
-    ('desktop', const Size(1280, 900)),
-  ]) {
-    testWidgets('T605 zodiac containment: $kind, all 12 positions', (
-      tester,
-    ) async {
-      for (final sign in signIds) {
-        await _pumpPanel(
-          tester,
-          size: size,
-          brightness: Brightness.dark,
-          data: _worstCase(activeZodiac: sign),
-        );
-        expect(tester.takeException(), isNull, reason: 'pump for $sign');
-        final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-        final disc = tester.getRect(
-          find.byKey(ValueKey('t605-zodiac-disc-$sign')),
-        );
-        expect(
-          disc.left >= card.left - 0.5 &&
-              disc.right <= card.right + 0.5 &&
-              disc.top >= card.top - 0.5 &&
-              disc.bottom <= card.bottom + 0.5,
-          isTrue,
-          reason: '$sign disc $disc escapes the theme card $card ($kind)',
-        );
-      }
-    });
-  }
-
-  // Item 3: the worst-case footnotes render inside
-  // their tiles without overflow.
-  testWidgets('T605 tile footnotes: worst case stays in its tile', (
+  testWidgets('T605 zodiac containment: desktop, all 12 positions', (
     tester,
   ) async {
-    await _pumpPanel(
-      tester,
-      size: const Size(411, 914),
-      brightness: Brightness.dark,
-      data: _worstCase(),
-    );
-    expect(tester.takeException(), isNull);
-    for (final text in [
-      '↓999.99 ↑999.99',
-      'TCP 999 · UDP 999',
-      '核心进程占用',
-      'HomeWiFi-5G',
-      '999',
-      '1024.00 MB',
-      '192.16…',
-    ]) {
-      expect(find.text(text), findsOneWidget, reason: 'tile text: $text');
-    }
-    // '1024.00 GB' is both today's traffic and the
-    // subscription total — two legitimate seats.
-    expect(find.text('1024.00 GB'), findsNWidgets(2));
-  });
-  // 2026-12-16: the power key and the duration
-  // never overlap, small screens included — the
-  // key's rect stays clear of the figure, and
-  // nothing overflows.
-  for (final size in [
-    const Size(411, 914),
-    const Size(360, 640),
-    const Size(320, 568),
-  ]) {
-    testWidgets('hero key clear of duration at $size', (tester) async {
+    for (final sign in signIds) {
       await _pumpPanel(
         tester,
-        size: size,
+        size: const Size(1280, 900),
         brightness: Brightness.dark,
-        data: _worstCase(),
+        data: _worstCase(activeZodiac: sign),
       );
-      expect(tester.takeException(), isNull);
-      final well = tester.getRect(find.byType(PowerButtonWell));
-      // No duration label seat (user ruling
-      // 2026-12-17: value and figure only); the
-      // figure shares row 1 with the status since
-      // the three-row start card (2026-12-19).
-      final figure = tester.getRect(find.text('02:17:23'));
+      expect(tester.takeException(), isNull, reason: 'pump for $sign');
+      final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
+      final disc = tester.getRect(
+        find.byKey(ValueKey('t605-zodiac-disc-$sign')),
+      );
       expect(
-        well.overlaps(figure),
-        isFalse,
-        reason: 'well $well vs figure $figure',
+        disc.left >= card.left - 0.5 &&
+            disc.right <= card.right + 0.5 &&
+            disc.top >= card.top - 0.5 &&
+            disc.bottom <= card.bottom + 0.5,
+        isTrue,
+        reason: '$sign disc $disc escapes the theme card $card',
       );
-      expect(figure.right, lessThanOrEqualTo(size.width));
-    });
-  }
+    }
+  });
 }

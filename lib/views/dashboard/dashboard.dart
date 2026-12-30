@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
 import 'widgets/widgets.dart';
 
 class DashboardView extends ConsumerStatefulWidget {
@@ -91,7 +92,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     _saveWidgets(widgets);
   }
 
-  List<Widget> _buildActions(bool watermark) {
+  List<Widget> _buildActions(
+    bool watermark,
+    String zodiacThemeId, {
+    required bool isMobileView,
+  }) {
     return [
       // combined52: the top bar keeps only the title
       // and the nine-grid — Tailscale moved into the
@@ -143,6 +148,25 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     );
               },
             ),
+            // pre2 (mobile only): the theme card left
+            // the phone home; its entry lives here —
+            // 主题 · current sign, opening the theme
+            // selection. Desktop keeps its theme card
+            // and this menu unchanged.
+            if (isMobileView)
+              PopupMenuItemData(
+                icon: Icons.auto_awesome,
+                label:
+                    '${appLocalizations.homeZodiacLabel} · '
+                    '${zodiacGuardianSignName(zodiacThemeId, Localizations.localeOf(context))} ›',
+                onPressed: () => BaseNavigator.push(
+                  context,
+                  CommonScaffold(
+                    title: appLocalizations.theme,
+                    body: const ThemeView(),
+                  ),
+                ),
+              ),
             PopupMenuItemData(
               icon: Icons.restart_alt,
               label: appLocalizations.restartCoreTitle,
@@ -221,6 +245,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final watermark = ref.watch(
       appSettingProvider.select((state) => state.dashboardWatermark),
     );
+    final zodiacThemeId = ref.watch(
+      themeSettingProvider.select((state) => state.zodiacTheme),
+    );
     final homeBackgroundName = ref.watch(
       appSettingProvider.select((state) => state.homeBackgroundName),
     );
@@ -255,6 +282,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         inset: math.max(0, (page.maxWidth - dashboardMaxGridWidth) / 2),
         isMobileView: isMobileView,
         watermark: watermark,
+        zodiacThemeId: zodiacThemeId,
         homeBackgroundName: homeBackgroundName,
         spacing: spacing,
         children: children,
@@ -267,6 +295,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     required double inset,
     required bool isMobileView,
     required bool watermark,
+    required String zodiacThemeId,
     required String? homeBackgroundName,
     required double spacing,
     required List<DashboardTile> children,
@@ -283,7 +312,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         ),
       ),
       actions: [
-        ..._buildActions(watermark),
+        ..._buildActions(watermark, zodiacThemeId, isMobileView: isMobileView),
         if (inset > 4) SizedBox(width: inset - 4),
       ],
       // T521: the custom home background (版面设置）

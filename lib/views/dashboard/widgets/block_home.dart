@@ -1125,27 +1125,35 @@ _PanelLayout _phoneLayout(
     // funded by the tile/theme/group/node seats so
     // the panel stands only ~4 taller and the
     // one-screen account holds.
+    // pre2 (mobile only): the theme card leaves the
+    // phone home; its seat (themeH + one row gap)
+    // moves into the subscription chain — the
+    // subscription zone and the two-line group /
+    // node rows stand taller. themeH stays as the
+    // freed-height account so the six-card band
+    // below keeps its exact height. Duo / trio /
+    // wide (desktop) keep the theme card.
     1 => (
       heroH: 210.0,
-      subH: 142.0,
-      groupH: 49.0,
-      nodeH: 45.0,
+      subH: 194.0,
+      groupH: 77.0,
+      nodeH: 81.0,
       tileH: 54.0,
       themeH: 108.0,
     ),
     2 => (
       heroH: 204.0,
-      subH: 136.0,
-      groupH: 47.0,
-      nodeH: 43.0,
+      subH: 184.0,
+      groupH: 75.0,
+      nodeH: 79.0,
       tileH: 51.0,
       themeH: 104.0,
     ),
     _ => (
       heroH: 218.0,
-      subH: 150.0,
-      groupH: 52.0,
-      nodeH: 48.0,
+      subH: 206.0,
+      groupH: 80.0,
+      nodeH: 84.0,
       tileH: 57.0,
       themeH: 112.0,
     ),
@@ -1167,9 +1175,9 @@ _PanelLayout _phoneLayout(
   if (textScaler > 1.0) {
     step = (
       heroH: step.heroH,
-      subH: 150.0,
-      groupH: 52.0,
-      nodeH: 48.0,
+      subH: 206.0,
+      groupH: 80.0,
+      nodeH: 84.0,
       tileH: step.tileH,
       themeH: step.themeH,
     );
@@ -1236,7 +1244,7 @@ _PanelLayout _phoneLayout(
   if (extra > 0) {
     step = (
       heroH: step.heroH + extra * 0.16,
-      subH: step.subH + extra * 0.22,
+      subH: step.subH + extra * 0.42,
       groupH: step.groupH + extra * 0.04,
       nodeH: step.nodeH + extra * 0.04,
       tileH: step.tileH,
@@ -1244,8 +1252,7 @@ _PanelLayout _phoneLayout(
     );
   }
   final tileExtra = extra * 0.30;
-  final themeExtra = extra * 0.20;
-  final rowGap = 8 * gapScale + extra * 0.04 / 3;
+  final rowGap = 8 * gapScale + extra * 0.04 / 2;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1429,7 +1436,10 @@ _PanelLayout _phoneLayout(
   // wide, so the horizontal-tile form's width gate
   // reads 140.
   final sixH = baseBandH - 8 * gapScale - step.themeH + tileExtra - 40;
-  final bandH = sixH + rowGap + step.themeH + themeExtra;
+  // pre2: no theme card under the six cards; the
+  // band is the six-card card alone (its height
+  // already moved into the subscription chain).
+  final bandH = sixH;
   // combined52 (real-device screenshot): the six
   // tiles merge into ONE card cut by hairlines —
   // 3 columns x 2 rows, no gaps, no per-tile bodies;
@@ -1472,14 +1482,6 @@ _PanelLayout _phoneLayout(
   pieces.add(tile(BlockPiece.intranet, 3));
   pieces.add(tile(BlockPiece.unlock, 4));
   pieces.add(tile(BlockPiece.toolbox, 5));
-  final zodiacRect = Rect.fromLTWH(
-    marginX,
-    y + sixH + rowGap,
-    innerW,
-    step.themeH + themeExtra,
-  );
-  pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
-  shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
   y += bandH;
 
   return _PanelLayout(
@@ -5846,6 +5848,62 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
+    if (kind == HomeLayoutKind.stack) {
+      // pre2 (mobile only): two lines — title line
+      // (globe, label · group name, chevron), then
+      // the exit location large on its own line.
+      final hasLocation = data.groupLocation.isNotEmpty;
+      return _net(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(18)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.public, size: u(17), color: palette.accent),
+                  SizedBox(width: u(8)),
+                  _fit(data.groupLabel, 15, ink.aux, weight: FontWeight.w500),
+                  if (hasLocation) ...[
+                    SizedBox(width: u(5)),
+                    _fit('·', 15, ink.off, weight: FontWeight.w600),
+                    SizedBox(width: u(5)),
+                    Expanded(
+                      child: _fit(
+                        data.groupName,
+                        15,
+                        ink.title,
+                        weight: FontWeight.w600,
+                        sensitive: true,
+                        maxLines: 1,
+                        minDesign: 9,
+                      ),
+                    ),
+                  ] else
+                    const Spacer(),
+                  Icon(Icons.chevron_right, size: u(20), color: ink.off),
+                ],
+              ),
+              SizedBox(height: u(4)),
+              Padding(
+                padding: EdgeInsets.only(left: u(25)),
+                child: _fit(
+                  hasLocation ? data.groupLocation : data.groupName,
+                  19,
+                  palette.valueColor,
+                  weight: FontWeight.w600,
+                  sensitive: true,
+                  maxLines: 2,
+                  minDesign: 10,
+                  wrapCapDesign: 16,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return _net(
       Padding(
         padding: EdgeInsets.symmetric(horizontal: u(18)),
@@ -6705,6 +6763,76 @@ class _PieceContent extends StatelessWidget {
             ),
           ),
           alignment: Alignment.centerRight,
+        ),
+        data.onNodeInfo,
+        label: PrivacyMask.mask('${data.speedTestLabel} ${data.nodeName}'),
+      );
+    }
+    if (kind == HomeLayoutKind.stack) {
+      // pre2 (mobile only): two lines — title line
+      // (bolt, label, delay pill, speed button),
+      // then the node name large on its own line.
+      return _bodyTap(
+        _net(
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: u(18)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.bolt_outlined,
+                      size: u(20),
+                      color: palette.accent,
+                    ),
+                    SizedBox(width: u(8)),
+                    _fit(
+                      data.speedTestLabel,
+                      15,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                    ),
+                    const Spacer(),
+                    if (data.nodeDelay != null || testing) ...[
+                      _delayPill(testing, 15),
+                      SizedBox(width: u(10)),
+                    ],
+                    _controlTap(
+                      SizedBox(
+                        key: const Key('t607-speed-button'),
+                        width: u(38),
+                        height: u(38),
+                        child: _SpeedButton(
+                          diameter: u(38),
+                          palette: palette,
+                          testing: testing,
+                        ),
+                      ),
+                      onTap: data.onTestNode,
+                      semanticsLabel: data.speedTestLabel,
+                    ),
+                  ],
+                ),
+                SizedBox(height: u(2)),
+                Padding(
+                  padding: EdgeInsets.only(left: u(28)),
+                  child: _fit(
+                    data.nodeName,
+                    19,
+                    palette.valueColor,
+                    weight: FontWeight.w600,
+                    emoji: true,
+                    sensitive: true,
+                    maxLines: 2,
+                    minDesign: 10,
+                    wrapCapDesign: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         data.onNodeInfo,
         label: PrivacyMask.mask('${data.speedTestLabel} ${data.nodeName}'),
@@ -8113,14 +8241,23 @@ extension _PieceContentBlocks on _PieceContent {
       final row = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fit(arrow, hasUsage ? 16 : 19, ink.aux, weight: FontWeight.w600),
+          _fit(
+            arrow,
+            kind == HomeLayoutKind.stack
+                ? (hasUsage ? 20 : 22)
+                : (hasUsage ? 16 : 19),
+            ink.aux,
+            weight: FontWeight.w600,
+          ),
           SizedBox(width: u(hasUsage ? 3 : 6)),
           if (value != null)
             Flexible(
               child: _liveFit(
                 (live) => isDown ? live.downRate : live.upRate,
                 value,
-                hasUsage ? 18 : 24,
+                kind == HomeLayoutKind.stack
+                    ? (hasUsage ? 24 : 28)
+                    : (hasUsage ? 18 : 24),
                 ink.title,
                 weight: FontWeight.w600,
                 figure: true,
@@ -8234,6 +8371,9 @@ extension _PieceContentBlocks on _PieceContent {
             ),
           ),
           SizedBox(height: u((tier2 || nameLines >= 3) ? 3 : (tight ? 6 : 8))),
+          // pre2 (mobile stack): the taller seat's air
+          // splits above and below the usage rows.
+          if (kind == HomeLayoutKind.stack && hasUsage) const Spacer(),
           if (hasUsage) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,

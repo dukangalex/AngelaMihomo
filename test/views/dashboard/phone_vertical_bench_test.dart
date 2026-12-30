@@ -9,19 +9,33 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-final _outDir = '../../goals/angelamihomo-bettbox-mihomo/hidden_files/phone-vertical-bench';
+
+final _outDir =
+    '../../goals/angelamihomo-bettbox-mihomo/hidden_files/phone-vertical-bench';
 bool _fontsLoaded = false;
 Future<void> _loadFonts(WidgetTester tester) async {
-  if (_fontsLoaded) return; _fontsLoaded = true;
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
   await tester.runAsync(() async {
     final sc = await File('assets/fonts/NotoSansSC-Regular.ttf').readAsBytes();
-    await (FontLoader('NotoSansSC')..addFont(Future.value(ByteData.view(sc.buffer)))).load();
-    final sym = await File('test/fixtures/fonts/NotoSansSymbols-Regular.ttf').readAsBytes();
-    await (FontLoader('NotoSansSymbols')..addFont(Future.value(ByteData.view(sym.buffer)))).load();
-    final icons = await File('test/fixtures/fonts/MaterialIcons-Regular.otf').readAsBytes();
-    await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.view(icons.buffer)))).load();
+    await (FontLoader(
+      'NotoSansSC',
+    )..addFont(Future.value(ByteData.view(sc.buffer)))).load();
+    final sym = await File(
+      'test/fixtures/fonts/NotoSansSymbols-Regular.ttf',
+    ).readAsBytes();
+    await (FontLoader(
+      'NotoSansSymbols',
+    )..addFont(Future.value(ByteData.view(sym.buffer)))).load();
+    final icons = await File(
+      'test/fixtures/fonts/MaterialIcons-Regular.otf',
+    ).readAsBytes();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(Future.value(ByteData.view(icons.buffer)))).load();
   });
 }
+
 ThemeData _theme(Brightness brightness, String themeId) => ThemeData(
   fontFamily: 'NotoSansSC',
   fontFamilyFallback: const ['NotoSansSymbols'],
@@ -118,7 +132,9 @@ BlockHomeData _worstCase({required String activeZodiac}) {
 /// the status/toolbar band (56), the floating bottom
 
 void main() {
-  setUpAll(() { Directory(_outDir).createSync(recursive: true); });
+  setUpAll(() {
+    Directory(_outDir).createSync(recursive: true);
+  });
   for (final (brightness, themeId, tag) in [
     (Brightness.dark, 'sagittarius', 'dark'),
     (Brightness.light, 'sagittarius', 'light'),
@@ -130,19 +146,51 @@ void main() {
       addTearDown(tester.view.reset);
       final key = GlobalKey();
       final variant = resolveZodiacTheme(themeId).variantFor(brightness);
-      final fit = solveBlockHomeFit(desktop: false, availWidth: 411, heightBudget: 758, userGapScale: 1.0, subHasUsage: true);
+      final fit = solveBlockHomeFit(
+        desktop: false,
+        availWidth: 411,
+        heightBudget: 758,
+        userGapScale: 1.0,
+        subHasUsage: true,
+      );
       // ignore: avoid_print
-      print('phone-vertical fit $tag density=${fit.density} scale=${fit.scale} size=${fit.size}');
-      await tester.pumpWidget(MaterialApp(
-        theme: _theme(brightness, themeId),
-        home: Scaffold(body: RepaintBoundary(key: key, child: Stack(fit: StackFit.expand, children: [
-          ColoredBox(color: variant.background.firstColor),
-          Positioned(left: 0, right: 0, top: 56, bottom: 100, child: Center(child: SizedBox(
-            width: 411 * fit.scale, height: fit.size.height * fit.scale,
-            child: BlockHomePanel(data: _worstCase(activeZodiac: themeId), gapScaleOverride: 1.0, layoutKindOverride: HomeLayoutKind.stack, densityOverride: fit.density),
-          ))),
-        ]))),
-      ));
+      print(
+        'phone-vertical fit $tag density=${fit.density} scale=${fit.scale} size=${fit.size}',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: _theme(brightness, themeId),
+          home: Scaffold(
+            body: RepaintBoundary(
+              key: key,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(color: variant.background.firstColor),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 56,
+                    bottom: 100,
+                    child: Center(
+                      child: SizedBox(
+                        width: 411 * fit.scale,
+                        height: fit.size.height * fit.scale,
+                        child: BlockHomePanel(
+                          data: _worstCase(activeZodiac: themeId),
+                          gapScaleOverride: 1.0,
+                          layoutKindOverride: HomeLayoutKind.stack,
+                          densityOverride: fit.density,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pump();
       expect(tester.takeException(), isNull);
       // Six cards in a 3-column, 2-row grid
@@ -150,8 +198,10 @@ void main() {
       // below the first; theme card full width below
       // them. Start card on top: no status/duration
       // labels anywhere.
-      const labels = ['今日流量','活跃连接','内存信息','内网 IP','解锁检测','工具箱'];
-      final tops = [for (final l in labels) tester.getTopLeft(find.text(l).first)];
+      const labels = ['今日流量', '活跃连接', '内存信息', '内网 IP', '解锁检测', '工具箱'];
+      final tops = [
+        for (final l in labels) tester.getTopLeft(find.text(l).first),
+      ];
       for (var i = 1; i < 3; i++) {
         expect(tops[i].dx, greaterThan(tops[i - 1].dx));
         expect((tops[i].dy - tops[0].dy).abs(), lessThan(1));
@@ -162,49 +212,70 @@ void main() {
       }
       expect(find.text('连接状态'), findsNothing);
       expect(find.text('连接时长'), findsNothing);
-      final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-      expect(card.top, greaterThan(tester.getTopLeft(find.text(labels.first).first).dy));
-      expect(card.width, greaterThan(300));
-      expect(find.byKey(const ValueKey('t605-zodiac-disc-sagittarius')), findsOneWidget);
-      // Symbol-only buttons (2026-12-12): no sign-name
-      // text inside buttons; names survive as semantics.
-      for (final n in ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Capricorn','Aquarius','Pisces']) {
-        expect(find.text(n), findsNothing, reason: n);
-      }
-      expect(find.bySemanticsLabel('Aries'), findsOneWidget);
+      // pre2: no theme card under the six cards.
+      expect(find.byKey(const Key('t605-zodiac-card')), findsNothing);
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 60));
-        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         final image = await boundary.toImage(pixelRatio: 2.0);
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('$_outDir/phone-$tag.png').writeAsBytesSync(data!.buffer.asUint8List());
+        File(
+          '$_outDir/phone-$tag.png',
+        ).writeAsBytesSync(data!.buffer.asUint8List());
       });
     });
   }
 
   // Screen adaptation: small/large phones, short/tall.
-  for (final (w, h) in [(360.0, 640.0), (390.0, 844.0), (411.0, 914.0), (430.0, 932.0), (360.0, 740.0)]) {
+  for (final (w, h) in [
+    (360.0, 640.0),
+    (390.0, 844.0),
+    (411.0, 914.0),
+    (430.0, 932.0),
+    (360.0, 740.0),
+  ]) {
     testWidgets('phone vertical fit ${w}x$h', (tester) async {
       await _loadFonts(tester);
       tester.view.devicePixelRatio = 2.0;
       tester.view.physicalSize = Size(w * 2, h * 2);
       addTearDown(tester.view.reset);
       final budget = h - 156;
-      final fit = solveBlockHomeFit(desktop: false, availWidth: w, heightBudget: budget, userGapScale: 1.0, subHasUsage: true);
+      final fit = solveBlockHomeFit(
+        desktop: false,
+        availWidth: w,
+        heightBudget: budget,
+        userGapScale: 1.0,
+        subHasUsage: true,
+      );
       // ignore: avoid_print
-      print('phone fit ${w}x$h density=${fit.density} scale=${fit.scale} size=${fit.size} budget=$budget');
+      print(
+        'phone fit ${w}x$h density=${fit.density} scale=${fit.scale} size=${fit.size} budget=$budget',
+      );
       expect(fit.size.height * fit.scale, lessThanOrEqualTo(budget + 1));
       expect(411 * fit.scale, lessThanOrEqualTo(w + 1));
-      await tester.pumpWidget(MaterialApp(
-        theme: _theme(Brightness.dark, 'sagittarius'),
-        home: Scaffold(body: Center(child: SizedBox(
-          width: 411 * fit.scale, height: fit.size.height * fit.scale,
-          child: BlockHomePanel(data: _worstCase(activeZodiac: 'sagittarius'), gapScaleOverride: 1.0, layoutKindOverride: HomeLayoutKind.stack, densityOverride: fit.density),
-        ))),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: _theme(Brightness.dark, 'sagittarius'),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 411 * fit.scale,
+                height: fit.size.height * fit.scale,
+                child: BlockHomePanel(
+                  data: _worstCase(activeZodiac: 'sagittarius'),
+                  gapScaleOverride: 1.0,
+                  layoutKindOverride: HomeLayoutKind.stack,
+                  densityOverride: fit.density,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pump();
       expect(tester.takeException(), isNull);
-      for (final l in ['今日流量','工具箱','主题 · 十二星座']) {
+      for (final l in ['今日流量', '工具箱']) {
         expect(find.text(l), findsWidgets, reason: l);
       }
     });
