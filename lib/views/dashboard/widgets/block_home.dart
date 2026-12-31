@@ -6788,7 +6788,9 @@ class _PieceContent extends StatelessWidget {
                 SizedBox(width: u(28)),
                 if (data.nodeDelay != null || testing) ...[
                   _delayPill(testing, 38),
-                  SizedBox(width: u(22)),
+                  // combined55: clear air between the
+                  // delay pill and the speed button.
+                  SizedBox(width: u(36)),
                 ],
                 _controlTap(
                   SizedBox(
@@ -6842,7 +6844,10 @@ class _PieceContent extends StatelessWidget {
                     const Spacer(),
                     if (data.nodeDelay != null || testing) ...[
                       _delayPill(testing, 15),
-                      SizedBox(width: u(10)),
+                      // combined55 (user screenshot):
+                      // the pill sat against the speed
+                      // button; give them clear air.
+                      SizedBox(width: u(20)),
                     ],
                     _controlTap(
                       SizedBox(
@@ -6911,7 +6916,7 @@ class _PieceContent extends StatelessWidget {
             SizedBox(width: u(8)),
             if (data.nodeDelay != null || testing) ...[
               _delayPill(testing, 13),
-              SizedBox(width: u(8)),
+              SizedBox(width: u(16)),
             ],
             _controlTap(
               _SpeedButton(diameter: u(34), palette: palette, testing: testing),
