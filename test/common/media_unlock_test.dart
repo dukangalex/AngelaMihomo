@@ -6,14 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// deleted in T101/T132 — minus the alibaba platform, whose
 /// check was the alicdn random-subdomain DNS probe (T101
 /// audit item A6) and which is deliberately not restored:
-/// 54 platforms, 7 categories.
+/// 68 platforms, 8 categories.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('MediaPlatform & Region Tests', () {
     test('MediaPlatform enum count and extensions', () {
-      expect(MediaPlatform.values.length, 54);
-      expect(MediaCategory.values.length, 7);
+      expect(MediaPlatform.values.length, 68);
+      expect(MediaCategory.values.length, 8);
       expect(
         MediaPlatform.values.map((p) => p.name),
         isNot(contains('alibaba')),
@@ -113,7 +113,7 @@ void main() {
       expect(MediaPlatform.cryptocom.category, MediaCategory.crypto);
       expect(MediaPlatform.phantom.category, MediaCategory.crypto);
       expect(MediaPlatform.paypal.defaultName, 'PayPal');
-      expect(MediaPlatform.paypal.category, MediaCategory.crypto);
+      expect(MediaPlatform.paypal.category, MediaCategory.finance);
 
       expect(MediaPlatform.x.isMonochrome, false);
       expect(MediaPlatform.github.isMonochrome, true);

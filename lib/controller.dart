@@ -30,6 +30,8 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:yaml/yaml.dart';
 
+import 'common/backup_merge.dart';
+import 'common/node_refs.dart';
 import 'common/archive.dart'
     show
         BackupPasswordException,
@@ -1490,16 +1492,73 @@ class AppController {
     );
   }
 
+  NodeRefState get _nodeRefState => (
+    nodes: _ref.read(nodesProvider),
+    profiles: _ref.read(profilesProvider),
+    managedProps: _ref.read(managedSettingProvider),
+    appSetting: _ref.read(appSettingProvider),
+    autonomousRouting: _ref.read(autonomousRoutingSettingProvider),
+  );
+
+  void _applyNodeRefState(NodeRefState before, NodeRefState after) {
+    if (!identical(before.nodes, after.nodes)) {
+      _ref.read(nodesProvider.notifier).value = after.nodes;
+    }
+    if (!identical(before.profiles, after.profiles)) {
+      _ref.read(profilesProvider.notifier).value = after.profiles;
+    }
+    if (!identical(before.managedProps, after.managedProps)) {
+      _ref.read(managedSettingProvider.notifier).value = after.managedProps;
+    }
+    if (!identical(before.appSetting, after.appSetting)) {
+      _ref.read(appSettingProvider.notifier).value = after.appSetting;
+    }
+    if (!identical(before.autonomousRouting, after.autonomousRouting)) {
+      _ref.read(autonomousRoutingSettingProvider.notifier).value =
+          after.autonomousRouting;
+    }
+  }
+
+  /// T712: the single node-library deletion entry. Removing
+  /// only the list entry left binding fronts, rule targets,
+  /// selections, managed route targets and Tailscale fronts
+  /// naming a node that no longer exists.
+  void deleteNode(String id) {
+    final before = _nodeRefState;
+    _applyNodeRefState(before, scrubDeletedNodeRefs(before, deletedId: id));
+  }
+
   Future<ProxyNode> updateNodeProxy(ProxyNode node, String text) async {
     final (:proxies, invalid: _, invalidItems: _) = await _parseNodes(text);
+    final before = _nodeRefState;
+    final current = before.nodes.firstWhere(
+      (item) => item.id == node.id,
+      orElse: () => node,
+    );
     final names = {
-      for (final item in _ref.read(nodesProvider))
+      for (final item in before.nodes)
         if (item.id != node.id) item.name,
     };
-    final updated = node.copyWith(
+    final updated = current.copyWith(
       proxy: _createNode(proxies.first, names).proxy,
     );
-    _ref.read(nodesProvider.notifier).setNode(updated);
+    if (!before.nodes.any((item) => item.id == node.id)) return updated;
+    final renamed = (
+      nodes: [
+        for (final item in before.nodes)
+          if (item.id == node.id) updated else item,
+      ],
+      profiles: before.profiles,
+      managedProps: before.managedProps,
+      appSetting: before.appSetting,
+      autonomousRouting: before.autonomousRouting,
+    );
+    // A rename rewrites every stored reference to the old
+    // name in the same pass (see node_refs.dart).
+    _applyNodeRefState(
+      before,
+      renameNodeRefs(renamed, oldName: current.name, newName: updated.name),
+    );
     return updated;
   }
 
@@ -2911,12 +2970,16 @@ class AppController {
     // node switch funnels through here, so the selection tick
     // lives at the funnel, not at each call site.
     AppHaptics.selection();
-    final closeConnections = system.isAndroid
-        ? _ref.read(vpnSettingProvider).quickResponse
-        : _ref.read(appSettingProvider).closeConnections;
-    if (closeConnections) {
-      await clashCore.closeGroupConnections(groupName);
-    }
+    // 2026-12-31 ruling: every group follows its own selection,
+    // chain or not — 默认代理 riding the chain landing must not
+    // decide other groups' exits. An explicit selection change
+    // therefore always closes that group's live connections, so
+    // a browser's keep-alive connection opened through the old
+    // exit (e.g. Crypto via 默认代理/chain landing) cannot keep
+    // presenting the old exit after the user picks Singapore.
+    // quickResponse/closeConnections still govern network-change
+    // handling; they no longer gate an explicit user selection.
+    await clashCore.closeGroupConnections(groupName);
     addCheckIp();
     // T370: every explicit selection change funnels through here (the
     // debounced UI path and the tray alike), so this is the single
@@ -5317,8 +5380,20 @@ class AppController {
     if (recoveryStrategy == RecoveryStrategy.override) {
       _ref.read(profilesProvider.notifier).value = profiles;
     } else {
+      // T712: compatible restore merges a same-id profile
+      // over the local one instead of replacing it whole, so
+      // local override/autonomous/group-switch/selection
+      // state survives.
+      final local = _ref.read(profilesProvider);
       for (final profile in profiles) {
-        _ref.read(profilesProvider.notifier).setProfile(profile);
+        final existing = local.getProfile(profile.id);
+        _ref
+            .read(profilesProvider.notifier)
+            .setProfile(
+              existing == null
+                  ? profile
+                  : mergeCompatibleProfile(profile, existing),
+            );
       }
     }
   }
@@ -5357,8 +5432,17 @@ class AppController {
     // the provider is what lands it in globalState.config
     // before the save that follows.
     if (recoveryOption != RecoveryOption.onlyProfiles) {
-      _ref.read(autonomousRoutingSettingProvider.notifier).value =
-          config.autonomousRouting;
+      final override =
+          _ref.read(
+            appSettingProvider.select((state) => state.recoveryStrategy),
+          ) ==
+          RecoveryStrategy.override;
+      _ref.read(autonomousRoutingSettingProvider.notifier).value = override
+          ? config.autonomousRouting
+          : mergeCompatibleAutonomousRouting(
+              config.autonomousRouting,
+              _ref.read(autonomousRoutingSettingProvider),
+            );
     }
 
     // Android: restore app list
@@ -5519,7 +5603,17 @@ class AppController {
           config.overrideExperimental;
       _ref.read(trafficStatsSettingProvider.notifier).value =
           config.trafficStatsProps;
-      _ref.read(managedSettingProvider.notifier).value = config.managedProps;
+      // T712: compatible restore keeps local custom regions
+      // and custom routes instead of replacing managedProps
+      // whole; override replaces, as named.
+      _ref.read(managedSettingProvider.notifier).value =
+          _ref.read(appSettingProvider).recoveryStrategy ==
+              RecoveryStrategy.override
+          ? config.managedProps
+          : mergeCompatibleManagedProps(
+              config.managedProps,
+              _ref.read(managedSettingProvider),
+            );
       _ref.read(nodeExcludeFilterProvider.notifier).value =
           config.nodeExcludeFilter;
       _ref.read(healthCheckTimeoutProvider.notifier).value =
@@ -5537,7 +5631,13 @@ class AppController {
       // overwrote the restored global rules with the old ones.
       // Per-profile layers ride _restoreProfiles above.
       _ref.read(autonomousRoutingSettingProvider.notifier).value =
-          config.autonomousRouting;
+          _ref.read(appSettingProvider).recoveryStrategy ==
+              RecoveryStrategy.override
+          ? config.autonomousRouting
+          : mergeCompatibleAutonomousRouting(
+              config.autonomousRouting,
+              _ref.read(autonomousRoutingSettingProvider),
+            );
     }
 
     // Ensure current profile exists

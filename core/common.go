@@ -154,11 +154,13 @@ func updateListeners() error {
 	inbound.SetAllowedIPs(general.LanAllowedIPs)
 	inbound.SetDisAllowedIPs(general.LanDisAllowedIPs)
 	listener.SetBindAddress(general.BindAddress)
-	listener.ReCreateHTTP(general.Port, tunnel.Tunnel)
-	listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel)
-	listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel)
-	listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel)
-	mixedErr := listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
+	listenerErr := errors.Join(
+		listener.ReCreateHTTP(general.Port, tunnel.Tunnel),
+		listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel),
+		listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel),
+		listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel),
+		listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel),
+	)
 	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
 	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
@@ -180,7 +182,7 @@ func updateListeners() error {
 			}
 		}
 	}
-	return errors.Join(mixedErr, tunErr)
+	return errors.Join(listenerErr, tunErr)
 }
 
 func stopListeners() {

@@ -64,5 +64,11 @@ void main() {
     expect(size.height, closeTo(624, 0.01));
     // Top-right anchor: the art's right edge is the screen's.
     expect(tester.getTopRight(find.byType(Image)).dx, closeTo(390, 0.01));
+    // De-fog: uniform dimmed presence, identity and seat kept.
+    expect(kWatermarkArtOpacity, lessThan(0.5));
+    final opacity = tester.widget<Opacity>(
+      find.ancestor(of: find.byType(Image), matching: find.byType(Opacity)),
+    );
+    expect(opacity.opacity, kWatermarkArtOpacity);
   });
 }

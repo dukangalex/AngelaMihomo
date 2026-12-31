@@ -52,7 +52,13 @@ const kLocalConverterVersion = '1.1.16';
 /// socks/http/shadowtls/hysteria/naive/ssh outbounds parse
 /// instead of dropping (pre2 coverage), so profiles that
 /// silently lost those nodes re-convert.
-const kLocalConverterRevision = 6;
+/// Revision 7: http/h2/httpupgrade/splithttp transports map
+/// to the kernel shape, compat parameters (encryption/pcs/
+/// alpn/insecure/pinSHA256/up/down/disable_sni/plugin) are
+/// kept, trojan/anytls/hy2/tuic SNI lands in `sni:`, and
+/// uncarriable transports drop counted instead of dialing
+/// as plain TCP (T712-1).
+const kLocalConverterRevision = 7;
 
 /// Whether a converter-produced profile must be re-converted
 /// because its stored YAML predates the current converter.
@@ -90,8 +96,10 @@ class ConverterFetchResult {
 /// Fetches [url] with the given User-Agent; must throw on
 /// any non-success HTTP status (the reference treats it as
 /// a failed rendition and moves to the next UA).
-typedef ConverterFetcher =
-    Future<ConverterFetchResult> Function(String url, String userAgent);
+typedef ConverterFetcher = Future<ConverterFetchResult> Function(
+  String url,
+  String userAgent,
+);
 
 /// Why a conversion failed, in machine-readable form
 /// (T587): the hub maps each kind to a plain-language,
@@ -155,9 +163,16 @@ class ConverterResult {
   final List<String> groupNames;
 
   /// Nodes dropped because the kernel would reject the whole
-  /// config over them (batch B snell guard). Counted, never
-  /// silent: the hub preview shows the number when non-zero.
+  /// config over them (batch B snell guard) or because a
+  /// share line was refused (T712-1 unsupported transport /
+  /// plugin, malformed). Counted, never silent: the hub
+  /// preview shows the number when non-zero.
   final int droppedNodeCount;
+
+  /// One label per dropped node: scheme[/transport]: reason.
+  /// Never carries the refused line, so no credential can
+  /// reach the preview through it.
+  final List<String> droppedReasons;
 
   /// Chained nodes whose dialer-proxy target did not survive
   /// conversion and was therefore pointed at REJECT
@@ -177,6 +192,7 @@ class ConverterResult {
     this.nodeCount = 0,
     this.groupNames = const [],
     this.droppedNodeCount = 0,
+    this.droppedReasons = const [],
     this.failClosedDialerCount = 0,
     this.readinessIssues = const [],
   });
@@ -250,9 +266,8 @@ int cleanTraffic(String? raw) {
 double _parseFloat(String s) {
   if (s == 'Infinity' || s == '+Infinity') return double.infinity;
   if (s == '-Infinity') return double.negativeInfinity;
-  final m = RegExp(
-    r'^[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?',
-  ).firstMatch(s);
+  final m = RegExp(r'^[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?')
+      .firstMatch(s);
   if (m == null) return double.nan;
   return double.tryParse(m.group(0)!) ?? double.nan;
 }
@@ -567,13 +582,13 @@ class LocalConverter {
   // apart from "content in no recognized format".
   bool _sawStructuredDoc = false;
 
-  // Batch B: nodes dropped by the snell kernel-validity guard
-  // (URI lines parseUri refused, plus structured-doc nodes the
-  // gather funnel refused), counted for the result preview.
-  int _droppedNodeCount = 0;
+  // Dropped nodes with reasons (T712-1): refused share
+  // lines, the snell kernel-validity guard, obfs drops and
+  // structured-doc nodes on an uncarriable transport.
+  // Counted for the result preview, scheme+transport only.
+  final List<ShareLineReject> _dropped = [];
 
-  bool _isSnellLine(String line) =>
-      line.trim().toLowerCase().startsWith('snell://');
+  void _drop(ShareLineReject r) => _dropped.add(r);
 
   List<ConvNode> _sbOutbounds(List<dynamic> outbounds) {
     return [
@@ -804,11 +819,14 @@ class LocalConverter {
     }
     final out = <ConvNode>[];
     for (final l in text.split(RegExp(r'\r\n|\r|\n'))) {
-      final n = parseUri(l);
-      if (n != null) {
-        out.add(n);
-      } else if (_isSnellLine(l)) {
-        _droppedNodeCount++;
+      final parsed = parseUriDetailed(l);
+      if (parsed.node != null) {
+        out.add(parsed.node!);
+      } else if (parsed.reject != null &&
+          shareLineSchemes.contains(parsed.reject!.scheme)) {
+        // A refused share line counts with its reason; a
+        // stray URL or comment line in the text does not.
+        _drop(parsed.reject!);
       }
     }
     return out;
@@ -868,13 +886,13 @@ class LocalConverter {
         final pn = parseUri(item);
         found = pn != null ? [pn] : await _nodesFromUrl(item, 0, sink);
       } else {
-        final n = parseUri(item);
-        if (n != null) {
-          found = [n];
+        final parsed = parseUriDetailed(item);
+        if (parsed.node != null) {
+          found = [parsed.node!];
         } else if (!item.contains('://')) {
           found = await _classifyText(item, 0);
         } else {
-          if (_isSnellLine(item)) _droppedNodeCount++;
+          if (parsed.reject != null) _drop(parsed.reject!);
           found = [];
         }
       }
@@ -893,7 +911,23 @@ class LocalConverter {
         // snell node is not refused as an invalid mode.
         final normalized = obfsNormalize(n);
         if (normalized == null) {
-          _droppedNodeCount++;
+          _drop(
+            ShareLineReject(rejectToken(jsStr(n['type'])), 'unsupported-obfs'),
+          );
+          continue;
+        }
+        // Transport alias/guard (T712-1): httpupgrade and
+        // splithttp fold to the kernel shape; a network the
+        // kernel cannot carry for the type drops the node
+        // with a reason instead of dialing as plain TCP.
+        if (!transportNormalize(normalized)) {
+          _drop(
+            ShareLineReject(
+              rejectToken(jsStr(normalized['type'])),
+              'unsupported-transport',
+              transport: rejectToken(jsStr(normalized['network'] ?? '')),
+            ),
+          );
           continue;
         }
         n = wsHostNormalize(normalized);
@@ -909,7 +943,7 @@ class LocalConverter {
         // meet the same kernel-validity guard as URI nodes.
         if (jsStr(n['type']).toLowerCase() == 'snell' &&
             !snellNodeKernelValid(n)) {
-          _droppedNodeCount++;
+          _drop(const ShareLineReject('snell', 'invalid-snell'));
           continue;
         }
         bool badCred(Object? v) =>
@@ -954,7 +988,7 @@ class LocalConverter {
     _fetchAttempts = 0;
     _fetchFailures = 0;
     _sawStructuredDoc = false;
-    _droppedNodeCount = 0;
+    _dropped.clear();
     final nodes = await _gather(items, sink);
     return ConverterGathered(
       nodes: nodes,
@@ -966,7 +1000,8 @@ class LocalConverter {
       fetchAttempts: _fetchAttempts,
       fetchFailures: _fetchFailures,
       sawStructuredDoc: _sawStructuredDoc,
-      droppedNodeCount: _droppedNodeCount,
+      droppedNodeCount: _dropped.length,
+      droppedReasons: [for (final r in _dropped) r.label],
     );
   }
 
@@ -1011,6 +1046,7 @@ class ConverterGathered {
   final int fetchFailures;
   final bool sawStructuredDoc;
   final int droppedNodeCount;
+  final List<String> droppedReasons;
   const ConverterGathered({
     required this.nodes,
     required this.usageUpload,
@@ -1022,6 +1058,7 @@ class ConverterGathered {
     required this.fetchFailures,
     required this.sawStructuredDoc,
     this.droppedNodeCount = 0,
+    this.droppedReasons = const [],
   });
 }
 
@@ -1262,6 +1299,7 @@ ConverterResult buildFromGathered(
     nodeCount: proxies.length,
     groupNames: [for (final g in groups) jsStr(g['name'])],
     droppedNodeCount: gathered.droppedNodeCount,
+    droppedReasons: gathered.droppedReasons,
     failClosedDialerCount: failClosedDialers,
     readinessIssues: checkConfigReadiness(sk),
   );

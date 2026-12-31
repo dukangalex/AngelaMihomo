@@ -2448,5 +2448,15 @@
   "appSectionInterface": "Interface",
   "appSectionStatsUpdate": "Statistics & Updates",
   "proxiesSectionHealth": "Speed Test & Health",
-  "proxiesSectionNodeDisplay": "Nodes & Display"
+  "proxiesSectionNodeDisplay": "Nodes & Display",
+  "categoryFinance": "Finance",
+  "mediaCustom": "Custom",
+  "mediaCustomAdd": "Add custom target",
+  "mediaCustomHint": "Paste a URL or domain, add by your own needs",
+  "mediaCustomName": "Name (optional)",
+  "mediaExitSummary": "Current exit",
+  "mediaLimited": "Limited",
+  "mediaFailedShort": "Failed",
+  "mediaAssignRoute": "Assign route",
+  "mediaClearRoute": "Clear assignment"
 }

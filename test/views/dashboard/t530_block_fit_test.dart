@@ -303,16 +303,18 @@ void main() {
     // combined52: launch card +40 (Tailscale row in
     // the cabin), merged six-card -40 (3x2 hairline
     // cells 131.67 wide); panel total unchanged.
+    // Sample v2 (2026-12-31): the composite stands
+    // as tall as the launch card (218, cells 109).
     'hero': Rect.fromLTWH(8, 0, 395, 134),
     'tun': Rect.fromLTWH(22, 98, 112, 34),
     'sysProxy': Rect.fromLTWH(134, 98, 138, 34),
     'subscription': Rect.fromLTWH(8, 226, 395, 206),
     'group': Rect.fromLTWH(8, 433, 395, 80),
     'nodeLine': Rect.fromLTWH(8, 514, 395, 84),
-    'todayTraffic': Rect.fromLTWH(8, 606, 131.67, 75),
-    'connections': Rect.fromLTWH(139.67, 606, 131.67, 75),
-    'memory': Rect.fromLTWH(271.33, 606, 131.67, 75),
-    'intranet': Rect.fromLTWH(8, 681, 131.67, 75),
+    'todayTraffic': Rect.fromLTWH(8, 606, 131.67, 109),
+    'connections': Rect.fromLTWH(139.67, 606, 131.67, 109),
+    'memory': Rect.fromLTWH(271.33, 606, 131.67, 109),
+    'intranet': Rect.fromLTWH(8, 715, 131.67, 109),
   };
 
   for (final brightness in Brightness.values) {

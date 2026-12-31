@@ -2448,5 +2448,15 @@
   "appSectionInterface": "Интерфейс",
   "appSectionStatsUpdate": "Статистика и обновления",
   "proxiesSectionHealth": "Тест скорости и состояние",
-  "proxiesSectionNodeDisplay": "Узлы и отображение"
+  "proxiesSectionNodeDisplay": "Узлы и отображение",
+  "categoryFinance": "Финансы",
+  "mediaCustom": "Свои цели",
+  "mediaCustomAdd": "Добавить цель",
+  "mediaCustomHint": "Вставьте URL или домен",
+  "mediaCustomName": "Название (необязательно)",
+  "mediaExitSummary": "Текущий выход",
+  "mediaLimited": "Ограничено",
+  "mediaFailedShort": "Ошибка",
+  "mediaAssignRoute": "Назначить маршрут",
+  "mediaClearRoute": "Сбросить"
 }

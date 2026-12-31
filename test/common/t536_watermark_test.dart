@@ -196,7 +196,9 @@ void main() {
             final lum =
                 (data.getUint8(o) + data.getUint8(o + 1) + data.getUint8(o + 2)) /
                 3;
-            if (lum >= 4) {
+            // De-fog opacity dims faint edges; any ink above
+            // the black ground still counts as ink.
+            if (lum >= 1) {
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
               if (y < minY) minY = y;

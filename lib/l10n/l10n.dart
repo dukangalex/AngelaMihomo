@@ -9275,6 +9275,56 @@ class AppLocalizations {
   }
 
   /// `Crypto`
+
+  String get categoryFinance {
+    return Intl.message('Finance', name: 'categoryFinance', desc: '', args: []);
+  }
+
+
+  String get mediaCustom {
+    return Intl.message('Custom', name: 'mediaCustom', desc: '', args: []);
+  }
+
+
+  String get mediaCustomAdd {
+    return Intl.message('Add custom target', name: 'mediaCustomAdd', desc: '', args: []);
+  }
+
+
+  String get mediaCustomHint {
+    return Intl.message('Paste a URL or domain, add by your own needs', name: 'mediaCustomHint', desc: '', args: []);
+  }
+
+
+  String get mediaCustomName {
+    return Intl.message('Name (optional)', name: 'mediaCustomName', desc: '', args: []);
+  }
+
+
+  String get mediaExitSummary {
+    return Intl.message('Current exit', name: 'mediaExitSummary', desc: '', args: []);
+  }
+
+
+  String get mediaLimited {
+    return Intl.message('Limited', name: 'mediaLimited', desc: '', args: []);
+  }
+
+
+  String get mediaFailedShort {
+    return Intl.message('Failed', name: 'mediaFailedShort', desc: '', args: []);
+  }
+
+
+  String get mediaAssignRoute {
+    return Intl.message('Assign route', name: 'mediaAssignRoute', desc: '', args: []);
+  }
+
+
+  String get mediaClearRoute {
+    return Intl.message('Clear assignment', name: 'mediaClearRoute', desc: '', args: []);
+  }
+
   String get categoryCrypto {
     return Intl.message('Crypto', name: 'categoryCrypto', desc: '', args: []);
   }

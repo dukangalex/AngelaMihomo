@@ -93,8 +93,14 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private var speedTickerJob: Job? = null
     private val speedTickerLock = Any()
 
+    @Volatile
     private var defaultNetwork: Network? = null
     private var defaultNetworkTracked = false
+    // Last known NET_CAPABILITY_VALIDATED of the default network;
+    // null means unknown, so the first capabilities report only
+    // seeds the baseline instead of counting as a flip.
+    @Volatile
+    private var defaultNetworkValidated: Boolean? = null
     @Volatile
     private var defaultNetworkChangedAt = 0L
     @Volatile
@@ -591,7 +597,33 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
 
         override fun onLost(network: Network) {
-            if (network == defaultNetwork) defaultNetwork = null
+            if (network != defaultNetwork) return
+            defaultNetwork = null
+            defaultNetworkValidated = null
+            // No default left: hand underlying selection back to
+            // the system (null) instead of pinning the dead
+            // network, and tell Dart the default changed so it
+            // can quick-respond instead of waiting for a successor.
+            applyUnderlyingNetworks(null)
+            notifyDefaultNetworkChanged()
+        }
+
+        override fun onCapabilitiesChanged(
+            network: Network,
+            networkCapabilities: NetworkCapabilities,
+        ) {
+            if (network != defaultNetwork) return
+            val validated = networkCapabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_VALIDATED,
+            )
+            val previous = defaultNetworkValidated
+            defaultNetworkValidated = validated
+            // Capabilities also fire for signal-strength and other
+            // noise; only a VALIDATED flip (captive portal cleared
+            // or validation lost) is a real connectivity change
+            // worth the notification path.
+            if (previous == null || previous == validated) return
+            notifyDefaultNetworkChanged()
         }
     }
 
@@ -613,6 +645,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val handler = Handler(Looper.getMainLooper())
         defaultNetwork = null
         defaultNetworkTracked = false
+        defaultNetworkValidated = null
         runCatching {
             when {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
@@ -646,8 +679,33 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         val changed = defaultNetworkTracked && network != defaultNetwork
         defaultNetwork = network
         defaultNetworkTracked = true
+        defaultNetworkValidated = connectivity?.getNetworkCapabilities(network)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        // Even the first tracked network (or a re-registration
+        // after engine re-attach) must re-point a running VPN at
+        // the current default; only an actual switch notifies.
+        applyUnderlyingNetworks(network)
         if (!changed) return
+        notifyDefaultNetworkChanged()
+    }
 
+    // Pin the running VpnService to the current default physical
+    // network so its sockets follow a Wi-Fi/cellular switch; null
+    // returns selection to the system when no default remains.
+    // No-op when the core service is not a VpnService.
+    private fun applyUnderlyingNetworks(network: Network?) {
+        val service = coreService as? AngelaMihomoVpnService ?: return
+        runCatching {
+            service.setUnderlyingNetworks(network?.let { arrayOf(it) })
+        }.onFailure {
+            android.util.Log.w(
+                "VpnPlugin",
+                "setUnderlyingNetworks failed: ${it.message}",
+            )
+        }
+    }
+
+    private fun notifyDefaultNetworkChanged() {
         defaultNetworkChangedAt = SystemClock.elapsedRealtime()
         ServicePlugin.notifyNetworkChanged()
         invokeDart("networkChanged", true)
@@ -1029,6 +1087,10 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
         }
         if (!published) return false
+        // A service instance reused across restarts may still pin
+        // the previous run's underlying network; re-point it at
+        // the current default (null = system selection).
+        applyUnderlyingNetworks(defaultNetwork)
         startForeground()
         if (!current(epoch)) return false
         startStickyService()

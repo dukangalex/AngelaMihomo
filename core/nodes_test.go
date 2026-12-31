@@ -110,8 +110,8 @@ func TestPatchNodesFallbackAndRename(t *testing.T) {
 	if node["name"] != "hk1 2" {
 		t.Fatalf("name = %v", node["name"])
 	}
-	if _, exist := node["dialer-proxy"]; exist {
-		t.Errorf("missing front must drop dialer-proxy: %v", node)
+	if node["dialer-proxy"] != "REJECT" {
+		t.Errorf("missing front must fail closed on REJECT, got %v", node)
 	}
 	if got := groupMembers(patchedGroup(t, raw.ProxyGroup, "手动选择")); !reflect.DeepEqual(got, []string{"hk1 2", "hk1", "us1"}) {
 		t.Errorf("手动选择 = %v", got)
@@ -198,7 +198,7 @@ func TestPatchNodesLibraryCycle(t *testing.T) {
 	for _, proxy := range raw.Proxy[2:] {
 		dialers[proxy["name"].(string)] = proxy["dialer-proxy"]
 	}
-	want := map[string]any{"a": "b", "b": nil, "hk1 2": "us1", "c": "hk1"}
+	want := map[string]any{"a": "b", "b": "REJECT", "hk1 2": "us1", "c": "hk1"}
 	if !reflect.DeepEqual(dialers, want) {
 		t.Errorf("dialers = %v", dialers)
 	}

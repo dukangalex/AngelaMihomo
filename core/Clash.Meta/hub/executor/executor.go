@@ -1,6 +1,7 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -87,11 +88,11 @@ func ApplyConfig(cfg *config.Config, force bool) {
 
 // ApplyConfigWithListeners is for non-embedded full controller reloads. The
 // embedding app manages listeners and Android TUN separately.
-func ApplyConfigWithListeners(cfg *config.Config, force bool) {
-	applyConfig(cfg, force, true)
+func ApplyConfigWithListeners(cfg *config.Config, force bool) error {
+	return applyConfig(cfg, force, true)
 }
 
-func applyConfig(cfg *config.Config, force, manageListeners bool) {
+func applyConfig(cfg *config.Config, force, manageListeners bool) error {
 	mux.Lock()
 	defer mux.Unlock()
 	log.SetLevel(cfg.General.LogLevel)
@@ -114,9 +115,12 @@ func applyConfig(cfg *config.Config, force, manageListeners bool) {
 	updateGeneral(cfg.General, true)
 	updateDNS(cfg.DNS, cfg.General.IPv6)
 	updateNTP(cfg.NTP) // initialize NTP after DNS because an NTP server may be a hostname.
+	var listenerErr error
 	if manageListeners {
-		updateListeners(cfg.General, cfg.Listeners, force)
-		updateTun(cfg.General) // tun should not care "force"
+		listenerErr = errors.Join(
+			updateListeners(cfg.General, cfg.Listeners, force),
+			updateTun(cfg.General), // tun should not care "force"
+		)
 	}
 	updateIPTables(cfg)
 	updateTunnels(cfg.Tunnels)
@@ -132,6 +136,7 @@ func applyConfig(cfg *config.Config, force, manageListeners bool) {
 	updateUpdater(cfg)
 
 	resolver.ResetConnection()
+	return listenerErr
 }
 
 func initInnerTcp() {
@@ -195,10 +200,10 @@ func GetGeneral() *config.General {
 	return general
 }
 
-func updateListeners(general *config.General, listeners map[string]C.InboundListener, force bool) {
+func updateListeners(general *config.General, listeners map[string]C.InboundListener, force bool) error {
 	listener.PatchInboundListeners(listeners, tunnel.Tunnel, true)
 	if !force {
-		return
+		return nil
 	}
 
 	allowLan := general.AllowLan
@@ -209,18 +214,24 @@ func updateListeners(general *config.General, listeners map[string]C.InboundList
 
 	bindAddress := general.BindAddress
 	listener.SetBindAddress(bindAddress)
-	listener.ReCreateHTTP(general.Port, tunnel.Tunnel)
-	listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel)
-	listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel)
-	listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel)
-	listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel)
+	// Collect every listener failure instead of swallowing
+	// them: the caller reports the joined error so a reload
+	// that left a port dead never reads as success.
+	err := errors.Join(
+		listener.ReCreateHTTP(general.Port, tunnel.Tunnel),
+		listener.ReCreateSocks(general.SocksPort, tunnel.Tunnel),
+		listener.ReCreateRedir(general.RedirPort, tunnel.Tunnel),
+		listener.ReCreateTProxy(general.TProxyPort, tunnel.Tunnel),
+		listener.ReCreateMixed(general.MixedPort, tunnel.Tunnel),
+	)
 	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
 	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
+	return err
 }
 
-func updateTun(general *config.General) {
-	listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+func updateTun(general *config.General) error {
+	return listener.ReCreateTun(general.Tun, tunnel.Tunnel)
 }
 
 func updateExperimental(c *config.Experimental) {

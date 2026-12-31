@@ -12,7 +12,91 @@ import 'converter_js.dart';
 
 typedef ConvNode = Map<String, dynamic>;
 
-/// applyTlsUri(): security/sni/fp/flow query params.
+/// Why one share line was refused. Carries only the scheme,
+/// the transport/plugin name and a reason code — never the
+/// line itself, so no credential can ride into a count, a
+/// preview or a log through this record (T712-1).
+class ShareLineReject {
+  final String scheme;
+  final String? transport;
+  final String reason;
+  const ShareLineReject(this.scheme, this.reason, {this.transport});
+
+  String get label =>
+      transport == null ? '$scheme: $reason' : '$scheme/$transport: $reason';
+
+  @override
+  String toString() => label;
+}
+
+/// Scheme/transport names are the only caller-controlled
+/// text a reject may carry; anything outside a plain token
+/// collapses so a crafted value cannot smuggle content in.
+String rejectToken(String raw) {
+  final t = raw.trim().toLowerCase();
+  return RegExp(r'^[a-z0-9][a-z0-9+._-]{0,31}$').hasMatch(t) ? t : 'unknown';
+}
+
+/// Share schemes parseUri knows. A refused line in one of
+/// these is a dropped node worth counting; http/https are
+/// excluded because a bare URL in subscription text is far
+/// more often a source address than a refused node.
+const shareLineSchemes = {
+  'vmess',
+  'vless',
+  'trojan',
+  'ss',
+  'ssr',
+  'hysteria2',
+  'hy2',
+  'hysteria',
+  'tuic',
+  'anytls',
+  'snell',
+  'naive',
+  'wireguard',
+  'wg',
+  'socks5',
+  'socks',
+  'socks5h',
+  'gost-relay',
+  'relay',
+  'relay+tls',
+  'relay+ws',
+  'relay+wss',
+  'relay+mws',
+  'relay+mwss',
+  'relay+mtls',
+};
+
+/// Kernel network values per node type (adapter/outbound
+/// switches): vmess/vless carry the full xray transport set,
+/// trojan only ws/grpc over its TLS stream. Anything else
+/// (kcp/quic/...) written into `network:` is silently
+/// treated as plain TCP by the kernel, so the converter
+/// refuses the node instead of emitting a wrong wire shape.
+const supportedNetworks = <String, Set<String>>{
+  'vmess': {'tcp', 'ws', 'grpc', 'http', 'h2', 'xhttp'},
+  'vless': {'tcp', 'ws', 'grpc', 'http', 'h2', 'xhttp'},
+  'trojan': {'tcp', 'ws', 'grpc'},
+};
+
+bool truthyParam(String? v) =>
+    v != null && const {'1', 'true', 'yes'}.contains(v.trim().toLowerCase());
+
+List<String>? alpnList(String? v) {
+  if (v == null) return null;
+  final out = [
+    for (final s in v.split(','))
+      if (s.trim().isNotEmpty) s.trim(),
+  ];
+  return out.isEmpty ? null : out;
+}
+
+/// applyTlsUri(): security/sni/fp/flow query params, plus
+/// the compat spellings providers emit: alpn (comma list),
+/// pcs (pinned cert SHA-256 -> fingerprint) and the
+/// insecure alias of allowInsecure.
 void applyTlsUri(ConvNode node, Map<String, List<String>> q) {
   final sec = (q1(q, 'security') ?? 'none').toLowerCase();
   if (sec == 'reality') {
@@ -32,8 +116,15 @@ void applyTlsUri(ConvNode node, Map<String, List<String>> q) {
   if (fp != null) node['client-fingerprint'] = fp;
   final flow = q1(q, 'flow');
   if (flow != null) node['flow'] = flow;
-  final ai = q1(q, 'allowInsecure');
-  if (ai == '1' || ai == 'true') node['skip-cert-verify'] = true;
+  final alpn = alpnList(q1(q, 'alpn'));
+  if (alpn != null) node['alpn'] = alpn;
+  final pcs = q1(q, 'pcs');
+  if (pcs != null && pcs.isNotEmpty) node['fingerprint'] = pcs;
+  if (truthyParam(q1(q, 'allowInsecure')) ||
+      truthyParam(q1(q, 'insecure')) ||
+      truthyParam(q1(q, 'allow_insecure'))) {
+    node['skip-cert-verify'] = true;
+  }
 }
 
 /// Mihomo v1.19.35 xhttp-opts.max-receive-buffer-per-stream
@@ -67,22 +158,120 @@ Map<String, dynamic> xhttpReuseSettings(Map xm) {
   return rs;
 }
 
-/// applyTransport(): the type= query param (tcp/ws/grpc/
-/// xhttp) mapped onto clash transport options.
-void applyTransport(ConvNode node, Map<String, List<String>> q) {
-  final net = (q1(q, 'type') ?? 'tcp').toLowerCase();
-  node['network'] = net;
-  if (net == 'ws') {
+/// applyTransport(): the type= query param mapped onto
+/// clash transport options, field for field with the
+/// kernel's own share-link converter (core/Clash.Meta/
+/// common/convert/v.go handleVShareLink):
+/// - type=http is HTTP/2 (network h2 + h2-opts); the fake-
+///   HTTP header obfuscation is type=tcp&headerType=http
+///   (network http + http-opts).
+/// - type=httpupgrade is ws + v2ray-http-upgrade (ed turns
+///   on v2ray-http-upgrade-fast-open); plain ws ed/eh map
+///   to max-early-data / early-data-header-name.
+/// - type=splithttp is xhttp's former name, same opts.
+/// Returns false for a transport the kernel cannot carry
+/// for this node type (kcp/quic/... or e.g. xhttp on
+/// trojan): the caller refuses the node and counts it,
+/// instead of writing a network value the kernel would
+/// silently dial as plain TCP.
+bool applyTransport(ConvNode node, Map<String, List<String>> q) {
+  var net = (q1(q, 'type') ?? 'tcp').trim().toLowerCase();
+  if (net.isEmpty) net = 'tcp';
+  final headerType = (q1(q, 'headerType') ?? '').trim().toLowerCase();
+  if (net == 'tcp' && headerType == 'http') {
+    net = 'http';
+  } else if (net == 'http') {
+    // type=http alone is the HTTP/2 transport (v.go).
+    net = 'h2';
+  }
+  if (headerType.isNotEmpty &&
+      headerType != 'none' &&
+      !(net == 'http' && headerType == 'http')) {
+    // srtp/utp/wechat-video/dtls header obfuscation has no
+    // kernel equivalent; dropping it would change the wire.
+    return false;
+  }
+  if (net == 'splithttp') net = 'xhttp';
+  final type = jsStr(node['type'] ?? '').toLowerCase();
+  final supported = supportedNetworks[type];
+  final kernelNet = switch (net) {
+    'httpupgrade' => 'ws',
+    _ => net,
+  };
+  if (supported != null && !supported.contains(kernelNet)) return false;
+  if (net == 'tcp') {
+    node['network'] = 'tcp';
+    return true;
+  }
+  if (net == 'http') {
+    node['network'] = 'http';
+    final opts = <String, dynamic>{
+      'path': [q1(q, 'path') ?? '/'],
+    };
+    final method = q1(q, 'method');
+    if (method != null) opts['method'] = method;
+    final host = q1(q, 'host');
+    if (host != null) {
+      opts['headers'] = {
+        'Host': [host],
+      };
+    }
+    node['http-opts'] = opts;
+    return true;
+  }
+  if (net == 'h2') {
+    node['network'] = 'h2';
+    final opts = <String, dynamic>{'path': q1(q, 'path') ?? '/'};
+    final host = q1(q, 'host');
+    if (host != null) opts['host'] = [host];
+    node['h2-opts'] = opts;
+    return true;
+  }
+  if (net == 'ws' || net == 'httpupgrade') {
+    node['network'] = 'ws';
     final ws = <String, dynamic>{};
-    final path = q1(q, 'path');
+    var path = q1(q, 'path');
+    // VMess JSON docs carry early data inside the path
+    // ("/ws?ed=2048"); the kernel converter lifts it out.
+    String? pathEd;
+    if (path != null && path.contains('?')) {
+      final m = RegExp(r'[?&]ed=(\d+)').firstMatch(path);
+      if (m != null) {
+        pathEd = m.group(1);
+        path = path
+            .replaceFirst(RegExp(r'([?&])ed=\d+&?'), r'$1')
+            .replaceFirst(RegExp(r'[?&]$'), '');
+      }
+    }
     if (path != null) ws['path'] = path;
     final host = q1(q, 'host');
     if (host != null) ws['headers'] = {'Host': host};
+    if (net == 'httpupgrade') ws['v2ray-http-upgrade'] = true;
+    final ed = q1(q, 'ed') ?? pathEd;
+    if (ed != null && ed.isNotEmpty) {
+      if (net == 'httpupgrade') {
+        ws['v2ray-http-upgrade-fast-open'] = true;
+      } else {
+        final med = int.tryParse(ed);
+        if (med != null) {
+          ws['max-early-data'] = med;
+          ws['early-data-header-name'] = 'Sec-WebSocket-Protocol';
+        }
+      }
+    }
+    final eh = q1(q, 'eh');
+    if (eh != null && eh.isNotEmpty) ws['early-data-header-name'] = eh;
     if (ws.isNotEmpty) node['ws-opts'] = ws;
-  } else if (net == 'grpc') {
-    final sn = q1(q, 'serviceName');
+    return true;
+  }
+  if (net == 'grpc') {
+    node['network'] = 'grpc';
+    final sn = q1(q, 'serviceName') ?? q1(q, 'path');
     if (sn != null) node['grpc-opts'] = {'grpc-service-name': sn};
-  } else if (net == 'xhttp') {
+    return true;
+  }
+  if (net == 'xhttp') {
+    node['network'] = 'xhttp';
     final xh = <String, dynamic>{};
     final path = q1(q, 'path');
     if (path != null) xh['path'] = path;
@@ -265,15 +454,45 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
     );
     if (qwin != null) xh['max-receive-buffer-per-stream'] = qwin;
     node['xhttp-opts'] = xh;
-    final alpn = q1(q, 'alpn');
-    if (alpn != null) {
-      node['alpn'] = alpn
-          .split(',')
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-    }
+    final alpn = alpnList(q1(q, 'alpn'));
+    if (alpn != null) node['alpn'] = alpn;
+    return true;
   }
+  return false;
+}
+
+/// transportNormalize(): the structured-document twin of
+/// [applyTransport]'s alias rules, applied in the gather
+/// funnels (converter + import) so a YAML/JSON node spelled
+/// network: httpupgrade / splithttp lands on the kernel
+/// shape, and a network the kernel cannot carry for the
+/// type is refused (false) instead of dialed as plain TCP.
+/// VMess mkcp/kcp/mekya stay: the kernel carries them when
+/// the document spells their opts, unlike a share line
+/// whose seed/header params have no agreed mapping here.
+bool transportNormalize(ConvNode node) {
+  final type = jsStr(node['type'] ?? '').toLowerCase();
+  final supported = supportedNetworks[type];
+  if (supported == null) return true;
+  var net = jsStr(node['network'] ?? '').trim().toLowerCase();
+  if (net.isEmpty) return true;
+  if (type == 'vmess' && const {'kcp', 'mkcp', 'mekya'}.contains(net)) {
+    node['network'] = net;
+    return true;
+  }
+  if (net == 'splithttp') net = 'xhttp';
+  if (net == 'httpupgrade') {
+    final ws = node['ws-opts'];
+    final opts = ws is Map
+        ? Map<String, dynamic>.from(ws.cast<String, dynamic>())
+        : <String, dynamic>{};
+    opts['v2ray-http-upgrade'] = true;
+    node['ws-opts'] = opts;
+    net = 'ws';
+  }
+  if (!supported.contains(net)) return false;
+  node['network'] = net;
+  return true;
 }
 
 /// applyXhttpPolicy(): with the native opt-in off (the
@@ -947,17 +1166,92 @@ ConvNode packetEncodingNormalize(ConvNode node) {
   return node;
 }
 
+/// applySsPlugin(): SIP002 plugin= name;key=value;flag
+/// mapped to the kernel's plugin/plugin-opts. Returns the
+/// plugin name when it is one the kernel cannot carry
+/// (the caller refuses the node), else null.
+String? applySsPlugin(ConvNode node, String? plugin) {
+  if (plugin == null || plugin.trim().isEmpty) return null;
+  final parts = plugin.split(';');
+  final rawName = parts.first.trim().toLowerCase();
+  const aliases = {
+    'obfs': 'obfs',
+    'obfs-local': 'obfs',
+    'simple-obfs': 'obfs',
+    'v2ray-plugin': 'v2ray-plugin',
+    'gost-plugin': 'gost-plugin',
+    'shadow-tls': 'shadow-tls',
+    'shadowtls': 'shadow-tls',
+    'restls': 'restls',
+    'jls': 'jls',
+    'kcptun': 'kcptun',
+  };
+  final name = aliases[rawName];
+  if (name == null) return rejectToken(rawName);
+  final opts = <String, dynamic>{};
+  for (final part in parts.skip(1)) {
+    final p = part.trim();
+    if (p.isEmpty) continue;
+    final eq = p.indexOf('=');
+    if (eq < 0) {
+      opts[p] = true;
+    } else {
+      opts[p.substring(0, eq).trim()] = p.substring(eq + 1);
+    }
+  }
+  // SIP002 spellings -> kernel plugin-opts spellings.
+  if (name == 'obfs') {
+    final mode = opts.remove('obfs');
+    if (mode != null) opts['mode'] = mode;
+  }
+  final obfsHost = opts.remove('obfs-host');
+  if (obfsHost != null) opts['host'] ??= obfsHost;
+  if ((name == 'v2ray-plugin' || name == 'gost-plugin') &&
+      opts['mode'] == null) {
+    opts['mode'] = 'websocket';
+  }
+  node['plugin'] = name;
+  if (opts.isNotEmpty) node['plugin-opts'] = opts;
+  return null;
+}
+
 /// parseUri(): one share-link line -> node, or null.
 /// Mirrors the reference, including its try/catch -> null
 /// behaviour for malformed input.
-ConvNode? parseUri(String line) {
+ConvNode? parseUri(String line) => parseUriDetailed(line).node;
+
+/// parseUriDetailed(): parseUri plus the refusal reason.
+/// A refused share line is counted with its scheme and
+/// transport name (never the line: it carries credentials)
+/// instead of vanishing silently (T712-1).
+({ConvNode? node, ShareLineReject? reject}) parseUriDetailed(String line) {
+  ShareLineReject? reject;
+  final node = _parseUri(line, (r) => reject = r);
+  if (node != null) return (node: node, reject: null);
+  if (reject != null) return (node: null, reject: reject);
+  final trimmed = line.trim();
+  final idx = trimmed.indexOf('://');
+  if (idx <= 0) return (node: null, reject: null);
+  final scheme = rejectToken(trimmed.substring(0, idx));
+  return (
+    node: null,
+    reject: ShareLineReject(
+      scheme,
+      shareLineSchemes.contains(scheme) || scheme == 'http' || scheme == 'https'
+          ? 'malformed'
+          : 'unknown-scheme',
+    ),
+  );
+}
+
+ConvNode? _parseUri(String line, void Function(ShareLineReject) onReject) {
   line = line.trim();
   if (!line.contains('://')) return null;
   final idx = line.indexOf('://');
   final scheme = line.substring(0, idx).toLowerCase();
   final rest = line.substring(idx + 3);
   try {
-    if (scheme == 'vmess') {
+    if (scheme == 'vmess' && !rest.split('#')[0].contains('@')) {
       final doc = jsonDecode(b64ToText(rest.split('#')[0]));
       if (doc is! Map) return null;
       final node = <String, dynamic>{
@@ -968,21 +1262,43 @@ ConvNode? parseUri(String line) {
         'uuid': doc['id'],
         'alterId': intOr(doc['aid'], 0),
         'cipher': jsTruthy(doc['scy']) ? doc['scy'] : 'auto',
-        'network': jsStr(
-          jsTruthy(doc['net']) ? doc['net'] : 'tcp',
-        ).toLowerCase(),
       };
       if (doc['tls'] == 'tls') node['tls'] = true;
       if (jsTruthy(doc['sni'])) node['servername'] = doc['sni'];
-      if (node['network'] == 'ws') {
-        final ws = <String, dynamic>{};
-        if (jsTruthy(doc['path'])) ws['path'] = doc['path'];
-        if (jsTruthy(doc['host'])) {
-          ws['headers'] = {'Host': doc['host']};
-        }
-        if (ws.isNotEmpty) node['ws-opts'] = ws;
-      } else if (node['network'] == 'grpc' && jsTruthy(doc['path'])) {
-        node['grpc-opts'] = {'grpc-service-name': doc['path']};
+      if (jsTruthy(doc['fp'])) node['client-fingerprint'] = doc['fp'];
+      final vmAlpn = alpnList(
+        jsTruthy(doc['alpn']) ? jsStr(doc['alpn']) : null,
+      );
+      if (vmAlpn != null) node['alpn'] = vmAlpn;
+      final vmPcs = doc['pcs'] ?? doc['hpkp'];
+      if (jsTruthy(vmPcs)) node['fingerprint'] = vmPcs;
+      if (truthyParam(jsStr(doc['allowInsecure'] ?? '')) ||
+          truthyParam(jsStr(doc['insecure'] ?? ''))) {
+        node['skip-cert-verify'] = true;
+      }
+      // net/type/host/path go through the same transport
+      // mapping as the query form: net=h2 and net=http are
+      // HTTP/2, net=tcp with type=http is fake-HTTP,
+      // httpupgrade/splithttp fold to ws/xhttp, and an
+      // uncarriable net (kcp/quic/...) refuses the node.
+      final net = jsStr(jsTruthy(doc['net']) ? doc['net'] : 'tcp');
+      final tq = <String, List<String>>{
+        'type': [net],
+        if (jsTruthy(doc['type'])) 'headerType': [jsStr(doc['type'])],
+        if (jsTruthy(doc['host'])) 'host': [jsStr(doc['host'])],
+        if (jsTruthy(doc['path'])) 'path': [jsStr(doc['path'])],
+        if (jsTruthy(doc['serviceName']))
+          'serviceName': [jsStr(doc['serviceName'])],
+      };
+      if (!applyTransport(node, tq)) {
+        onReject(
+          ShareLineReject(
+            'vmess',
+            'unsupported-transport',
+            transport: rejectToken(net),
+          ),
+        );
+        return null;
       }
       // Explicit UDP encapsulation fields ride along under
       // their original spelling; packetEncodingNormalize in
@@ -1051,23 +1367,52 @@ ConvNode? parseUri(String line) {
     final q = u.queryParams;
     final user = safeDecode(u.username);
     int portOr(int dflt) => (port == null || port == 0) ? dflt : port;
-    if (scheme == 'vless') {
+    if (scheme == 'vless' || scheme == 'vmess') {
+      // vmess here is the AEAD URL form (uuid@host?query);
+      // the base64-JSON form returned above. encryption=
+      // is the vless encryption string, resp. the vmess
+      // cipher (kernel converter.go).
       final node = <String, dynamic>{
         'name': name,
-        'type': 'vless',
+        'type': scheme,
         'server': host,
         'port': portOr(443),
         'uuid': user,
+        if (scheme == 'vmess') 'alterId': 0,
       };
       applyTlsUri(node, q);
-      applyTransport(node, q);
-      for (final k in udpAdapterFor('vless')!.declarationKeys) {
+      final encryption = q1(q, 'encryption');
+      if (encryption != null && encryption.isNotEmpty) {
+        node[scheme == 'vless' ? 'encryption' : 'cipher'] = encryption;
+      } else if (scheme == 'vmess') {
+        node['cipher'] = 'auto';
+      }
+      if (!applyTransport(node, q)) {
+        onReject(
+          ShareLineReject(
+            scheme,
+            'unsupported-transport',
+            transport: rejectToken(q1(q, 'type') ?? 'tcp'),
+          ),
+        );
+        return null;
+      }
+      for (final k in udpAdapterFor(scheme)!.declarationKeys) {
         final v = q1(q, k);
         if (v != null) node[k] = v;
       }
       return node;
     }
     if (scheme == 'trojan') {
+      final encryption = q1(q, 'encryption');
+      if (encryption != null &&
+          encryption.isNotEmpty &&
+          encryption.toLowerCase() != 'none') {
+        // No kernel trojan field carries this; accepting it
+        // silently would dial a different wire shape.
+        onReject(const ShareLineReject('trojan', 'unsupported-encryption'));
+        return null;
+      }
       final node = <String, dynamic>{
         'name': name,
         'type': 'trojan',
@@ -1077,7 +1422,21 @@ ConvNode? parseUri(String line) {
         'tls': true,
       };
       applyTlsUri(node, q);
-      applyTransport(node, q);
+      // Trojan's SNI field is `sni`, not `servername`
+      // (adapter/outbound/trojan.go); applyTlsUri writes
+      // the vless/vmess spelling.
+      final servername = node.remove('servername');
+      if (servername != null) node['sni'] = servername;
+      if (!applyTransport(node, q)) {
+        onReject(
+          ShareLineReject(
+            'trojan',
+            'unsupported-transport',
+            transport: rejectToken(q1(q, 'type') ?? 'tcp'),
+          ),
+        );
+        return null;
+      }
       return node;
     }
     if (scheme == 'ss') {
@@ -1118,13 +1477,25 @@ ConvNode? parseUri(String line) {
           final v = q1(q, k);
           if (v != null) node[k] = v;
         }
+        if (truthyParam(q1(q, 'uot'))) node['udp-over-tcp'] = true;
+        final badPlugin = applySsPlugin(node, q1(q, 'plugin'));
+        if (badPlugin != null) {
+          onReject(
+            ShareLineReject('ss', 'unsupported-plugin', transport: badPlugin),
+          );
+          return null;
+        }
         return node;
       }
-      final doc = b64ToText(rest.split('#')[0]);
+      // Legacy whole-link base64, optionally with the
+      // SIP002 query riding outside the encoding.
+      final bare = rest.split('#')[0];
+      final qMark = bare.indexOf('?');
+      final doc = b64ToText(qMark >= 0 ? bare.substring(0, qMark) : bare);
       final [cred, addr] = rpartition(doc, '@');
       final [method, pwd] = partition(cred, ':');
       final [h, p] = rpartition(addr, ':');
-      return {
+      final node = <String, dynamic>{
         'name': name,
         'type': 'ss',
         'server': h,
@@ -1132,6 +1503,19 @@ ConvNode? parseUri(String line) {
         'cipher': method,
         'password': pwd,
       };
+      for (final k in udpAdapterFor('ss')!.declarationKeys) {
+        final v = q1(q, k);
+        if (v != null) node[k] = v;
+      }
+      if (truthyParam(q1(q, 'uot'))) node['udp-over-tcp'] = true;
+      final badPlugin = applySsPlugin(node, q1(q, 'plugin'));
+      if (badPlugin != null) {
+        onReject(
+          ShareLineReject('ss', 'unsupported-plugin', transport: badPlugin),
+        );
+        return null;
+      }
+      return node;
     }
     if (scheme == 'hysteria2' || scheme == 'hy2') {
       final node = <String, dynamic>{
@@ -1147,8 +1531,20 @@ ConvNode? parseUri(String line) {
       if (obfs != null) node['obfs'] = obfs;
       final op = q1(q, 'obfs-password');
       if (op != null) node['obfs-password'] = op;
-      final ins = q1(q, 'insecure');
-      if (ins == '1' || ins == 'true') node['skip-cert-verify'] = true;
+      if (truthyParam(q1(q, 'insecure')) ||
+          truthyParam(q1(q, 'allowInsecure'))) {
+        node['skip-cert-verify'] = true;
+      }
+      // pinSHA256 is the hy2 URI spelling of the kernel's
+      // fingerprint pin; up/down are Mbps strings.
+      final pin = q1(q, 'pinSHA256') ?? q1(q, 'pcs');
+      if (pin != null && pin.isNotEmpty) node['fingerprint'] = pin;
+      final up = q1(q, 'up') ?? q1(q, 'upmbps');
+      if (up != null && up.isNotEmpty) node['up'] = up;
+      final down = q1(q, 'down') ?? q1(q, 'downmbps');
+      if (down != null && down.isNotEmpty) node['down'] = down;
+      final hyAlpn = alpnList(q1(q, 'alpn'));
+      if (hyAlpn != null) node['alpn'] = hyAlpn;
       return node;
     }
     if (scheme == 'tuic') {
@@ -1168,12 +1564,21 @@ ConvNode? parseUri(String line) {
       };
       final sni = q1(q, 'sni');
       if (sni != null) node['sni'] = sni;
-      final alpn = q1(q, 'alpn');
-      if (alpn != null) node['alpn'] = [alpn];
-      final cc = q1(q, 'congestion_control');
+      final tuicAlpn = alpnList(q1(q, 'alpn'));
+      if (tuicAlpn != null) node['alpn'] = tuicAlpn;
+      final cc = q1(q, 'congestion_control') ?? q1(q, 'congestion-controller');
       if (cc != null) node['congestion-controller'] = cc;
-      final urm = q1(q, 'udp_relay_mode');
+      final urm = q1(q, 'udp_relay_mode') ?? q1(q, 'udp-relay-mode');
       if (urm != null) node['udp-relay-mode'] = urm;
+      if (truthyParam(q1(q, 'disable_sni')) ||
+          truthyParam(q1(q, 'disable-sni'))) {
+        node['disable-sni'] = true;
+      }
+      if (truthyParam(q1(q, 'insecure')) ||
+          truthyParam(q1(q, 'allow_insecure')) ||
+          truthyParam(q1(q, 'allowInsecure'))) {
+        node['skip-cert-verify'] = true;
+      }
       return node;
     }
     if (scheme == 'anytls') {
@@ -1186,7 +1591,18 @@ ConvNode? parseUri(String line) {
         'tls': true,
       };
       final sni = q1(q, 'sni');
-      if (sni != null) node['servername'] = sni;
+      if (sni != null) node['sni'] = sni;
+      if (truthyParam(q1(q, 'insecure')) ||
+          truthyParam(q1(q, 'allowInsecure')) ||
+          truthyParam(q1(q, 'allow_insecure'))) {
+        node['skip-cert-verify'] = true;
+      }
+      final atAlpn = alpnList(q1(q, 'alpn'));
+      if (atAlpn != null) node['alpn'] = atAlpn;
+      final fp = q1(q, 'fp');
+      if (fp != null) node['client-fingerprint'] = fp;
+      final pin = q1(q, 'hpkp') ?? q1(q, 'pcs');
+      if (pin != null && pin.isNotEmpty) node['fingerprint'] = pin;
       return node;
     }
     if (scheme == 'snell') {
@@ -1229,7 +1645,11 @@ ConvNode? parseUri(String line) {
       // Batch B: an invalid snell combination drops this one
       // node (counted by the gather funnel) instead of failing
       // the whole converted config in the kernel.
-      return snellNodeKernelValid(normalized) ? normalized : null;
+      if (!snellNodeKernelValid(normalized)) {
+        onReject(const ShareLineReject('snell', 'invalid-snell'));
+        return null;
+      }
+      return normalized;
     }
     const gostFlags = <String, Map<String, bool>>{
       'gost-relay': {},
@@ -1514,8 +1934,25 @@ ConvNode sbToNode(Map<String, dynamic> o) {
   final tls = tlsRaw is Map ? tlsRaw.cast<String, dynamic>() : const {};
   if (jsTruthy(tls['enabled'])) {
     node['tls'] = true;
-    if (tls['server_name'] != null) node['servername'] = tls['server_name'];
+    if (tls['server_name'] != null) {
+      // trojan/anytls/hy2/tuic spell SNI `sni` in the kernel.
+      final sniKey =
+          const {'trojan', 'anytls', 'hysteria2', 'tuic'}.contains(jsStr(t))
+          ? 'sni'
+          : 'servername';
+      node[sniKey] = tls['server_name'];
+    }
     if (jsTruthy(tls['insecure'])) node['skip-cert-verify'] = true;
+    final tlsAlpn = tls['alpn'];
+    if (tlsAlpn is List && tlsAlpn.isNotEmpty) {
+      node['alpn'] = [for (final a in tlsAlpn) jsStr(a)];
+    }
+    final certPin = tls['certificate_public_key_sha256'];
+    if (certPin is List && certPin.isNotEmpty) {
+      node['fingerprint'] = jsStr(certPin.first);
+    } else if (jsTruthy(certPin)) {
+      node['fingerprint'] = certPin;
+    }
     final utls = tls['utls'];
     if (utls is Map && utls['fingerprint'] != null) {
       node['client-fingerprint'] = utls['fingerprint'];
@@ -1530,25 +1967,47 @@ ConvNode sbToNode(Map<String, dynamic> o) {
   }
   final trRaw = o['transport'];
   final tr = trRaw is Map ? trRaw.cast<String, dynamic>() : const {};
-  if (tr['type'] == 'ws') {
+  // sing-box transport types: ws, http (HTTP/2),
+  // httpupgrade, grpc, quic. Same mapping as the share
+  // form; an uncarriable type keeps its name in network
+  // so the gather funnel refuses and counts the node.
+  final trType = jsStr(tr['type'] ?? '').toLowerCase();
+  if (trType == 'ws' || trType == 'httpupgrade') {
     node['network'] = 'ws';
     final ws = <String, dynamic>{};
     if (tr['path'] != null) ws['path'] = tr['path'];
     final headers = tr['headers'];
-    final host = headers is Map
-        ? headers['Host'] ??
-              headers[headers.keys.firstWhere(
-                (k) => k.toString().toLowerCase() == 'host',
-                orElse: () => '',
-              )]
-        : null;
-    if (host != null) ws['headers'] = {'Host': host};
+    final host =
+        tr['host'] ??
+        (headers is Map
+            ? headers['Host'] ??
+                  headers[headers.keys.firstWhere(
+                    (k) => k.toString().toLowerCase() == 'host',
+                    orElse: () => '',
+                  )]
+            : null);
+    if (host != null && jsStr(host).isNotEmpty) {
+      ws['headers'] = {'Host': host};
+    }
+    if (trType == 'httpupgrade') ws['v2ray-http-upgrade'] = true;
     if (ws.isNotEmpty) node['ws-opts'] = ws;
-  } else if (tr['type'] == 'grpc') {
+  } else if (trType == 'grpc') {
     node['network'] = 'grpc';
     if (tr['service_name'] != null) {
       node['grpc-opts'] = {'grpc-service-name': tr['service_name']};
     }
+  } else if (trType == 'http' || trType == 'h2') {
+    node['network'] = 'h2';
+    final opts = <String, dynamic>{'path': tr['path'] ?? '/'};
+    final host = tr['host'];
+    if (host is List && host.isNotEmpty) {
+      opts['host'] = [for (final h in host) jsStr(h)];
+    } else if (jsTruthy(host)) {
+      opts['host'] = [jsStr(host)];
+    }
+    node['h2-opts'] = opts;
+  } else if (trType.isNotEmpty && trType != 'tcp') {
+    node['network'] = trType;
   }
   if (t == 'vless' || t == 'vmess' || t == 'tuic') node['uuid'] = o['uuid'];
   // sing-box packet_encoding / udp_over_tcp: explicit UDP
@@ -1576,8 +2035,11 @@ ConvNode sbToNode(Map<String, dynamic> o) {
     if (o['udp_relay_mode'] != null) {
       node['udp-relay-mode'] = o['udp_relay_mode'];
     }
+    if (jsTruthy(o['disable_sni'])) node['disable-sni'] = true;
   }
   if (t == 'hysteria2') {
+    if (o['up_mbps'] != null) node['up'] = jsStr(o['up_mbps']);
+    if (o['down_mbps'] != null) node['down'] = jsStr(o['down_mbps']);
     node['password'] = jsTruthy(o['password']) ? o['password'] : o['auth'];
     final obfs = o['obfs'];
     if (obfs is Map && obfs.isNotEmpty) {

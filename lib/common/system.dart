@@ -898,6 +898,23 @@ class Windows {
       'sc',
       'start',
       appHelperService,
+      // T712-5: restart the helper if it crashes (after 5s, then
+      // 15s, then 60s; the failure count resets after a day).
+      // failureflag 1 extends recovery to non-zero exits; a normal
+      // stop exits 0 and never triggers it. Sequenced with '&' so
+      // a failure here can never block the start above or the ACL
+      // hardening below.
+      '&',
+      'sc',
+      'failure',
+      appHelperService,
+      'reset= 86400',
+      'actions= restart/5000/restart/15000/restart/60000',
+      '&',
+      'sc',
+      'failureflag',
+      appHelperService,
+      '1',
       // AM-01/T277: tighten the service key ACL (see
       // _helperKeyAclEncodedCommand). Sequenced with '&' so an ACL
       // failure can never block the service start above.

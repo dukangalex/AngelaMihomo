@@ -125,22 +125,24 @@ func (f *Fallback) Unwrap(metadata *C.Metadata, touch bool) C.Proxy {
 
 func (f *Fallback) findAliveProxy(touch bool) C.Proxy {
 	proxies := f.GetProxies(touch)
-	for _, proxy := range proxies {
-		if len(f.selected) == 0 {
-			if proxy.AliveForTestUrl(f.testUrl) {
+	// A fixed selection stays fixed while it is merely
+	// unhealthy, exactly like URLTest: clearing it here
+	// silently discarded the user's lock on the first failed
+	// probe, and the group never returned to the locked
+	// member when it recovered. Traffic falls back to the
+	// first healthy member until then.
+	if f.selected != "" {
+		for _, proxy := range proxies {
+			if proxy.Name() == f.selected && proxy.AliveForTestUrl(f.testUrl) {
 				return proxy
-			}
-		} else {
-			if proxy.Name() == f.selected {
-				if proxy.AliveForTestUrl(f.testUrl) {
-					return proxy
-				} else {
-					f.selected = ""
-				}
 			}
 		}
 	}
-
+	for _, proxy := range proxies {
+		if proxy.AliveForTestUrl(f.testUrl) {
+			return proxy
+		}
+	}
 	return proxies[0]
 }
 

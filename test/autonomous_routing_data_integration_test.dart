@@ -57,6 +57,18 @@ const _profileRouting = AutonomousRouting(
   ],
 );
 
+// T712 compatible restore merges: local layering survives and
+// the backup fills in, so restore results are unions, not the
+// backup layer verbatim.
+final _mergedGlobalRouting = _localRouting.copyWith(
+  leakReminder: true,
+  rules: [..._localRouting.rules, ..._globalRouting.rules],
+  history: _globalRouting.history,
+);
+final _mergedProfileRouting = _localRouting.copyWith(
+  rules: [..._localRouting.rules, ..._profileRouting.rules],
+);
+
 const _localRouting = AutonomousRouting(
   mode: AutonomousRoutingMode.custom,
   rules: [
@@ -368,15 +380,15 @@ void main() {
           RecoveryOption.all,
         ),
       );
-      expect(container.read(autonomousRoutingSettingProvider), _globalRouting);
-      expect(globalState.config.autonomousRouting, _globalRouting);
+      expect(container.read(autonomousRoutingSettingProvider), _mergedGlobalRouting);
+      expect(globalState.config.autonomousRouting, _mergedGlobalRouting);
       expect(
         container.read(profilesProvider).single.autonomousRouting,
-        _profileRouting,
+        _mergedProfileRouting,
       );
       final saved = await tester.runAsync(savedConfig);
-      expect(saved!.autonomousRouting, _globalRouting);
-      expect(saved.profiles.single.autonomousRouting, _profileRouting);
+      expect(saved!.autonomousRouting, _mergedGlobalRouting);
+      expect(saved.profiles.single.autonomousRouting, _mergedProfileRouting);
     });
 
     testWidgets('legacy backup carrying the section restores '
@@ -388,14 +400,14 @@ void main() {
           RecoveryOption.all,
         ),
       );
-      expect(container.read(autonomousRoutingSettingProvider), _globalRouting);
-      expect(globalState.config.autonomousRouting, _globalRouting);
+      expect(container.read(autonomousRoutingSettingProvider), _mergedGlobalRouting);
+      expect(globalState.config.autonomousRouting, _mergedGlobalRouting);
       expect(
         container.read(profilesProvider).single.autonomousRouting,
-        _profileRouting,
+        _mergedProfileRouting,
       );
       final saved = await tester.runAsync(savedConfig);
-      expect(saved!.autonomousRouting, _globalRouting);
+      expect(saved!.autonomousRouting, _mergedGlobalRouting);
     });
 
     testWidgets('only-profiles restore leaves the global layer '
@@ -411,7 +423,7 @@ void main() {
       expect(globalState.config.autonomousRouting, _localRouting);
       expect(
         container.read(profilesProvider).single.autonomousRouting,
-        _profileRouting,
+        _mergedProfileRouting,
       );
     });
 

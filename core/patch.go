@@ -534,6 +534,23 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 				rules[i] = parsed.String()
 			}
 		}
+		// The cascade reaches every other reference to a
+		// disabled group (including groups disableGroups
+		// cascaded off): sub-rule targets pass like top-level
+		// rules, and a dialer-proxy fronted by a disabled
+		// group fails closed on REJECT instead of dangling
+		// (kernel parse failure) or dialing direct.
+		for name, subRules := range raw.SubRules {
+			for i, rule := range subRules {
+				parsed := parseRule(rule)
+				if parsed.hasTarget && disabled[parsed.target] {
+					parsed.target = "PASS"
+					subRules[i] = parsed.String()
+				}
+			}
+			raw.SubRules[name] = subRules
+		}
+		retargetDisabledDialers(raw, disabled)
 	}
 
 	// T647 batch 5 (M1): a subscription may not nominate a
@@ -2075,6 +2092,54 @@ func disableGroups(groups []map[string]any, disabled map[string]bool) []map[stri
 	return filterGroups(groups, func(name string) bool {
 		return !disabled[name]
 	})
+}
+
+// retargetDisabledDialers rewrites every dialer-proxy that
+// names a disabled group to REJECT: static proxies, provider
+// override maps, and provider override expressions.
+func retargetDisabledDialers(raw *config.RawConfig, disabled map[string]bool) {
+	for _, proxy := range raw.Proxy {
+		if target, ok := proxy["dialer-proxy"].(string); ok && disabled[target] {
+			proxy["dialer-proxy"] = "REJECT"
+		}
+	}
+	dialerExpr := regexp.MustCompile(`(\.dialer-proxy\)? = )"((?:[^"\\]|\\.)*)"`)
+	for _, provider := range raw.ProxyProvider {
+		override, _ := provider["override"].(map[string]any)
+		if override == nil {
+			continue
+		}
+		if target, ok := override["dialer-proxy"].(string); ok && disabled[target] {
+			override["dialer-proxy"] = "REJECT"
+		}
+		exprs, _ := override["override-expr"].([]any)
+		for i, expr := range exprs {
+			text, ok := expr.(string)
+			if !ok {
+				continue
+			}
+			exprs[i] = dialerExpr.ReplaceAllStringFunc(text, func(match string) string {
+				parts := dialerExpr.FindStringSubmatch(match)
+				var target string
+				if json.Unmarshal([]byte(`"`+parts[2]+`"`), &target) == nil && disabled[target] {
+					return parts[1] + `"REJECT"`
+				}
+				return match
+			})
+		}
+		if exprs, ok := override["override-expr"].([]string); ok {
+			for i, text := range exprs {
+				exprs[i] = dialerExpr.ReplaceAllStringFunc(text, func(match string) string {
+					parts := dialerExpr.FindStringSubmatch(match)
+					var target string
+					if json.Unmarshal([]byte(`"`+parts[2]+`"`), &target) == nil && disabled[target] {
+						return parts[1] + `"REJECT"`
+					}
+					return match
+				})
+			}
+		}
+	}
 }
 
 // ensureEmptyProxyGroups is the Auto empty-group fallback

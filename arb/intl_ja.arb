@@ -2448,5 +2448,15 @@
   "appSectionInterface": "インターフェース",
   "appSectionStatsUpdate": "統計と更新",
   "proxiesSectionHealth": "速度テストとヘルス",
-  "proxiesSectionNodeDisplay": "ノードと表示"
+  "proxiesSectionNodeDisplay": "ノードと表示",
+  "categoryFinance": "金融",
+  "mediaCustom": "カスタム",
+  "mediaCustomAdd": "カスタム目標を追加",
+  "mediaCustomHint": "URLやドメインを貼り付けて追加",
+  "mediaCustomName": "名前（任意）",
+  "mediaExitSummary": "現在の出口",
+  "mediaLimited": "制限あり",
+  "mediaFailedShort": "失敗",
+  "mediaAssignRoute": "ルート指定",
+  "mediaClearRoute": "指定を解除"
 }

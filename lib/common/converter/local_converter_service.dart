@@ -82,7 +82,9 @@ class LocalConverterService {
       nodeCount: result.nodeCount,
       groupNames: result.groupNames,
       droppedNodeCount: result.droppedNodeCount,
+      droppedReasons: result.droppedReasons,
       failClosedDialerCount: result.failClosedDialerCount,
+      readinessIssues: result.readinessIssues,
     );
   }
 }

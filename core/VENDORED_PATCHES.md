@@ -15,6 +15,26 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Listener errors, fallback lock, group health (2026-12-30, T712)
+
+`listener/listener.go`: ReCreateHTTP/Socks/Redir/TProxy return
+their bind error like ReCreateMixed; socks and mixed are atomic
+pairs (a UDP bind failure closes the TCP half, new or
+pre-existing). `hub/route/configs.go` PATCH and PUT collect
+listener errors and answer 500 with the message instead of 204;
+`hub/executor` updateListeners/updateTun return the joined
+error through ApplyConfigWithListeners.
+`adapter/outboundgroup/fallback.go`: a fixed selection is never
+cleared for being unhealthy (URLTest parity); traffic falls
+back to the first healthy member. `adapter/adapter.go`:
+AliveForTestUrl on a group member resolves the current landing
+(selector Now member; automatic groups any healthy member, the
+same predicate without re-entering Now) with a cycle guard.
+Tests: `listener/listener_recreate_error_test.go`,
+`hub/route/configs_patch_listener_error_test.go`,
+`adapter/group_alive_test.go`,
+`adapter/outboundgroup/fallback_selected_test.go`.
+
 ### Managed direct-retarget strengthening (2026-12-29, combined52)
 
 Bridge layer only (`core/patch.go`, outside the vendored tree —

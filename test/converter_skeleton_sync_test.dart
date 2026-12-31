@@ -232,4 +232,31 @@ void main() {
     expect(managed, isNot(contains('category-scholar-cn.mrs')));
     expect(managed, isNot(contains('scholar-cn,直连')));
   });
+
+  test('Crypto explicit exchange rules precede the tail on both surfaces', () {
+    // 2026-12-31 ruling: every group follows its own selection,
+    // chain or not. okx.com is in the cryptocurrency MRS set
+    // (seed-bundle verified) and in no cn set, but the Crypto
+    // hit must not depend solely on that provider loading: an
+    // empty set would drop it to geolocation-!cn -> 默认代理 ->
+    // chain landing, overriding the user's Crypto selection.
+    final rules = (skeleton['rules'] as List).cast<String>();
+    final tail = rules.indexOf('RULE-SET,geolocation-!cn,默认代理');
+    expect(tail, greaterThan(0));
+    for (final rule in [
+      'DOMAIN-SUFFIX,okx.com,Crypto',
+      'DOMAIN-SUFFIX,okex.com,Crypto',
+      'DOMAIN-SUFFIX,binance.com,Crypto',
+      'RULE-SET,cryptocurrency,Crypto',
+    ]) {
+      final at = rules.indexOf(rule);
+      expect(at, greaterThanOrEqualTo(0), reason: 'skeleton $rule');
+      expect(at, lessThan(tail), reason: 'skeleton $rule before tail');
+      expect(managed, contains(rule), reason: 'managed $rule');
+    }
+    expect(
+      rules.indexOf('DOMAIN-SUFFIX,okx.com,Crypto'),
+      lessThan(rules.indexOf('RULE-SET,cryptocurrency,Crypto')),
+    );
+  });
 }

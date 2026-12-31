@@ -112,11 +112,9 @@ func SetBindAddress(host string) {
 	bindAddress = host
 }
 
-func ReCreateHTTP(port int, tunnel C.Tunnel) {
+func ReCreateHTTP(port int, tunnel C.Tunnel) (err error) {
 	httpMux.Lock()
 	defer httpMux.Unlock()
-
-	var err error
 	defer func() {
 		if err != nil {
 			log.Errorln("Start HTTP server error: %s", err.Error())
@@ -125,32 +123,27 @@ func ReCreateHTTP(port int, tunnel C.Tunnel) {
 
 	addr := genAddr(bindAddress, port, allowLan)
 
-	if httpListener != nil {
-		if httpListener.RawAddress() == addr {
-			return
-		}
+	if httpListener != nil && httpListener.RawAddress() != addr {
 		httpListener.Close()
 		httpListener = nil
 	}
 
-	if portIsZero(addr) {
-		return
+	if portIsZero(addr) || httpListener != nil {
+		return nil
 	}
 
 	httpListener, err = http.New(addr, tunnel)
 	if err != nil {
-		log.Errorln("Start HTTP server error: %s", err.Error())
-		return
+		return err
 	}
 
 	log.Infoln("HTTP proxy listening at: %s", httpListener.Address())
+	return nil
 }
 
-func ReCreateSocks(port int, tunnel C.Tunnel) {
+func ReCreateSocks(port int, tunnel C.Tunnel) (err error) {
 	socksMux.Lock()
 	defer socksMux.Unlock()
-
-	var err error
 	defer func() {
 		if err != nil {
 			log.Errorln("Start SOCKS server error: %s", err.Error())
@@ -158,58 +151,41 @@ func ReCreateSocks(port int, tunnel C.Tunnel) {
 	}()
 
 	addr := genAddr(bindAddress, port, allowLan)
-
-	shouldTCPIgnore := false
-	shouldUDPIgnore := false
-
-	if socksListener != nil {
-		if socksListener.RawAddress() != addr {
+	if socksListener != nil && socksListener.RawAddress() != addr {
+		socksListener.Close()
+		socksListener = nil
+	}
+	if socksUDPListener != nil && socksUDPListener.RawAddress() != addr {
+		socksUDPListener.Close()
+		socksUDPListener = nil
+	}
+	if portIsZero(addr) {
+		return nil
+	}
+	if socksListener == nil {
+		socksListener, err = socks.New(addr, tunnel)
+		if err != nil {
+			return err
+		}
+	}
+	if socksUDPListener == nil {
+		socksUDPListener, err = socks.NewUDP(addr, tunnel)
+		if err != nil {
+			// Atomic pair, like mixed: a UDP failure never
+			// leaves a TCP-only socks listener behind,
+			// whether the TCP half is new or pre-existing.
 			socksListener.Close()
 			socksListener = nil
-		} else {
-			shouldTCPIgnore = true
+			return err
 		}
 	}
-
-	if socksUDPListener != nil {
-		if socksUDPListener.RawAddress() != addr {
-			socksUDPListener.Close()
-			socksUDPListener = nil
-		} else {
-			shouldUDPIgnore = true
-		}
-	}
-
-	if shouldTCPIgnore && shouldUDPIgnore {
-		return
-	}
-
-	if portIsZero(addr) {
-		return
-	}
-
-	tcpListener, err := socks.New(addr, tunnel)
-	if err != nil {
-		return
-	}
-
-	udpListener, err := socks.NewUDP(addr, tunnel)
-	if err != nil {
-		tcpListener.Close()
-		return
-	}
-
-	socksListener = tcpListener
-	socksUDPListener = udpListener
-
 	log.Infoln("SOCKS proxy listening at: %s", socksListener.Address())
+	return nil
 }
 
-func ReCreateRedir(port int, tunnel C.Tunnel) {
+func ReCreateRedir(port int, tunnel C.Tunnel) (err error) {
 	redirMux.Lock()
 	defer redirMux.Unlock()
-
-	var err error
 	defer func() {
 		if err != nil {
 			log.Errorln("Start Redir server error: %s", err.Error())
@@ -217,38 +193,31 @@ func ReCreateRedir(port int, tunnel C.Tunnel) {
 	}()
 
 	addr := genAddr(bindAddress, port, allowLan)
-
-	if redirListener != nil {
-		if redirListener.RawAddress() == addr {
-			return
-		}
+	if redirListener != nil && redirListener.RawAddress() != addr {
 		redirListener.Close()
 		redirListener = nil
 	}
-
-	if redirUDPListener != nil {
-		if redirUDPListener.RawAddress() == addr {
-			return
-		}
+	if redirUDPListener != nil && redirUDPListener.RawAddress() != addr {
 		redirUDPListener.Close()
 		redirUDPListener = nil
 	}
-
 	if portIsZero(addr) {
-		return
+		return nil
 	}
-
-	redirListener, err = redir.New(addr, tunnel)
-	if err != nil {
-		return
+	if redirListener == nil {
+		redirListener, err = redir.New(addr, tunnel)
+		if err != nil {
+			return err
+		}
 	}
-
-	redirUDPListener, err = tproxy.NewUDP(addr, tunnel)
-	if err != nil {
-		log.Warnln("Failed to start Redir UDP Listener: %s", err)
+	if redirUDPListener == nil {
+		redirUDPListener, err = tproxy.NewUDP(addr, tunnel)
+		if err != nil {
+			return err
+		}
 	}
-
 	log.Infoln("Redirect proxy listening at: %s", redirListener.Address())
+	return nil
 }
 
 func ReCreateShadowSocks(shadowSocksConfig string, tunnel C.Tunnel) {
@@ -402,11 +371,9 @@ func ReCreateTuic(config LC.TuicServer, tunnel C.Tunnel) {
 	return
 }
 
-func ReCreateTProxy(port int, tunnel C.Tunnel) {
+func ReCreateTProxy(port int, tunnel C.Tunnel) (err error) {
 	tproxyMux.Lock()
 	defer tproxyMux.Unlock()
-
-	var err error
 	defer func() {
 		if err != nil {
 			log.Errorln("Start TProxy server error: %s", err.Error())
@@ -414,38 +381,31 @@ func ReCreateTProxy(port int, tunnel C.Tunnel) {
 	}()
 
 	addr := genAddr(bindAddress, port, allowLan)
-
-	if tproxyListener != nil {
-		if tproxyListener.RawAddress() == addr {
-			return
-		}
+	if tproxyListener != nil && tproxyListener.RawAddress() != addr {
 		tproxyListener.Close()
 		tproxyListener = nil
 	}
-
-	if tproxyUDPListener != nil {
-		if tproxyUDPListener.RawAddress() == addr {
-			return
-		}
+	if tproxyUDPListener != nil && tproxyUDPListener.RawAddress() != addr {
 		tproxyUDPListener.Close()
 		tproxyUDPListener = nil
 	}
-
 	if portIsZero(addr) {
-		return
+		return nil
 	}
-
-	tproxyListener, err = tproxy.New(addr, tunnel)
-	if err != nil {
-		return
+	if tproxyListener == nil {
+		tproxyListener, err = tproxy.New(addr, tunnel)
+		if err != nil {
+			return err
+		}
 	}
-
-	tproxyUDPListener, err = tproxy.NewUDP(addr, tunnel)
-	if err != nil {
-		log.Warnln("Failed to start TProxy UDP Listener: %s", err)
+	if tproxyUDPListener == nil {
+		tproxyUDPListener, err = tproxy.NewUDP(addr, tunnel)
+		if err != nil {
+			return err
+		}
 	}
-
 	log.Infoln("TProxy server listening at: %s", tproxyListener.Address())
+	return nil
 }
 
 func ReCreateMixed(port int, tunnel C.Tunnel) (err error) {
@@ -468,21 +428,21 @@ func ReCreateMixed(port int, tunnel C.Tunnel) (err error) {
 	if portIsZero(addr) {
 		return nil
 	}
-	createdTCP := false
 	if mixedListener == nil {
 		mixedListener, err = mixed.New(addr, tunnel)
 		if err != nil {
 			return err
 		}
-		createdTCP = true
 	}
 	if mixedUDPLister == nil {
 		mixedUDPLister, err = socks.NewUDP(addr, tunnel)
 		if err != nil {
-			if createdTCP {
-				mixedListener.Close()
-				mixedListener = nil
-			}
+			// Atomic pair: a UDP failure closes the TCP half
+			// whether it was just created or already running
+			// on this address, so no TCP-only mixed listener
+			// survives a failed recreate.
+			mixedListener.Close()
+			mixedListener = nil
 			return err
 		}
 	}

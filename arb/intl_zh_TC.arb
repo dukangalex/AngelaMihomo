@@ -2448,5 +2448,15 @@
   "appSectionInterface": "介面",
   "appSectionStatsUpdate": "統計與更新",
   "proxiesSectionHealth": "測速與健康",
-  "proxiesSectionNodeDisplay": "節點與顯示"
+  "proxiesSectionNodeDisplay": "節點與顯示",
+  "categoryFinance": "金融支付",
+  "mediaCustom": "自訂檢測",
+  "mediaCustomAdd": "新增自訂目標",
+  "mediaCustomHint": "貼上網址 / 網域，按實際需求自己加",
+  "mediaCustomName": "名稱（可選）",
+  "mediaExitSummary": "目前出口",
+  "mediaLimited": "受限",
+  "mediaFailedShort": "失敗",
+  "mediaAssignRoute": "指定分流",
+  "mediaClearRoute": "清除指定"
 }

@@ -298,12 +298,47 @@ const backupPasswordMinLength = 12;
 bool isBackupPasswordLongEnough(String password) =>
     password.isEmpty || password.length >= backupPasswordMinLength;
 
+/// T712: zip-bomb caps, checked against the central
+/// directory's declared entry count and uncompressed sizes
+/// before any entry inflates. Generous against a real backup
+/// (config, profile YAMLs, provider caches), far below a bomb.
+const maxBackupArchiveEntries = 10000;
+const maxBackupArchiveBytes = 512 * 1024 * 1024;
+
+void validateBackupArchiveLimits(
+  Archive archive, {
+  int maxEntries = maxBackupArchiveEntries,
+  int maxTotalBytes = maxBackupArchiveBytes,
+}) {
+  if (archive.files.length > maxEntries) {
+    throw FormatException(
+      'Backup archive has too many entries: ${archive.files.length}',
+    );
+  }
+  var total = 0;
+  for (final file in archive.files) {
+    if (file.size < 0 || file.size > maxTotalBytes - total) {
+      throw FormatException(
+        'Backup archive is too large when unpacked: ${file.name}',
+      );
+    }
+    total += file.size;
+  }
+}
+
 ({Archive archive, bool encrypted}) decodeBackupArchive(
   InputStream input,
-  String? password,
-) {
+  String? password, {
+  int maxEntries = maxBackupArchiveEntries,
+  int maxTotalBytes = maxBackupArchiveBytes,
+}) {
   final decoder = ZipDecoder();
   final archive = decoder.decodeStream(input, password: password);
+  validateBackupArchiveLimits(
+    archive,
+    maxEntries: maxEntries,
+    maxTotalBytes: maxTotalBytes,
+  );
   final encrypted = decoder.directory.fileHeaders.any(
     (header) => header.generalPurposeBitFlag & 0x1 != 0,
   );

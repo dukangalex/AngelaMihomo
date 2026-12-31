@@ -292,6 +292,14 @@ begin
     service key ACL before the service starts. }
   HardenHelperServiceKeyAcl(ServiceName);
 
+  { T712-5: restart the helper if it crashes (after 5s, then 15s,
+    then 60s; the failure count resets after a day). failureflag 1
+    extends recovery to non-zero exits; a normal stop exits 0 and
+    never triggers it. Best effort: a failure here must never fail
+    the installation. }
+  Exec('sc', 'failure ' + ServiceName + ' reset= 86400 actions= restart/5000/restart/15000/restart/60000', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('sc', 'failureflag ' + ServiceName + ' 1', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
   Exec('sc', 'start ' + ServiceName, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 

@@ -396,13 +396,6 @@ class Nodes extends _$Nodes with AutoDisposeNotifierMixin {
         if (item.id == node.id) node else item,
     ];
   }
-
-  void remove(String id) {
-    state = [
-      for (final item in state)
-        if (item.id != id) item,
-    ];
-  }
 }
 
 @riverpod
