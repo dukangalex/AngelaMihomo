@@ -19,13 +19,14 @@ import 'path.dart';
 /// (core) logs are persisted the same way by RuntimeLogStore (T263);
 /// this store keeps the app-level events.
 ///
-/// Retention is a rolling three days: day files older than the cutoff
-/// (today minus three days) are deleted opportunistically on write.
-/// A per-day size cap (8 MiB by default, T465) mirrors RuntimeLogStore's
+/// Retention is a rolling six hours ([logRetention]): expired
+/// lines are pruned and fully expired day files deleted
+/// opportunistically on write, and reads filter to the window.
+/// A per-day size cap (4 MiB by default, T465) mirrors RuntimeLogStore's
 /// discipline: app events are terse and low-frequency, but a pathological
 /// loop (e.g. a core restart failing once per second) must not be able
 /// to grow a day file without bound inside the retention window; once
-/// the cap is hit, appends are dropped for the rest of the day.
+/// the cap is hit, oldest lines are ring-trimmed so newest lands.
 /// Every line passes through [redactSensitiveText] before it is written;
 /// unredacted content never reaches disk. The log never leaves the
 /// device except as part of a user-initiated log export.
@@ -49,7 +50,7 @@ class AppEventLog {
   final DateTime Function() _clock;
   final int _maxDailyBytes;
   final Lock _lock = Lock();
-  String? _lastCleanupDay;
+  DateTime? _lastCleanup;
 
   static String dayStamp(DateTime time) {
     String two(int value) => value.toString().padLeft(2, '0');
@@ -77,6 +78,15 @@ class AppEventLog {
       final now = _clock();
       final dir = await _directoryProvider();
       await dir.create(recursive: true);
+      if (_lastCleanup == null ||
+          now.isBefore(_lastCleanup!) ||
+          DateTime(now.year, now.month, now.day) !=
+              DateTime(_lastCleanup!.year, _lastCleanup!.month,
+                  _lastCleanup!.day) ||
+          now.difference(_lastCleanup!) >= logCleanupInterval) {
+        _lastCleanup = now;
+        await cleanupExpired(dir, now);
+      }
       final safe = redactSensitiveText(message).replaceAll('\n', ' ');
       final line = '${now.toIso8601String()} [$category] $safe\n';
       final file = dayFile(dir, now);
@@ -84,28 +94,25 @@ class AppEventLog {
       // cap drops the append (a single oversized line on an empty file
       // still lands, so the cap can never silence the log entirely).
       var currentBytes = 0;
-      try {
-        currentBytes = await file.length();
-      } catch (_) {}
-      if (currentBytes == 0 ||
-          currentBytes + utf8.encode(line).length <= _maxDailyBytes) {
-        await file.writeAsString(line, mode: FileMode.append, flush: true);
+      try { currentBytes = await file.length(); } catch (_) {}
+      final lineBytes = utf8.encode(line).length;
+      if (currentBytes + lineBytes > _maxDailyBytes && currentBytes > 0) {
+        await trimLogFileToBytes(
+            file, (_maxDailyBytes - lineBytes).clamp(0, _maxDailyBytes));
       }
-      final today = dayStamp(now);
-      if (_lastCleanupDay != today) {
-        _lastCleanupDay = today;
-        await cleanupExpired(dir, now);
-      }
+      await file.writeAsString(line, mode: FileMode.append, flush: true);
     });
   }
 
-  /// Deletes day files outside the rolling three-day retention
-  /// window, and gzip-archives the surviving past days' files in
-  /// place (T472 — today's file stays plain, it is still being
-  /// appended to).
+  /// Deletes day files fully outside the rolling six-hour
+  /// retention window, prunes expired lines from the file the
+  /// cutoff falls in, and gzip-archives surviving past days'
+  /// files in place (T472 — today's file stays plain, it is
+  /// still being appended to).
   static Future<void> cleanupExpired(Directory dir, DateTime now) async {
     final today = DateTime(now.year, now.month, now.day);
-    final cutoff = today.subtract(const Duration(days: 3));
+    final cutoff = logRetentionCutoff(now);
+    final cutoffDay = DateTime(cutoff.year, cutoff.month, cutoff.day);
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final match = _dayFilePattern.firstMatch(p.basename(entity.path));
@@ -115,22 +122,32 @@ class AppEventLog {
         int.parse(match.group(2)!),
         int.parse(match.group(3)!),
       );
-      if (date.isBefore(cutoff)) {
+      if (date.isBefore(cutoffDay)) {
         try {
           await entity.delete();
         } catch (_) {}
-      } else if (date.isBefore(today) &&
-          !isCompressedLogFile(entity.path)) {
+        continue;
+      }
+      if (date == cutoffDay) {
+        await pruneExpiredLogLines(entity, cutoff);
+        if (!await entity.exists()) continue;
+      }
+      if (date.isBefore(today) && !isCompressedLogFile(entity.path)) {
         await archiveLogFile(entity);
       }
     }
   }
 
-  /// All retained event lines, oldest day first, for log export.
+  /// All retained event lines inside the six-hour window,
+  /// oldest first, for log export. Lines are filtered by
+  /// timestamp, so an export never carries expired entries
+  /// even before the next cleanup prune runs.
   Future<String> readAllRetained() {
     return _lock.synchronized(() async {
       final dir = await _directoryProvider();
       if (!await dir.exists()) return '';
+      await cleanupExpired(dir, _clock());
+      final cutoff = logRetentionCutoff(_clock());
       final files = <File>[];
       await for (final entity in dir.list()) {
         if (entity is File &&
@@ -142,7 +159,9 @@ class AppEventLog {
       final buffer = StringBuffer();
       for (final file in files) {
         try {
-          buffer.write(await readLogFileText(file));
+          for (final line in await readLogFileLines(file)) {
+            if (logLineRetained(line, cutoff)) buffer.writeln(line);
+          }
         } catch (_) {}
       }
       return buffer.toString();

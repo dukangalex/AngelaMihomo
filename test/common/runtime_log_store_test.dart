@@ -117,17 +117,25 @@ void main() {
       ]);
     });
 
-    test('cleanup keeps three days and never touches event- files', () async {
-      for (final day in [15, 14, 13, 12]) {
+    test('cleanup keeps six hours and never touches event- files', () async {
+      // now is 2026-11-15 10:30, cutoff 04:30 today.
+      for (final day in [14, 13, 12]) {
         await File(
           p.join(dir.path, 'runtime-2026-11-$day.log'),
-        ).writeAsString('line $day\n');
+        ).writeAsString(
+          '${RuntimeLogStore.formatLine(entry('old $day', time: DateTime(2026, 11, day, 23)))}\n',
+        );
       }
       // The expired day is seeded in its archived form too:
       // retention applies to .log.gz exactly as to .log.
       await File(
         p.join(dir.path, 'runtime-2026-11-11.log.gz'),
       ).writeAsBytes(gzip.encode(utf8.encode('line 11\n')));
+      await RuntimeLogStore.dayFile(dir, now).writeAsString(
+        '${RuntimeLogStore.formatLine(entry('expired', time: DateTime(2026, 11, 15, 4, 29, 59)))}\n'
+        '${RuntimeLogStore.formatLine(entry('boundary', time: DateTime(2026, 11, 15, 4, 30)))}\n'
+        '${RuntimeLogStore.formatLine(entry('fresh', time: DateTime(2026, 11, 15, 10)))}\n',
+      );
       final eventFile = File(p.join(dir.path, 'event-2026-11-11.log'));
       await eventFile.writeAsString('event line\n');
       await RuntimeLogStore.cleanupExpired(dir, now);
@@ -136,22 +144,42 @@ void main() {
               .map((f) => p.basename(f.path))
               .toList()
             ..sort();
-      // T472: the retained set is unchanged, but surviving
-      // past days are stored gzip-archived; today stays plain.
       expect(remaining, [
         'event-2026-11-11.log',
-        'runtime-2026-11-12.log.gz',
-        'runtime-2026-11-13.log.gz',
-        'runtime-2026-11-14.log.gz',
         'runtime-2026-11-15.log',
       ]);
+      final content = await RuntimeLogStore.dayFile(dir, now).readAsString();
+      expect(content, isNot(contains('expired')));
+      expect(content, contains('boundary'));
+      expect(content, contains('fresh'));
+    });
+
+    test('cleanup prunes a past-day archive straddling the cutoff',
+        () async {
+      // now 00:30, cutoff yesterday 18:30: yesterday's .log.gz
+      // keeps only its evening lines, still archived.
+      now = DateTime(2026, 11, 16, 0, 30);
+      final gz = File(p.join(dir.path, 'runtime-2026-11-15.log.gz'));
+      await gz.writeAsBytes(
+        gzip.encode(
+          utf8.encode(
+            '${RuntimeLogStore.formatLine(entry('afternoon', time: DateTime(2026, 11, 15, 17)))}\n'
+            '${RuntimeLogStore.formatLine(entry('evening', time: DateTime(2026, 11, 15, 23)))}\n',
+          ),
+        ),
+      );
+      await RuntimeLogStore.cleanupExpired(dir, now);
+      expect(await gz.exists(), isTrue);
+      final back = await store().readTail();
+      expect(back.map((l) => l.payload), ['evening']);
     });
 
     test('T472: past day archived on rollover, reads stay transparent',
         () async {
       final log = store();
+      now = DateTime(2026, 11, 15, 23, 30);
       await log.appendBatch([entry('day one line')]);
-      now = DateTime(2026, 11, 16, 9, 0);
+      now = DateTime(2026, 11, 16, 0, 30);
       await log.appendBatch([entry('day two line')]);
       final names =
           (await dir.list().toList()).whereType<File>()
@@ -171,15 +199,25 @@ void main() {
       expect(all, contains('day two line'));
     });
 
-    test('readTail stays inside the retention window', () async {
-      final old = RuntimeLogStore.dayFile(dir, DateTime(2026, 11, 11));
-      await old.writeAsString(
-        '${RuntimeLogStore.formatLine(entry('too old', time: DateTime(2026, 11, 11)))}\n',
+    test('readTail stays inside the six-hour retention window', () async {
+      // Same-day line from before the 04:30 cutoff and a
+      // previous-day file: neither may surface, even though
+      // the append-time cleanup also prunes them.
+      final today = RuntimeLogStore.dayFile(dir, now);
+      await today.writeAsString(
+        '${RuntimeLogStore.formatLine(entry('too old', time: DateTime(2026, 11, 15, 3)))}\n',
+      );
+      final yesterday = RuntimeLogStore.dayFile(dir, DateTime(2026, 11, 14));
+      await yesterday.writeAsString(
+        '${RuntimeLogStore.formatLine(entry('yesterday', time: DateTime(2026, 11, 14, 23)))}\n',
       );
       final log = store();
       await log.appendBatch([entry('fresh', time: now)]);
       final back = await log.readTail();
       expect(back.map((log) => log.payload), ['fresh']);
+      final all = await log.readAllRetained();
+      expect(all, isNot(contains('too old')));
+      expect(all, isNot(contains('yesterday')));
     });
 
     test('readTail returns at most maxLines, newest kept, in order', () async {
@@ -260,8 +298,9 @@ void main() {
 
     test('clear deletes every runtime day file', () async {
       final log = store();
+      now = DateTime(2026, 11, 15, 23, 30);
       await log.appendBatch([entry('one', time: now)]);
-      now = DateTime(2026, 11, 16, 9, 0);
+      now = DateTime(2026, 11, 16, 0, 30);
       await log.appendBatch([entry('two', time: now)]);
       await log.clear();
       final remaining = (await dir.list().toList()).whereType<File>().toList();
@@ -271,8 +310,9 @@ void main() {
 
     test('readAllRetained returns every day, oldest first', () async {
       final log = store();
+      now = DateTime(2026, 11, 15, 23, 30);
       await log.appendBatch([entry('day one', time: now)]);
-      now = DateTime(2026, 11, 16, 9, 0);
+      now = DateTime(2026, 11, 16, 0, 30);
       await log.appendBatch([entry('day two', time: now)]);
       final all = await log.readAllRetained();
       expect(all, contains('day one'));
@@ -327,6 +367,32 @@ void main() {
         expect(dayText, isNot(contains('b831381d-6324')));
       },
     );
+
+    test('cap ring-trims oldest, newest always lands', () async {
+      final log = RuntimeLogStore(
+        directoryProvider: () async => dir,
+        clock: () => now,
+        eventLog: AppEventLog(directoryProvider: () async => dir, clock: () => now),
+        maxDailyBytes: 600,
+      );
+      for (var i = 0; i < 30; i++) {
+        await log.appendBatch([entry('flood line $i padding padding', time: now)]);
+      }
+      final back = await log.readTail();
+      expect(back.last.payload, contains('flood line 29'));
+      expect(back.first.payload, isNot(contains('flood line 0 ')));
+      final len = await RuntimeLogStore.dayFile(dir, now).length();
+      expect(len, lessThanOrEqualTo(700));
+    });
+
+    test('read after idle deletes expired files from disk', () async {
+      final log = store();
+      await log.appendBatch([entry('old', time: now)]);
+      now = now.add(const Duration(hours: 7));
+      expect(await log.readTail(), isEmpty);
+      final files = await dir.list().where((e) => e.path.contains('runtime-')).toList();
+      expect(files, isEmpty);
+    });
 
     test('readAllRetained on a missing directory is empty', () async {
       final missing = RuntimeLogStore(

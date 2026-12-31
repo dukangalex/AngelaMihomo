@@ -4498,7 +4498,7 @@ class AppController {
         .logs
         .map((item) => item.line)
         .toList();
-    // T148: the persistent app event log (last three days) is part of
+    // T148: the persistent app event log (last six hours) is part of
     // every export, so switch failures and their reasons stay visible
     // even after the in-memory log list has rolled over.
     final eventLogRaw = await appEventLog.readAllRetained();
@@ -4511,11 +4511,11 @@ class AppController {
       var logsRawString = logsRaw.join('\n');
       if (eventLogRaw.isNotEmpty) {
         logsRawString =
-            '$logsRawString\n\n===== App event log (3 days) =====\n$eventLogRaw';
+            '$logsRawString\n\n===== App event log (6 hours) =====\n$eventLogRaw';
       }
       if (runtimeLogRaw.isNotEmpty) {
         logsRawString =
-            '$logsRawString\n\n===== Runtime log (3 days) =====\n$runtimeLogRaw';
+            '$logsRawString\n\n===== Runtime log (6 hours) =====\n$runtimeLogRaw';
       }
       // Export scrub: the file leaves the device, so visited
       // domains, node endpoint IPs, app packages and node/group/
