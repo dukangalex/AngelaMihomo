@@ -193,4 +193,37 @@ void main() {
       });
     },
   );
+
+  test('T712: entry-count and unpacked-size caps reject a zip bomb', () {
+    final many = Archive();
+    for (var i = 0; i < 4; i++) {
+      many.addFile(entry('profiles/p$i.yaml', 'x'));
+    }
+    expect(
+      () => validateBackupArchiveLimits(many, maxEntries: 3),
+      throwsFormatException,
+    );
+    expect(
+      () => validateBackupArchiveLimits(many, maxEntries: 4, maxTotalBytes: 3),
+      throwsFormatException,
+    );
+    // A declared size far beyond the content is caught from the
+    // central directory, before inflation.
+    final bomb = Archive()
+      ..addFile(ArchiveFile('profiles/bomb.yaml', 1 << 40, [0]));
+    expect(() => validateBackupArchiveLimits(bomb), throwsFormatException);
+
+    final encoded = ZipEncoder().encode(many);
+    expect(
+      () =>
+          decodeBackupArchive(InputMemoryStream(encoded), null, maxEntries: 3),
+      throwsFormatException,
+    );
+    final decoded = decodeBackupArchive(
+      InputMemoryStream(encoded),
+      null,
+      maxEntries: 4,
+    );
+    expect(decoded.archive.files.length, 4);
+  });
 }

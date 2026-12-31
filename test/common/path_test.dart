@@ -30,4 +30,12 @@ void main() {
     },
     skip: !Platform.isLinux,
   );
+
+  test('T712: profile id cannot traverse out of the profiles dir', () {
+    expect(profileFileName('abc'), 'abc.yaml');
+    expect(profileFileName('../../evil'), 'evil.yaml');
+    expect(profileFileName(r'..\..\evil'), 'evil.yaml');
+    expect(profileFileName('/etc/passwd'), 'passwd.yaml');
+    expect(profileFileName(''), '_.yaml');
+  });
 }

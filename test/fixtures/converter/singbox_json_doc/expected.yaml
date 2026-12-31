@@ -310,7 +310,7 @@ proxies:
     server: fr1.example.com
     port: 443
     tls: true
-    servername: d.example.com
+    sni: d.example.com
     password: pw4
     obfs: salamander
     obfs-password: obfspw

@@ -31,6 +31,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// dual warehouse syncs the same rule, regenerated
 /// fixtures should match without the hand edit.
 ///
+/// A fourth deliberate difference (T712-1): trojan /
+/// anytls / hysteria2 / tuic nodes carry `sni:` (the
+/// kernel field) where the reference wrote `servername:`,
+/// which the kernel ignores; expected YAML was updated
+/// with that one key rename per such node.
+///
 /// A third deliberate difference (T696): the local
 /// skeleton carries the 学术科研 group, its scholar
 /// rule-provider and four rules ahead of the dual

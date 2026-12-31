@@ -315,7 +315,7 @@ proxies:
     port: 443
     password: secretpw
     tls: true
-    servername: cdn2.example.com
+    sni: cdn2.example.com
     network: tcp
   - name: 🇨🇳 直连 | 双栈
     type: direct

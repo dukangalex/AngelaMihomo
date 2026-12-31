@@ -109,8 +109,12 @@ var smartState struct {
 	timer     *time.Timer
 	since     time.Time
 	proxies   map[string]constant.Proxy
-	snapshot  atomic.Pointer[smartSnapshot]
-	level     atomic.Pointer[smartLevel]
+	// Last no-alive health-check round, keyed by capture
+	// generation so a still-dead group cannot loop checks.
+	aliveCheckGen uint64
+	aliveCheckAt  time.Time
+	snapshot      atomic.Pointer[smartSnapshot]
+	level         atomic.Pointer[smartLevel]
 
 	netEnabled bool
 	netKey     string
@@ -258,11 +262,91 @@ func rebuildSmartPick() {
 		old = s.snapshot.Swap(snapshot)
 	}
 	s.mu.Unlock()
-	if current {
-		resetSmartPicks(func(group string) bool {
-			return !sameSmartRanking(old.ranking(group), snapshot.ranking(group))
-		})
+	if !current {
+		return
 	}
+	// Restart shape: freshly captured proxies carry no probe
+	// history, so every member reads dead and the kernel pick
+	// lands on the first member whether it works or not. When
+	// a takeover group has no alive member, run one provider
+	// health-check round before resetting picks, so the reset
+	// chooses from measured members instead of a dead default.
+	if providers := smartProvidersWithoutAlive(proxies); len(providers) > 0 &&
+		claimSmartAliveCheck(gen) {
+		var wg sync.WaitGroup
+		for _, provider := range providers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				provider.HealthCheck()
+			}()
+		}
+		wg.Wait()
+		resetSmartPicks(nil)
+		return
+	}
+	resetSmartPicks(func(group string) bool {
+		return !sameSmartRanking(old.ranking(group), snapshot.ranking(group))
+	})
+}
+
+// smartProvidersWithoutAlive returns the deduplicated
+// providers behind takeover groups whose members are all
+// currently dead for the group's test URL.
+func smartProvidersWithoutAlive(proxies map[string]constant.Proxy) []cp.ProxyProvider {
+	seen := map[cp.ProxyProvider]struct{}{}
+	var providers []cp.ProxyProvider
+	for _, proxy := range proxies {
+		outbound, group, ok := proxyGroupOf(proxy)
+		if !ok {
+			continue
+		}
+		if _, ok := group.(*outboundgroup.URLTest); !ok {
+			continue
+		}
+		shape, err := groupShapeOf(outbound)
+		if err != nil || shape.testUrl == nil {
+			continue
+		}
+		members := group.Proxies()
+		if len(members) == 0 {
+			continue
+		}
+		alive := false
+		for _, member := range members {
+			if member.AliveForTestUrl(*shape.testUrl) {
+				alive = true
+				break
+			}
+		}
+		if alive {
+			continue
+		}
+		for _, provider := range group.Providers() {
+			if _, dup := seen[provider]; dup {
+				continue
+			}
+			seen[provider] = struct{}{}
+			providers = append(providers, provider)
+		}
+	}
+	return providers
+}
+
+// claimSmartAliveCheck allows one no-alive health-check round
+// per capture generation, and at most one a minute after
+// that: health-check samples schedule another rebuild, and a
+// group that stays dead must not turn that into a check loop.
+func claimSmartAliveCheck(gen uint64) bool {
+	s := &smartState
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.aliveCheckGen == gen && time.Since(s.aliveCheckAt) < smartRetestEvery {
+		return false
+	}
+	s.aliveCheckGen = gen
+	s.aliveCheckAt = time.Now()
+	return true
 }
 
 func resetSmartPicks(changed func(group string) bool) {

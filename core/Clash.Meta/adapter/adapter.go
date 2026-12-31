@@ -42,13 +42,72 @@ func (p *Proxy) Adapter() C.ProxyAdapter {
 	return p.ProxyAdapter
 }
 
+// groupAdapter is the slice of outboundgroup.ProxyGroup this
+// package needs; declaring it here avoids an import cycle
+// (outboundgroup's tests and callers wrap groups in Proxy).
+type groupAdapter interface {
+	Now() string
+	Proxies() []C.Proxy
+}
+
 // AliveForTestUrl implements C.Proxy
 func (p *Proxy) AliveForTestUrl(url string) bool {
+	return p.aliveForTestUrl(url, map[string]bool{})
+}
+
+func (p *Proxy) aliveForTestUrl(url string, visiting map[string]bool) bool {
+	// A group member's health is its current landing's health,
+	// not the group's own probe state: a parent group checking
+	// this member otherwise saw a stale alive flag (groups are
+	// rarely probed as a whole) and kept routing into a group
+	// whose landing was dead, or skipped a healthy one.
+	if group, ok := p.ProxyAdapter.(groupAdapter); ok {
+		switch p.Type() {
+		case C.Selector, C.Fallback, C.URLTest, C.LoadBalance:
+			if visiting[p.Name()] {
+				return false
+			}
+			visiting[p.Name()] = true
+			defer delete(visiting, p.Name())
+			members := group.Proxies()
+			if p.Type() == C.Selector {
+				now := group.Now()
+				for _, member := range members {
+					if member.Name() == now {
+						return memberAliveForTestUrl(member, url, visiting)
+					}
+				}
+			} else {
+				// Automatic groups land on a healthy member
+				// whenever one exists (fallback: first
+				// healthy, url-test: fastest healthy,
+				// load-balance: a healthy pick), so the
+				// current landing is alive exactly when
+				// some member is. Asking Now() instead
+				// would re-enter member health checks and
+				// could recurse through nested groups.
+				for _, member := range members {
+					if memberAliveForTestUrl(member, url, visiting) {
+						return true
+					}
+				}
+				if len(members) > 0 {
+					return false
+				}
+			}
+		}
+	}
 	if state, ok := p.extra.Load(url); ok {
 		return state.alive.Load()
 	}
-
 	return p.alive.Load()
+}
+
+func memberAliveForTestUrl(member C.Proxy, url string, visiting map[string]bool) bool {
+	if proxy, ok := member.(*Proxy); ok {
+		return proxy.aliveForTestUrl(url, visiting)
+	}
+	return member.AliveForTestUrl(url)
 }
 
 // DialContext implements C.ProxyAdapter

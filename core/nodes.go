@@ -369,18 +369,26 @@ func patchNodes(raw *config.RawConfig, nodes []PatchNode, regionNames []string) 
 		if node.Dialer != "" {
 			_, isGroup := groups[node.Dialer]
 			switch {
-			case isGroup || proxyNames[node.Dialer]:
+			case isGroup || proxyNames[node.Dialer] ||
+				slices.Contains(protectedProxyNames, node.Dialer):
 				dialer = node.Dialer
 			case isNode[renamed[node.Dialer]]:
 				dialer = renamed[node.Dialer]
+			default:
+				// The named front does not resolve in this
+				// profile. Dropping the dialer would send
+				// the landing node direct, leaking the real
+				// egress; fail closed on REJECT instead.
+				dialer = "REJECT"
 			}
 		}
 		var blocked map[string]bool
-		if dialer != "" {
+		if dialer != "" && dialer != "REJECT" {
 			blocked = dialerReach(dialer, groups, dialers)
 			if blocked[name] {
-				dialer = ""
-				blocked = nil
+				// A front cycle is an unresolvable front:
+				// fail closed the same way, never direct.
+				dialer = "REJECT"
 			}
 		}
 		if dialer != "" {

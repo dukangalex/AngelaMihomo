@@ -6,6 +6,15 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 
+/// T712: a profile id is a file name, never a path. Ids arrive
+/// from backup configs and imports; a crafted id like
+/// `../../x` must not escape the profiles directory (the
+/// script path already basename-guards the same way).
+String profileFileName(String id) {
+  final base = basename(id.replaceAll('\\', '/'));
+  return '${base.isEmpty ? '_' : base}.yaml';
+}
+
 class AppPath {
   static AppPath? _instance;
   Completer<Directory> dataDir = Completer();
@@ -279,7 +288,7 @@ class AppPath {
 
   Future<String> getProfilePath(String id) async {
     final directory = await profilesPath;
-    return join(directory, '$id.yaml');
+    return join(directory, profileFileName(id));
   }
 
   Future<String> getScriptPath(String id) async {

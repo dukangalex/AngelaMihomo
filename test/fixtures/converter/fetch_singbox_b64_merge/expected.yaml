@@ -301,7 +301,7 @@ proxies:
     server: de1.example.com
     port: 443
     tls: true
-    servername: de1.example.com
+    sni: de1.example.com
     password: depw
   - name: 🇫🇷 法国 巴黎 01
     type: vmess
@@ -326,7 +326,7 @@ proxies:
     port: 443
     password: directpw
     tls: true
-    servername: au1.example.com
+    sni: au1.example.com
     network: tcp
   - name: 🇨🇳 直连 | 双栈
     type: direct

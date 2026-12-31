@@ -307,7 +307,7 @@ proxies:
     port: 443
     password: secretpw
     tls: true
-    servername: cdn.example.com
+    sni: cdn.example.com
     network: ws
     ws-opts:
       path: /ws

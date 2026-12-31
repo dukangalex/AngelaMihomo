@@ -118,6 +118,10 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                       '${result.droppedNodeCount}',
                       style: context.textTheme.bodyMedium,
                     ),
+                    // Scheme/transport + reason per dropped
+                    // node (T712-1); never the refused line.
+                    for (final reason in result.droppedReasons)
+                      Text(reason, style: context.textTheme.bodySmall),
                   ],
                   // Chained nodes whose entry vanished are
                   // blocked (REJECT), never silently direct —

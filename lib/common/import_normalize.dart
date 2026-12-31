@@ -2,11 +2,28 @@ import 'dart:convert';
 
 import 'converter/converter_nodes.dart';
 
+/// toMihomo plus the refused share lines/nodes, counted
+/// with scheme+transport reasons (never the line itself).
+class ImportNormalizeResult {
+  final String yaml;
+  final List<ShareLineReject> rejects;
+  const ImportNormalizeResult(this.yaml, this.rejects);
+  int get droppedCount => rejects.length;
+}
+
 /// Turns sing-box JSON, Xray JSON, WireGuard .conf profiles, and
 /// share-link subscriptions into a Mihomo YAML document.
 /// Clash/Mihomo text is returned unchanged.
 /// The original subscription file is only rewritten at import time.
+/// Share links parse through the local converter's parseUri
+/// (T712-1), so both entrances settle transports and compat
+/// parameters identically instead of drifting apart.
 class ImportNormalize {
+  static const _shareSchemePattern =
+      r'(?:vmess|vless|trojan|ssr|ss|hysteria2|hy2|hysteria|tuic|anytls|'
+      r'snell|naive|wireguard|wg|socks5h|socks5|socks|gost-relay|'
+      r'relay(?:\+(?:tls|ws|wss|mws|mwss|mtls))?|https?)';
+
   /// WireGuard .conf (wg-quick / wgcf profile) nodes, converted
   /// with the local converter's own parser so every entrance —
   /// converter paste, profile file import, node-library file
@@ -47,22 +64,31 @@ class ImportNormalize {
     ];
   }
 
-  static String toMihomo(String raw) {
+  static String toMihomo(String raw) => toMihomoDetailed(raw).yaml;
+
+  static ImportNormalizeResult toMihomoDetailed(String raw) {
     final text = raw.replaceFirst('\uFEFF', '').trim();
-    if (text.isEmpty || text.contains('age-encryption.org')) return raw;
+    if (text.isEmpty || text.contains('age-encryption.org')) {
+      return ImportNormalizeResult(raw, const []);
+    }
 
     // Whole WireGuard .conf before the YAML/share-link attempts,
     // which would only mangle the INI sections (same gate and
     // order as the local converter's classify step).
     final wgNodes = wgConfNodes(text);
-    if (wgNodes != null) return _emitDocument(wgNodes);
+    if (wgNodes != null) {
+      return ImportNormalizeResult(_emitDocument(wgNodes), const []);
+    }
 
     final unfolded = _unfold(text);
-    if (_isMihomo(unfolded)) return unfolded == text ? raw : unfolded;
+    if (_isMihomo(unfolded)) {
+      return ImportNormalizeResult(unfolded == text ? raw : unfolded, const []);
+    }
 
-    final proxies = _collect(unfolded);
-    if (proxies.isEmpty) return raw;
-    return _emitDocument(proxies);
+    final rejects = <ShareLineReject>[];
+    final proxies = _collect(unfolded, rejects);
+    if (proxies.isEmpty) return ImportNormalizeResult(raw, rejects);
+    return ImportNormalizeResult(_emitDocument(proxies), rejects);
   }
 
   static String _unfold(String text) {
@@ -70,7 +96,7 @@ class ImportNormalize {
       return text;
     }
     if (RegExp(
-      r'(?:vmess|vless|trojan|ss|hysteria2|hy2|tuic|anytls)://',
+      '$_shareSchemePattern://',
       caseSensitive: false,
     ).hasMatch(text)) {
       return text;
@@ -78,9 +104,7 @@ class ImportNormalize {
     final decoded = _decodeText(text);
     if (decoded == null) return text;
     final body = decoded.trim();
-    if (_isMihomo(body) ||
-        body.startsWith('{') ||
-        body.contains('://')) {
+    if (_isMihomo(body) || body.startsWith('{') || body.contains('://')) {
       return body;
     }
     return text;
@@ -94,21 +118,30 @@ class ImportNormalize {
     ).hasMatch(text);
   }
 
-  static List<Map<String, dynamic>> _collect(String text) {
+  static List<Map<String, dynamic>> _collect(
+    String text,
+    List<ShareLineReject> rejects,
+  ) {
     final trimmed = text.trim();
     if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       try {
         final decoded = jsonDecode(trimmed);
-        final fromJson = _fromJson(decoded);
+        final fromJson = _fromJson(decoded, rejects);
         if (fromJson.isNotEmpty) return fromJson;
       } catch (_) {}
     }
-    return _fromShareText(text);
+    return _fromShareText(text, rejects);
   }
 
-  static List<Map<String, dynamic>> _fromJson(Object? decoded) {
+  static List<Map<String, dynamic>> _fromJson(
+    Object? decoded,
+    List<ShareLineReject> rejects,
+  ) {
     if (decoded is List) {
-      return _nameAll(decoded.whereType<Map>().map(_fromAnyNode));
+      return _nameAll(
+        decoded.whereType<Map>().map((m) => _fromAnyNode(m, rejects)),
+        rejects,
+      );
     }
     if (decoded is! Map) return const [];
     final map = decoded.cast<String, dynamic>();
@@ -121,6 +154,7 @@ class ImportNormalize {
           }
           return node;
         }),
+        rejects,
       );
     }
     final outbounds = map['outbounds'];
@@ -129,34 +163,83 @@ class ImportNormalize {
     return _nameAll(
       outbounds.whereType<Map>().map((item) {
         final node = Map<String, dynamic>.from(item);
-        if (xray) return _fromXray(node);
-        return _fromSingBox(node) ?? _fromXray(node);
+        if (xray) return _fromXray(node, rejects);
+        return _fromSingBox(node, rejects) ?? _fromXray(node, rejects);
       }),
+      rejects,
     );
   }
 
-  static List<Map<String, dynamic>> _fromShareText(String text) {
+  static List<Map<String, dynamic>> _fromShareText(
+    String text,
+    List<ShareLineReject> rejects,
+  ) {
     final matches = RegExp(
-      r'(?:vmess|vless|trojan|ss|hysteria2|hy2|tuic|anytls)://[^\s<>"\x27]+',
+      '$_shareSchemePattern://[^\\s<>"\\x27]+',
       caseSensitive: false,
     ).allMatches(text);
-    return _nameAll(matches.map((m) => _fromShare(m.group(0)!)).whereType());
+    return _nameAll(
+      matches.map((m) => _fromShare(m.group(0)!, rejects)),
+      rejects,
+    );
+  }
+
+  /// One share link through the converter's own parser, so
+  /// transports (http/h2/httpupgrade/splithttp), compat
+  /// parameters and refusals match the converter entrance.
+  static Map<String, dynamic>? _fromShare(
+    String link,
+    List<ShareLineReject> rejects,
+  ) {
+    final parsed = parseUriDetailed(link);
+    if (parsed.node == null) {
+      // http/https only count as nodes in the strict
+      // endpoint shape; a refused bare URL is a source
+      // address, not a dropped node.
+      if (parsed.reject != null &&
+          shareLineSchemes.contains(parsed.reject!.scheme)) {
+        rejects.add(parsed.reject!);
+      }
+      return null;
+    }
+    // clashEmit strips internal _-fields (WireGuard
+    // _addresses/_dns) exactly as the converter emits.
+    final node = clashEmit(parsed.node!);
+    // Import口径: trojan/ss claim UDP (vmess/vless get it
+    // from packetEncodingNormalize in _nameAll).
+    final type = node['type']?.toString().toLowerCase();
+    if (type == 'trojan' || type == 'ss') node['udp'] ??= true;
+    return node;
   }
 
   static List<Map<String, dynamic>> _nameAll(
     Iterable<Map<String, dynamic>?> nodes,
+    List<ShareLineReject> rejects,
   ) {
     final used = <String>{};
     final out = <Map<String, dynamic>>[];
     for (final node in nodes) {
       if (node == null) continue;
       final server = node['server']?.toString() ?? '';
-      final port = node['port'];
-      if (server.isEmpty || port is! int || port <= 0 || port > 65535) {
+      final port = _asInt(node['port']);
+      if (server.isEmpty || port == null || port <= 0 || port > 65535) {
         continue;
       }
+      node['port'] = port;
       final type = node['type']?.toString() ?? '';
       if (type.isEmpty) continue;
+      // Same transport guard as the converter funnel:
+      // aliases fold, uncarriable networks drop counted.
+      if (!transportNormalize(node)) {
+        rejects.add(
+          ShareLineReject(
+            rejectToken(type),
+            'unsupported-transport',
+            transport: rejectToken(node['network']?.toString() ?? ''),
+          ),
+        );
+        continue;
+      }
       var name = (node['name'] ?? '$server:$port').toString().trim();
       if (name.isEmpty) name = '$server:$port';
       var unique = name;
@@ -179,13 +262,16 @@ class ImportNormalize {
     return out;
   }
 
-  static Map<String, dynamic>? _fromAnyNode(Map raw) {
+  static Map<String, dynamic>? _fromAnyNode(
+    Map raw,
+    List<ShareLineReject> rejects,
+  ) {
     final node = Map<String, dynamic>.from(raw);
     if (node.containsKey('server_port') || node['tls'] is Map) {
-      return _fromSingBox(node);
+      return _fromSingBox(node, rejects);
     }
     if (node['protocol'] != null || node['streamSettings'] != null) {
-      return _fromXray(node);
+      return _fromXray(node, rejects);
     }
     if (node['type'] != null && node['server'] != null) return node;
     return null;
@@ -203,7 +289,10 @@ class ImportNormalize {
     'loopback',
   };
 
-  static Map<String, dynamic>? _fromSingBox(Map<String, dynamic> outbound) {
+  static Map<String, dynamic>? _fromSingBox(
+    Map<String, dynamic> outbound,
+    List<ShareLineReject> _,
+  ) {
     final type = (outbound['type'] ?? outbound['protocol'] ?? '')
         .toString()
         .toLowerCase();
@@ -243,7 +332,17 @@ class ImportNormalize {
       final reality = tlsMap['reality'];
       final realityOn = reality is Map && reality['enabled'] == true;
       if (tlsMap['enabled'] == true || realityOn) node['tls'] = true;
-      _copyIf(node, 'sni', tlsMap['server_name'] ?? tlsMap['serverName']);
+      _copyIf(
+        node,
+        const {'vless', 'vmess'}.contains(type) ? 'servername' : 'sni',
+        tlsMap['server_name'] ?? tlsMap['serverName'],
+      );
+      final certPin = tlsMap['certificate_public_key_sha256'];
+      if (certPin is List && certPin.isNotEmpty) {
+        node['fingerprint'] = certPin.first.toString();
+      } else if (certPin is String && certPin.isNotEmpty) {
+        node['fingerprint'] = certPin;
+      }
       if (tlsMap['insecure'] == true) node['skip-cert-verify'] = true;
       if (tlsMap['alpn'] is List && (tlsMap['alpn'] as List).isNotEmpty) {
         node['alpn'] = List<dynamic>.from(tlsMap['alpn'] as List);
@@ -276,11 +375,15 @@ class ImportNormalize {
         outbound['udp_relay_mode'] ?? outbound['udp-relay-mode'],
       );
       _copyIf(node, 'reduce-rtt', outbound['zero_rtt_handshake']);
+      if (outbound['disable_sni'] == true) node['disable-sni'] = true;
     }
     return node;
   }
 
-  static Map<String, dynamic>? _fromXray(Map<String, dynamic> outbound) {
+  static Map<String, dynamic>? _fromXray(
+    Map<String, dynamic> outbound,
+    List<ShareLineReject> _,
+  ) {
     final protocol = (outbound['protocol'] ?? outbound['type'] ?? '')
         .toString()
         .toLowerCase();
@@ -307,7 +410,7 @@ class ImportNormalize {
         final user = (users.first as Map).cast<String, dynamic>();
         uuid = user['id']?.toString();
         password = user['password']?.toString();
-        cipher = user['security']?.toString();
+        cipher = (user['encryption'] ?? user['security'])?.toString();
         flow = user['flow']?.toString();
         alterId = user['alterId'];
       }
@@ -332,7 +435,13 @@ class ImportNormalize {
     };
     _copyIf(node, 'uuid', uuid);
     _copyIf(node, 'password', password);
-    _copyIf(node, 'cipher', cipher);
+    // xray vless users carry encryption=; vmess cipher is
+    // the user security field captured above.
+    if (protocol == 'vless') {
+      _copyIf(node, 'encryption', cipher);
+    } else {
+      _copyIf(node, 'cipher', cipher);
+    }
     _copyIf(node, 'flow', flow);
     _copyIf(node, 'alterId', alterId);
     final stream = outbound['streamSettings'] ?? outbound['stream_settings'];
@@ -342,30 +451,46 @@ class ImportNormalize {
     return node;
   }
 
+  /// sing-box transport -> kernel network/opts, same
+  /// mapping as the converter (sbToNode). An uncarriable
+  /// type (quic/...) keeps its name in network so _nameAll
+  /// refuses and counts the node.
   static void _applyTransport(
     Map<String, dynamic> node,
     Map<String, dynamic> transport,
   ) {
-    final type = transport['type']?.toString();
-    if (type == null || type.isEmpty || type == 'tcp') return;
-    node['network'] = type == 'http' ? 'h2' : type;
-    if (type == 'ws') {
+    final type = (transport['type']?.toString() ?? '').toLowerCase();
+    if (type.isEmpty || type == 'tcp') return;
+    if (type == 'ws' || type == 'httpupgrade') {
+      node['network'] = 'ws';
       final opts = <String, dynamic>{'path': transport['path'] ?? '/'};
       if (transport['headers'] is Map) {
         opts['headers'] = transport['headers'];
+      } else if (transport['host'] != null) {
+        opts['headers'] = {'Host': transport['host']};
       }
+      if (type == 'httpupgrade') opts['v2ray-http-upgrade'] = true;
       node['ws-opts'] = opts;
     } else if (type == 'grpc') {
+      node['network'] = 'grpc';
       node['grpc-opts'] = {
         'grpc-service-name':
             transport['service_name'] ?? transport['serviceName'] ?? '',
       };
     } else if (type == 'http' || type == 'h2') {
-      final opts = <String, dynamic>{};
-      if (transport['path'] != null) opts['path'] = transport['path'];
-      if (transport['host'] is List) opts['host'] = transport['host'];
-      if (transport['headers'] is Map) opts['headers'] = transport['headers'];
-      node['http-opts'] = opts;
+      // sing-box http transport is HTTP/2: h2-opts, not
+      // the fake-HTTP http-opts.
+      node['network'] = 'h2';
+      final opts = <String, dynamic>{'path': transport['path'] ?? '/'};
+      final host = transport['host'];
+      if (host is List && host.isNotEmpty) {
+        opts['host'] = host;
+      } else if (host is String && host.isNotEmpty) {
+        opts['host'] = [host];
+      }
+      node['h2-opts'] = opts;
+    } else {
+      node['network'] = type;
     }
   }
 
@@ -373,16 +498,27 @@ class ImportNormalize {
     Map<String, dynamic> node,
     Map<String, dynamic> stream,
   ) {
-    final network = stream['network']?.toString();
-    if (network != null && network.isNotEmpty && network != 'tcp') {
-      node['network'] = network == 'http' ? 'h2' : network;
+    // xray network names: tcp/ws/grpc/http(HTTP/2)/
+    // httpupgrade/xhttp/splithttp/kcp/quic. Aliases fold
+    // here or in _nameAll's transportNormalize; kcp/quic
+    // keep their name and are refused counted there.
+    var network = (stream['network']?.toString() ?? '').toLowerCase();
+    if (network == 'http') network = 'h2';
+    if (network.isNotEmpty && network != 'tcp') {
+      node['network'] = network;
     }
     final security = stream['security']?.toString();
     if (security == 'tls' || security == 'reality') node['tls'] = true;
     final tls = stream['tlsSettings'] ?? stream['tls_settings'];
     if (tls is Map) {
       final tlsMap = tls.cast<String, dynamic>();
-      _copyIf(node, 'sni', tlsMap['serverName'] ?? tlsMap['server_name']);
+      final protocol = node['type']?.toString() ?? '';
+      _copyIf(
+        node,
+        const {'vless', 'vmess'}.contains(protocol) ? 'servername' : 'sni',
+        tlsMap['serverName'] ?? tlsMap['server_name'],
+      );
+      _copyIf(node, 'fingerprint', tlsMap['pinnedPeerCertSha256']);
       if (tlsMap['allowInsecure'] == true || tlsMap['allow_insecure'] == true) {
         node['skip-cert-verify'] = true;
       }
@@ -393,276 +529,74 @@ class ImportNormalize {
     if (reality is Map) {
       final realityMap = reality.cast<String, dynamic>();
       node['tls'] = true;
-      _copyIf(node, 'sni', realityMap['serverName'] ?? realityMap['server_name']);
+      final protocol = node['type']?.toString() ?? '';
+      _copyIf(
+        node,
+        const {'vless', 'vmess'}.contains(protocol) ? 'servername' : 'sni',
+        realityMap['serverName'] ?? realityMap['server_name'],
+      );
       _copyIf(node, 'client-fingerprint', realityMap['fingerprint']);
       node['reality-opts'] = {
         'public-key': realityMap['publicKey'] ?? realityMap['public_key'],
         'short-id': realityMap['shortId'] ?? realityMap['short_id'] ?? '',
       };
     }
-    final ws = stream['wsSettings'] ?? stream['ws_settings'];
-    if (ws is Map) {
-      final wsMap = ws.cast<String, dynamic>();
-      final opts = <String, dynamic>{'path': wsMap['path'] ?? '/'};
-      if (wsMap['headers'] is Map) opts['headers'] = wsMap['headers'];
+    Map<String, dynamic>? settingsOf(String a, String b) {
+      final v = stream[a] ?? stream[b];
+      return v is Map ? v.cast<String, dynamic>() : null;
+    }
+
+    final ws = settingsOf('wsSettings', 'ws_settings');
+    if (ws != null) {
+      final opts = <String, dynamic>{'path': ws['path'] ?? '/'};
+      if (ws['headers'] is Map) opts['headers'] = ws['headers'];
+      if (ws['host'] != null) {
+        opts['headers'] = {'Host': ws['host']};
+      }
       node['ws-opts'] = opts;
       node['network'] = 'ws';
     }
-    final grpc = stream['grpcSettings'] ?? stream['grpc_settings'];
-    if (grpc is Map) {
+    final hu = settingsOf('httpupgradeSettings', 'httpupgrade_settings');
+    if (hu != null) {
+      final opts = <String, dynamic>{
+        'path': hu['path'] ?? '/',
+        'v2ray-http-upgrade': true,
+      };
+      if (hu['headers'] is Map) opts['headers'] = hu['headers'];
+      if (hu['host'] != null) opts['headers'] = {'Host': hu['host']};
+      node['ws-opts'] = opts;
+      node['network'] = 'ws';
+    }
+    final grpc = settingsOf('grpcSettings', 'grpc_settings');
+    if (grpc != null) {
       node['network'] = 'grpc';
       node['grpc-opts'] = {
-        'grpc-service-name':
-            grpc['serviceName'] ?? grpc['service_name'] ?? '',
+        'grpc-service-name': grpc['serviceName'] ?? grpc['service_name'] ?? '',
       };
     }
-  }
-
-  static Map<String, dynamic>? _fromShare(String link) {
-    final lower = link.toLowerCase();
-    if (lower.startsWith('vmess://')) return _fromVmess(link);
-    if (lower.startsWith('vless://')) return _fromVless(link);
-    if (lower.startsWith('trojan://')) return _fromTrojan(link);
-    if (lower.startsWith('ss://')) return _fromShadowsocks(link);
-    if (lower.startsWith('hysteria2://') || lower.startsWith('hy2://')) {
-      return _fromHysteria2(link);
-    }
-    if (lower.startsWith('tuic://')) return _fromTuic(link);
-    if (lower.startsWith('anytls://')) return _fromAnyTls(link);
-    return null;
-  }
-
-  static Map<String, dynamic>? _fromVmess(String link) {
-    final payload = link.substring('vmess://'.length).split('#').first;
-    final bytes = _decodeTextBytes(payload);
-    if (bytes == null) return null;
-    try {
-      final json = jsonDecode(utf8.decode(bytes));
-      if (json is! Map) return null;
-      final map = json.cast<String, dynamic>();
-      final server = (map['add'] ?? '').toString();
-      final port = _asInt(map['port']);
-      if (server.isEmpty || port == null) return null;
-      final node = <String, dynamic>{
-        'name': map['ps'] ?? '$server:$port',
-        'type': 'vmess',
-        'server': server,
-        'port': port,
-        'uuid': map['id'] ?? '',
-        'alterId': _asInt(map['aid']) ?? 0,
-        'cipher': (map['scy'] ?? 'auto').toString(),
-        'udp': true,
-      };
-      final net = (map['net'] ?? 'tcp').toString();
-      if (net.isNotEmpty && net != 'tcp') node['network'] = net;
-      final tls = (map['tls'] ?? '').toString();
-      if (tls == 'tls' || tls == 'reality') node['tls'] = true;
-      _copyIf(node, 'sni', map['sni']);
-      _copyIf(node, 'client-fingerprint', map['fp']);
-      if (net == 'ws') {
-        final headers = <String, dynamic>{};
-        if ((map['host'] ?? '').toString().isNotEmpty) {
-          headers['Host'] = map['host'];
-        }
-        node['ws-opts'] = {'path': map['path'] ?? '/', 'headers': headers};
-      } else if (net == 'grpc') {
-        node['grpc-opts'] = {'grpc-service-name': map['path'] ?? ''};
+    final http = settingsOf('httpSettings', 'http_settings');
+    if (http != null) {
+      node['network'] = 'h2';
+      final opts = <String, dynamic>{'path': http['path'] ?? '/'};
+      final host = http['host'];
+      if (host is List && host.isNotEmpty) {
+        opts['host'] = host;
+      } else if (host is String && host.isNotEmpty) {
+        opts['host'] = [host];
       }
-      for (final k in udpAdapterFor('vmess')!.declarationKeys) {
-        _copyIf(node, k, map[k]);
-      }
-      return node;
-    } catch (_) {
-      return null;
+      node['h2-opts'] = opts;
     }
-  }
-
-  static Map<String, dynamic>? _fromVless(String link) {
-    final uri = _parseUri(link);
-    if (uri == null || uri.host.isEmpty) return null;
-    final node = <String, dynamic>{
-      'name': _fragment(uri, '${uri.host}:${uri.port}'),
-      'type': 'vless',
-      'server': uri.host,
-      'port': uri.hasPort ? uri.port : 443,
-      'uuid': Uri.decodeComponent(uri.userInfo),
-      'udp': true,
-    };
-    _querySecurity(node, uri);
-    _copyIf(node, 'flow', uri.queryParameters['flow']);
-    _queryTransport(node, uri);
-    for (final k in udpAdapterFor('vless')!.declarationKeys) {
-      _copyIf(node, k, uri.queryParameters[k]);
-    }
-    return node;
-  }
-
-  static Map<String, dynamic>? _fromTrojan(String link) {
-    final uri = _parseUri(link);
-    if (uri == null || uri.host.isEmpty) return null;
-    final node = <String, dynamic>{
-      'name': _fragment(uri, '${uri.host}:${uri.port}'),
-      'type': 'trojan',
-      'server': uri.host,
-      'port': uri.hasPort ? uri.port : 443,
-      'password': Uri.decodeComponent(uri.userInfo),
-      'udp': true,
-    };
-    _querySecurity(node, uri);
-    _queryTransport(node, uri);
-    return node;
-  }
-
-  static Map<String, dynamic>? _fromShadowsocks(String link) {
-    final raw = link.substring('ss://'.length);
-    final hash = raw.indexOf('#');
-    final name = hash >= 0
-        ? Uri.decodeComponent(raw.substring(hash + 1))
-        : '';
-    final body = hash >= 0 ? raw.substring(0, hash) : raw;
-    String decoded;
-    if (body.contains('@')) {
-      final at = body.lastIndexOf('@');
-      final user = _decodeText(body.substring(0, at)) ?? body.substring(0, at);
-      decoded = '$user@${body.substring(at + 1)}';
-    } else {
-      final text = _decodeText(body.split('?').first);
-      if (text == null || !text.contains('@')) return null;
-      decoded = text;
-    }
-    final at = decoded.lastIndexOf('@');
-    final user = decoded.substring(0, at);
-    final hostport = decoded.substring(at + 1).split('?').first;
-    final colon = user.indexOf(':');
-    final hostColon = hostport.lastIndexOf(':');
-    if (colon <= 0 || hostColon <= 0) return null;
-    final port = _asInt(hostport.substring(hostColon + 1));
-    if (port == null) return null;
-    final node = <String, dynamic>{
-      'name': name.isEmpty ? hostport : name,
-      'type': 'ss',
-      'server': hostport.substring(0, hostColon),
-      'port': port,
-      'cipher': user.substring(0, colon),
-      'password': user.substring(colon + 1),
-      'udp': true,
-    };
-    // Explicit UoT declaration only; never defaulted.
-    final qAt = decoded.indexOf('?');
-    if (qAt >= 0) {
-      final params = Uri.splitQueryString(decoded.substring(qAt + 1));
-      for (final k in udpAdapterFor('ss')!.declarationKeys) {
-        _copyIf(node, k, params[k]);
-      }
-    }
-    return node;
-  }
-
-  static Map<String, dynamic>? _fromHysteria2(String link) {
-    final uri = _parseUri(link.replaceFirst(RegExp(r'^hy2://', caseSensitive: false), 'hysteria2://'));
-    if (uri == null || uri.host.isEmpty) return null;
-    final node = <String, dynamic>{
-      'name': _fragment(uri, '${uri.host}:${uri.port}'),
-      'type': 'hysteria2',
-      'server': uri.host,
-      'port': uri.hasPort ? uri.port : 443,
-      'password': Uri.decodeComponent(uri.userInfo),
-    };
-    _copyIf(node, 'sni', uri.queryParameters['sni']);
-    if (uri.queryParameters['insecure'] == '1' ||
-        uri.queryParameters['insecure'] == 'true') {
-      node['skip-cert-verify'] = true;
-    }
-    _copyIf(node, 'obfs', uri.queryParameters['obfs']);
-    _copyIf(node, 'obfs-password', uri.queryParameters['obfs-password']);
-    final alpn = uri.queryParameters['alpn'];
-    if (alpn != null && alpn.isNotEmpty) node['alpn'] = alpn.split(',');
-    return node;
-  }
-
-  static Map<String, dynamic>? _fromTuic(String link) {
-    final uri = _parseUri(link);
-    if (uri == null || uri.host.isEmpty) return null;
-    final user = Uri.decodeComponent(uri.userInfo);
-    final split = user.split(':');
-    final node = <String, dynamic>{
-      'name': _fragment(uri, '${uri.host}:${uri.port}'),
-      'type': 'tuic',
-      'server': uri.host,
-      'port': uri.hasPort ? uri.port : 443,
-      'uuid': split.first,
-      'password': split.length > 1 ? split.sublist(1).join(':') : '',
-    };
-    _copyIf(node, 'sni', uri.queryParameters['sni']);
-    _copyIf(
-      node,
-      'congestion-controller',
-      uri.queryParameters['congestion_control'] ??
-          uri.queryParameters['congestion-controller'],
-    );
-    _copyIf(
-      node,
-      'udp-relay-mode',
-      uri.queryParameters['udp_relay_mode'] ??
-          uri.queryParameters['udp-relay-mode'],
-    );
-    final alpn = uri.queryParameters['alpn'];
-    if (alpn != null && alpn.isNotEmpty) node['alpn'] = alpn.split(',');
-    return node;
-  }
-
-  static Map<String, dynamic>? _fromAnyTls(String link) {
-    final uri = _parseUri(link);
-    if (uri == null || uri.host.isEmpty) return null;
-    final node = <String, dynamic>{
-      'name': _fragment(uri, '${uri.host}:${uri.port}'),
-      'type': 'anytls',
-      'server': uri.host,
-      'port': uri.hasPort ? uri.port : 443,
-      'password': Uri.decodeComponent(uri.userInfo),
-    };
-    _querySecurity(node, uri);
-    return node;
-  }
-
-  static void _querySecurity(Map<String, dynamic> node, Uri uri) {
-    final security = (uri.queryParameters['security'] ?? '').toLowerCase();
-    if (security == 'tls' || security == 'reality') node['tls'] = true;
-    _copyIf(node, 'sni', uri.queryParameters['sni']);
-    _copyIf(node, 'client-fingerprint', uri.queryParameters['fp']);
-    if (uri.queryParameters['allowInsecure'] == '1' ||
-        uri.queryParameters['insecure'] == '1') {
-      node['skip-cert-verify'] = true;
-    }
-    final alpn = uri.queryParameters['alpn'];
-    if (alpn != null && alpn.isNotEmpty) node['alpn'] = alpn.split(',');
-    if (security == 'reality') {
-      node['tls'] = true;
-      node['reality-opts'] = {
-        'public-key': uri.queryParameters['pbk'] ?? '',
-        'short-id': uri.queryParameters['sid'] ?? '',
-      };
-    }
-  }
-
-  static void _queryTransport(Map<String, dynamic> node, Uri uri) {
-    final type = (uri.queryParameters['type'] ?? '').toLowerCase();
-    if (type.isEmpty || type == 'tcp') return;
-    node['network'] = type;
-    if (type == 'ws') {
-      final headers = <String, dynamic>{};
-      final host = uri.queryParameters['host'];
-      if (host != null && host.isNotEmpty) headers['Host'] = host;
-      node['ws-opts'] = {
-        'path': uri.queryParameters['path'] ?? '/',
-        'headers': headers,
-      };
-    } else if (type == 'grpc') {
-      node['grpc-opts'] = {
-        'grpc-service-name': uri.queryParameters['serviceName'] ??
-            uri.queryParameters['path'] ??
-            '',
-      };
+    final xhttp =
+        settingsOf('xhttpSettings', 'xhttp_settings') ??
+        settingsOf('splithttpSettings', 'splithttp_settings');
+    if (xhttp != null) {
+      node['network'] = 'xhttp';
+      final opts = <String, dynamic>{};
+      _copyIf(opts, 'path', xhttp['path']);
+      _copyIf(opts, 'host', xhttp['host']);
+      _copyIf(opts, 'mode', xhttp['mode']);
+      if (xhttp['headers'] is Map) opts['headers'] = xhttp['headers'];
+      node['xhttp-opts'] = opts;
     }
   }
 
@@ -674,11 +608,16 @@ class ImportNormalize {
       _writeMap(buf, proxy, 0, dash: true);
     }
     buf.writeln('proxy-groups:');
-    _writeMap(buf, {
-      'name': 'PROXY',
-      'type': 'select',
-      'proxies': [...names, 'DIRECT'],
-    }, 0, dash: true);
+    _writeMap(
+      buf,
+      {
+        'name': 'PROXY',
+        'type': 'select',
+        'proxies': [...names, 'DIRECT'],
+      },
+      0,
+      dash: true,
+    );
     buf.writeln('rules:');
     buf.writeln('  - MATCH,PROXY');
     return buf.toString();
@@ -713,7 +652,12 @@ class ImportNormalize {
           buf.writeln('$prefix$key:');
           for (final item in value) {
             if (item is Map) {
-              _writeMap(buf, item.cast<String, dynamic>(), indent + 1, dash: true);
+              _writeMap(
+                buf,
+                item.cast<String, dynamic>(),
+                indent + 1,
+                dash: true,
+              );
             }
           }
         }
@@ -734,10 +678,7 @@ class ImportNormalize {
     final text = value?.toString() ?? '';
     if (RegExp(r'''[:#{}[\],&*!|>'"%@`]|^\s|\s$|\n''').hasMatch(text) ||
         text.isEmpty ||
-        RegExp(
-          r'^(true|false|null|~)$',
-          caseSensitive: false,
-        ).hasMatch(text) ||
+        RegExp(r'^(true|false|null|~)$', caseSensitive: false).hasMatch(text) ||
         RegExp(r'^-?\d').hasMatch(text)) {
       return '"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
     }
@@ -757,19 +698,6 @@ class ImportNormalize {
     return int.tryParse(value.toString());
   }
 
-  static Uri? _parseUri(String link) {
-    try {
-      return Uri.parse(link);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  static String _fragment(Uri uri, String fallback) {
-    if (uri.fragment.isEmpty) return fallback;
-    return Uri.decodeComponent(uri.fragment);
-  }
-
   static String? _decodeText(String input) {
     final bytes = _decodeTextBytes(input);
     if (bytes == null) return null;
@@ -782,8 +710,7 @@ class ImportNormalize {
 
   static List<int>? _decodeTextBytes(String input) {
     var text = input.trim().replaceAll(RegExp(r'\s'), '');
-    if (text.isEmpty ||
-        !RegExp(r'^[A-Za-z0-9+/_-]+={0,2}$').hasMatch(text)) {
+    if (text.isEmpty || !RegExp(r'^[A-Za-z0-9+/_-]+={0,2}$').hasMatch(text)) {
       return null;
     }
     text = text.replaceAll('-', '+').replaceAll('_', '/');

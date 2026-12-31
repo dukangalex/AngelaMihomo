@@ -436,7 +436,7 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
       ),
     );
     if (res != true || !mounted) return;
-    ref.read(nodesProvider.notifier).remove(node.id);
+    globalState.appController.deleteNode(node.id);
     Navigator.of(context).pop();
   }
 
