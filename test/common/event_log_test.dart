@@ -28,8 +28,9 @@ void main() {
     test('T472: past day archived on rollover, export reads it back',
         () async {
       final log = store();
+      now = DateTime(2026, 11, 15, 23, 30);
       await log.recordAndFlush('service', 'day one event');
-      now = DateTime(2026, 11, 16, 9, 0);
+      now = DateTime(2026, 11, 16, 0, 30);
       await log.recordAndFlush('service', 'day two event');
       final names =
           (await dir.list().toList()).whereType<File>()
@@ -71,31 +72,45 @@ void main() {
       expect(content, contains('setup failed'));
     });
 
-    test('cleanup keeps three days and deletes older day files', () async {
-      for (final day in [15, 14, 13, 12, 11]) {
+    test('cleanup keeps six hours and deletes older day files', () async {
+      // now is 2026-11-15 10:30, so the cutoff is 04:30 today:
+      // earlier day files go entirely, today's expired lines are
+      // pruned in place, the boundary line itself is kept.
+      for (final day in [14, 13, 12, 11]) {
         final file = File(p.join(dir.path, 'event-2026-11-$day.log'));
-        await file.writeAsString('line $day\n');
+        await file.writeAsString('2026-11-${day}T23:00:00 [app] old $day\n');
       }
+      await AppEventLog.dayFile(dir, now).writeAsString(
+        '2026-11-15T04:29:59 [app] expired\n'
+        '2026-11-15T04:30:00 [app] boundary\n'
+        '2026-11-15T10:00:00 [app] fresh\n',
+      );
       await AppEventLog.cleanupExpired(dir, now);
       final remaining =
           (await dir.list().toList()).whereType<File>().map((f) => p.basename(f.path)).toList()
             ..sort();
-      // Cutoff is 2026-11-12 (today minus three days): files strictly
-      // older than the cutoff are deleted. T472: the retained set is
-      // unchanged, but surviving past days are gzip-archived; today
-      // stays plain.
-      expect(remaining, [
-        'event-2026-11-12.log.gz',
-        'event-2026-11-13.log.gz',
-        'event-2026-11-14.log.gz',
-        'event-2026-11-15.log',
-      ]);
+      expect(remaining, ['event-2026-11-15.log']);
+      final content = await AppEventLog.dayFile(dir, now).readAsString();
+      expect(content, isNot(contains('expired')));
+      expect(content, contains('boundary'));
+      expect(content, contains('fresh'));
+    });
+
+    test('export filters expired lines before any cleanup runs', () async {
+      await AppEventLog.dayFile(dir, now).writeAsString(
+        '2026-11-15T03:00:00 [app] too old\n'
+        '2026-11-15T09:00:00 [app] inside window\n',
+      );
+      final all = await store().readAllRetained();
+      expect(all, isNot(contains('too old')));
+      expect(all, contains('inside window'));
     });
 
     test('readAllRetained concatenates retained days oldest first', () async {
       final log = store();
+      now = DateTime(2026, 11, 15, 23, 30);
       await log.recordAndFlush('app', 'app started, version 1.19.8');
-      now = DateTime(2026, 11, 16, 9, 0);
+      now = DateTime(2026, 11, 16, 0, 30);
       await log.recordAndFlush(
         'profile-switch',
         'switch to profile p2 failed (full rebuild): boom',

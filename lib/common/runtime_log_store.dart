@@ -28,11 +28,11 @@ import 'path.dart';
 /// lost. Entries reach this store only after [Log.core]/[Log.app]
 /// have redacted them, so unredacted content never reaches disk.
 ///
-/// Retention mirrors [AppEventLog]: a rolling three days, cleaned up
-/// opportunistically on write. A per-day size cap (32 MiB by default)
+/// Retention mirrors [AppEventLog]: a rolling six hours
+/// ([logRetention]), pruned opportunistically on write and
+/// filtered on every read. A per-day size cap (8 MiB by default)
 /// keeps a debug-level log flood from filling the disk; hitting it
-/// stops appending for the rest of the day and leaves one event in
-/// the [AppEventLog] saying so.
+/// ring-trims the oldest lines so the newest always lands.
 class RuntimeLogStore {
   RuntimeLogStore({
     Future<Directory> Function()? directoryProvider,
@@ -60,7 +60,7 @@ class RuntimeLogStore {
   final AppEventLog _eventLog;
   final int _maxDailyBytes;
   final Lock _lock = Lock();
-  String? _lastCleanupDay;
+  DateTime? _lastCleanup;
 
   /// Cached size accounting for the current day file. Recalibrated
   /// from disk on the first batch of a day (the file may already
@@ -118,10 +118,8 @@ class RuntimeLogStore {
     if (parts.length < 5) return null;
     final time = DateTime.tryParse(parts[0]);
     if (time == null) return null;
-    final level =
-        LogLevel.values.asNameMap()[parts[1]] ?? LogLevel.error;
-    final source =
-        LogSource.values.asNameMap()[parts[2]] ?? LogSource.core;
+    final level = LogLevel.values.asNameMap()[parts[1]] ?? LogLevel.error;
+    final source = LogSource.values.asNameMap()[parts[2]] ?? LogSource.core;
     final module = parts[3].isEmpty ? null : parts[3];
     return Log(
       logLevel: level,
@@ -142,11 +140,22 @@ class RuntimeLogStore {
       final today = AppEventLog.dayStamp(now);
       final dir = await _directoryProvider();
       await dir.create(recursive: true);
-      if (_lastCleanupDay != today) {
-        _lastCleanupDay = today;
+      if (_lastCleanup == null ||
+          now.isBefore(_lastCleanup!) ||
+          DateTime(now.year, now.month, now.day) !=
+              DateTime(
+                _lastCleanup!.year,
+                _lastCleanup!.month,
+                _lastCleanup!.day,
+              ) ||
+          now.difference(_lastCleanup!) >= logCleanupInterval) {
+        _lastCleanup = now;
         await cleanupExpired(dir, now);
+        // Pruning may have shrunk today's file: recalibrate the
+        // size accounting, and lift a cap suspension the prune
+        // made room under.
+        _countedDay = null;
       }
-      if (_truncatedDay == today) return;
       final file = dayFile(dir, now);
       if (_countedDay != today) {
         _countedDay = today;
@@ -156,17 +165,33 @@ class RuntimeLogStore {
         _batchesSinceCalibration = 0;
         _countedBytes = await _fileLength(file);
       }
-      final text = '${logs.map(formatLine).join('\n')}\n';
-      final bytes = utf8.encode(text).length;
+      var lines = logs.map(formatLine).toList();
+      var text = '${lines.join('\n')}\n';
+      var bytes = utf8.encode(text).length;
+      if (bytes > _maxDailyBytes) {
+        // Single oversized batch: keep its newest lines only.
+        while (lines.length > 1 && bytes > _maxDailyBytes) {
+          bytes -= utf8.encode(lines.first).length + 1;
+          lines = lines.sublist(1);
+        }
+        text = '${lines.join('\n')}\n';
+        bytes = utf8.encode(text).length;
+      }
       if (_countedBytes + bytes > _maxDailyBytes) {
-        _truncatedDay = today;
-        _eventLog.record(
-          'log',
-          'runtime log for $today reached the '
-          '${_maxDailyBytes ~/ (1024 * 1024)} MiB daily cap; further '
-          'runtime logs today are kept in memory only',
+        // Ring trim oldest half-room; newest must never be dropped
+        // just because a flood filled the cap earlier.
+        _countedBytes = await trimLogFileToBytes(
+          file,
+          (_maxDailyBytes - bytes).clamp(0, _maxDailyBytes),
         );
-        return;
+        if (_truncatedDay != today) {
+          _truncatedDay = today;
+          _eventLog.record(
+            'log',
+            'runtime log ring-trimmed oldest lines at '
+                '${_maxDailyBytes ~/ (1024 * 1024)} MiB cap',
+          );
+        }
       }
       await file.writeAsString(text, mode: FileMode.append, flush: true);
       _countedBytes += bytes;
@@ -187,17 +212,14 @@ class RuntimeLogStore {
     return _lock.synchronized(() async {
       final dir = await _directoryProvider();
       if (!await dir.exists()) return const [];
-      final now = _clock();
-      final cutoff = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).subtract(const Duration(days: 3));
+      await cleanupExpired(dir, _clock());
+      final cutoff = logRetentionCutoff(_clock());
+      final cutoffDay = DateTime(cutoff.year, cutoff.month, cutoff.day);
       final files = <File>[];
       await for (final entity in dir.list()) {
         if (entity is! File) continue;
         final date = _fileDate(p.basename(entity.path));
-        if (date == null || date.isBefore(cutoff)) continue;
+        if (date == null || date.isBefore(cutoffDay)) continue;
         files.add(entity);
       }
       files.sort((a, b) => b.path.compareTo(a.path));
@@ -213,7 +235,9 @@ class RuntimeLogStore {
         for (var i = lines.length - 1; i >= 0; i--) {
           if (collected.length >= maxLines) break;
           final log = parseLine(lines[i]);
-          if (log != null) collected.add(log);
+          if (log != null && !log.time.isBefore(cutoff)) {
+            collected.add(log);
+          }
         }
       }
       return collected.reversed.toList();
@@ -231,6 +255,8 @@ class RuntimeLogStore {
     return _lock.synchronized(() async {
       final dir = await _directoryProvider();
       if (!await dir.exists()) return '';
+      await cleanupExpired(dir, _clock());
+      final cutoff = logRetentionCutoff(_clock());
       final files = <File>[];
       await for (final entity in dir.list()) {
         if (entity is File &&
@@ -248,7 +274,13 @@ class RuntimeLogStore {
           break;
         }
         try {
-          final text = await readLogFileText(file);
+          // Filter to the six-hour window before the byte
+          // budget, so expired lines never reach an export.
+          final kept = (await readLogFileLines(
+            file,
+          )).where((line) => logLineRetained(line, cutoff)).toList();
+          if (kept.isEmpty) continue;
+          final text = '${kept.join('\n')}\n';
           final bytes = utf8.encode(text).length;
           if (bytes <= remaining) {
             chunks.add(text);
@@ -292,24 +324,31 @@ class RuntimeLogStore {
     });
   }
 
-  /// Deletes runtime day files outside the rolling three-day
-  /// retention window, and gzip-archives the surviving past
-  /// days' files in place (T472 — today's file stays plain,
-  /// it is still being appended to). Same cutoff rule as
-  /// [AppEventLog]; only `runtime-` files are touched.
+  /// Deletes runtime day files fully outside the rolling
+  /// six-hour retention window, prunes expired lines from the
+  /// file the cutoff falls in, and gzip-archives surviving
+  /// past days' files in place (T472 — today's file stays
+  /// plain, it is still being appended to). Same cutoff rule
+  /// as [AppEventLog]; only `runtime-` files are touched.
   static Future<void> cleanupExpired(Directory dir, DateTime now) async {
     final today = DateTime(now.year, now.month, now.day);
-    final cutoff = today.subtract(const Duration(days: 3));
+    final cutoff = logRetentionCutoff(now);
+    final cutoffDay = DateTime(cutoff.year, cutoff.month, cutoff.day);
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final date = _fileDate(p.basename(entity.path));
       if (date == null) continue;
-      if (date.isBefore(cutoff)) {
+      if (date.isBefore(cutoffDay)) {
         try {
           await entity.delete();
         } catch (_) {}
-      } else if (date.isBefore(today) &&
-          !isCompressedLogFile(entity.path)) {
+        continue;
+      }
+      if (date == cutoffDay) {
+        await pruneExpiredLogLines(entity, cutoff);
+        if (!await entity.exists()) continue;
+      }
+      if (date.isBefore(today) && !isCompressedLogFile(entity.path)) {
         await archiveLogFile(entity);
       }
     }

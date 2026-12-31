@@ -4,17 +4,114 @@ import 'dart:io';
 /// T472: shared storage codec for the retained log day files
 /// (RuntimeLogStore + AppEventLog).
 ///
-/// Day files from past days are stored gzip-compressed: the
-/// retention window (today plus the three days before it) and
-/// the per-day caps stay exactly as they were, only the bytes
-/// on disk shrink (the audit's estimate puts the two stores'
-/// combined ceiling at ~160 MiB of plain text, ~47 MiB
-/// compressed). Today's file is always plain — it is the one
-/// being appended to. Readers go through [readLogFileText] /
-/// [readLogFileLines], which decode a `.gz` file
-/// transparently, so the log page and the export paths never
-/// need to know which form a day is stored in.
+/// Day files from past days are stored gzip-compressed: only
+/// the bytes on disk shrink, the retention window and the
+/// per-day caps are unchanged by the storage form. Today's
+/// file is always plain — it is the one being appended to.
+/// Readers go through [readLogFileText] / [readLogFileLines],
+/// which decode a `.gz` file transparently, so the log page
+/// and the export paths never need to know which form a day
+/// is stored in.
 const logGzipSuffix = '.gz';
+
+/// Black-box retention: a rolling six hours (user decision
+/// 2027-01-01, replacing the former three days). Both log
+/// stores share this window; entries older than it are pruned
+/// on write and filtered out on every read/export, so nothing
+/// older than six hours is retained or handed out.
+const logRetention = Duration(hours: 6);
+
+/// How often a store re-runs its expiry cleanup on write.
+/// Frequent enough that expired lines leave the disk soon
+/// after crossing the window, rare enough that pruning a
+/// multi-MiB day file never sits on the append hot path.
+const logCleanupInterval = Duration(minutes: 15);
+
+DateTime logRetentionCutoff(DateTime now) => now.subtract(logRetention);
+
+/// True when [line] carries a parseable leading ISO timestamp
+/// at or after [cutoff]. Both stores lead with the timestamp
+/// (runtime: tab-separated, event: space-separated). A line
+/// whose age cannot be proven is not retained.
+bool logLineRetained(String line, DateTime cutoff) {
+  final split = line.indexOf(RegExp(r'[\t ]'));
+  final stamp = split < 0 ? line : line.substring(0, split);
+  final time = DateTime.tryParse(stamp);
+  if (time == null || time.isBefore(cutoff)) return false;
+  // Clock-skew guard: a far-future stamp would otherwise be
+  // retained forever. Allow small skew only.
+  final latest = cutoff.add(logRetention).add(const Duration(minutes: 5));
+  return !time.isAfter(latest);
+}
+
+/// Atomically replaces [file] with [text], preserving plain/gzip
+/// form: temp file + flush + rename, so a kill mid-rewrite leaves
+/// either the old complete file or the new complete file.
+Future<void> rewriteLogFile(File file, String text) async {
+  final temp = File('${file.path}.tmp');
+  try {
+    if (isCompressedLogFile(file.path)) {
+      await temp.writeAsBytes(gzip.encode(utf8.encode(text)), flush: true);
+    } else {
+      await temp.writeAsString(text, flush: true);
+    }
+    await temp.rename(file.path);
+  } catch (_) {
+    try {
+      await temp.delete();
+    } catch (_) {}
+    rethrow;
+  }
+}
+
+/// Ring-buffer trim: drops oldest lines until [file] fits
+/// [maxBytes], keeping the newest (the run-up to a failure).
+/// Returns the resulting byte length.
+Future<int> trimLogFileToBytes(File file, int maxBytes) async {
+  List<String> lines;
+  try {
+    lines = await readLogFileLines(file);
+  } catch (_) {
+    return 0;
+  }
+  var total = lines.fold<int>(0, (a, l) => a + utf8.encode(l).length + 1);
+  var start = 0;
+  while (start < lines.length && total > maxBytes) {
+    total -= utf8.encode(lines[start]).length + 1;
+    start++;
+  }
+  if (start == 0) return total;
+  final kept = lines.sublist(start);
+  if (kept.isEmpty) {
+    try {
+      await file.delete();
+    } catch (_) {}
+    return 0;
+  }
+  await rewriteLogFile(file, '${kept.join('\n')}\n');
+  return total;
+}
+
+/// Drops expired lines from [file] in place, preserving its
+/// plain/gzip form; deletes the file when nothing survives.
+/// No-op when every line is inside the window.
+Future<void> pruneExpiredLogLines(File file, DateTime cutoff) async {
+  List<String> lines;
+  try {
+    lines = await readLogFileLines(file);
+  } catch (_) {
+    return;
+  }
+  final kept = lines.where((line) => logLineRetained(line, cutoff)).toList();
+  if (kept.length == lines.length) return;
+  try {
+    if (kept.isEmpty) {
+      await file.delete();
+      return;
+    }
+    await rewriteLogFile(file, '${kept.join('\n')}\n');
+  } catch (_) {}
+}
 
 bool isCompressedLogFile(String path) => path.endsWith(logGzipSuffix);
 
