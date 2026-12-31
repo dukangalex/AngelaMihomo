@@ -2448,5 +2448,13 @@
   "appSectionInterface": "رابط کاربری",
   "appSectionStatsUpdate": "آمار و به‌روزرسانی",
   "proxiesSectionHealth": "تست سرعت و سلامت",
-  "proxiesSectionNodeDisplay": "گره‌ها و نمایش"
+  "proxiesSectionNodeDisplay": "گره‌ها و نمایش",
+  "categoryFinance": "مالی",
+  "mediaCustom": "سفارشی",
+  "mediaCustomAdd": "افزودن هدف",
+  "mediaCustomHint": "نشانی یا دامنه را وارد کنید",
+  "mediaCustomName": "نام (اختیاری)",
+  "mediaExitSummary": "خروجی فعلی",
+  "mediaLimited": "محدود",
+  "mediaFailedShort": "ناموفق"
 }

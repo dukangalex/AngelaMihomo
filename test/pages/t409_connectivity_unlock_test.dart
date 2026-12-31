@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// deletion (alibaba never returns); the four Hong Kong /
 /// Taiwan platforms sit behind the moreStreamingPlatforms
 /// switch, exactly like upstream's gate — off means a full
-/// check probes 50 of the 54, on means all 54.
+/// check probes 64 of the 68, on means all 68.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -46,8 +46,8 @@ void main() {
     mediaUnlockState.reset();
   });
 
-  test('catalog: 54 platforms, ChatGPT name, alibaba absent', () {
-    expect(MediaPlatform.values.length, 54);
+  test('catalog: 68 platforms, ChatGPT name, alibaba absent', () {
+    expect(MediaPlatform.values.length, 68);
     expect(MediaPlatform.openai.defaultName, 'ChatGPT');
     expect(
       MediaPlatform.values.map((p) => p.name),
@@ -81,7 +81,7 @@ void main() {
     }
   }
 
-  test('checkAll with the gate off probes 50, results stored', () async {
+  test('checkAll with the gate off probes 64, results stored', () async {
     final probed = <MediaPlatform>{};
     mediaUnlockState.debugProbe = (platform) async {
       probed.add(platform);
@@ -93,10 +93,10 @@ void main() {
       );
     };
     mediaUnlockState.checkAll(force: true);
-    await waitResults(50);
-    expect(probed.length, 50);
+    await waitResults(64);
+    expect(probed.length, 64);
     expect(probed.intersection(moreStreamingPlatforms), isEmpty);
-    expect(mediaUnlockState.state.value.results.length, 50);
+    expect(mediaUnlockState.state.value.results.length, 64);
     expect(
       mediaUnlockState.state.value.results.values.every(
         (r) => r.status == MediaUnlockStatus.unlocked,
@@ -105,7 +105,7 @@ void main() {
     );
   });
 
-  test('checkAll with the gate on probes all 54', () async {
+  test('checkAll with the gate on probes all 68', () async {
     setConfig(moreStreaming: true);
     final probed = <MediaPlatform>{};
     mediaUnlockState.debugProbe = (platform) async {
@@ -118,8 +118,8 @@ void main() {
       );
     };
     mediaUnlockState.checkAll(force: true);
-    await waitResults(54);
-    expect(probed.length, 54);
+    await waitResults(68);
+    expect(probed.length, 68);
     expect(probed.intersection(moreStreamingPlatforms).length, 4);
   });
 

@@ -2448,5 +2448,13 @@
   "appSectionInterface": "인터페이스",
   "appSectionStatsUpdate": "통계 및 업데이트",
   "proxiesSectionHealth": "속도 테스트 및 상태",
-  "proxiesSectionNodeDisplay": "노드 및 표시"
+  "proxiesSectionNodeDisplay": "노드 및 표시",
+  "categoryFinance": "금융",
+  "mediaCustom": "사용자 지정",
+  "mediaCustomAdd": "사용자 지정 목표 추가",
+  "mediaCustomHint": "URL/도메인을 붙여넣어 추가",
+  "mediaCustomName": "이름(선택)",
+  "mediaExitSummary": "현재 출구",
+  "mediaLimited": "제한됨",
+  "mediaFailedShort": "실패"
 }
