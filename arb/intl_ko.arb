@@ -2456,5 +2456,7 @@
   "mediaCustomName": "이름(선택)",
   "mediaExitSummary": "현재 출구",
   "mediaLimited": "제한됨",
-  "mediaFailedShort": "실패"
+  "mediaFailedShort": "실패",
+  "mediaAssignRoute": "경로 지정",
+  "mediaClearRoute": "지정 해제"
 }

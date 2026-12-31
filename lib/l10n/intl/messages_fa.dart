@@ -772,6 +772,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaExitSummary": MessageLookupByLibrary.simpleMessage("خروجی فعلی"),
     "mediaLimited": MessageLookupByLibrary.simpleMessage("محدود"),
     "mediaFailedShort": MessageLookupByLibrary.simpleMessage("ناموفق"),
+    "mediaAssignRoute": MessageLookupByLibrary.simpleMessage("تعیین مسیر"),
+    "mediaClearRoute": MessageLookupByLibrary.simpleMessage("حذف تعیین"),
     "categoryCrypto": MessageLookupByLibrary.simpleMessage("ارز دیجیتال"),
     "categoryDeveloper": MessageLookupByLibrary.simpleMessage("توسعه‌دهندگان"),
     "categoryGaming": MessageLookupByLibrary.simpleMessage("مرکز بازی"),

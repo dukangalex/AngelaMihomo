@@ -684,6 +684,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaExitSummary": MessageLookupByLibrary.simpleMessage("현재 출구"),
     "mediaLimited": MessageLookupByLibrary.simpleMessage("제한됨"),
     "mediaFailedShort": MessageLookupByLibrary.simpleMessage("실패"),
+    "mediaAssignRoute": MessageLookupByLibrary.simpleMessage("경로 지정"),
+    "mediaClearRoute": MessageLookupByLibrary.simpleMessage("지정 해제"),
     "categoryCrypto": MessageLookupByLibrary.simpleMessage("암호화폐"),
     "categoryDeveloper": MessageLookupByLibrary.simpleMessage("개발자"),
     "categoryGaming": MessageLookupByLibrary.simpleMessage("게임 센터"),

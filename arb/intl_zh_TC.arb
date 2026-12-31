@@ -2456,5 +2456,7 @@
   "mediaCustomName": "名稱（可選）",
   "mediaExitSummary": "目前出口",
   "mediaLimited": "受限",
-  "mediaFailedShort": "失敗"
+  "mediaFailedShort": "失敗",
+  "mediaAssignRoute": "指定分流",
+  "mediaClearRoute": "清除指定"
 }

@@ -639,6 +639,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaExitSummary": MessageLookupByLibrary.simpleMessage("目前出口"),
     "mediaLimited": MessageLookupByLibrary.simpleMessage("受限"),
     "mediaFailedShort": MessageLookupByLibrary.simpleMessage("失敗"),
+    "mediaAssignRoute": MessageLookupByLibrary.simpleMessage("指定分流"),
+    "mediaClearRoute": MessageLookupByLibrary.simpleMessage("清除指定"),
     "categoryCrypto": MessageLookupByLibrary.simpleMessage("加密貨幣"),
     "categoryDeveloper": MessageLookupByLibrary.simpleMessage("開發者"),
     "categoryGaming": MessageLookupByLibrary.simpleMessage("遊戲中心"),

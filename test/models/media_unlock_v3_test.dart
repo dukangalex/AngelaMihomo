@@ -28,6 +28,20 @@ void main() {
     expect(MediaPlatform.values.length, lessThanOrEqualTo(72));
   });
 
+  test('every target has a routable domain and rule replaces', () {
+    for (final p in MediaPlatform.values) {
+      expect(p.domain.contains('.'), true, reason: '$p');
+    }
+    expect(MediaPlatform.okx.domain, 'okx.com');
+    final rules = replaceUnlockRule(
+      ['DOMAIN-SUFFIX,okx.com,Old', 'MATCH,DIRECT'],
+      'okx.com',
+      'Crypto',
+    );
+    expect(rules, ['MATCH,DIRECT', 'DOMAIN-SUFFIX,okx.com,Crypto']);
+    expect(replaceUnlockRule(rules, 'okx.com', null), ['MATCH,DIRECT']);
+  });
+
   test('custom target normalize and round-trip', () {
     final t = CustomUnlockTarget.tryParse(' My Site ', 'example.com/path');
     expect(t, isNotNull);

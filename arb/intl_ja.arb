@@ -2456,5 +2456,7 @@
   "mediaCustomName": "名前（任意）",
   "mediaExitSummary": "現在の出口",
   "mediaLimited": "制限あり",
-  "mediaFailedShort": "失敗"
+  "mediaFailedShort": "失敗",
+  "mediaAssignRoute": "ルート指定",
+  "mediaClearRoute": "指定を解除"
 }

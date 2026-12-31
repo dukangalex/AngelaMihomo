@@ -9315,6 +9315,16 @@ class AppLocalizations {
     return Intl.message('Failed', name: 'mediaFailedShort', desc: '', args: []);
   }
 
+
+  String get mediaAssignRoute {
+    return Intl.message('Assign route', name: 'mediaAssignRoute', desc: '', args: []);
+  }
+
+
+  String get mediaClearRoute {
+    return Intl.message('Clear assignment', name: 'mediaClearRoute', desc: '', args: []);
+  }
+
   String get categoryCrypto {
     return Intl.message('Crypto', name: 'categoryCrypto', desc: '', args: []);
   }

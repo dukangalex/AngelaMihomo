@@ -810,6 +810,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaExitSummary": MessageLookupByLibrary.simpleMessage("Текущий выход"),
     "mediaLimited": MessageLookupByLibrary.simpleMessage("Ограничено"),
     "mediaFailedShort": MessageLookupByLibrary.simpleMessage("Ошибка"),
+    "mediaAssignRoute": MessageLookupByLibrary.simpleMessage("Назначить маршрут"),
+    "mediaClearRoute": MessageLookupByLibrary.simpleMessage("Сбросить"),
     "categoryCrypto": MessageLookupByLibrary.simpleMessage("Криптовалюта"),
     "categoryDeveloper": MessageLookupByLibrary.simpleMessage(
       "Для разработчиков",

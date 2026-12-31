@@ -2456,5 +2456,7 @@
   "mediaCustomName": "Name (optional)",
   "mediaExitSummary": "Current exit",
   "mediaLimited": "Limited",
-  "mediaFailedShort": "Failed"
+  "mediaFailedShort": "Failed",
+  "mediaAssignRoute": "Assign route",
+  "mediaClearRoute": "Clear assignment"
 }

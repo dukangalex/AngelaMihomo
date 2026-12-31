@@ -769,6 +769,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaExitSummary": MessageLookupByLibrary.simpleMessage("Current exit"),
     "mediaLimited": MessageLookupByLibrary.simpleMessage("Limited"),
     "mediaFailedShort": MessageLookupByLibrary.simpleMessage("Failed"),
+    "mediaAssignRoute": MessageLookupByLibrary.simpleMessage("Assign route"),
+    "mediaClearRoute": MessageLookupByLibrary.simpleMessage("Clear assignment"),
     "categoryCrypto": MessageLookupByLibrary.simpleMessage("Crypto"),
     "categoryDeveloper": MessageLookupByLibrary.simpleMessage("Developer"),
     "categoryGaming": MessageLookupByLibrary.simpleMessage("Gaming Center"),

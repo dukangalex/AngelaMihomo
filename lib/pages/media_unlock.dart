@@ -10,6 +10,7 @@
 // manual runs.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:angelamihomo/clash/clash.dart';
@@ -53,6 +54,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
   void initState() {
     super.initState();
     _loadCustom();
+    _loadAssignments();
   }
 
   Future<void> _loadCustom() async {
@@ -82,6 +84,101 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
       _customTesting.remove(t.url);
       _customResults[t.url] = (status: r.status, latency: r.latency);
     });
+  }
+
+  Map<String, String> _assignments = {};
+
+  String? _assignedFor(String domain) => _assignments[domain];
+
+  Future<void> _loadAssignments() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('mediaUnlockAssignments');
+    if (raw == null || !mounted) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        setState(
+          () => _assignments = {
+            for (final e in decoded.entries) '${e.key}': '${e.value}',
+          },
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Pin any target (built-in or custom, no exceptions) to
+  /// a user-chosen group/exit: writes a DOMAIN-SUFFIX
+  /// override rule into the current profile so real traffic
+  /// and the probe both follow the choice. Clearing removes
+  /// the rule. Default stays the subscription/managed route.
+  Future<void> _assignRoute(String domain, String label) async {
+    final groups = ref.read(currentGroupsStateProvider).value;
+    if (groups.isEmpty) return;
+    final current = _assignedFor(domain);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                '$label · ${appLocalizations.mediaAssignRoute}'
+                '${current != null ? ' → $current' : ''}',
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.alt_route_rounded),
+              title: Text(appLocalizations.mediaAssignRoute),
+              onTap: () => Navigator.pop(ctx, '__pick__'),
+            ),
+            if (current != null)
+              ListTile(
+                leading: const Icon(Icons.clear_rounded),
+                title: Text(appLocalizations.mediaClearRoute),
+                onTap: () => Navigator.pop(ctx, '__clear__'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    String? group;
+    if (choice == '__pick__') {
+      group = await showOutboundPicker(selected: current ?? '', groups: groups);
+      if (group == null || group.isEmpty || !mounted) return;
+    }
+    final profile = ref.read(currentProfileProvider);
+    if (profile != null) {
+      final existing = [
+        for (final r in profile.overrideData.rule.addedRules) r.value,
+      ];
+      final next = replaceUnlockRule(existing, domain, group);
+      ref
+          .read(profilesProvider.notifier)
+          .updateProfile(
+            profile.id,
+            (state) => state.copyWith(
+              overrideData: state.overrideData.copyWith(
+                enable: true,
+                rule: state.overrideData.rule.copyWith(
+                  addedRules: [for (final v in next) Rule.value(v)],
+                ),
+              ),
+            ),
+          );
+      globalState.appController.setupClashConfigDebounce();
+    }
+    setState(() {
+      _assignments = {..._assignments};
+      if (group == null) {
+        _assignments.remove(domain);
+      } else {
+        _assignments[domain] = group;
+      }
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('mediaUnlockAssignments', jsonEncode(_assignments));
   }
 
   void _addCustomDialog() {
@@ -745,6 +842,31 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   ),
                 ),
               ),
+            if (_assignedFor(platform.domain) != null)
+              Text(
+                '→ ${_assignedFor(platform.domain)}',
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: context.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            SizedBox(
+              width: 32,
+              height: 32,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                tooltip: appLocalizations.mediaAssignRoute,
+                onPressed: () =>
+                    _assignRoute(platform.domain, platform.defaultName),
+                icon: Icon(
+                  Icons.alt_route_rounded,
+                  size: 17,
+                  color: _assignedFor(platform.domain) != null
+                      ? context.colorScheme.primary
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
             SizedBox(
               width: 32,
               height: 32,
@@ -1070,6 +1192,19 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                if (_assignedFor(Uri.parse(t.url).host) != null)
+                  Text(
+                    '→ ${_assignedFor(Uri.parse(t.url).host)}',
+                    style: TextStyle(
+                      color: context.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                IconButton(
+                  tooltip: appLocalizations.mediaAssignRoute,
+                  onPressed: () => _assignRoute(Uri.parse(t.url).host, t.name),
+                  icon: const Icon(Icons.alt_route_rounded, size: 17),
+                ),
                 IconButton(
                   onPressed: testing ? null : () => _checkCustom(t),
                   icon: const Icon(Icons.refresh_rounded, size: 18),

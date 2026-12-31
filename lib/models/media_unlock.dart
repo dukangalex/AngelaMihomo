@@ -349,6 +349,81 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.revolut => 'Revolut.svg',
   };
 
+  /// Main domain for per-target routing assignment: the
+  /// user can pin any target to any group/exit and the
+  /// DOMAIN-SUFFIX override rule makes real traffic (and
+  /// the probe) follow that choice.
+  String get domain => switch (this) {
+    MediaPlatform.openai => 'chatgpt.com',
+    MediaPlatform.claude => 'claude.ai',
+    MediaPlatform.gemini => 'gemini.google.com',
+    MediaPlatform.grok => 'grok.com',
+    MediaPlatform.openrouter => 'openrouter.ai',
+    MediaPlatform.opencode => 'opencode.ai',
+    MediaPlatform.suno => 'suno.com',
+    MediaPlatform.cloudflare => 'cloudflare.com',
+    MediaPlatform.perplexity => 'perplexity.ai',
+    MediaPlatform.copilot => 'copilot.microsoft.com',
+    MediaPlatform.netflix => 'netflix.com',
+    MediaPlatform.disney => 'disneyplus.com',
+    MediaPlatform.youtube => 'youtube.com',
+    MediaPlatform.youtubemusic => 'music.youtube.com',
+    MediaPlatform.spotify => 'spotify.com',
+    MediaPlatform.tiktok => 'tiktok.com',
+    MediaPlatform.iqiyi => 'iqiyi.com',
+    MediaPlatform.crunchyroll => 'crunchyroll.com',
+    MediaPlatform.missav => 'missav.ws',
+    MediaPlatform.ehentai => 'e-hentai.org',
+    MediaPlatform.mytvsuper => 'mytvsuper.com',
+    MediaPlatform.viutv => 'viu.tv',
+    MediaPlatform.hoytv => 'hoy.tv',
+    MediaPlatform.rthk => 'rthk.hk',
+    MediaPlatform.primeVideo => 'primevideo.com',
+    MediaPlatform.max => 'max.com',
+    MediaPlatform.tencent => 'qq.com',
+    MediaPlatform.netease => '163.com',
+    MediaPlatform.douyin => 'douyin.com',
+    MediaPlatform.bilibili => 'bilibili.com',
+    MediaPlatform.reddit => 'reddit.com',
+    MediaPlatform.x => 'x.com',
+    MediaPlatform.discord => 'discord.com',
+    MediaPlatform.v2ex => 'v2ex.com',
+    MediaPlatform.medium => 'medium.com',
+    MediaPlatform.stackoverflow => 'stackoverflow.com',
+    MediaPlatform.quora => 'quora.com',
+    MediaPlatform.telegram => 'telegram.org',
+    MediaPlatform.whatsapp => 'whatsapp.com',
+    MediaPlatform.github => 'github.com',
+    MediaPlatform.wikipedia => 'wikipedia.org',
+    MediaPlatform.apple => 'apple.com',
+    MediaPlatform.onetrust => 'onetrust.com',
+    MediaPlatform.gitlab => 'gitlab.com',
+    MediaPlatform.npm => 'npmjs.org',
+    MediaPlatform.cdnjs => 'cdnjs.cloudflare.com',
+    MediaPlatform.unpkg => 'unpkg.com',
+    MediaPlatform.nodejs => 'nodejs.org',
+    MediaPlatform.dockerHub => 'docker.com',
+    MediaPlatform.pypi => 'pypi.org',
+    MediaPlatform.huggingFace => 'huggingface.co',
+    MediaPlatform.steam => 'steampowered.com',
+    MediaPlatform.epic => 'epicgames.com',
+    MediaPlatform.ubisoft => 'ubisoft.com',
+    MediaPlatform.humblebundle => 'humblebundle.com',
+    MediaPlatform.xbox => 'xbox.com',
+    MediaPlatform.playstation => 'playstation.com',
+    MediaPlatform.coinbase => 'coinbase.com',
+    MediaPlatform.okx => 'okx.com',
+    MediaPlatform.kraken => 'kraken.com',
+    MediaPlatform.cryptocom => 'crypto.com',
+    MediaPlatform.phantom => 'phantom.com',
+    MediaPlatform.binance => 'binance.com',
+    MediaPlatform.bybit => 'bybit.com',
+    MediaPlatform.paypal => 'paypal.com',
+    MediaPlatform.wise => 'wise.com',
+    MediaPlatform.stripe => 'stripe.com',
+    MediaPlatform.revolut => 'revolut.com',
+  };
+
   bool get isMonochrome => switch (this) {
     MediaPlatform.opencode ||
     MediaPlatform.github ||
@@ -520,4 +595,22 @@ class CustomUnlockTarget {
       return const [];
     }
   }
+}
+
+String unlockRuleText(String domain, String group) =>
+    'DOMAIN-SUFFIX,$domain,$group';
+
+/// Replace (or clear, when [group] is null) the routing
+/// assignment rule for [domain] in an override rule list.
+List<String> replaceUnlockRule(
+  List<String> existing,
+  String domain,
+  String? group,
+) {
+  final prefix = 'DOMAIN-SUFFIX,$domain,';
+  return [
+    for (final r in existing)
+      if (!r.startsWith(prefix)) r,
+    if (group != null && group.isNotEmpty) unlockRuleText(domain, group),
+  ];
 }

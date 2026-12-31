@@ -2456,5 +2456,7 @@
   "mediaCustomName": "نام (اختیاری)",
   "mediaExitSummary": "خروجی فعلی",
   "mediaLimited": "محدود",
-  "mediaFailedShort": "ناموفق"
+  "mediaFailedShort": "ناموفق",
+  "mediaAssignRoute": "تعیین مسیر",
+  "mediaClearRoute": "حذف تعیین"
 }

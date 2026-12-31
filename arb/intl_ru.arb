@@ -2456,5 +2456,7 @@
   "mediaCustomName": "Название (необязательно)",
   "mediaExitSummary": "Текущий выход",
   "mediaLimited": "Ограничено",
-  "mediaFailedShort": "Ошибка"
+  "mediaFailedShort": "Ошибка",
+  "mediaAssignRoute": "Назначить маршрут",
+  "mediaClearRoute": "Сбросить"
 }
