@@ -23,6 +23,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'speed_test.dart';
 
@@ -41,6 +43,109 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
   List<MediaCategory?> _categories = const [];
   int _tabIndex = 0;
   bool _isStart = false;
+  MediaUnlockStatus? _statusFilter;
+  List<CustomUnlockTarget> _custom = const [];
+  final Map<String, ({MediaUnlockStatus status, int latency})> _customResults =
+      {};
+  final Set<String> _customTesting = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCustom();
+  }
+
+  Future<void> _loadCustom() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(
+      () => _custom = CustomUnlockTarget.decodeList(
+        prefs.getString('mediaUnlockCustomTargets'),
+      ),
+    );
+  }
+
+  Future<void> _saveCustom() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'mediaUnlockCustomTargets',
+      CustomUnlockTarget.encodeList(_custom),
+    );
+  }
+
+  Future<void> _checkCustom(CustomUnlockTarget t) async {
+    if (_customTesting.contains(t.url)) return;
+    setState(() => _customTesting.add(t.url));
+    final r = await MediaUnlockChecker().probeUrl(t.url);
+    if (!mounted) return;
+    setState(() {
+      _customTesting.remove(t.url);
+      _customResults[t.url] = (status: r.status, latency: r.latency);
+    });
+  }
+
+  void _addCustomDialog() {
+    final nameCtl = TextEditingController();
+    final urlCtl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(appLocalizations.mediaCustomAdd),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(appLocalizations.mediaCustomHint),
+            TextField(
+              controller: nameCtl,
+              decoration: InputDecoration(
+                labelText: appLocalizations.mediaCustomName,
+              ),
+            ),
+            TextField(
+              controller: urlCtl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(labelText: 'URL'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              final data = await Clipboard.getData('text/plain');
+              final list = CustomUnlockTarget.decodeList(data?.text);
+              if (list.isNotEmpty && mounted) {
+                setState(() => _custom = [..._custom, ...list]);
+                _saveCustom();
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Import'),
+          ),
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(
+                ClipboardData(text: CustomUnlockTarget.encodeList(_custom)),
+              );
+              Navigator.pop(ctx);
+            },
+            child: const Text('Export'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final t = CustomUnlockTarget.tryParse(nameCtl.text, urlCtl.text);
+              if (t != null) {
+                setState(() => _custom = [..._custom, t]);
+                _saveCustom();
+                _checkCustom(t);
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -116,6 +221,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
       MediaCategory.developer => appLocalizations.categoryDeveloper,
       MediaCategory.gaming => appLocalizations.categoryGaming,
       MediaCategory.crypto => appLocalizations.categoryCrypto,
+      MediaCategory.finance => appLocalizations.categoryFinance,
     };
   }
 
@@ -292,8 +398,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
 
   Widget _buildSummaryCard(
     int unlocked,
+    int limited,
     int blocked,
-    int other, {
+    int failed, {
     bool isStreaming = false,
   }) {
     final isLight = context.colorScheme.brightness == Brightness.light;
@@ -320,6 +427,20 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                 : appLocalizations.unlocked,
             '$unlocked',
             mediaUnlockGreen,
+            filter: MediaUnlockStatus.unlocked,
+          ),
+          Container(
+            height: 24,
+            width: 1,
+            color: context.colorScheme.outlineVariant.withValues(
+              alpha: isLight ? 0.45 : 0.25,
+            ),
+          ),
+          _buildSummaryItem(
+            appLocalizations.mediaLimited,
+            '$limited',
+            mediaUnlockOrange,
+            filter: MediaUnlockStatus.limited,
           ),
           Container(
             height: 24,
@@ -332,6 +453,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
             appLocalizations.notUnlocked,
             '$blocked',
             context.colorScheme.error,
+            filter: MediaUnlockStatus.blocked,
           ),
           Container(
             height: 24,
@@ -341,35 +463,57 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
             ),
           ),
           _buildSummaryItem(
-            appLocalizations.other,
-            '$other',
-            mediaUnlockOrange,
+            appLocalizations.mediaFailedShort,
+            '$failed',
+            context.colorScheme.error,
+            filter: MediaUnlockStatus.failed,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryItem(String label, String value, Color color) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: context.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: color,
-          ),
+  Widget _buildSummaryItem(
+    String label,
+    String value,
+    Color color, {
+    MediaUnlockStatus? filter,
+  }) {
+    final selected = filter != null && _statusFilter == filter;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: filter == null
+          ? null
+          : () => setState(() => _statusFilter = selected ? null : filter),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: selected
+            ? BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(8),
+              )
+            : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: color,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: context.textTheme.labelSmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -706,10 +850,8 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
         final isCategoryLoading = refreshByCategory
             ? mediaUnlockState.isBatchChecking(displayedPlatforms)
             : mediaUnlockState.isBatchChecking();
-        final (unlockedList, blockedList, otherList) = _splitByStatus(
-          displayedPlatforms,
-          state,
-        );
+        final (unlockedList, limitedList, blockedList, failedList) =
+            _splitByStatus(displayedPlatforms, state);
 
         return AdaptiveSheetScaffold(
           type: widget.type,
@@ -754,10 +896,12 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
             builder: (_, rise) => Column(
               children: [
                 SizedBox(height: rise),
+                _buildExitCard(state),
                 _buildSummaryCard(
                   unlockedList.length,
+                  limitedList.length,
                   blockedList.length,
-                  otherList.length,
+                  failedList.length,
                   isStreaming: selectedCategory == MediaCategory.streaming,
                 ),
                 _buildCategoryTabs(),
@@ -783,23 +927,166 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
     );
   }
 
-  (List<MediaPlatform>, List<MediaPlatform>, List<MediaPlatform>)
+  (
+    List<MediaPlatform>,
+    List<MediaPlatform>,
+    List<MediaPlatform>,
+    List<MediaPlatform>,
+  )
   _splitByStatus(List<MediaPlatform> platforms, MediaUnlockState state) {
     final unlocked = <MediaPlatform>[];
+    final limited = <MediaPlatform>[];
     final blocked = <MediaPlatform>[];
-    final other = <MediaPlatform>[];
+    final failed = <MediaPlatform>[];
     for (final p in platforms) {
-      final status = state.results[p]?.status;
-      if (status == MediaUnlockStatus.unlocked) {
-        unlocked.add(p);
-      } else if (status == MediaUnlockStatus.blocked ||
-          status == MediaUnlockStatus.failed) {
-        blocked.add(p);
-      } else {
-        other.add(p);
+      switch (state.results[p]?.status) {
+        case MediaUnlockStatus.unlocked:
+          unlocked.add(p);
+        case MediaUnlockStatus.limited || MediaUnlockStatus.flagged:
+          limited.add(p);
+        case MediaUnlockStatus.blocked:
+          blocked.add(p);
+        case MediaUnlockStatus.failed:
+          failed.add(p);
+        default:
+          // testing/unknown stay visible under limited filter
+          // only when no filter is active (handled by caller
+          // sections); bucket them with limited so counts add up.
+          limited.add(p);
       }
     }
-    return (unlocked, blocked, other);
+    return (unlocked, limited, blocked, failed);
+  }
+
+  Widget _buildExitCard(MediaUnlockState state) {
+    final regions = <String, int>{};
+    for (final r in state.results.values) {
+      final region = r.region?.toUpperCase();
+      if (region != null && region.length == 2) {
+        regions[region] = (regions[region] ?? 0) + 1;
+      }
+    }
+    if (regions.isEmpty) return const SizedBox.shrink();
+    final sorted = regions.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final top = sorted.first;
+    final multi = sorted.length > 1;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: contentFillFor(context),
+        borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            multi ? Icons.alt_route_rounded : Icons.check_circle_rounded,
+            size: 18,
+            color: multi ? mediaUnlockOrange : mediaUnlockGreen,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${appLocalizations.mediaExitSummary} '
+              '${utils.countryCodeToEmoji(top.key)} ${top.key}'
+              '${multi ? ' · ${sorted.map((e) => '${e.key}×${e.value}').join(' ')}' : ' · ✓'}',
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildCustomSlivers() {
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 16, 6),
+          child: Row(
+            children: [
+              const Icon(Icons.add_circle_outline_rounded, size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${appLocalizations.mediaCustom} (${_custom.length})',
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addCustomDialog,
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(appLocalizations.mediaCustomAdd),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SliverList.builder(
+        itemCount: _custom.length,
+        itemBuilder: (context, index) {
+          final t = _custom[index];
+          final r = _customResults[t.url];
+          final testing = _customTesting.contains(t.url);
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: contentFillFor(context),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.language_rounded, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.name,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${Uri.parse(t.url).host}'
+                        '${r != null ? ' · ${r.latency}ms' : ''}',
+                        style: context.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (r != null)
+                  Text(
+                    _getStatusText(r.status),
+                    style: TextStyle(
+                      color: r.status.statusColor(context.colorScheme),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                IconButton(
+                  onPressed: testing ? null : () => _checkCustom(t),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                ),
+                IconButton(
+                  onPressed: () {
+                    setState(() => _custom = [..._custom]..removeAt(index));
+                    _saveCustom();
+                  },
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ];
   }
 
   Widget _buildCategoryPage(
@@ -808,7 +1095,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
     MediaUnlockState state,
     bool showExtraDetails,
   ) {
-    final (unlockedList, blockedList, otherList) = _splitByStatus(
+    final (unlockedList, limitedList, blockedList, failedList) = _splitByStatus(
       platforms,
       state,
     );
@@ -821,26 +1108,47 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
               : appLocalizations.unlocked,
           icon: Icons.check_circle_outline_rounded,
           color: mediaUnlockGreen,
-          platforms: unlockedList,
+          platforms:
+              _statusFilter == null ||
+                  _statusFilter == MediaUnlockStatus.unlocked
+              ? unlockedList
+              : const [],
           state: state,
           showExtraDetails: showExtraDetails,
         ),
+        if (_statusFilter == null || _statusFilter == MediaUnlockStatus.limited)
+          ..._buildStatusSectionSlivers(
+            title: appLocalizations.mediaLimited,
+            icon: Icons.warning_amber_rounded,
+            color: mediaUnlockOrange,
+            platforms: limitedList,
+            state: state,
+            showExtraDetails: showExtraDetails,
+          ),
         ..._buildStatusSectionSlivers(
           title: appLocalizations.notUnlocked,
           icon: Icons.cancel_outlined,
           color: context.colorScheme.error,
-          platforms: blockedList,
+          platforms:
+              _statusFilter == null ||
+                  _statusFilter == MediaUnlockStatus.blocked
+              ? blockedList
+              : const [],
           state: state,
           showExtraDetails: showExtraDetails,
         ),
         ..._buildStatusSectionSlivers(
-          title: appLocalizations.other,
-          icon: Icons.help_outline_rounded,
-          color: mediaUnlockOrange,
-          platforms: otherList,
+          title: appLocalizations.mediaFailedShort,
+          icon: Icons.error_outline_rounded,
+          color: context.colorScheme.error,
+          platforms:
+              _statusFilter == null || _statusFilter == MediaUnlockStatus.failed
+              ? failedList
+              : const [],
           state: state,
           showExtraDetails: showExtraDetails,
         ),
+        if (category == null) ..._buildCustomSlivers(),
         SliverToBoxAdapter(
           child: SizedBox(height: globalState.isAndroidTV ? 48.0 : 24.0),
         ),

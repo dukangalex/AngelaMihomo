@@ -12,6 +12,8 @@
 // details and the app-level preheat triggers. The platform
 // list is compiled in, official endpoints only; results
 // live in memory only.
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 const monochromeColorFilter = ColorFilter.matrix(<double>[
@@ -40,7 +42,16 @@ const monochromeColorFilter = ColorFilter.matrix(<double>[
 const mediaUnlockGreen = Color(0xFF10B981);
 const mediaUnlockOrange = Color(0xFFF59E0B);
 
-enum MediaCategory { ai, streaming, china, social, developer, gaming, crypto }
+enum MediaCategory {
+  ai,
+  streaming,
+  social,
+  developer,
+  gaming,
+  crypto,
+  finance,
+  china,
+}
 
 enum MediaPlatform {
   openai,
@@ -97,6 +108,20 @@ enum MediaPlatform {
   viutv,
   hoytv,
   rthk,
+  copilot,
+  primeVideo,
+  max,
+  whatsapp,
+  dockerHub,
+  pypi,
+  huggingFace,
+  xbox,
+  playstation,
+  binance,
+  bybit,
+  wise,
+  stripe,
+  revolut,
 }
 
 /// The platforms upstream gates behind the
@@ -120,7 +145,8 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.opencode ||
     MediaPlatform.suno ||
     MediaPlatform.cloudflare ||
-    MediaPlatform.perplexity => MediaCategory.ai,
+    MediaPlatform.perplexity ||
+    MediaPlatform.copilot => MediaCategory.ai,
     MediaPlatform.netflix ||
     MediaPlatform.disney ||
     MediaPlatform.youtube ||
@@ -134,7 +160,9 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.mytvsuper ||
     MediaPlatform.viutv ||
     MediaPlatform.hoytv ||
-    MediaPlatform.rthk => MediaCategory.streaming,
+    MediaPlatform.rthk ||
+    MediaPlatform.primeVideo ||
+    MediaPlatform.max => MediaCategory.streaming,
     MediaPlatform.tencent ||
     MediaPlatform.netease ||
     MediaPlatform.douyin ||
@@ -146,7 +174,8 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.medium ||
     MediaPlatform.stackoverflow ||
     MediaPlatform.quora ||
-    MediaPlatform.telegram => MediaCategory.social,
+    MediaPlatform.telegram ||
+    MediaPlatform.whatsapp => MediaCategory.social,
     MediaPlatform.github ||
     MediaPlatform.wikipedia ||
     MediaPlatform.apple ||
@@ -155,17 +184,27 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.npm ||
     MediaPlatform.cdnjs ||
     MediaPlatform.unpkg ||
-    MediaPlatform.nodejs => MediaCategory.developer,
+    MediaPlatform.nodejs ||
+    MediaPlatform.dockerHub ||
+    MediaPlatform.pypi ||
+    MediaPlatform.huggingFace => MediaCategory.developer,
     MediaPlatform.steam ||
     MediaPlatform.epic ||
     MediaPlatform.ubisoft ||
-    MediaPlatform.humblebundle => MediaCategory.gaming,
+    MediaPlatform.humblebundle ||
+    MediaPlatform.xbox ||
+    MediaPlatform.playstation => MediaCategory.gaming,
     MediaPlatform.coinbase ||
     MediaPlatform.okx ||
     MediaPlatform.kraken ||
     MediaPlatform.cryptocom ||
     MediaPlatform.phantom ||
-    MediaPlatform.paypal => MediaCategory.crypto,
+    MediaPlatform.binance ||
+    MediaPlatform.bybit => MediaCategory.crypto,
+    MediaPlatform.paypal ||
+    MediaPlatform.wise ||
+    MediaPlatform.stripe ||
+    MediaPlatform.revolut => MediaCategory.finance,
   };
 
   String get defaultName => switch (this) {
@@ -223,6 +262,20 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.viutv => 'ViuTV',
     MediaPlatform.hoytv => 'HOY TV',
     MediaPlatform.rthk => 'RTHK',
+    MediaPlatform.copilot => 'Copilot',
+    MediaPlatform.primeVideo => 'Prime Video',
+    MediaPlatform.max => 'Max',
+    MediaPlatform.whatsapp => 'WhatsApp',
+    MediaPlatform.dockerHub => 'Docker Hub',
+    MediaPlatform.pypi => 'PyPI',
+    MediaPlatform.huggingFace => 'Hugging Face',
+    MediaPlatform.xbox => 'Xbox',
+    MediaPlatform.playstation => 'PlayStation',
+    MediaPlatform.binance => 'Binance',
+    MediaPlatform.bybit => 'Bybit',
+    MediaPlatform.wise => 'Wise',
+    MediaPlatform.stripe => 'Stripe',
+    MediaPlatform.revolut => 'Revolut',
   };
 
   String get icon => switch (this) {
@@ -280,6 +333,20 @@ extension MediaPlatformExt on MediaPlatform {
     MediaPlatform.viutv => 'ViuTV.svg',
     MediaPlatform.hoytv => 'HOYTV.svg',
     MediaPlatform.rthk => 'RTHK.svg',
+    MediaPlatform.copilot => 'Copilot.svg',
+    MediaPlatform.primeVideo => 'PrimeVideo.svg',
+    MediaPlatform.max => 'Max.svg',
+    MediaPlatform.whatsapp => 'WhatsApp.svg',
+    MediaPlatform.dockerHub => 'DockerHub.svg',
+    MediaPlatform.pypi => 'PyPI.svg',
+    MediaPlatform.huggingFace => 'HuggingFace.svg',
+    MediaPlatform.xbox => 'Xbox.svg',
+    MediaPlatform.playstation => 'PlayStation.svg',
+    MediaPlatform.binance => 'Binance.svg',
+    MediaPlatform.bybit => 'Bybit.svg',
+    MediaPlatform.wise => 'Wise.svg',
+    MediaPlatform.stripe => 'Stripe.svg',
+    MediaPlatform.revolut => 'Revolut.svg',
   };
 
   bool get isMonochrome => switch (this) {
@@ -409,5 +476,48 @@ class MediaUnlockState {
       testingPlatforms: testingPlatforms ?? this.testingPlatforms,
       lastChecked: lastChecked ?? this.lastChecked,
     );
+  }
+}
+
+/// User-added unlock target (v3): name + https URL, stored
+/// locally only, checked through the app proxy like the
+/// built-in platforms. Import/export is plain JSON text.
+class CustomUnlockTarget {
+  final String name;
+  final String url;
+  const CustomUnlockTarget({required this.name, required this.url});
+
+  static CustomUnlockTarget? tryParse(String name, String rawUrl) {
+    var u = rawUrl.trim();
+    if (u.isEmpty) return null;
+    if (!u.contains('://')) u = 'https://$u';
+    final uri = Uri.tryParse(u);
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty ||
+        !uri.host.contains('.')) {
+      return null;
+    }
+    final n = name.trim().isEmpty ? uri.host : name.trim();
+    return CustomUnlockTarget(name: n, url: uri.toString());
+  }
+
+  Map<String, String> toJson() => {'name': name, 'url': url};
+
+  static String encodeList(List<CustomUnlockTarget> list) =>
+      jsonEncode([for (final t in list) t.toJson()]);
+
+  static List<CustomUnlockTarget> decodeList(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [
+        for (final e in decoded)
+          if (e is Map) ?tryParse('${e['name'] ?? ''}', '${e['url'] ?? ''}'),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 }

@@ -1615,6 +1615,56 @@ class MediaUnlockChecker {
     }
   }
 
+  /// Generic HTTPS reachability probe for mainstream
+  /// platforms without a region endpoint and for custom
+  /// user targets: 2xx/3xx reachable, 403/429 flagged
+  /// (proxy recognised / rate limited), 451 blocked,
+  /// other codes blocked, transport error failed.
+  Future<({MediaUnlockStatus status, int latency, String? colo})> probeUrl(
+    String url,
+  ) async {
+    final sw = Stopwatch()..start();
+    final dio = _createDio(followRedirects: true);
+    try {
+      final res = await dio.get<void>(
+        url,
+        options: Options(responseType: ResponseType.plain),
+      );
+      final code = res.statusCode ?? 0;
+      final status = switch (code) {
+        >= 200 && < 400 => MediaUnlockStatus.unlocked,
+        403 || 429 => MediaUnlockStatus.flagged,
+        _ => MediaUnlockStatus.blocked,
+      };
+      return (
+        status: status,
+        latency: sw.elapsedMilliseconds,
+        colo: _extractColoFromRay(res.headers.value('cf-ray')),
+      );
+    } catch (_) {
+      return (
+        status: MediaUnlockStatus.failed,
+        latency: sw.elapsedMilliseconds,
+        colo: null,
+      );
+    } finally {
+      dio.close(force: true);
+    }
+  }
+
+  Future<MediaUnlockResult> _checkGeneric(
+    MediaPlatform platform,
+    String url,
+  ) async {
+    final r = await probeUrl(url);
+    return MediaUnlockResult(
+      platform: platform,
+      status: r.status,
+      colo: r.colo,
+      latency: r.latency,
+    );
+  }
+
   Future<MediaUnlockResult> checkPlatform(MediaPlatform platform) {
     final cancelToken = CancelToken();
     return runZoned(() {
@@ -1767,6 +1817,62 @@ class MediaUnlockChecker {
         MediaPlatform.viutv => checkViuTv(),
         MediaPlatform.hoytv => checkHoyTv(),
         MediaPlatform.rthk => checkRthk(),
+        MediaPlatform.copilot => _checkCloudflareTrace(
+          MediaPlatform.copilot,
+          'copilot.microsoft.com',
+        ),
+        MediaPlatform.primeVideo => _checkGeneric(
+          MediaPlatform.primeVideo,
+          'https://www.primevideo.com/',
+        ),
+        MediaPlatform.max => _checkGeneric(
+          MediaPlatform.max,
+          'https://www.max.com/',
+        ),
+        MediaPlatform.whatsapp => _checkGeneric(
+          MediaPlatform.whatsapp,
+          'https://www.whatsapp.com/',
+        ),
+        MediaPlatform.dockerHub => _checkGeneric(
+          MediaPlatform.dockerHub,
+          'https://hub.docker.com/',
+        ),
+        MediaPlatform.pypi => _checkGeneric(
+          MediaPlatform.pypi,
+          'https://pypi.org/',
+        ),
+        MediaPlatform.huggingFace => _checkCloudflareTrace(
+          MediaPlatform.huggingFace,
+          'huggingface.co',
+        ),
+        MediaPlatform.xbox => _checkGeneric(
+          MediaPlatform.xbox,
+          'https://www.xbox.com/',
+        ),
+        MediaPlatform.playstation => _checkGeneric(
+          MediaPlatform.playstation,
+          'https://www.playstation.com/',
+        ),
+        MediaPlatform.binance => _checkGeneric(
+          MediaPlatform.binance,
+          'https://www.binance.com/',
+        ),
+        MediaPlatform.bybit => _checkGeneric(
+          MediaPlatform.bybit,
+          'https://www.bybit.com/',
+        ),
+        MediaPlatform.wise => _checkGeneric(
+          MediaPlatform.wise,
+          'https://wise.com/',
+        ),
+        MediaPlatform.stripe => _checkGeneric(
+          MediaPlatform.stripe,
+          'https://stripe.com/',
+        ),
+        MediaPlatform.revolut => _checkGeneric(
+          MediaPlatform.revolut,
+          'https://www.revolut.com/',
+        ),
       };
       return checkFuture.timeout(
         const Duration(seconds: 8),

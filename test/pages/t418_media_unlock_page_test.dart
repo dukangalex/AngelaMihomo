@@ -152,7 +152,7 @@ void main() {
       await pumpApp(
         tester,
         const Scaffold(body: unlock.MediaUnlockPage()),
-        height: 4200,
+        height: 6400,
       );
       await tester.pump();
       expect(tester.takeException(), isNull);
