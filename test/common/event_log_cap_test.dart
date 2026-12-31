@@ -16,7 +16,7 @@ void main() {
       if (await dir.exists()) await dir.delete(recursive: true);
     });
 
-    test('appends stop once the day file reaches the cap', () async {
+    test('cap ring-trims oldest, newest always lands', () async {
       final log = AppEventLog(
         directoryProvider: () async => dir,
         clock: () => now,
@@ -31,11 +31,11 @@ void main() {
       expect(size, lessThanOrEqualTo(200));
       expect(size, greaterThan(0));
       final content = await file.readAsString();
-      expect(content, contains('event number 0'));
-      expect(content, isNot(contains('event number 19')));
+      expect(content, isNot(contains('event number 0\n')));
+      expect(content, contains('event number 19'));
     });
 
-    test('default cap is 8 MiB', () {
+    test('default cap is 4 MiB', () {
       expect(AppEventLog.defaultMaxDailyBytes, 4 * 1024 * 1024);
     });
   });

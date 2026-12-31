@@ -143,8 +143,11 @@ class RuntimeLogStore {
       if (_lastCleanup == null ||
           now.isBefore(_lastCleanup!) ||
           DateTime(now.year, now.month, now.day) !=
-              DateTime(_lastCleanup!.year, _lastCleanup!.month,
-                  _lastCleanup!.day) ||
+              DateTime(
+                _lastCleanup!.year,
+                _lastCleanup!.month,
+                _lastCleanup!.day,
+              ) ||
           now.difference(_lastCleanup!) >= logCleanupInterval) {
         _lastCleanup = now;
         await cleanupExpired(dir, now);
@@ -183,9 +186,11 @@ class RuntimeLogStore {
         );
         if (_truncatedDay != today) {
           _truncatedDay = today;
-          _eventLog.record('log',
-              'runtime log ring-trimmed oldest lines at '
-              '${_maxDailyBytes ~/ (1024 * 1024)} MiB cap');
+          _eventLog.record(
+            'log',
+            'runtime log ring-trimmed oldest lines at '
+                '${_maxDailyBytes ~/ (1024 * 1024)} MiB cap',
+          );
         }
       }
       await file.writeAsString(text, mode: FileMode.append, flush: true);
@@ -271,9 +276,9 @@ class RuntimeLogStore {
         try {
           // Filter to the six-hour window before the byte
           // budget, so expired lines never reach an export.
-          final kept = (await readLogFileLines(file))
-              .where((line) => logLineRetained(line, cutoff))
-              .toList();
+          final kept = (await readLogFileLines(
+            file,
+          )).where((line) => logLineRetained(line, cutoff)).toList();
           if (kept.isEmpty) continue;
           final text = '${kept.join('\n')}\n';
           final bytes = utf8.encode(text).length;

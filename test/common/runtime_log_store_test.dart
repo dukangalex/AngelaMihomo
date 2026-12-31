@@ -87,9 +87,7 @@ void main() {
         // append is flushed to disk.
         final reader = store();
         final back = await reader.readTail();
-        expect(back.map((log) => log.payload), [
-          'last words before the kill',
-        ]);
+        expect(back.map((log) => log.payload), ['last words before the kill']);
       },
     );
 
@@ -120,9 +118,7 @@ void main() {
     test('cleanup keeps six hours and never touches event- files', () async {
       // now is 2026-11-15 10:30, cutoff 04:30 today.
       for (final day in [14, 13, 12]) {
-        await File(
-          p.join(dir.path, 'runtime-2026-11-$day.log'),
-        ).writeAsString(
+        await File(p.join(dir.path, 'runtime-2026-11-$day.log')).writeAsString(
           '${RuntimeLogStore.formatLine(entry('old $day', time: DateTime(2026, 11, day, 23)))}\n',
         );
       }
@@ -140,22 +136,19 @@ void main() {
       await eventFile.writeAsString('event line\n');
       await RuntimeLogStore.cleanupExpired(dir, now);
       final remaining =
-          (await dir.list().toList()).whereType<File>()
+          (await dir.list().toList())
+              .whereType<File>()
               .map((f) => p.basename(f.path))
               .toList()
             ..sort();
-      expect(remaining, [
-        'event-2026-11-11.log',
-        'runtime-2026-11-15.log',
-      ]);
+      expect(remaining, ['event-2026-11-11.log', 'runtime-2026-11-15.log']);
       final content = await RuntimeLogStore.dayFile(dir, now).readAsString();
       expect(content, isNot(contains('expired')));
       expect(content, contains('boundary'));
       expect(content, contains('fresh'));
     });
 
-    test('cleanup prunes a past-day archive straddling the cutoff',
-        () async {
+    test('cleanup prunes a past-day archive straddling the cutoff', () async {
       // now 00:30, cutoff yesterday 18:30: yesterday's .log.gz
       // keeps only its evening lines, still archived.
       now = DateTime(2026, 11, 16, 0, 30);
@@ -174,30 +167,32 @@ void main() {
       expect(back.map((l) => l.payload), ['evening']);
     });
 
-    test('T472: past day archived on rollover, reads stay transparent',
-        () async {
-      final log = store();
-      now = DateTime(2026, 11, 15, 23, 30);
-      await log.appendBatch([entry('day one line')]);
-      now = DateTime(2026, 11, 16, 0, 30);
-      await log.appendBatch([entry('day two line')]);
-      final names =
-          (await dir.list().toList()).whereType<File>()
-              .map((f) => p.basename(f.path))
-              .toList();
-      expect(names, contains('runtime-2026-11-15.log.gz'));
-      expect(names, isNot(contains('runtime-2026-11-15.log')));
-      final gzBytes = await File(
-        p.join(dir.path, 'runtime-2026-11-15.log.gz'),
-      ).readAsBytes();
-      expect(gzBytes[0], 0x1f);
-      expect(gzBytes[1], 0x8b);
-      final back = await log.readTail();
-      expect(back.map((l) => l.payload), ['day one line', 'day two line']);
-      final all = await log.readAllRetained();
-      expect(all, contains('day one line'));
-      expect(all, contains('day two line'));
-    });
+    test(
+      'T472: past day archived on rollover, reads stay transparent',
+      () async {
+        final log = store();
+        now = DateTime(2026, 11, 15, 23, 30);
+        await log.appendBatch([entry('day one line')]);
+        now = DateTime(2026, 11, 16, 0, 30);
+        await log.appendBatch([entry('day two line')]);
+        final names = (await dir.list().toList())
+            .whereType<File>()
+            .map((f) => p.basename(f.path))
+            .toList();
+        expect(names, contains('runtime-2026-11-15.log.gz'));
+        expect(names, isNot(contains('runtime-2026-11-15.log')));
+        final gzBytes = await File(
+          p.join(dir.path, 'runtime-2026-11-15.log.gz'),
+        ).readAsBytes();
+        expect(gzBytes[0], 0x1f);
+        expect(gzBytes[1], 0x8b);
+        final back = await log.readTail();
+        expect(back.map((l) => l.payload), ['day one line', 'day two line']);
+        final all = await log.readAllRetained();
+        expect(all, contains('day one line'));
+        expect(all, contains('day two line'));
+      },
+    );
 
     test('readTail stays inside the six-hour retention window', () async {
       // Same-day line from before the 04:30 cutoff and a
@@ -256,45 +251,42 @@ void main() {
       expect(back[1].payload, 'good');
     });
 
-    test(
-      'daily cap stops appending, records one event, resets next day',
-      () async {
-        final log = store(maxDailyBytes: 400);
-        final file = RuntimeLogStore.dayFile(dir, now);
-        var lastSize = -1;
-        var plateaued = false;
-        for (var i = 0; i < 20; i++) {
-          await log.appendBatch([
-            entry('padding entry number $i with some text', time: now),
-          ]);
-          final size = await file.length();
-          if (size == lastSize) plateaued = true;
-          lastSize = size;
-        }
-        expect(plateaued, isTrue, reason: 'appends must stop at the cap');
-        expect(lastSize, lessThanOrEqualTo(400));
+    test('daily cap ring-trims, records one event, resets next day', () async {
+      final log = store(maxDailyBytes: 400);
+      final file = RuntimeLogStore.dayFile(dir, now);
+      var lastSize = -1;
+      var plateaued = false;
+      for (var i = 0; i < 20; i++) {
+        await log.appendBatch([
+          entry('padding entry number $i with some text', time: now),
+        ]);
+        final size = await file.length();
+        if (size == lastSize) plateaued = true;
+        lastSize = size;
+      }
+      expect(lastSize, greaterThan(0));
+      expect(lastSize, lessThanOrEqualTo(400));
 
-        // The truncation event is recorded fire-and-forget; wait for
-        // it to land, then confirm it stayed exactly one.
-        final eventFile = AppEventLog.dayFile(dir, now);
-        var eventContent = '';
-        for (var i = 0; i < 40; i++) {
-          if (await eventFile.exists()) {
-            eventContent = await eventFile.readAsString();
-            if (eventContent.contains('daily cap')) break;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+      // The truncation event is recorded fire-and-forget; wait for
+      // it to land, then confirm it stayed exactly one.
+      final eventFile = AppEventLog.dayFile(dir, now);
+      var eventContent = '';
+      for (var i = 0; i < 40; i++) {
+        if (await eventFile.exists()) {
+          eventContent = await eventFile.readAsString();
+          if (eventContent.contains('ring-trimmed')) break;
         }
-        expect(eventContent, contains('[log]'));
-        expect('daily cap'.allMatches(eventContent), hasLength(1));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(eventContent, contains('[log]'));
+      expect('ring-trimmed'.allMatches(eventContent), hasLength(1));
 
-        // Next day the store writes again, into the new day file.
-        now = DateTime(2026, 11, 16, 9, 0);
-        await log.appendBatch([entry('next day', time: now)]);
-        final back = await log.readTail();
-        expect(back.last.payload, 'next day');
-      },
-    );
+      // Next day the store writes again, into the new day file.
+      now = DateTime(2026, 11, 16, 9, 0);
+      await log.appendBatch([entry('next day', time: now)]);
+      final back = await log.readTail();
+      expect(back.last.payload, 'next day');
+    });
 
     test('clear deletes every runtime day file', () async {
       final log = store();
@@ -359,10 +351,7 @@ void main() {
           expect(text, contains('failed'));
         }
         // The file on disk itself must not carry the secrets either.
-        final dayText = await RuntimeLogStore.dayFile(
-          dir,
-          now,
-        ).readAsString();
+        final dayText = await RuntimeLogStore.dayFile(dir, now).readAsString();
         expect(dayText, isNot(contains('tok-secret-123')));
         expect(dayText, isNot(contains('b831381d-6324')));
       },
@@ -372,11 +361,16 @@ void main() {
       final log = RuntimeLogStore(
         directoryProvider: () async => dir,
         clock: () => now,
-        eventLog: AppEventLog(directoryProvider: () async => dir, clock: () => now),
+        eventLog: AppEventLog(
+          directoryProvider: () async => dir,
+          clock: () => now,
+        ),
         maxDailyBytes: 600,
       );
       for (var i = 0; i < 30; i++) {
-        await log.appendBatch([entry('flood line $i padding padding', time: now)]);
+        await log.appendBatch([
+          entry('flood line $i padding padding', time: now),
+        ]);
       }
       final back = await log.readTail();
       expect(back.last.payload, contains('flood line 29'));
@@ -390,7 +384,10 @@ void main() {
       await log.appendBatch([entry('old', time: now)]);
       now = now.add(const Duration(hours: 7));
       expect(await log.readTail(), isEmpty);
-      final files = await dir.list().where((e) => e.path.contains('runtime-')).toList();
+      final files = await dir
+          .list()
+          .where((e) => e.path.contains('runtime-'))
+          .toList();
       expect(files, isEmpty);
     });
 

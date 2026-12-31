@@ -81,8 +81,11 @@ class AppEventLog {
       if (_lastCleanup == null ||
           now.isBefore(_lastCleanup!) ||
           DateTime(now.year, now.month, now.day) !=
-              DateTime(_lastCleanup!.year, _lastCleanup!.month,
-                  _lastCleanup!.day) ||
+              DateTime(
+                _lastCleanup!.year,
+                _lastCleanup!.month,
+                _lastCleanup!.day,
+              ) ||
           now.difference(_lastCleanup!) >= logCleanupInterval) {
         _lastCleanup = now;
         await cleanupExpired(dir, now);
@@ -94,11 +97,15 @@ class AppEventLog {
       // cap drops the append (a single oversized line on an empty file
       // still lands, so the cap can never silence the log entirely).
       var currentBytes = 0;
-      try { currentBytes = await file.length(); } catch (_) {}
+      try {
+        currentBytes = await file.length();
+      } catch (_) {}
       final lineBytes = utf8.encode(line).length;
       if (currentBytes + lineBytes > _maxDailyBytes && currentBytes > 0) {
         await trimLogFileToBytes(
-            file, (_maxDailyBytes - lineBytes).clamp(0, _maxDailyBytes));
+          file,
+          (_maxDailyBytes - lineBytes).clamp(0, _maxDailyBytes),
+        );
       }
       await file.writeAsString(line, mode: FileMode.append, flush: true);
     });

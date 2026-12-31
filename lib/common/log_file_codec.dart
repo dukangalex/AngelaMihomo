@@ -57,7 +57,9 @@ Future<void> rewriteLogFile(File file, String text) async {
     }
     await temp.rename(file.path);
   } catch (_) {
-    try { await temp.delete(); } catch (_) {}
+    try {
+      await temp.delete();
+    } catch (_) {}
     rethrow;
   }
 }
@@ -67,7 +69,11 @@ Future<void> rewriteLogFile(File file, String text) async {
 /// Returns the resulting byte length.
 Future<int> trimLogFileToBytes(File file, int maxBytes) async {
   List<String> lines;
-  try { lines = await readLogFileLines(file); } catch (_) { return 0; }
+  try {
+    lines = await readLogFileLines(file);
+  } catch (_) {
+    return 0;
+  }
   var total = lines.fold<int>(0, (a, l) => a + utf8.encode(l).length + 1);
   var start = 0;
   while (start < lines.length && total > maxBytes) {
@@ -77,7 +83,9 @@ Future<int> trimLogFileToBytes(File file, int maxBytes) async {
   if (start == 0) return total;
   final kept = lines.sublist(start);
   if (kept.isEmpty) {
-    try { await file.delete(); } catch (_) {}
+    try {
+      await file.delete();
+    } catch (_) {}
     return 0;
   }
   await rewriteLogFile(file, '${kept.join('\n')}\n');
