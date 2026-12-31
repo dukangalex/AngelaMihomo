@@ -435,7 +435,13 @@ double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
 /// left bleed is the fade — capped at 780 on wide
 /// windows so a desktop does not get a wall-sized wash.
 /// Presence is baked into the asset alpha (1.9x the
-/// delivered art); no opacity or blur rides here.
+/// delivered art); de-fog opacity rides in the figure.
+/// De-fog presence (user feedback 2026-12-31, clear-background
+/// sample): the baked alpha washed the whole backdrop milky.
+/// One uniform opacity keeps every page's sign identity and
+/// seat, but lets the clear dark ground show through.
+const double kWatermarkArtOpacity = 0.38;
+
 double watermarkArtWidth(double screenWidth) =>
     screenWidth * 1.2 > 780 ? 780.0 : screenWidth * 1.2;
 
@@ -510,8 +516,8 @@ double watermarkTopClearanceFor(
 }
 
 /// The watercolor watermark art at its combined46 seat
-/// size (see [watermarkArtWidth]). Alpha presence is
-/// baked into the asset; nothing dims or blurs it here.
+/// size (see [watermarkArtWidth]), dimmed by
+/// [kWatermarkArtOpacity] so the ground stays clear.
 class ZodiacGuardianFigure extends StatelessWidget {
   final String themeId;
 
@@ -522,12 +528,15 @@ class ZodiacGuardianFigure extends StatelessWidget {
     final guardian = zodiacGuardianForTheme(themeId);
     if (guardian == null) return const SizedBox.shrink();
     final screenWidth = MediaQuery.sizeOf(context).width;
-    return Image.asset(
-      guardian.watercolorAssetPath,
-      width: watermarkArtWidth(screenWidth),
-      height: watermarkArtHeight(screenWidth),
-      fit: BoxFit.fill,
-      filterQuality: FilterQuality.medium,
+    return Opacity(
+      opacity: kWatermarkArtOpacity,
+      child: Image.asset(
+        guardian.watercolorAssetPath,
+        width: watermarkArtWidth(screenWidth),
+        height: watermarkArtHeight(screenWidth),
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.medium,
+      ),
     );
   }
 }
