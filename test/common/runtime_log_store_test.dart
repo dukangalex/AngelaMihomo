@@ -255,13 +255,11 @@ void main() {
       final log = store(maxDailyBytes: 400);
       final file = RuntimeLogStore.dayFile(dir, now);
       var lastSize = -1;
-      var plateaued = false;
       for (var i = 0; i < 20; i++) {
         await log.appendBatch([
           entry('padding entry number $i with some text', time: now),
         ]);
         final size = await file.length();
-        if (size == lastSize) plateaued = true;
         lastSize = size;
       }
       expect(lastSize, greaterThan(0));
