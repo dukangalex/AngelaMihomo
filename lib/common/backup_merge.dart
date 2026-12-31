@@ -92,7 +92,13 @@ AutonomousRouting mergeCompatibleAutonomousRouting(
   return local.copyWith(
     mode: localChose ? local.mode : restored.mode,
     baseMode: localChose ? local.baseMode : restored.baseMode,
+    leakReminder: local.leakReminder || restored.leakReminder,
     rules: _unionBy(local.rules, restored.rules, (rule) => rule.id),
+    history: _unionBy(
+      local.history,
+      restored.history,
+      (entry) => '${entry.atMs}:${entry.summary}',
+    ),
     disabledSubscriptionRules: _unionBy(
       local.disabledSubscriptionRules,
       restored.disabledSubscriptionRules,
