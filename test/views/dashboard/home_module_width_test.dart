@@ -181,11 +181,15 @@ void main() {
   // scroll top 16 + capsule reserve 84 = 180 charged
   // against the window height; avail width is the
   // window minus the scroll's side padding.
+  // Sample v2 (2026-12-31): the composite card grew
+  // to launch height, so the taller stack seats by
+  // density step + scale and the module share reads
+  // a step narrower on height-bound phones.
   const phoneCases = <(Size, double)>[
-    (Size(360, 740), 0.897),
-    (Size(390, 844), 0.902),
-    (Size(411, 914), 0.905),
-    (Size(430, 932), 0.907),
+    (Size(360, 740), 0.804),
+    (Size(390, 844), 0.880),
+    (Size(411, 914), 0.893),
+    (Size(430, 932), 0.874),
   ];
   for (final (window, ratio) in phoneCases) {
     test('phone ${window.width}x${window.height} module ratio', () {

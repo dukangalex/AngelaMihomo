@@ -1242,8 +1242,13 @@ _PanelLayout _phoneLayout(
   // redistributes. Shares sum to the whole surplus.
   final extra = extraHeight.clamp(0.0, 240.0);
   if (extra > 0) {
+    // Sample v2 (2026-12-31): the six-cell composite
+    // stands exactly as tall as the launch card, so
+    // the hero share is spent twice (launch +
+    // composite); 0.23*2 + 0.42 + 0.04 + 0.04 + the
+    // two row gaps' 0.04 still sums to the surplus.
     step = (
-      heroH: step.heroH + extra * 0.16,
+      heroH: step.heroH + extra * 0.23,
       subH: step.subH + extra * 0.42,
       groupH: step.groupH + extra * 0.04,
       nodeH: step.nodeH + extra * 0.04,
@@ -1251,7 +1256,6 @@ _PanelLayout _phoneLayout(
       themeH: step.themeH,
     );
   }
-  final tileExtra = extra * 0.30;
   final rowGap = 8 * gapScale + extra * 0.04 / 2;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
@@ -1425,20 +1429,20 @@ _PanelLayout _phoneLayout(
   // two-column band's total height (six-row stack),
   // split six-card row + gap + theme card, so the
   // one-screen fit account is unchanged.
-  const tileGap = 8.0;
-  final rowH = step.tileH - 12; // 48 / 45 / 42
-  final baseBandH = 6 * rowH + 5 * tileGap;
-  // combined52: the merged six-card gives 40 units
-  // of height to the launch card (the Tailscale
-  // row's seat; the status/power type enlarges in
-  // its own seat); the panel total is unchanged,
-  // one screen still. The merged cell stands 131.7
-  // wide, so the horizontal-tile form's width gate
-  // reads 140.
-  final sixH = baseBandH - 8 * gapScale - step.themeH + tileExtra - 40;
+  // Sample v2 (user-approved 2026-12-31): the
+  // six-cell composite card as a whole stands
+  // exactly as tall as the launch card (218 at
+  // density 0, was 150; each cell 75 -> 109), still
+  // one card cut 3 columns x 2 rows by hairlines.
+  // The stack grows by that difference; the fit
+  // solver absorbs it with density steps first and
+  // scale second, and the launch + subscription
+  // cards stay on the first screen. The merged cell
+  // stands 131.7 wide, so the horizontal-tile
+  // form's width gate reads 140.
+  final sixH = hubH;
   // pre2: no theme card under the six cards; the
-  // band is the six-card card alone (its height
-  // already moved into the subscription chain).
+  // band is the six-card card alone.
   final bandH = sixH;
   // combined52 (real-device screenshot): the six
   // tiles merge into ONE card cut by hairlines —
@@ -5406,7 +5410,7 @@ class _PieceContent extends StatelessWidget {
                 ),
               ),
               if (!pair) ...[SizedBox(width: u(8)), _stateWord(data.tunOn, 13)],
-              SizedBox(width: u(pair ? 3 : 7)),
+              SizedBox(width: u(pair ? 4 : 7)),
               toggle,
             ],
           ),
@@ -5484,7 +5488,7 @@ class _PieceContent extends StatelessWidget {
                 SizedBox(width: u(8)),
                 _stateWord(data.sysProxyOn, 13),
               ],
-              SizedBox(width: u(pair ? 3 : 7)),
+              SizedBox(width: u(pair ? 4 : 7)),
               toggle,
             ],
           ),
@@ -5546,10 +5550,18 @@ class _PieceContent extends StatelessWidget {
     // cards share one outer size AND one internal
     // rhythm; the chevron rides the value seat, the
     // footnote seat stays reserved.
-    if (!desktop && size.width < 140 && size.height < 115) {
+    if (!desktop &&
+        size.width < 140 &&
+        (size.height < 115 || kind == HomeLayoutKind.stack)) {
+      // Sample v2: the tool cells take the data
+      // cells' tall geometry on the phone stack.
+      final tall = kind == HomeLayoutKind.stack && size.height >= 100;
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(5)),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(12),
+            vertical: u(tall ? 8 : 5),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -5557,25 +5569,29 @@ class _PieceContent extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: u(26),
-                    height: u(26),
+                    width: u(tall ? 30 : 26),
+                    height: u(tall ? 30 : 26),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: palette.valueColor.withValues(alpha: 0.15),
                     ),
                     child: Center(
-                      child: ink.iconWidget(iconData, 15, palette.accent),
+                      child: ink.iconWidget(
+                        iconData,
+                        tall ? 17 : 15,
+                        palette.accent,
+                      ),
                     ),
                   ),
                   SizedBox(width: u(8)),
                   Expanded(
                     child: SizedBox(
-                      height: u(19.2),
+                      height: u(tall ? 23 : 19.2),
                       child: Align(
                         alignment: Alignment.topLeft,
                         child: _fit(
                           label,
-                          16,
+                          tall ? 17.5 : 16,
                           ink.title,
                           weight: FontWeight.w600,
                         ),
@@ -5584,17 +5600,23 @@ class _PieceContent extends StatelessWidget {
                   ),
                 ],
               ),
-              SizedBox(height: u(4)),
+              SizedBox(
+                height: u(tall ? (size.height - 94).clamp(4.0, 60.0) : 4),
+              ),
               ConstrainedBox(
-                constraints: BoxConstraints(minHeight: u(24)),
+                constraints: BoxConstraints(minHeight: u(tall ? 30 : 24)),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: ink.iconWidget(Icons.chevron_right, 20, ink.off),
+                  child: ink.iconWidget(
+                    Icons.chevron_right,
+                    tall ? 24 : 20,
+                    ink.off,
+                  ),
                 ),
               ),
-              SizedBox(height: u(2)),
+              SizedBox(height: u(tall ? 5 : 2)),
               ConstrainedBox(
-                constraints: BoxConstraints(minHeight: u(14)),
+                constraints: BoxConstraints(minHeight: u(tall ? 16 : 14)),
                 child: const SizedBox.shrink(),
               ),
             ],
@@ -6112,9 +6134,20 @@ class _PieceContent extends StatelessWidget {
     // scale-down no longer shrinks every tile by
     // 0.955 and misaligns its label against the
     // tool tiles beside it.
+    // Sample v2 (2026-12-31): on the phone stack the
+    // cell stands 109 tall (composite = launch
+    // card), so the three layers grow and spread to
+    // fill it — title row at the top, large value
+    // and footnote seated at the foot, the air
+    // between them. Duo/trio cells keep the compact
+    // form untouched.
+    final tall = kind == HomeLayoutKind.stack && size.height >= 100;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(5)),
+        padding: EdgeInsets.symmetric(
+          horizontal: u(12),
+          vertical: u(tall ? 8 : 5),
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -6122,14 +6155,18 @@ class _PieceContent extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: u(26),
-                  height: u(26),
+                  width: u(tall ? 30 : 26),
+                  height: u(tall ? 30 : 26),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: palette.valueColor.withValues(alpha: 0.15),
                   ),
                   child: Center(
-                    child: ink.iconWidget(iconData, 15, palette.accent),
+                    child: ink.iconWidget(
+                      iconData,
+                      tall ? 17 : 15,
+                      palette.accent,
+                    ),
                   ),
                 ),
                 SizedBox(width: u(8)),
@@ -6139,12 +6176,12 @@ class _PieceContent extends StatelessWidget {
                   // its top on the row's line, aligned
                   // with the neighbouring tiles.
                   child: SizedBox(
-                    height: u(19.2),
+                    height: u(tall ? 23 : 19.2),
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: _fit(
                         label,
-                        16,
+                        tall ? 17.5 : 16,
                         ink.title,
                         weight: FontWeight.w600,
                       ),
@@ -6153,7 +6190,7 @@ class _PieceContent extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: u(4)),
+            SizedBox(height: u(tall ? (size.height - 94).clamp(4.0, 60.0) : 4)),
             // Min-height value seat (Combined24 fixed
             // seat, relaxed 2026-12-24): a value that
             // shrink-fits smaller must not pull the
@@ -6163,28 +6200,34 @@ class _PieceContent extends StatelessWidget {
             // seat grows and the _net scales the tile
             // down instead of cropping the reading.
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: u(24)),
+              constraints: BoxConstraints(minHeight: u(tall ? 30 : 24)),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: _fit(
                   value,
-                  20,
+                  tall ? 26 : 20,
                   palette.valueColor,
                   weight: FontWeight.w600,
                   figure: true,
                   sensitive: valueSensitive,
                   maxLines: 2,
-                  minDesign: 10.5,
-                  wrapCapDesign: 15,
+                  minDesign: tall ? 13 : 10.5,
+                  wrapCapDesign: tall ? 19 : 15,
                 ),
               ),
             ),
-            SizedBox(height: u(2)),
+            SizedBox(height: u(tall ? 5 : 2)),
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: u(14)),
+              constraints: BoxConstraints(minHeight: u(tall ? 16 : 14)),
               child: footnote.isEmpty
                   ? const SizedBox.shrink()
-                  : _fit(footnote, 12.5, ink.off, maxLines: 2, minDesign: 9),
+                  : _fit(
+                      footnote,
+                      tall ? 14 : 12.5,
+                      ink.off,
+                      maxLines: 2,
+                      minDesign: 9,
+                    ),
             ),
           ],
         ),
@@ -6419,7 +6462,8 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
-    if (size.width < 140 && size.height < 115) {
+    if (size.width < 140 &&
+        (size.height < 115 || kind == HomeLayoutKind.stack)) {
       return _horizontalTile(
         iconData: Icons.share_outlined,
         label: data.intranetLabel,
@@ -6625,7 +6669,8 @@ class _PieceContent extends StatelessWidget {
       );
     }
     // Phone 3x2 horizontal cards (2026-12-18).
-    if (size.width < 140 && size.height < 115) {
+    if (size.width < 140 &&
+        (size.height < 115 || kind == HomeLayoutKind.stack)) {
       return _horizontalTile(
         iconData: iconData,
         label: label,
@@ -8238,13 +8283,18 @@ extension _PieceContentBlocks on _PieceContent {
       // now that expiry seats in the remaining row and
       // this row is theirs alone; the no-usage enlarged
       // form is unchanged.
+      // Sample v2 (2026-12-31, phone stack only): the
+      // rates grow by the sample's 38 -> 52 ratio —
+      // 24 -> 33 with usage, 28 -> 38 without, arrows
+      // in proportion; long values still shrink-fit
+      // whole, never ellipsised.
       final row = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _fit(
             arrow,
             kind == HomeLayoutKind.stack
-                ? (hasUsage ? 20 : 22)
+                ? (hasUsage ? 27 : 30)
                 : (hasUsage ? 16 : 19),
             ink.aux,
             weight: FontWeight.w600,
@@ -8256,7 +8306,7 @@ extension _PieceContentBlocks on _PieceContent {
                 (live) => isDown ? live.downRate : live.upRate,
                 value,
                 kind == HomeLayoutKind.stack
-                    ? (hasUsage ? 24 : 28)
+                    ? (hasUsage ? 33 : 38)
                     : (hasUsage ? 18 : 24),
                 ink.title,
                 weight: FontWeight.w600,

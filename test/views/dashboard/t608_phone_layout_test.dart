@@ -343,8 +343,10 @@ void main() {
       );
       // The density steps buy the fit back to the
       // 0.92 target on the bench phone model.
-      // 2026-12-12 vertical stack fits at density 0.
-      expect(fit.density, 0);
+      // Sample v2 (2026-12-31): the composite card
+      // grew to launch height, so the bench phone
+      // now seats at density 1 (scale 0.9595).
+      expect(fit.density, 1);
       expect(fit.scale, greaterThanOrEqualTo(0.92));
       // Fullness stretch (2026-12-22): the width-bound
       // stack grows to fill its height budget exactly.
@@ -412,7 +414,7 @@ void main() {
     // the steps buy less: density 2 at 0.900 — and
     // in exchange the stats row never strikes the
     // rates zone (probed below).
-    expect(fit.density, 0);
+    expect(fit.density, 1);
     // Fullness stretch (2026-12-22): the width-bound
     // stack grows to fill its height budget exactly.
     expect(fit.size.height * fit.scale, closeTo(fit.budget, 0.6));

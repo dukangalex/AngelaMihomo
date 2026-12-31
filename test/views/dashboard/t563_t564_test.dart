@@ -225,7 +225,7 @@ class _KindBench {
 // inside the subscription chain card, after the
 // subscription, on every kind.
 const _benches = <_KindBench>[
-  _KindBench(HomeLayoutKind.stack, Size(411, 756), [], 'VPN'),
+  _KindBench(HomeLayoutKind.stack, Size(411, 824), [], 'VPN'),
   _KindBench(
     HomeLayoutKind.duo,
     Size(764, 536),
