@@ -2970,12 +2970,16 @@ class AppController {
     // node switch funnels through here, so the selection tick
     // lives at the funnel, not at each call site.
     AppHaptics.selection();
-    final closeConnections = system.isAndroid
-        ? _ref.read(vpnSettingProvider).quickResponse
-        : _ref.read(appSettingProvider).closeConnections;
-    if (closeConnections) {
-      await clashCore.closeGroupConnections(groupName);
-    }
+    // 2026-12-31 ruling: every group follows its own selection,
+    // chain or not — 默认代理 riding the chain landing must not
+    // decide other groups' exits. An explicit selection change
+    // therefore always closes that group's live connections, so
+    // a browser's keep-alive connection opened through the old
+    // exit (e.g. Crypto via 默认代理/chain landing) cannot keep
+    // presenting the old exit after the user picks Singapore.
+    // quickResponse/closeConnections still govern network-change
+    // handling; they no longer gate an explicit user selection.
+    await clashCore.closeGroupConnections(groupName);
     addCheckIp();
     // T370: every explicit selection change funnels through here (the
     // debounced UI path and the tray alike), so this is the single

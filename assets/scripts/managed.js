@@ -1783,7 +1783,34 @@ const serviceConfigs = [
       },
     },
     icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Bitcoin.svg',
-    rules: ['RULE-SET,cryptocurrency,Crypto'],
+    // Explicit exchange suffixes ahead of the MRS set: the group's
+    // hit must not depend solely on the rule provider having
+    // loaded — an empty/failed cryptocurrency set would drop
+    // okx.com to the tail geolocation-!cn rule and thus to
+    // 默认代理 (the chain landing under a chain), silently
+    // overriding the user's Crypto selection (2026-12-31 ruling:
+    // every group follows its own selection, chain or not).
+    rules: [
+      'DOMAIN-SUFFIX,okx.com,Crypto',
+      'DOMAIN-SUFFIX,okex.com,Crypto',
+      'DOMAIN-SUFFIX,binance.com,Crypto',
+      'DOMAIN-SUFFIX,coinbase.com,Crypto',
+      'DOMAIN-SUFFIX,kraken.com,Crypto',
+      'DOMAIN-SUFFIX,bybit.com,Crypto',
+      'DOMAIN-SUFFIX,bitget.com,Crypto',
+      'DOMAIN-SUFFIX,gate.io,Crypto',
+      'DOMAIN-SUFFIX,kucoin.com,Crypto',
+      'DOMAIN-SUFFIX,huobi.com,Crypto',
+      'DOMAIN-SUFFIX,htx.com,Crypto',
+      'DOMAIN-SUFFIX,mexc.com,Crypto',
+      'DOMAIN-SUFFIX,crypto.com,Crypto',
+      'DOMAIN-SUFFIX,bitfinex.com,Crypto',
+      'DOMAIN-SUFFIX,gemini.com,Crypto',
+      'DOMAIN-SUFFIX,bitstamp.net,Crypto',
+      'DOMAIN-SUFFIX,upbit.com,Crypto',
+      'DOMAIN-SUFFIX,bithumb.com,Crypto',
+      'RULE-SET,cryptocurrency,Crypto',
+    ],
   },
   {
     name: 'EHentai',
