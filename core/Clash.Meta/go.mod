@@ -9,11 +9,11 @@ require (
 	github.com/dlclark/regexp2 v1.12.0
 	github.com/easytier/easytier/easytier-go v0.0.0-20261111015056-2abb1676b475
 	github.com/enfein/mieru/v3 v3.41.0
-	github.com/gobwas/ws v1.6.0
-	github.com/gofrs/uuid/v5 v5.4.0
+	github.com/gobwas/ws v1.6.1
+	github.com/gofrs/uuid/v5 v5.5.1
 	github.com/golang/snappy v1.0.0
 	github.com/insomniacslk/dhcp v0.0.0-20260719225207-c76316d4aa82
-	github.com/klauspost/compress v1.20.2
+	github.com/klauspost/compress v1.21.0
 	github.com/mdlayher/netlink v1.11.2
 	github.com/metacubex/age v0.0.0-20260603010618-28d156b4ea78
 	github.com/metacubex/amneziawg-go v0.0.0-20260908071407-0c1c6f40ecd7
@@ -23,17 +23,17 @@ require (
 	github.com/metacubex/chacha v0.1.5
 	github.com/metacubex/chi v0.1.1
 	github.com/metacubex/connect-ip-go v0.0.0-20260727083417-67ccdb0cf771
-	github.com/metacubex/cpu v0.1.2
+	github.com/metacubex/cpu v0.1.3
 	github.com/metacubex/edwards25519 v1.2.0
 	github.com/metacubex/fswatch v0.1.1
 	github.com/metacubex/gopacket v1.1.20-0.20230608035415-7e2f98a3e759
-	github.com/metacubex/http v0.1.8
+	github.com/metacubex/http v0.2.1
 	github.com/metacubex/jls-quic-go v0.0.0-20260727080412-732f2fc9a34d
 	github.com/metacubex/jls-tls v0.0.0-20260723084315-67adc0e2f796
 	github.com/metacubex/kcp-go v0.0.0-20260105040817-550693377604
 	github.com/metacubex/mhurl v0.1.0
 	github.com/metacubex/mipstack v0.0.0-20261019124225-9a80a07eaeb9
-	github.com/metacubex/mlkem v0.1.0
+	github.com/metacubex/mlkem v0.1.1
 	github.com/metacubex/naiveproxy-go v0.0.0-20261223031852-b6ff08cb6b1f
 	github.com/metacubex/quic-go v0.61.1-0.20260727080200-2548683b76f4
 	github.com/metacubex/randv2 v0.2.0
@@ -50,15 +50,15 @@ require (
 	github.com/metacubex/smux v0.0.0-20260105030934-d0c8756d3141
 	github.com/metacubex/ssh v0.1.1
 	github.com/metacubex/tfo-go v0.0.0-20261223020103-e3b22b78be54
-	github.com/metacubex/tls v0.1.9
+	github.com/metacubex/tls v0.1.10
 	github.com/metacubex/utls v1.9.0-alpha.1
 	github.com/metacubex/wireguard-go v0.0.0-20250820062549-a6cecdd7f57f
 	github.com/metacubex/yq v0.0.0-20261215123954-15828c78238c
 	github.com/metacubex/zerotier-go v0.0.0-20260813124750-13fa6f45da5f
-	github.com/miekg/dns v1.1.73
+	github.com/miekg/dns v1.1.74
 	github.com/mroth/weightedrand/v2 v2.1.0
 	github.com/openacid/low v0.1.21
-	github.com/oschwald/maxminddb-golang v1.12.0
+	github.com/oschwald/maxminddb-golang v1.13.1
 	github.com/rasky/go-lzo v0.0.0-20200203143853-96a758eda86e
 	github.com/samber/lo v1.53.0
 	github.com/sirupsen/logrus v1.10.2
@@ -67,7 +67,7 @@ require (
 	github.com/yosida95/uritemplate/v3 v3.0.2
 	gitlab.com/go-extension/aes-ccm v0.0.0-20230221065045-e58665ef23c7
 	go.uber.org/automaxprocs v1.6.0
-	go.yaml.in/yaml/v3 v3.0.5
+	go.yaml.in/yaml/v3 v3.0.6
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
 	golang.org/x/crypto v0.62.0
 	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba
@@ -122,12 +122,16 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mdlayher/socket v0.7.0 // indirect
 	github.com/metacubex/ascon v0.1.0 // indirect
+	github.com/metacubex/chacha20poly1305 v0.1.0 // indirect
+	github.com/metacubex/cryptobyte v0.1.0 // indirect
 	github.com/metacubex/gvisor v0.0.0-20260922041103-e2cbcd6e7400 // indirect
-	github.com/metacubex/hkdf v0.1.0 // indirect
-	github.com/metacubex/hpke v0.1.0 // indirect
+	github.com/metacubex/hkdf v0.1.1 // indirect
+	github.com/metacubex/hpke v0.1.1 // indirect
 	github.com/metacubex/nftables v0.0.0-20260426003805-208c2c1ba2cb // indirect
 	github.com/metacubex/qpack v0.6.0 // indirect
+	github.com/metacubex/sha3 v0.1.0 // indirect
 	github.com/metacubex/wazero v0.0.0-20261217195645-b15c98c172b5 // indirect
+	github.com/metacubex/x-text v0.1.0 // indirect
 	github.com/metacubex/yamux v0.0.0-20250918083631-dd5f17c0be49 // indirect
 	github.com/mitchellh/go-ps v1.0.0 // indirect
 	github.com/oasisprotocol/deoxysii v0.0.0-20220228165953-2091330c22b7 // indirect
