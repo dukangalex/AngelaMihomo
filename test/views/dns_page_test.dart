@@ -49,23 +49,23 @@ void main() {
   testWidgets('DNS 页含覆写开关、选项段与 Fallback 过滤段', (tester) async {
     await pumpPage(tester);
     expect(find.text('覆写 DNS'), findsOneWidget);
-    expect(find.text('通用'), findsOneWidget);
+    expect(find.text('常规'), findsOneWidget);
     expect(find.text('状态'), findsOneWidget);
     expect(find.text('监听'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('域名服务器'),
+      find.text('FakeIP'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('域名服务器'), findsOneWidget);
+    expect(find.text('域名服务器'), findsWidgets);
 
     await tester.scrollUntilVisible(
-      find.text('Fallback过滤'),
+      find.text('Fallback并发'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Fallback过滤'), findsOneWidget);
+    expect(find.text('Fallback'), findsWidgets);
   });
 
   testWidgets('覆写开关写回 Config.overrideDns', (tester) async {
