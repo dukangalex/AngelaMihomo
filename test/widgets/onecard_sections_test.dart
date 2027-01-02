@@ -1,4 +1,3 @@
-import 'package:angelamihomo/widgets/card.dart';
 import 'package:angelamihomo/widgets/list.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
