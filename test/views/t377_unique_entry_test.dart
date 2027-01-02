@@ -121,7 +121,7 @@ void main() {
     // T389: tapping the card pushes the palace as this page's
     // child — the theme's one entrance in the whole app.
     filterTestFontOverflow(tester);
-    await tester.tap(hubCard);
+    await tester.tap(find.text(appLocalizations.theme).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PalaceView), findsOneWidget);
