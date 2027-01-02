@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/common/picker"
@@ -491,8 +492,59 @@ func waitStagger(ctx context.Context, d time.Duration) bool {
 	}
 }
 
+// Nameserver endpoint cooldown (2027-01-02 device log): one
+// domestic DoH endpoint refused every dial all day while its
+// siblings answered, so every query re-dialed the dead endpoint
+// and logged another DIRECT purpose=dns refused warning (105 in
+// one export). A client that fails with a real transport error
+// (not a sibling-won cancellation) is skipped for a minute when
+// siblings remain; if every client is cooling down the batch
+// still tries them all, and any success clears the mark.
+var dnsClientCooldown = struct {
+	sync.Mutex
+	until map[string]time.Time
+}{until: map[string]time.Time{}}
+
+var dnsCooldownDuration = time.Minute
+
+func dnsMarkClientFailure(c dnsClient, err error) {
+	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return
+	}
+	dnsClientCooldown.Lock()
+	dnsClientCooldown.until[c.Address()] = time.Now().Add(dnsCooldownDuration)
+	dnsClientCooldown.Unlock()
+}
+
+func dnsMarkClientSuccess(c dnsClient) {
+	dnsClientCooldown.Lock()
+	delete(dnsClientCooldown.until, c.Address())
+	dnsClientCooldown.Unlock()
+}
+
+func dnsFilterCoolingClients(clients []dnsClient) []dnsClient {
+	if len(clients) < 2 {
+		return clients
+	}
+	now := time.Now()
+	dnsClientCooldown.Lock()
+	defer dnsClientCooldown.Unlock()
+	kept := make([]dnsClient, 0, len(clients))
+	for _, c := range clients {
+		if until, ok := dnsClientCooldown.until[c.Address()]; ok && now.Before(until) {
+			continue
+		}
+		kept = append(kept, c)
+	}
+	if len(kept) == 0 {
+		return clients
+	}
+	return kept
+}
+
 func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.Msg, cache bool, err error) {
 	cache = true
+	clients = dnsFilterCoolingClients(clients)
 	domain := msgToDomain(m)
 	_, qTypeStr := msgToQtype(m)
 	for _, client := range clients {
@@ -514,10 +566,12 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 				log.Debugln("[DNS] resolve %s %s from %s", domain, qTypeStr, client.Address())
 				m, err := client.ExchangeContext(fctx, m)
 				if err != nil {
+					dnsMarkClientFailure(client, err)
 					return nil, err
 				} else if m.Rcode == D.RcodeServerFailure || m.Rcode == D.RcodeRefused {
 					return nil, errors.New("server failure: " + D.RcodeToString[m.Rcode])
 				}
+				dnsMarkClientSuccess(client)
 				log.Debugln("[DNS] %s --> %s from %s", domain, msgToLogString(m), client.Address())
 				return m, nil
 			})
@@ -538,8 +592,9 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 	rctx, cancel := context.WithTimeout(ctx, resolver.DNSTimeout())
 	defer cancel()
 	type exchangeResult struct {
-		msg *D.Msg
-		err error
+		msg    *D.Msg
+		err    error
+		client dnsClient
 	}
 	results := make(chan exchangeResult, len(clients))
 	for _, client := range clients {
@@ -557,9 +612,15 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 				m = nil
 			}
 			if err == nil {
+				dnsMarkClientSuccess(client)
 				log.Debugln("[DNS] %s --> %s from %s", domain, msgToLogString(m), client.Address())
+			} else {
+				// Mark here, not in the collecting loop: the
+				// loop returns on the first non-empty answer
+				// and may never read this failure.
+				dnsMarkClientFailure(client, err)
 			}
-			results <- exchangeResult{msg: m, err: err}
+			results <- exchangeResult{msg: m, err: err, client: client}
 		}()
 	}
 	var emptyMsg *D.Msg
@@ -576,10 +637,16 @@ func batchExchange(ctx context.Context, clients []dnsClient, m *D.Msg) (msg *D.M
 		case res := <-results:
 			pending--
 			if res.err != nil {
+				if res.client != nil {
+					dnsMarkClientFailure(res.client, res.err)
+				}
 				if firstErr == nil {
 					firstErr = res.err
 				}
 				continue
+			}
+			if res.client != nil {
+				dnsMarkClientSuccess(res.client)
 			}
 			if len(msgToIP(res.msg)) > 0 {
 				return res.msg, true, nil

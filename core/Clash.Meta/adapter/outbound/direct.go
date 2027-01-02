@@ -3,8 +3,11 @@ package outbound
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/netip"
 	"runtime"
+	"strconv"
+	"time"
 
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/loopback"
@@ -29,11 +32,132 @@ func (d *Direct) DialContext(ctx context.Context, metadata *C.Metadata) (C.Conn,
 	}
 	opts := d.DialOptions()
 	opts = append(opts, dialer.WithResolver(resolver.DirectHostResolver))
-	c, err := dialer.DialContext(ctx, "tcp", metadata.RemoteAddress(), opts...)
+	c, err := dialDirectWithFamilyFallback(ctx, metadata, opts)
 	if err != nil {
 		return nil, err
 	}
 	return d.loopBack.NewConn(NewConn(c, d)), nil
+}
+
+// Direct family fallback (2027-01-02 device log): a GeoIP(cn)
+// destination resolved to a single IPv6 literal whose dial timed
+// out (102 such timeouts in a day) waited the full dial timeout
+// before anything else could be tried, even though the same host
+// had a working IPv4 address — rule matching had pinned DstIP, so
+// the dialer never saw the other family. When the host is known,
+// race the pinned literal against the host's other-family
+// addresses, starting the fallback after a short head start (or
+// immediately when the pinned dial fails fast). The pinned
+// address keeps its head start, so a healthy destination is
+// reached exactly as before; only a stalled one falls back in
+// well under the dial timeout.
+var directFallbackHeadStart = 800 * time.Millisecond
+
+func dialDirectWithFamilyFallback(ctx context.Context, metadata *C.Metadata, opts []dialer.Option) (net.Conn, error) {
+	primary := metadata.RemoteAddress()
+	if metadata.Host == "" || !metadata.DstIP.IsValid() {
+		return dialer.DialContext(ctx, "tcp", primary, opts...)
+	}
+	if _, err := netip.ParseAddr(metadata.Host); err == nil {
+		return dialer.DialContext(ctx, "tcp", primary, opts...)
+	}
+
+	type result struct {
+		conn net.Conn
+		err  error
+	}
+	primaryCtx, cancelPrimary := context.WithCancel(ctx)
+	defer cancelPrimary()
+	primaryCh := make(chan result, 1)
+	go func() {
+		conn, err := dialer.DialContext(primaryCtx, "tcp", primary, opts...)
+		primaryCh <- result{conn, err}
+	}()
+
+	fallbackCh := make(chan result, 1)
+	startFallback := func() {
+		go func() {
+			conn, err := dialDirectOtherFamily(ctx, metadata, opts)
+			fallbackCh <- result{conn, err}
+		}()
+	}
+	timer := time.NewTimer(directFallbackHeadStart)
+	defer timer.Stop()
+	fallbackStarted := false
+	var primaryErr, fallbackErr error
+	for {
+		select {
+		case res := <-primaryCh:
+			if res.err == nil {
+				if fallbackStarted {
+					go func() {
+						if fb := <-fallbackCh; fb.conn != nil {
+							_ = fb.conn.Close()
+						}
+					}()
+				}
+				return res.conn, nil
+			}
+			primaryErr = res.err
+			if fallbackErr != nil {
+				return nil, primaryErr
+			}
+			if !fallbackStarted {
+				fallbackStarted = true
+				startFallback()
+			}
+		case <-timer.C:
+			if !fallbackStarted {
+				fallbackStarted = true
+				startFallback()
+			}
+		case res := <-fallbackCh:
+			if res.err == nil {
+				cancelPrimary()
+				go func() {
+					if pr := <-primaryCh; pr.conn != nil {
+						_ = pr.conn.Close()
+					}
+				}()
+				return res.conn, nil
+			}
+			fallbackErr = res.err
+			if primaryErr != nil {
+				return nil, primaryErr
+			}
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+func dialDirectOtherFamily(ctx context.Context, metadata *C.Metadata, opts []dialer.Option) (net.Conn, error) {
+	var ips []netip.Addr
+	var err error
+	if metadata.DstIP.Unmap().Is6() {
+		ips, err = resolver.LookupIPv4WithResolver(ctx, metadata.Host, resolver.DirectHostResolver)
+	} else {
+		ips, err = resolver.LookupIPv6WithResolver(ctx, metadata.Host, resolver.DirectHostResolver)
+	}
+	if err != nil {
+		return nil, err
+	}
+	port := strconv.FormatUint(uint64(metadata.DstPort), 10)
+	var lastErr error
+	for _, ip := range ips {
+		if ip.Unmap() == metadata.DstIP.Unmap() {
+			continue
+		}
+		conn, dialErr := dialer.DialContext(ctx, "tcp", net.JoinHostPort(ip.String(), port), opts...)
+		if dialErr == nil {
+			return conn, nil
+		}
+		lastErr = dialErr
+	}
+	if lastErr == nil {
+		lastErr = fmt.Errorf("no other-family address for direct fallback")
+	}
+	return nil, lastErr
 }
 
 // ListenPacketContext implements C.ProxyAdapter
