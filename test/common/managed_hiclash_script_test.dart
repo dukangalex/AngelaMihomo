@@ -688,9 +688,9 @@ void main() {
         (g as Map)['name'] as String: g,
     };
     for (final region in ['香港', '日本', '美国']) {
-      final auto = groups['$region-自动选择'] as Map?;
+      final auto = groups['$region-自动选择'];
       expect(auto, isNotNull, reason: '$region-自动选择 must exist');
-      expect(auto!['type'], 'url-test');
+      expect(auto?['type'], 'url-test');
       expect((groups[region] as Map)['proxies'], contains('$region-自动选择'));
     }
     expect(groups.containsKey('其他节点'), isFalse);
