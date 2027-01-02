@@ -391,12 +391,19 @@ List<String> managedRegions(
   RouteCatalog catalog,
   List<String>? enabled, [
   List<CustomRegion> customRegions = const [],
-]) => [
-  for (final region in catalog.regions)
-    if (enabled?.contains(region.name) ?? region.preset) region.name,
-  for (final region in customRegions)
-    if (enabled?.contains(region.name) ?? true) region.name,
-];
+]) {
+  // An empty stored list is "not configured", never "no
+  // regions" — it once nuked every region group and dumped
+  // all nodes into 其他节点 (2027-01-02). Fall back to the
+  // preset defaults, same as a null list.
+  final effective = (enabled == null || enabled.isEmpty) ? null : enabled;
+  return [
+    for (final region in catalog.regions)
+      if (effective?.contains(region.name) ?? region.preset) region.name,
+    for (final region in customRegions)
+      if (effective?.contains(region.name) ?? true) region.name,
+  ];
+}
 
 List<String> orderManagedGroups({
   required List<String> presets,
@@ -767,7 +774,9 @@ class ManagedScript {
     final routes = await _routes(props);
     final prelude = [
       if (routes.isNotEmpty) 'const bettboxRoutes = ${jsonEncode(routes)};',
-      if (props.regions case final regions?)
+      // Empty list = not configured: injecting it would filter
+      // out every region group in the script (2027-01-02).
+      if (props.regions case final regions? when regions.isNotEmpty)
         'const bettboxRegions = ${jsonEncode(regions)};',
       if (props.customRegions.isNotEmpty)
         'const bettboxCustomRegions = ${jsonEncode([

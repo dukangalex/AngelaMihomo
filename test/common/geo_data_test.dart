@@ -55,9 +55,7 @@ void main() {
     final keyPair = await algorithm.newKeyPair();
     final publicKey = await keyPair.extractPublicKey();
     manifestPublicKey = publicKey.bytes;
-    final sumsBytes = utf8.encode(
-      '$gzDigest  ${GeoDataService.assetName}\n',
-    );
+    final sumsBytes = utf8.encode('$gzDigest  ${GeoDataService.assetName}\n');
     final signature = await algorithm.sign(sumsBytes, keyPair: keyPair);
     manifestFetcher = (url) async => switch (url) {
       sumsUrl => sumsBytes,
@@ -85,7 +83,7 @@ void main() {
     dio = Dio();
     dio.httpClientAdapter = StubAdapter((options) async {
       final url = options.uri.toString();
-      if (url == 'https://api.github.com/repos/$repo/releases?per_page=20') {
+      if (url == 'https://api.github.com/repos/$repo/releases?per_page=30') {
         return ResponseBody.fromString(
           jsonEncode([
             {
@@ -136,11 +134,14 @@ void main() {
     });
   });
 
+  final logs = <String>[];
   GeoDataService service() => GeoDataService(
     updates: ReleaseUpdates(repository: repo, client: dio),
     installer: UpdateInstaller(dio: dio),
     manifestBytesFetcher: manifestFetcher,
     manifestPublicKeyBytes: manifestPublicKey,
+    now: () => DateTime(2026, 12, 15),
+    logSink: logs.add,
   );
 
   test('updateNow downloads, verifies, unpacks and records meta', () async {
@@ -190,56 +191,53 @@ void main() {
     expect(GeoDataMeta.fromJson({'tag': tag, 'downloadedAt': 'junk'}), isNull);
   });
 
-  test(
-    'resolves through the signed manifest when the API list is empty',
-    () async {
-      final fallbackDio = Dio();
-      var downloads = 0;
-      fallbackDio.httpClientAdapter = StubAdapter((options) async {
-        final url = options.uri.toString();
-        if (url.startsWith('https://api.github.com/')) {
-          return ResponseBody.fromString('rate limited', 403);
-        }
-        if (url == 'https://github.com/$repo/releases/latest') {
-          return ResponseBody.fromString(
-            '',
-            302,
-            headers: {
-              'location': ['https://github.com/$repo/releases/tag/$tag'],
-            },
-          );
-        }
-        if (url ==
-            'https://github.com/$repo/releases/download/$tag/sha256sums.txt') {
-          return ResponseBody.fromString(
-            '$gzDigest  ${GeoDataService.assetName}\n',
-            200,
-          );
-        }
-        if (url ==
-            'https://github.com/$repo/releases/download/$tag/${GeoDataService.assetName}') {
-          downloads++;
-          return ResponseBody.fromBytes(gzBytes, 200);
-        }
-        return ResponseBody.fromString('not found', 404);
-      });
-      final svc = GeoDataService(
-        updates: ReleaseUpdates(repository: repo, client: fallbackDio),
-        installer: UpdateInstaller(dio: fallbackDio),
-        manifestBytesFetcher: manifestFetcher,
-        manifestPublicKeyBytes: manifestPublicKey,
-      );
-      expect(await svc.updateNow(), GeoUpdateOutcome.updated);
-      expect(downloads, 1);
-      expect(
-        await File(
-          '${home.path}/${GeoDataService.dataFileName}',
-        ).readAsBytes(),
-        raw,
-      );
-      expect((await svc.currentMeta())?.tag, tag);
-    },
-  );
+  test('rate-limited API list resolves by direct in-family probe', () async {
+    final fallbackDio = Dio();
+    var downloads = 0;
+    fallbackDio.httpClientAdapter = StubAdapter((options) async {
+      final url = options.uri.toString();
+      if (url.startsWith('https://api.github.com/')) {
+        return ResponseBody.fromString('rate limited', 403);
+      }
+      if (url == 'https://github.com/$repo/releases/latest') {
+        return ResponseBody.fromString(
+          '',
+          302,
+          headers: {
+            'location': ['https://github.com/$repo/releases/tag/$tag'],
+          },
+        );
+      }
+      if (url ==
+          'https://github.com/$repo/releases/download/$tag/sha256sums.txt') {
+        return ResponseBody.fromString(
+          '$gzDigest  ${GeoDataService.assetName}\n',
+          200,
+        );
+      }
+      if (url ==
+          'https://github.com/$repo/releases/download/$tag/${GeoDataService.assetName}') {
+        downloads++;
+        return ResponseBody.fromBytes(gzBytes, 200);
+      }
+      return ResponseBody.fromString('not found', 404);
+    });
+    final svc = GeoDataService(
+      updates: ReleaseUpdates(repository: repo, client: fallbackDio),
+      installer: UpdateInstaller(dio: fallbackDio),
+      manifestBytesFetcher: manifestFetcher,
+      manifestPublicKeyBytes: manifestPublicKey,
+      now: () => DateTime(2026, 12, 15),
+      logSink: logs.add,
+    );
+    expect(await svc.updateNow(), GeoUpdateOutcome.updated);
+    expect(downloads, 1);
+    expect(
+      await File('${home.path}/${GeoDataService.dataFileName}').readAsBytes(),
+      raw,
+    );
+    expect((await svc.currentMeta())?.tag, tag);
+  });
 
   test('ensureData retries within the launch until the pull lands', () async {
     final flakyDio = Dio();
@@ -280,8 +278,13 @@ void main() {
       updates: ReleaseUpdates(repository: repo, client: flakyDio),
       installer: UpdateInstaller(dio: flakyDio),
       retryDelays: const [Duration.zero, Duration.zero],
-      manifestBytesFetcher: manifestFetcher,
+      // Direct probing must not shortcut the retry scenario:
+      // manifests stay unreachable until the API recovers.
+      manifestBytesFetcher: (url) async =>
+          apiHits < 3 ? null : manifestFetcher(url),
       manifestPublicKeyBytes: manifestPublicKey,
+      now: () => DateTime(2026, 12, 15),
+      logSink: logs.add,
     );
     await svc.ensureData();
     expect(apiHits, 3);
@@ -321,9 +324,7 @@ void main() {
       expect(await svc.customSourceUrl(), customUrl);
       expect(await svc.updateNow(), GeoUpdateOutcome.updated);
       expect(
-        await File(
-          '${home.path}/${GeoDataService.dataFileName}',
-        ).readAsBytes(),
+        await File('${home.path}/${GeoDataService.dataFileName}').readAsBytes(),
         raw,
       );
       final meta = await svc.currentMeta();
@@ -376,9 +377,7 @@ void main() {
   });
 
   group('signed manifest (T220)', () {
-    final sumsBytes = utf8.encode(
-      '$gzDigest  ${GeoDataService.assetName}\n',
-    );
+    final sumsBytes = utf8.encode('$gzDigest  ${GeoDataService.assetName}\n');
     const sumsUrl =
         'https://github.com/$repo/releases/download/$tag/sha256sums.txt';
     const sigUrl =
@@ -414,9 +413,7 @@ void main() {
       );
       expect(await svc.updateNow(), GeoUpdateOutcome.updated);
       expect(
-        await File(
-          '${home.path}/${GeoDataService.dataFileName}',
-        ).readAsBytes(),
+        await File('${home.path}/${GeoDataService.dataFileName}').readAsBytes(),
         raw,
       );
       expect((await svc.currentMeta())?.tag, tag);
@@ -457,5 +454,71 @@ void main() {
       expect(downloadCount, 0);
       expect(await svc.currentMeta(), isNull);
     });
+  });
+
+  // 2027-01-02 regression: API rate limit (403 on the release
+  // list) must not fall back to GitHub "latest" (a geo-data
+  // release with no amcity asset); direct in-family probing
+  // resolves v2026.12.1-style tags and the failure path logs
+  // the real reason.
+  test('candidateAmcityTags stays in-family, newest first', () {
+    expect(GeoDataService.candidateAmcityTags(DateTime(2027, 1, 2)), [
+      'v2027.01.2',
+      'v2027.01.1',
+      'v2026.12.2',
+      'v2026.12.1',
+      'v2026.11.1',
+    ]);
+  });
+
+  test('rate-limited list: direct probe installs, never cross-family', () async {
+    logs.clear();
+    final requested = <String>[];
+    dio.httpClientAdapter = StubAdapter((options) async {
+      final url = options.uri.toString();
+      requested.add(url);
+      if (url.contains('api.github.com')) {
+        return ResponseBody.fromString('rate limited', 403);
+      }
+      if (url ==
+          'https://github.com/$repo/releases/download/$tag/${GeoDataService.assetName}') {
+        downloadCount++;
+        return ResponseBody.fromBytes(gzBytes, 200);
+      }
+      return ResponseBody.fromString('not found', 404);
+    });
+    // now=2026-12-15: candidates v2026.12.2/.1 miss in the
+    // manifest fetcher, v2026.11.1 hits.
+    expect(await service().updateNow(), GeoUpdateOutcome.updated);
+    expect((await service().currentMeta())?.tag, tag);
+    expect(requested.any((u) => u.contains('/releases/latest')), isFalse);
+    expect(
+      logs.any((l) => l.contains('http=403') && l.contains('probing')),
+      isTrue,
+      reason: logs.join('\n'),
+    );
+    expect(logs.any((l) => l.contains('direct probe hit $tag')), isTrue);
+  });
+
+  test('discovery failure logs the real reason, not network', () async {
+    logs.clear();
+    dio.httpClientAdapter = StubAdapter(
+      (_) async => ResponseBody.fromString('rate limited', 403),
+    );
+    final svc = GeoDataService(
+      updates: ReleaseUpdates(repository: repo, client: dio),
+      installer: UpdateInstaller(dio: dio),
+      manifestBytesFetcher: (_) async => null,
+      manifestPublicKeyBytes: manifestPublicKey,
+      now: () => DateTime(2027, 1, 2),
+      logSink: logs.add,
+    );
+    expect(await svc.updateNow(), GeoUpdateOutcome.failed);
+    expect(
+      logs.any((l) => l.contains('no in-family release resolved')),
+      isTrue,
+      reason: logs.join('\n'),
+    );
+    expect(logs.any((l) => l.contains('http=403')), isTrue);
   });
 }

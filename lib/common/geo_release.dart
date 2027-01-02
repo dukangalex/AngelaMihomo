@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:angelamihomo/common/constant.dart';
+import 'package:angelamihomo/common/event_log.dart';
 import 'package:angelamihomo/common/http.dart';
 import 'package:angelamihomo/common/release_updates.dart';
 import 'package:dio/dio.dart';
@@ -204,13 +205,16 @@ class GeoReleaseResolver {
   final Future<String?> Function() _loadMeta;
   final Future<void> Function(String? raw) _saveMeta;
   final DateTime Function() _now;
+  final void Function(String message) _log;
 
   GeoReleaseResolver({
     ReleaseUpdates? updates,
     Future<String?> Function()? metaLoader,
     Future<void> Function(String? raw)? metaSaver,
     DateTime Function()? now,
-  }) : _updates =
+    void Function(String message)? logSink,
+  }) : _log = logSink ?? ((m) => appEventLog.record('geo-data', m)),
+       _updates =
            updates ??
            ReleaseUpdates(
              repository: geoDataRepository,
@@ -283,10 +287,20 @@ class GeoReleaseResolver {
       if (tag is String && isGeoDataTag(tag)) {
         geoTag = tag;
         geoResolved = true;
+      } else {
+        // Keep the previous tag, but say why in the log: a rate
+        // limit here otherwise masquerades as a network failure.
+        _log(
+          'geo-data discovery: no in-family tag '
+          '(${describeDiscoveryError(_updates.lastMatchingError)}), '
+          'keeping $geoTag',
+        );
       }
-    } catch (_) {
-      // Keep the previous tag; the caller records the failure
-      // through its own backoff bookkeeping.
+    } catch (e) {
+      _log(
+        'geo-data discovery failed (${describeDiscoveryError(e)}), '
+        'keeping $geoTag',
+      );
     }
     try {
       final bundle = await _updates.latestMatching(
@@ -297,8 +311,19 @@ class GeoReleaseResolver {
       if (tag is String && isCoreBundleTag(tag)) {
         bundleTag = tag;
         bundleResolved = true;
+      } else {
+        _log(
+          'core-bundle discovery: no in-family tag '
+          '(${describeDiscoveryError(_updates.lastMatchingError)}), '
+          'keeping $bundleTag',
+        );
       }
-    } catch (_) {}
+    } catch (e) {
+      _log(
+        'core-bundle discovery failed (${describeDiscoveryError(e)}), '
+        'keeping $bundleTag',
+      );
+    }
     final state = previous.copyWith(
       geoDataTag: geoTag,
       coreBundleTag: bundleTag,
