@@ -7,12 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// The slider curve must move every module tier, and the
 /// scope must carry it into the per-page fills.
 void main() {
-  test('module alpha curve: 0 -> 0.72 translucent, 1 -> 0.98', () {
-    expect(PorcelainSurface.moduleAlphaFor(0), closeTo(0.72, 1e-9));
-    expect(PorcelainSurface.moduleAlphaFor(0.5), closeTo(0.85, 1e-9));
+  test('module alpha curve: 0 -> 0.55 translucent (2027-01-02 de-haze), 1 -> 0.98', () {
+    expect(PorcelainSurface.moduleAlphaFor(0), closeTo(0.55, 1e-9));
+    expect(PorcelainSurface.moduleAlphaFor(0.5), closeTo(0.765, 1e-9));
     expect(PorcelainSurface.moduleAlphaFor(1), closeTo(0.98, 1e-9));
     // Out-of-range stored values clamp, never invert.
-    expect(PorcelainSurface.moduleAlphaFor(-1), closeTo(0.72, 1e-9));
+    expect(PorcelainSurface.moduleAlphaFor(-1), closeTo(0.55, 1e-9));
     expect(PorcelainSurface.moduleAlphaFor(2), closeTo(0.98, 1e-9));
   });
 
@@ -29,7 +29,7 @@ void main() {
     }
     expect(
       PorcelainSurface.sheetFillFor(Brightness.dark, 0).a,
-      closeTo(0.80, 1e-9),
+      closeTo(0.63, 1e-9),
     );
     expect(
       PorcelainSurface.sheetFillFor(Brightness.dark, 1).a,
@@ -57,7 +57,7 @@ void main() {
     // Default stop: a whisper of inset tint, not a slab.
     expect(
       PorcelainSurface.emphasisLayerAlphaFor(0),
-      closeTo(0.06 / 0.28, 1e-9),
+      closeTo(0.06 / 0.45, 1e-9),
     );
   });
 
@@ -88,8 +88,8 @@ void main() {
     }
 
     final (content0, floating0) = await pump(0);
-    expect(content0, closeTo(0.72, 1e-9));
-    expect(floating0, closeTo(0.80, 1e-9));
+    expect(content0, closeTo(0.55, 1e-9));
+    expect(floating0, closeTo(0.63, 1e-9));
     final (content1, floating1) = await pump(1);
     expect(content1, closeTo(0.98, 1e-9));
     expect(floating1, closeTo(1.0, 1e-9));

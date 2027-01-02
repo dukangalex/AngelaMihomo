@@ -262,13 +262,11 @@ class FakeIpFilterModeItem extends ConsumerWidget {
 
     return ListItem<FilterMode>.options(
       title: Text(appLocalizations.fakeIpFilterMode),
-      subtitle: Text(
-        switch (fakeIpFilterMode) {
-          FilterMode.blacklist => appLocalizations.blacklist,
-          FilterMode.whitelist => appLocalizations.whitelist,
-          FilterMode.rule => appLocalizations.rule,
-        },
-      ),
+      subtitle: Text(switch (fakeIpFilterMode) {
+        FilterMode.blacklist => appLocalizations.blacklist,
+        FilterMode.whitelist => appLocalizations.whitelist,
+        FilterMode.rule => appLocalizations.rule,
+      }),
       delegate: OptionsDelegate(
         title: appLocalizations.fakeIpFilterMode,
         // Show only blacklist and whitelist, remove rule mode
@@ -919,41 +917,55 @@ class DomainItem extends StatelessWidget {
   }
 }
 
+// Bettbox grouping (2027-01-02): homogeneous items in
+// one category — 通用 / FakeIP / DNS 服务器 / Fallback —
+// inside the page's one card (generateListView merges
+// the sections). Same items, same order within group.
 final dnsItems = <Widget>[
   ...generateSection(items: const [OverrideDnsItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: appLocalizations.general,
     items: const [
       StatusItem(),
+      DnsModeItem(),
       ListenItem(),
       CacheAlgorithmItem(),
-      UseHostsItem(),
-      UseSystemHostsItem(),
       IPv6Item(),
       RespectRulesItem(),
       PreferH3Item(),
-      DnsModeItem(),
-      FakeIpRangeItem(),
-      FakeIpRangeV6Item(),
-      FakeIpFilterModeItem(),
-      FakeIpFilterItem(),
-      FakeIpDisableMappingItem(),
-      FakeIpTtlItem(),
-      DefaultNameserverItem(),
-      NameserverPolicyItem(),
-      NameserverItem(),
-      FallbackItem(),
-      ProxyServerNameserverItem(),
-      DirectNameserverItem(),
-      DirectNameserverFollowPolicyItem(),
+      UseHostsItem(),
+      UseSystemHostsItem(),
     ],
   ),
   ...generateSection(
-    title: appLocalizations.fallbackFilter,
+    title: 'FakeIP',
     items: const [
+      FakeIpRangeItem(),
+      FakeIpRangeV6Item(),
+      FakeIpTtlItem(),
+      FakeIpFilterModeItem(),
+      FakeIpFilterItem(),
+      FakeIpDisableMappingItem(),
+    ],
+  ),
+  ...generateSection(
+    title: appLocalizations.nameserver,
+    items: const [
+      NameserverItem(),
+      DefaultNameserverItem(),
+      ProxyServerNameserverItem(),
+      DirectNameserverItem(),
+      DirectNameserverFollowPolicyItem(),
+      NameserverPolicyItem(),
+    ],
+  ),
+  ...generateSection(
+    title: appLocalizations.fallback,
+    items: const [
+      FallbackItem(),
+      FallbackConcurrentItem(),
       GeoipItem(),
       GeoipCodeItem(),
-      FallbackConcurrentItem(),
       IpcidrItem(),
       DomainItem(),
     ],

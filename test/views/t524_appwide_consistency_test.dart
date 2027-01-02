@@ -131,10 +131,10 @@ void main() {
           card.getBackgroundColor(context, const {}),
           brightness == Brightness.dark
               ? Color.alphaBlend(
-                  const Color(0x1AFFF0E1),
+                  const Color(0x0DFFF0E1),
                   variant.surface,
-                ).withValues(alpha: 0.72)
-              : variant.surface.withValues(alpha: 0.72),
+                ).withValues(alpha: 0.55)
+              : variant.surface.withValues(alpha: 0.55),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.
@@ -159,8 +159,8 @@ void main() {
         expect(selectedFill, isNot(PorcelainSurface.fillFor(brightness)));
         expect(
           selectedFill!.a,
-          closeTo(0.75, 0.01),
-        ); // tint over 0.72 slider default
+          closeTo(0.595, 0.01),
+        ); // tint over 0.55 slider default
       });
     }
   });

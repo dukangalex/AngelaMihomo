@@ -871,21 +871,31 @@ class NetworkListView extends ConsumerWidget {
           title: appLocalizations.system,
           items: const [SystemProxyItem(), BypassDomainItem()],
         ),
+      // Bettbox grouping (2027-01-02): routing / TUN
+      // parameters / advanced, homogeneous per group.
       ...generateSection(
-        title: appLocalizations.options,
+        title: appLocalizations.network,
         items: [
           if (system.isDesktop) const TUNItem(),
           if (!system.isAndroid) const StrictRouteItem(),
-          const IcmpForwardingItem(),
           if (system.isDesktop) const DnsHijackItem(),
-          const EndpointIndependentNatItem(),
-          if (system.isDesktop) const NetworkInterfaceItem(),
-          if (!AppIdentity.isLite) const TunStackItem(),
-          const MtuItem(),
-          if (system.isDesktop) const ProfileSwitchModeItem(),
           const BypassPrivateRouteItem(),
         ],
       ),
+      ...generateSection(
+        title: 'TUN',
+        items: [
+          if (!AppIdentity.isLite) const TunStackItem(),
+          const MtuItem(),
+          const IcmpForwardingItem(),
+          const EndpointIndependentNatItem(),
+        ],
+      ),
+      if (system.isDesktop)
+        ...generateSection(
+          title: appLocalizations.advancedSettings,
+          items: const [NetworkInterfaceItem(), ProfileSwitchModeItem()],
+        ),
     ];
     return generateListView(networkItems);
   }

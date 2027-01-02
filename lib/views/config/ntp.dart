@@ -231,7 +231,7 @@ class NtpIntervalItem extends ConsumerWidget {
 final ntpItems = <Widget>[
   ...generateSection(items: const [OverrideNtpItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: appLocalizations.general,
     items: [
       const NtpStatusItem(),
       if (!system.isAndroid) const WriteToSystemItem(),

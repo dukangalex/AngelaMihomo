@@ -344,26 +344,21 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: SizedBox(
           height: _EqualModuleGrid.cellHeight(context),
-          child: CommonCard(
-            radius: StarRailRadius.sheetRow,
-            subtle: true,
-            type: CommonCardType.filled,
-            child: Center(
-              child: LayoutBuilder(
-                builder: (context, constraints) => FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: constraints.maxWidth,
-                    child: ListItem.next(
-                      leading: const Icon(Icons.construction),
-                      title: Text(appLocalizations.toolbox),
-                      subtitle: Text(appLocalizations.toolboxDesc),
-                      delegate: NextDelegate(
-                        title: appLocalizations.toolbox,
-                        builder: (_) => const ToolboxPage(),
-                        wrap: false,
-                      ),
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  child: ListItem.next(
+                    leading: const Icon(Icons.construction),
+                    title: Text(appLocalizations.toolbox),
+                    subtitle: Text(appLocalizations.toolboxDesc),
+                    delegate: NextDelegate(
+                      title: appLocalizations.toolbox,
+                      builder: (_) => const ToolboxPage(),
+                      wrap: false,
                     ),
                   ),
                 ),
@@ -1537,83 +1532,96 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           // row is deleted (the theme's home is the star-palace
           // face, whose page covers the theme view's whole
           // inventory). The cabins keep every other row.
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _HubHeader(),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.network,
-                isFirst: true,
-                items: [
-                  _ConfigItem(),
-                  _OtherSettingItem(),
-                  // T672: weak-network adaptation, explicit
-                  // on the settings page (the same shared
-                  // row the proxies advanced sheet carries)
-                  // — sheet-only placement was undiscoverable
-                  // in the combined11 dual check.
-                  const WeakNetworkItem(),
-                  if (system.isAndroid) _AccessItem(),
-                  if (system.isWindows) _LoopbackItem(),
-                ],
-              ),
-              _buildToolboxEntryRow(context),
-              if (tailscaleEntrySupported)
-                _buildDomainSection(
-                  context,
-                  title: appLocalizations.toolsSectionMesh,
-                  items: [
-                    ListItem.next(
-                      title: Text(appLocalizations.tailscale),
-                      subtitle: const TailscaleEntrySubtitle(),
-                      leading: TailscaleMarkIcon(
-                        size: 24,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      delegate: NextDelegate(
-                        title: appLocalizations.tailscale,
-                        builder: (_) => const TailscaleListView(),
-                        blur: false,
-                      ),
+          // One card (2027-01-02): hub + every domain
+          // section inside a single card, categories
+          // labelled inside (sample-more-one-card-v1).
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: CommonCard(
+              radius: StarRailRadius.sheetRow,
+              type: CommonCardType.filled,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _HubHeader(),
+                  _buildDomainSection(
+                    context,
+                    title: appLocalizations.network,
+                    isFirst: true,
+                    items: [
+                      _ConfigItem(),
+                      _OtherSettingItem(),
+                      // T672: weak-network adaptation, explicit
+                      // on the settings page (the same shared
+                      // row the proxies advanced sheet carries)
+                      // — sheet-only placement was undiscoverable
+                      // in the combined11 dual check.
+                      const WeakNetworkItem(),
+                      if (system.isAndroid) _AccessItem(),
+                      if (system.isWindows) _LoopbackItem(),
+                    ],
+                  ),
+                  _buildToolboxEntryRow(context),
+                  if (tailscaleEntrySupported)
+                    _buildDomainSection(
+                      context,
+                      title: appLocalizations.toolsSectionMesh,
+                      items: [
+                        ListItem.next(
+                          title: Text(appLocalizations.tailscale),
+                          subtitle: const TailscaleEntrySubtitle(),
+                          leading: TailscaleMarkIcon(
+                            size: 24,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          delegate: NextDelegate(
+                            title: appLocalizations.tailscale,
+                            builder: (_) => const TailscaleListView(),
+                            blur: false,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              // combined52 classification: homogeneous items
-              // together, each group titled — general (language,
-              // application, hotkeys), data & privacy
-              // (resources, scripts, backup, privacy mode),
-              // about & advanced (about, disclaimer,
-              // developer). Nothing is hidden or dropped; the
-              // old single mixed section only regroups.
-              _buildDomainSection(
-                context,
-                title: appLocalizations.general,
-                items: [
-                  _LocaleItem(),
-                  _SettingItem(),
-                  if (system.isDesktop) _HotkeyItem(),
+                  // combined52 classification: homogeneous items
+                  // together, each group titled — general (language,
+                  // application, hotkeys), data & privacy
+                  // (resources, scripts, backup, privacy mode),
+                  // about & advanced (about, disclaimer,
+                  // developer). Nothing is hidden or dropped; the
+                  // old single mixed section only regroups.
+                  _buildDomainSection(
+                    context,
+                    title: appLocalizations.general,
+                    items: [
+                      _LocaleItem(),
+                      _SettingItem(),
+                      if (system.isDesktop) _HotkeyItem(),
+                    ],
+                  ),
+                  _buildDomainSection(
+                    context,
+                    title: appLocalizations.toolsSectionDataPrivacy,
+                    items: [
+                      ...navigationRows([
+                        PageLabel.resources,
+                        PageLabel.script,
+                      ]),
+                      _BackupItem(),
+                      const _PrivacyModeItem(),
+                    ],
+                  ),
+                  _buildDomainSection(
+                    context,
+                    title: appLocalizations.toolsSectionAboutAdvanced,
+                    items: [
+                      _InfoItem(),
+                      _DisclaimerItem(),
+                      if (vm2.b) _DeveloperItem(),
+                    ],
+                  ),
                 ],
               ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionDataPrivacy,
-                items: [
-                  ...navigationRows([PageLabel.resources, PageLabel.script]),
-                  _BackupItem(),
-                  const _PrivacyModeItem(),
-                ],
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionAboutAdvanced,
-                items: [
-                  _InfoItem(),
-                  _DisclaimerItem(),
-                  if (vm2.b) _DeveloperItem(),
-                ],
-              ),
-            ],
+            ),
           );
         },
       ),
@@ -1697,21 +1705,16 @@ class _EqualModuleGrid extends StatelessWidget {
                       child: c < rowItems.length
                           ? SizedBox(
                               height: height,
-                              child: CommonCard(
-                                radius: StarRailRadius.sheetRow,
-                                subtle: true,
-                                type: CommonCardType.filled,
-                                // Long copy / tall rows scale
-                                // down inside the equal cell
-                                // instead of stretching it.
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: SizedBox(
-                                      width: cellW - 20,
-                                      child: rowItems[c],
-                                    ),
+                              // One-card (2027-01-02): cells
+                              // are bare rows inside the page
+                              // card, no per-entry card.
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: SizedBox(
+                                    width: cellW - 20,
+                                    child: rowItems[c],
                                   ),
                                 ),
                               ),
@@ -2058,73 +2061,67 @@ class _HubHeader extends ConsumerWidget {
                 '${(accent.b * 255).round().toRadixString(16).padLeft(2, '0')}'
             .toUpperCase();
     final modeLabel = '$colorName $hex';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: CommonCard(
-        radius: StarRailRadius.sheetRow,
-        subtle: true,
-        type: CommonCardType.filled,
-        onPressed: () => BaseNavigator.push(context, const PalaceView()),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 92,
-                height: 92,
-                child: Stack(
-                  children: [
-                    CustomPaint(
-                      size: const Size.square(92),
-                      painter: ZodiacRingPainter(
-                        ringColor: tokens.glowLine.withValues(alpha: 0.35),
-                        innerRingColor: tokens.glowLine.withValues(alpha: 0.14),
+    return InkWell(
+      onTap: () => BaseNavigator.push(context, const PalaceView()),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 92,
+              height: 92,
+              child: Stack(
+                children: [
+                  CustomPaint(
+                    size: const Size.square(92),
+                    painter: ZodiacRingPainter(
+                      ringColor: tokens.glowLine.withValues(alpha: 0.35),
+                      innerRingColor: tokens.glowLine.withValues(alpha: 0.14),
+                    ),
+                  ),
+                  Center(
+                    child: CustomPaint(
+                      size: const Size(52, 36),
+                      painter: GuardianConstellationPainter(
+                        constellation: def.constellation,
+                        lineColor: tokens.glowLine.withValues(alpha: 0.55),
+                        starColor: tokens.glowLine,
                       ),
                     ),
-                    Center(
-                      child: CustomPaint(
-                        size: const Size(52, 36),
-                        painter: GuardianConstellationPainter(
-                          constellation: def.constellation,
-                          lineColor: tokens.glowLine.withValues(alpha: 0.55),
-                          starColor: tokens.glowLine,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      appLocalizations.theme,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    appLocalizations.theme,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${zodiacGuardianSignName(def.id, locale)} · $modeLabel',
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: tokens.textSecondary,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${zodiacGuardianSignName(def.id, locale)} · $modeLabel',
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: tokens.textSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.arrow_forward_ios,
-                size: 16,
-                color: tokens.textSecondary,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.arrow_forward_ios,
+              size: 16,
+              color: tokens.textSecondary,
+            ),
+          ],
         ),
       ),
     );

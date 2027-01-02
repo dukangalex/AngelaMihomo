@@ -522,15 +522,25 @@ class SkipDstAddressWidget extends ConsumerWidget {
 final snifferItems = <Widget>[
   ...generateSection(items: const [OverrideSnifferItem()]),
   ...generateSection(
-    title: appLocalizations.options,
+    title: appLocalizations.general,
     items: const [
       SnifferStatusItem(),
       ForceDnsMappingItem(),
       ParsePureIpItem(),
       OverrideDestinationItem(),
+    ],
+  ),
+  ...generateSection(
+    title: appLocalizations.port,
+    items: const [
       HttpPortSnifferItem(),
       TlsPortSnifferItem(),
       QuicPortSnifferItem(),
+    ],
+  ),
+  ...generateSection(
+    title: appLocalizations.advancedSettings,
+    items: const [
       ForceDomainWidget(),
       SkipDomainWidget(),
       SkipSrcAddressWidget(),

@@ -115,7 +115,10 @@ Color contentFillFor(BuildContext context) {
   // stronger lightness step is what lifts it off the
   // field. Light thickens the same way.
   final face = brightness == Brightness.dark
-      ? Color.alphaBlend(const Color(0x1AFFF0E1), surface)
+      ? Color.alphaBlend(
+          const Color(0x0DFFF0E1),
+          surface,
+        ) // 2027-01-02 de-haze: cream wash halved
       : surface;
   // 2026-12-28 (user: 每一页都要透,版面透明度统一调):
   // the face alpha is the slider's module curve on every

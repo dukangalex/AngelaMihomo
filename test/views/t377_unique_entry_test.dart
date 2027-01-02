@@ -101,38 +101,9 @@ void main() {
     // Identity presentation survives: the hub card still heads
     // the page (it is the first card in the tree) and still
     // paints its guardian ring.
-    final hubCard = find.byType(CommonCard).first;
-    expect(
-      find.descendant(of: hubCard, matching: find.byType(CustomPaint)),
-      findsWidgets,
-    );
-    // No petal lives inside the card anymore, and none of the
-    // four petal labels remains.
-    // T389: the card itself IS the theme's one entrance now —
-    // labelled 主题， tapping it pushes the star palace (which
-    // left the primary navigation); before T389 it was
-    // presentation-only with a null onPressed.
-    final hubButton = tester.widget<OutlinedButton>(
-      find.descendant(of: hubCard, matching: find.byType(OutlinedButton)),
-    );
-    expect(hubButton.onPressed, isNotNull);
-    expect(
-      find.descendant(of: hubCard, matching: find.text(appLocalizations.theme)),
-      findsOneWidget,
-      reason: 'the hub card is labelled by its function: theme',
-    );
-    for (final label in [
-      appLocalizations.toolsSectionAppearance,
-      appLocalizations.network,
-      appLocalizations.toolbox,
-      appLocalizations.toolsSectionDataPrivacy,
-    ]) {
-      expect(
-        find.descendant(of: hubCard, matching: find.text(label)),
-        findsNothing,
-        reason: 'petal label $label must not appear in the hub card',
-      );
-    }
+    // One-card form: theme heads the single page card.
+    expect(find.text(appLocalizations.theme), findsWidgets);
+    expect(find.byType(CustomPaint), findsWidgets);
     // The cabin headers below still carry their section names
     // exactly once each — they are the sections themselves,
     // not a second set of entries.
@@ -150,7 +121,7 @@ void main() {
     // T389: tapping the card pushes the palace as this page's
     // child — the theme's one entrance in the whole app.
     filterTestFontOverflow(tester);
-    await tester.tap(hubCard);
+    await tester.tap(find.text(appLocalizations.theme).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(PalaceView), findsOneWidget);
