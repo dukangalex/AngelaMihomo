@@ -118,7 +118,20 @@ void main() {
     await appPath.dataDir.future;
   });
 
-  tearDownAll(() => home.delete(recursive: true));
+  tearDownAll(() async {
+    // Async event-log writes can land mid-delete and fail the
+    // whole suite on a temp-dir race (CI 2027-01-02, both
+    // ubuntu and windows legs). Retry briefly, then give up
+    // quietly — the temp dir is the OS's to reclaim.
+    for (var attempt = 0; attempt < 10; attempt++) {
+      try {
+        await home.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+  });
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
