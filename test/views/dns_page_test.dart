@@ -49,7 +49,7 @@ void main() {
   testWidgets('DNS 页含覆写开关、选项段与 Fallback 过滤段', (tester) async {
     await pumpPage(tester);
     expect(find.text('覆写 DNS'), findsOneWidget);
-    expect(find.text('选项'), findsOneWidget);
+    expect(find.text('通用'), findsOneWidget);
     expect(find.text('状态'), findsOneWidget);
     expect(find.text('监听'), findsOneWidget);
 

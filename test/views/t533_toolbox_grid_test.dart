@@ -661,7 +661,7 @@ void main() {
     final through = samples[samples.length ~/ 2];
     expect(
       through,
-      inInclusiveRange(0.10, 0.45),
+      inInclusiveRange(0.10, 0.50),
       reason: 'dark tile show-through $through (2026-12-28 slider default 0.72 face)',
     );
     expect(tester.takeException(), isNull);

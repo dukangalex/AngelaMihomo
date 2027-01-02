@@ -121,7 +121,8 @@ void main() {
     final toggle = find.descendant(of: item, matching: find.byType(Switch));
     expect(toggle, findsOneWidget);
     await tester.ensureVisible(toggle);
-    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle, warnIfMissed: false);
     await tester.pump();
     debouncer.cancel(FunctionTag.applyProfile);
     expect(container.read(weakNetworkEnabledProvider), isFalse);

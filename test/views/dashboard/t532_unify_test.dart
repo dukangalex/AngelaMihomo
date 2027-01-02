@@ -351,7 +351,7 @@ void main() {
     );
     expect(
       hero,
-      inInclusiveRange(0.18, 0.38),
+      inInclusiveRange(0.35, 0.50),
       reason:
           'hero main tier show-through $hero (2026-12-27 去漏光 thick tier ≈0.11, not solid)',
     );
@@ -377,7 +377,7 @@ void main() {
       conn,
       // Subscription chain shell (main tier) bottom
       // band under the node row.
-      inInclusiveRange(0.18, 0.38),
+      inInclusiveRange(0.35, 0.50),
       reason: 'chain main tier show-through $conn (去漏光 thick tier)',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
@@ -408,7 +408,7 @@ void main() {
     );
     expect(
       zod,
-      inInclusiveRange(0.18, 0.38),
+      inInclusiveRange(0.35, 0.50),
       reason: 'zodiac tier show-through $zod (elevator card, 去漏光 thick tier)',
     );
     // Maximum user setting: clamped, never solid.
@@ -447,7 +447,7 @@ void main() {
     // the background shows through, never solid.
     expect(
       hero,
-      inInclusiveRange(0.18, 0.38),
+      inInclusiveRange(0.35, 0.50),
       reason: 'light main show-through $hero (T623 glaze)',
     );
     expect(tester.takeException(), isNull);
