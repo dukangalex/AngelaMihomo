@@ -504,6 +504,10 @@ void main() {
         const ManagedProps(),
       )).catalog;
       expect(managedRegions(catalog, null), ['香港', '日本', '美国', '新加坡', '台湾']);
+      // 2027-01-02: a stored empty list is "not configured",
+      // never "no regions" (it dumped all 326 nodes into
+      // 其他节点 and removed every region auto group).
+      expect(managedRegions(catalog, const []), ['香港', '日本', '美国', '新加坡', '台湾']);
       expect(managedRegions(catalog, const ['日本', '韩国', 'Gone']), ['日本', '韩国']);
       expect(
         managedRegions(
@@ -534,6 +538,10 @@ void main() {
       final plain = await ManagedScript.script(props);
       expect(plain.content.contains('const bettboxRegions'), isFalse);
       expect(plain.content.contains('const bettboxCustomRegions'), isFalse);
+      final emptyChosen = await ManagedScript.script(
+        props.copyWith(regions: const []),
+      );
+      expect(emptyChosen.content.contains('const bettboxRegions'), isFalse);
       final chosen = await ManagedScript.script(
         props.copyWith(regions: const ['香港', '韩国']),
       );

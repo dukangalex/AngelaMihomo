@@ -1,4 +1,4 @@
-// @version 2026122901
+// @version 2027010201
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -1119,8 +1119,18 @@ const allRegionDefinitions = [...regionDefinitions, ...rateRegionDefinitions, ..
 // 行为与注入机制出现之前完全一致。
 const customRouteDefs =
   typeof bettboxRoutes !== 'undefined' && Array.isArray(bettboxRoutes) ? bettboxRoutes : [];
+// An empty enabled list means "not configured", never "no
+// regions": a stored empty list (sheet saved with nothing
+// selected, catalog hiccup) once filtered out every region
+// group and dumped all nodes into 其他节点 (2027-01-02,
+// 326 nodes). Region auto grouping is the managed-mode
+// baseline; only a non-empty list narrows it.
 const enabledRegionNames =
-  typeof bettboxRegions !== 'undefined' && Array.isArray(bettboxRegions) ? bettboxRegions : null;
+  typeof bettboxRegions !== 'undefined' &&
+  Array.isArray(bettboxRegions) &&
+  bettboxRegions.length > 0
+    ? bettboxRegions
+    : null;
 const customRegionDefs =
   typeof bettboxCustomRegions !== 'undefined' && Array.isArray(bettboxCustomRegions)
     ? bettboxCustomRegions

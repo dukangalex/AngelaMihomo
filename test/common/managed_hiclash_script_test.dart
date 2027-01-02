@@ -644,4 +644,55 @@ void main() {
     expect(proxies['🇭🇰 落地 香港 02']!['dialer-proxy'], 'REJECT');
     expect(proxies['🇭🇰 链式 香港 03']!['dialer-proxy'], '🇭🇰 香港 01');
   });
+
+  test('empty enabled-region list keeps region auto groups', () async {
+    await initEditorNative();
+    final dir = await Directory.systemTemp.createTemp('region_empty_');
+    addTearDown(() => dir.delete(recursive: true));
+    Map<String, Object?> node(String name, String server) => {
+      'name': name,
+      'type': 'ss',
+      'server': server,
+      'port': 8388,
+      'cipher': 'aes-128-gcm',
+      'password': 'x',
+    };
+    final input = File('${dir.path}/input.json')
+      ..writeAsStringSync(
+        json.encode({
+          'port': 7890,
+          'mode': 'rule',
+          'proxies': [
+            node('香港 01', '203.0.113.1'),
+            node('日本 01', '203.0.113.2'),
+            node('美国 01', '203.0.113.3'),
+          ],
+          'proxy-groups': <Object?>[],
+          'rules': ['MATCH,DIRECT'],
+        }),
+      );
+    final output = File('${dir.path}/output.json');
+    // The stored-empty-list state that reached a real phone:
+    // bettboxRegions injected as [] must not filter out every
+    // region group into 其他节点 (2027-01-02, 326 nodes).
+    await evaluateScriptFile(
+      script: 'const bettboxRegions = [];\n${await ManagedScript.readBundled()}',
+      inputPath: input.path,
+      outputPath: output.path,
+      token: 7,
+    );
+    final result =
+        json.decode(output.readAsStringSync()) as Map<String, dynamic>;
+    final groups = {
+      for (final g in result['proxy-groups'] as List)
+        (g as Map)['name'] as String: g,
+    };
+    for (final region in ['香港', '日本', '美国']) {
+      final auto = groups['$region-自动选择'] as Map?;
+      expect(auto, isNotNull, reason: '$region-自动选择 must exist');
+      expect(auto!['type'], 'url-test');
+      expect((groups[region] as Map)['proxies'], contains('$region-自动选择'));
+    }
+    expect(groups.containsKey('其他节点'), isFalse);
+  });
 }
