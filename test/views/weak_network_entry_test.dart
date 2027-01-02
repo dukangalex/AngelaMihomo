@@ -122,7 +122,9 @@ void main() {
     expect(toggle, findsOneWidget);
     await tester.ensureVisible(toggle);
     await tester.pumpAndSettle();
-    await tester.tap(toggle, warnIfMissed: false);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 120));
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
     await tester.pump();
     debouncer.cancel(FunctionTag.applyProfile);
     expect(container.read(weakNetworkEnabledProvider), isFalse);
