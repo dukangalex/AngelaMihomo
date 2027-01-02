@@ -119,12 +119,12 @@ class DialerIp4pConvertItem extends ConsumerWidget {
 final experimentalItems = <Widget>[
   ...generateSection(items: const [OverrideExperimentalItem()]),
   ...generateSection(
-    title: appLocalizations.options,
-    items: const [
-      QuicGoDisableGsoItem(),
-      QuicGoDisableEcnItem(),
-      DialerIp4pConvertItem(),
-    ],
+    title: 'QUIC',
+    items: const [QuicGoDisableGsoItem(), QuicGoDisableEcnItem()],
+  ),
+  ...generateSection(
+    title: appLocalizations.network,
+    items: const [DialerIp4pConvertItem()],
   ),
 ];
 

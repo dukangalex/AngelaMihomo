@@ -440,7 +440,7 @@ double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
 /// sample): the baked alpha washed the whole backdrop milky.
 /// One uniform opacity keeps every page's sign identity and
 /// seat, but lets the clear dark ground show through.
-const double kWatermarkArtOpacity = 0.22;
+const double kWatermarkArtOpacity = 0.13;
 
 double watermarkArtWidth(double screenWidth) =>
     screenWidth * 1.2 > 780 ? 780.0 : screenWidth * 1.2;

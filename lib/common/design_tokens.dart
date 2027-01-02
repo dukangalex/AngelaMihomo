@@ -91,7 +91,8 @@ abstract final class PorcelainSurface {
   /// 这里统一调; 现版面透明度调节不起作用，修真生效).
   /// The stored setting keeps its historical direction
   /// (0 = the approved translucent default, 1 = thickest):
-  /// 0 resolves to the sampled 0.72 face (watercolour
+  /// 0 resolves to the clearer 0.55 face (2027-01-02
+  /// de-haze: more transparency + background texture,
   /// watermark reads through, ink still clear), 1 to a
   /// near-solid 0.98. Every module tier below derives
   /// from this one curve so the slider moves the whole
@@ -101,7 +102,7 @@ abstract final class PorcelainSurface {
   /// removed, and it silently killed this slider).
   static double moduleAlphaFor([double setting = defaultSetting]) {
     final v = setting.clamp(0.0, 1.0);
-    return 0.72 + v * 0.26;
+    return 0.55 + v * 0.43;
   }
 
   /// The band's alpha mapping (T521): even the lowest stop stays
@@ -136,9 +137,9 @@ abstract final class PorcelainSurface {
   static Color fillFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) => colorFor(
-    brightness,
-  ).withValues(alpha: contentAlphaFor(brightness, setting));
+  ]) =>
+      colorFor(brightness)
+          .withValues(alpha: contentAlphaFor(brightness, setting));
 
   /// The floating-layer tier (T530 item 8, user ruling
   /// 2026-12-05): sheets and dialogs float over busy page
@@ -179,9 +180,8 @@ abstract final class PorcelainSurface {
         alpha: sheetAlphaFor(brightness, setting),
       );
     }
-    return colorFor(
-      brightness,
-    ).withValues(alpha: sheetAlphaFor(brightness, setting));
+    return colorFor(brightness)
+        .withValues(alpha: sheetAlphaFor(brightness, setting));
   }
 
   /// The emphasis tier (T543, residual 2 — the Apple "thick
@@ -225,9 +225,7 @@ abstract final class PorcelainSurface {
   /// transparency matches no other card. Solved here,
   /// the one alpha authority, so no painter restates
   /// the stacking arithmetic.
-  static double emphasisLayerAlphaFor([
-    double setting = defaultSetting,
-  ]) {
+  static double emphasisLayerAlphaFor([double setting = defaultSetting]) {
     final under = moduleAlphaFor(setting);
     final target = emphasisAlphaFor(setting);
     if (under >= 1) return 1;

@@ -937,6 +937,95 @@ class SectionContainer extends StatelessWidget {
   }
 }
 
+/// One-card sections (2027-01-02): several grouped
+/// sections inside a single card. Category titles sit
+/// inside the card (dot + label, Bettbox grouping
+/// voice); rows keep their own seats and hairlines.
+class OneCardSections extends StatelessWidget {
+  final List<SectionContainer> sections;
+
+  const OneCardSections({super.key, required this.sections});
+
+  @override
+  Widget build(BuildContext context) {
+    final dividerColor = context.colorScheme.outlineVariant.withValues(
+      alpha: context.colorScheme.brightness == Brightness.light ? 0.4 : 0.2,
+    );
+    Widget hairline({double indent = 16}) => Divider(
+      height: 1,
+      thickness: 0.6,
+      color: dividerColor,
+      indent: indent,
+      endIndent: 16,
+    );
+    final children = <Widget>[];
+    for (var s = 0; s < sections.length; s++) {
+      final section = sections[s];
+      final clean = section.items.where((w) => w is! Divider).toList();
+      if (clean.isEmpty) continue;
+      if (children.isNotEmpty) {
+        children.add(hairline());
+      }
+      if (section.title != null) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: children.isEmpty ? 14 : 16,
+              bottom: 4,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    section.title!,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                      height: 1.3,
+                      letterSpacing: 0.3,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (section.actions != null) ...section.actions!,
+              ],
+            ),
+          ),
+        );
+      }
+      for (var i = 0; i < clean.length; i++) {
+        children.add(clean[i]);
+        if (section.separated && i != clean.length - 1) {
+          children.add(hairline(indent: _itemHasLeading(clean[i]) ? 56 : 16));
+        }
+      }
+    }
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: StarRailSpace.groupInset,
+        vertical: StarRailSpace.xs,
+      ),
+      child: CommonCard(
+        type: CommonCardType.filled,
+        radius: StarRailRadius.groupedCard,
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    );
+  }
+}
+
 class ContinuousListItem extends StatelessWidget {
   final Widget child;
   final int index;
@@ -1214,15 +1303,40 @@ Widget generateListView(List<Widget> items, {bool shrinkWrap = false}) {
       final cleanItems = items.where((widget) => widget is! Divider).toList();
       if (cleanItems.isEmpty) return const SizedBox.shrink();
 
+      // One-card ruling (2027-01-02, user: 能做成整体的
+      // 全做成整体): consecutive grouped sections merge
+      // into ONE card — section titles move inside the
+      // card as category labels (Bettbox grouping voice),
+      // hairlines separate rows and categories. Plain /
+      // per-item-card sections and non-section items
+      // break the run and keep their own presentation.
+      final grouped = <Widget>[];
+      var run = <SectionContainer>[];
+      void flushRun() {
+        if (run.isEmpty) return;
+        grouped.add(OneCardSections(sections: run));
+        run = <SectionContainer>[];
+      }
+
+      for (final item in cleanItems) {
+        if (item is SectionContainer && !item.plain && !item.cards) {
+          run.add(item);
+        } else {
+          flushRun();
+          grouped.add(item);
+        }
+      }
+      flushRun();
+
       return ListView.builder(
         shrinkWrap: shrinkWrap,
         padding: EdgeInsets.only(
           bottom: 24 + bottomPadding,
           top: 8 + rise + floatingTopBarReserve(context),
         ),
-        itemCount: cleanItems.length,
+        itemCount: grouped.length,
         itemBuilder: (context, index) {
-          final item = cleanItems[index];
+          final item = grouped[index];
 
           if (item is SectionContainer) {
             if (index == 0 && !item.isFirst) {

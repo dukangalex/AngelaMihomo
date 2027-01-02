@@ -1370,14 +1370,16 @@ _PanelLayout _phoneLayout(
       tier: _BlockTier.sub,
     ),
   );
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(marginX, hubTop, innerW, hubH),
-      radius: r,
-      tier: _BlockTier.main,
+  y += hubH + rowGap;
+  // One-card seam (2027-01-02): hairline where the
+  // launch card used to end.
+  dividers.add(
+    _DividerLayout(
+      marginX + 18,
+      marginX + innerW - 18,
+      hubTop + hubH + rowGap / 2,
     ),
   );
-  y += hubH + rowGap;
 
   // 2 — Subscription chain (below the start card,
   // user ruling 2026-12-17; seat heights unchanged): the subscription zone,
@@ -1411,14 +1413,14 @@ _PanelLayout _phoneLayout(
   );
   pieces.add(bare(BlockPiece.nodeLine, nodeRect, tier: _BlockTier.main));
   final subChainH = step.subH + step.groupH + step.nodeH + 2;
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(marginX, subTop, innerW, subChainH),
-      radius: r,
-      tier: _BlockTier.main,
+  y += subChainH + rowGap;
+  dividers.add(
+    _DividerLayout(
+      marginX + 18,
+      marginX + innerW - 18,
+      subTop + subChainH + rowGap / 2,
     ),
   );
-  y += subChainH + rowGap;
 
   // 3+4 — Six small cards + theme (user ruling
   // 2026-12-17, reference form): the six cards
@@ -1467,9 +1469,12 @@ _PanelLayout _phoneLayout(
     tier: _BlockTier.main,
     bare: true,
   );
+  // One card (2027-01-02, user: 三个模块做成一个整体):
+  // launch + subscription chain + six-cell composite
+  // share ONE shell; seams are hairlines above.
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(marginX, y, innerW, sixH),
+      Rect.fromLTWH(marginX, 0, innerW, y + sixH),
       radius: r,
       tier: _BlockTier.main,
     ),
@@ -8215,9 +8220,7 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(
-                desktop ? 54 : 30,
-              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
+              size: u(desktop ? 54 : 30), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
