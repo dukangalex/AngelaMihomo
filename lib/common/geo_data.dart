@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:angelamihomo/common/constant.dart';
 import 'package:angelamihomo/common/data_signature.dart';
+import 'package:angelamihomo/common/event_log.dart';
 import 'package:angelamihomo/common/http.dart';
 import 'package:angelamihomo/common/path.dart';
 import 'package:angelamihomo/common/release_updates.dart';
@@ -131,6 +132,16 @@ class GeoDataService {
   /// null uses the embedded release key. Injectable for tests.
   final List<int>? _manifestPublicKeyBytes;
 
+  final DateTime Function() _now;
+
+  /// Truthful failure log sink (event log by default). Every
+  /// failed pull records WHY — discovery, manifest, signature or
+  /// download, with HTTP status — instead of collapsing into the
+  /// generic "check your network" the user sees (2027-01-02: an
+  /// API rate limit plus a cross-family fallback looked exactly
+  /// like a network failure, and the exported log said nothing).
+  final void Function(String message) _log;
+
   GeoDataService({
     ReleaseUpdates? updates,
     UpdateInstaller? installer,
@@ -139,7 +150,11 @@ class GeoDataService {
     Future<void> Function(String? url)? sourceUrlSaver,
     Future<List<int>?> Function(String url)? manifestBytesFetcher,
     List<int>? manifestPublicKeyBytes,
-  }) : _updates =
+    DateTime Function()? now,
+    void Function(String message)? logSink,
+  }) : _now = now ?? DateTime.now,
+       _log = logSink ?? ((m) => appEventLog.record('geo-data', m)),
+       _updates =
            updates ??
            ReleaseUpdates(
              repository: geoDataRepository,
@@ -197,17 +212,90 @@ class GeoDataService {
     await _saveSourceUrl(url);
   }
 
+  /// amcity releases live in their own monthly family
+  /// (`vYYYY.MM.<rev>`) inside a repository that also publishes
+  /// daily geo-data/core-bundle releases. Discovery must stay
+  /// inside that family: the daily families push the newest
+  /// amcity release out of the first API list page within about
+  /// two weeks, and GitHub's "latest" marker points at a daily
+  /// release that ships no amcity asset at all.
+  static final amcityTagPattern = RegExp(r'^v\d{4}\.\d{2}\.\d+$');
+
+  /// Candidate amcity tags, newest first, for direct probing
+  /// when the release list cannot be read (API rate limit is
+  /// the common case on shared egress). Monthly cadence with a
+  /// possible same-month revision: probe rev 2 then 1 for the
+  /// current and previous month, then rev 1 two months back.
+  /// A candidate only counts when its signed-manifest digest
+  /// entry exists (checked by the caller), so a guessed tag
+  /// that does not exist is a clean 404 miss, never an install.
+  static List<String> candidateAmcityTags(DateTime now) {
+    String tag(int monthOffset, int rev) {
+      final d = DateTime(now.year, now.month - monthOffset);
+      return 'v${d.year}.${d.month.toString().padLeft(2, '0')}.$rev';
+    }
+
+    return [tag(0, 2), tag(0, 1), tag(1, 2), tag(1, 1), tag(2, 1)];
+  }
+
+  /// Discover the newest amcity tag inside its own family:
+  /// release list first (prefix-filtered), then direct probing
+  /// of [candidateAmcityTags] against each candidate's
+  /// sha256sums.txt. Never falls back to another family's
+  /// release. Returns null when nothing in-family resolves;
+  /// every miss is logged with its real reason.
+  Future<String?> _discoverProjectTag() async {
+    try {
+      final release = await _updates.latestMatching(
+        name: assetName,
+        tagPrefix: 'v',
+      );
+      final tag = release?['tag_name'];
+      if (tag is String && amcityTagPattern.hasMatch(tag)) return tag;
+      _log(
+        'amcity discovery: release list gave no in-family tag '
+        '(${describeDiscoveryError(_updates.lastMatchingError)}); '
+        'probing candidate tags directly',
+      );
+    } catch (e) {
+      _log(
+        'amcity discovery: release list failed '
+        '(${describeDiscoveryError(e)}); probing candidate tags directly',
+      );
+    }
+    for (final candidate in candidateAmcityTags(_now())) {
+      try {
+        final sums = await _fetchManifestBytes(
+          'https://github.com/$geoDataRepository/releases/download/'
+          '$candidate/sha256sums.txt',
+        );
+        if (sums != null &&
+            _digestFromSums(utf8.decode(sums), assetName) != null) {
+          _log('amcity discovery: direct probe hit $candidate');
+          return candidate;
+        }
+      } catch (e) {
+        _log(
+          'amcity discovery: probe $candidate failed '
+          '(${describeDiscoveryError(e)})',
+        );
+      }
+    }
+    _log('amcity discovery: no in-family release resolved');
+    return null;
+  }
+
   /// The download URL the next default-channel pull will use, for
   /// display on the resources page: the newest data release's asset
   /// URL, resolved the same way the pull itself resolves it (T216),
   /// or null when it cannot be resolved right now.
   Future<String?> latestDataAssetUrl() async {
     try {
-      final release = await _updates.latestWithAsset(name: assetName);
-      final tag = release?['tag_name'];
-      if (tag is! String || tag.isEmpty) return null;
+      final tag = await _discoverProjectTag();
+      if (tag == null) return null;
       return 'https://github.com/$geoDataRepository/releases/download/${Uri.encodeComponent(tag)}/$assetName';
-    } catch (_) {
+    } catch (e) {
+      _log('amcity latest-url failed (${describeDiscoveryError(e)})');
       return null;
     }
   }
@@ -290,7 +378,10 @@ class GeoDataService {
       final custom = await customSourceUrl();
       if (custom != null) {
         final asset = await _assetFromSumsFile(custom);
-        if (asset == null) return GeoUpdateOutcome.failed;
+        if (asset == null) {
+          _log('amcity update failed: custom source sums/digest unresolved');
+          return GeoUpdateOutcome.failed;
+        }
         return await _install(
           asset,
           tag: customTag,
@@ -299,10 +390,11 @@ class GeoDataService {
           cancelToken: cancelToken,
         );
       }
-      final release = await _updates.latestWithAsset(name: assetName);
-      if (release == null) return GeoUpdateOutcome.failed;
-      final tag = release['tag_name'];
-      if (tag is! String || tag.isEmpty) return GeoUpdateOutcome.failed;
+      final tag = await _discoverProjectTag();
+      if (tag == null) {
+        _log('amcity update failed: discovery resolved no in-family tag');
+        return GeoUpdateOutcome.failed;
+      }
       final current = await currentMeta();
       if (current != null && current.tag == tag) {
         return GeoUpdateOutcome.alreadyLatest;
@@ -314,21 +406,32 @@ class GeoDataService {
       // channel). The GitHub API path above now only discovers the
       // target tag; its unsigned asset metadata is never trusted.
       final resolved = await _projectAsset(tag);
-      if (resolved.verifyFailed) return GeoUpdateOutcome.verifyFailed;
+      if (resolved.verifyFailed) {
+        _log('amcity update verify-failed tag=$tag reason=${resolved.reason}');
+        return GeoUpdateOutcome.verifyFailed;
+      }
       final asset = resolved.asset;
-      if (asset == null) return GeoUpdateOutcome.failed;
-      return await _install(
+      if (asset == null) {
+        _log('amcity update failed tag=$tag reason=${resolved.reason}');
+        return GeoUpdateOutcome.failed;
+      }
+      final outcome = await _install(
         asset,
         tag: tag,
         onProgress: onProgress,
         cancelToken: cancelToken,
       );
+      _log('amcity update outcome=${outcome.name} tag=$tag');
+      return outcome;
     } on DioException catch (e) {
       // A user cancel is an outcome of its own, not a failure.
-      return e.type == DioExceptionType.cancel
-          ? GeoUpdateOutcome.cancelled
-          : GeoUpdateOutcome.failed;
-    } catch (_) {
+      if (e.type == DioExceptionType.cancel) {
+        return GeoUpdateOutcome.cancelled;
+      }
+      _log('amcity update failed (${describeDiscoveryError(e)})');
+      return GeoUpdateOutcome.failed;
+    } catch (e) {
+      _log('amcity update failed (${describeDiscoveryError(e)})');
       return GeoUpdateOutcome.failed;
     }
   }
@@ -426,39 +529,64 @@ class GeoDataService {
   /// - The signature cannot be fetched at all (network error, as
   ///   opposed to a clean 404): no asset, plain failure — the
   ///   verification state is unknown, so nothing is installed.
-  Future<({ReleaseAsset? asset, bool verifyFailed})> _projectAsset(
-    String tag,
-  ) async {
+  Future<({ReleaseAsset? asset, bool verifyFailed, String reason})>
+  _projectAsset(String tag) async {
     final base =
         'https://github.com/$geoDataRepository/releases/download/${Uri.encodeComponent(tag)}';
     List<int>? sumsBytes;
+    Object? sumsError;
     try {
       sumsBytes = await _fetchManifestBytes('$base/sha256sums.txt');
-    } catch (_) {
+    } catch (e) {
+      sumsError = e;
       sumsBytes = null;
     }
     if (sumsBytes == null) {
-      return (asset: null, verifyFailed: false);
+      return (
+        asset: null,
+        verifyFailed: false,
+        reason: sumsError == null
+            ? 'manifest absent (404)'
+            : 'manifest fetch ${describeDiscoveryError(sumsError)}',
+      );
     }
     List<int>? sigBytes;
     try {
       sigBytes = await _fetchManifestBytes('$base/sha256sums.txt.sig');
-    } catch (_) {
+    } catch (e) {
       // Whether a signature exists could not be determined; do not
       // install on a manifest whose verification state is unknown.
-      return (asset: null, verifyFailed: false);
+      return (
+        asset: null,
+        verifyFailed: false,
+        reason: 'signature fetch ${describeDiscoveryError(e)}',
+      );
     }
     if (sigBytes == null) {
-      return (asset: null, verifyFailed: true);
+      return (
+        asset: null,
+        verifyFailed: true,
+        reason: 'manifest signature absent (404)',
+      );
     }
     final verified = await verifyManifestSignature(
       sumsBytes,
       sigBytes,
       publicKeyBytes: _manifestPublicKeyBytes,
     );
-    if (!verified) return (asset: null, verifyFailed: true);
+    if (!verified) {
+      return (
+        asset: null,
+        verifyFailed: true,
+        reason: 'manifest signature invalid',
+      );
+    }
     final asset = _assetFromSumsBytes(sumsBytes, fileUrl: '$base/$assetName');
-    return (asset: asset, verifyFailed: false);
+    return (
+      asset: asset,
+      verifyFailed: false,
+      reason: asset == null ? 'manifest has no $assetName digest' : 'ok',
+    );
   }
 
   /// The expected SHA-256 for the file named [name] in a

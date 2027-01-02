@@ -109,6 +109,19 @@ void main() {
     expect(await geo.latestWithAsset(name: 'amcity.bin.gz'), isNull);
   });
 
+  test('list failure never falls back to cross-family latest', () async {
+    const geoRepo = 'dukangalex/angelamihomo-geo';
+    final geo = ReleaseUpdates(repository: geoRepo, client: dio);
+    final requested = <String>[];
+    dio.httpClientAdapter = StubAdapter((options) async {
+      requested.add(options.uri.toString());
+      return ResponseBody.fromString('rate limited', 403);
+    });
+    expect(await geo.latestWithAsset(name: 'amcity.bin.gz'), isNull);
+    expect(requested.any((u) => u.contains('/releases/latest')), isFalse);
+    expect(describeDiscoveryError(geo.lastMatchingError), contains('http=403'));
+  });
+
   test('fork checks its own repository rather than upstream', () {
     expect(repository, repo);
   });
@@ -240,8 +253,7 @@ void main() {
     expect(
       updates.downloadUrl(
         release(
-          name:
-              'AngelaBettbox-1.19.6-chain.2-android-universal-debug-preview.apk',
+          name: 'AngelaBettbox-1.19.6-chain.2-android-universal-debug-preview.apk',
         ),
         assetSuffix: 'android-universal.apk',
       ),

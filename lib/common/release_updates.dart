@@ -74,9 +74,13 @@ class ReleaseUpdates {
   /// for other purposes (the geo data repository also hosts the
   /// build bundle), and GitHub's "latest" marker follows the newest
   /// release of any kind — selecting by it stranded the city
-  /// database the day the bundle release landed (T216). Falls back
-  /// to [latest] when the list call itself fails, leaving the
-  /// caller's own asset resolution to decide.
+  /// database the day the bundle release landed (T216). A failed
+  /// list call returns null and never falls back to [latest]:
+  /// that marker follows the newest release of ANY family, so
+  /// under API rate limiting it re-pointed the city database at a
+  /// geo-data release that ships no amcity asset and the update
+  /// failed as a phantom "network" error (2027-01-02). Callers
+  /// that need resilience probe their own family directly.
   Future<Map<String, dynamic>?> latestWithAsset({required String name}) =>
       latestMatching(name: name);
 
@@ -90,19 +94,23 @@ class ReleaseUpdates {
   /// file name. A tag-prefix miss never falls back to
   /// [latest] — that marker follows the newest release of any
   /// family and would re-point the channel at the wrong one.
+  /// Why the last [latestMatching] list call failed, for truthful
+  /// failure logging by callers. Null after a successful list call
+  /// (including a successful call that matched nothing).
+  Object? lastMatchingError;
+
   Future<Map<String, dynamic>?> latestMatching({
     required String name,
     String? tagPrefix,
   }) async {
+    lastMatchingError = null;
     try {
       final response = await client.get<Object?>(
         'https://api.github.com/repos/$repository/releases?per_page=30',
         options: Options(headers: {'Accept': 'application/vnd.github+json'}),
       );
       final data = response.data;
-      if (data is! List) {
-        return tagPrefix == null ? await latest() : null;
-      }
+      if (data is! List) return null;
       for (final item in data) {
         if (item is! Map) continue;
         if (item['draft'] == true || item['prerelease'] == true) continue;
@@ -114,8 +122,10 @@ class ReleaseUpdates {
         if (assetByName(release, name: name) != null) return release;
       }
       return null;
-    } on DioException {
-      return tagPrefix == null ? await latest() : null;
+    } on DioException catch (e) {
+      // No cross-family fallback to [latest] — see [latestWithAsset].
+      lastMatchingError = e;
+      return null;
     }
   }
 
@@ -281,3 +291,15 @@ bool shouldShowAutoUpdateDialog({
 /// T651: preference key remembering the newest version whose
 /// startup dialog has already been shown.
 const autoUpdateDismissedTagKey = 'auto_update_dismissed_tag';
+
+/// One-line truthful description of a discovery/download failure
+/// for the event log: error kind plus HTTP status when there is
+/// one. Never includes headers, tokens or response bodies.
+String describeDiscoveryError(Object? error) {
+  if (error == null) return 'no matching release';
+  if (error is DioException) {
+    final status = error.response?.statusCode;
+    return 'dio ${error.type.name}${status == null ? '' : ' http=$status'}';
+  }
+  return error.runtimeType.toString();
+}
